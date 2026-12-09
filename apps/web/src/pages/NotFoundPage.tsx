@@ -1,20 +1,27 @@
 import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 export function NotFoundPage() {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-      <h2 className="text-2xl font-semibold text-slate-800">
-        Página no encontrada
-      </h2>
-      <p className="mt-2 text-sm text-slate-500">
-        La ruta solicitada no existe en la plataforma.
-      </p>
-      <Link
-        to="/"
-        className="mt-6 inline-block rounded-lg bg-[#173B63] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#173B63]/90"
-      >
-        Volver al panel principal
-      </Link>
-    </section>
+    <Card className="mx-auto max-w-md text-center">
+      <CardHeader>
+        <CardTitle className="text-2xl">Página no encontrada</CardTitle>
+        <CardDescription>
+          La ruta solicitada no existe en la plataforma.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button asChild>
+          <Link to="/">Volver al panel principal</Link>
+        </Button>
+      </CardContent>
+    </Card>
   );
 }

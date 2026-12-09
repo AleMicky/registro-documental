@@ -1,8 +1,12 @@
 export function SeguridadPage() {
   return (
-    <section>
-      <h2 className="text-2xl font-semibold text-slate-800">Seguridad</h2>
-      <p className="mt-2 text-slate-500">Acceso institucional y permisos.</p>
+    <section className="space-y-2">
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+        Seguridad
+      </h1>
+      <p className="text-sm text-muted-foreground">
+        Acceso institucional y permisos.
+      </p>
     </section>
   );
 }

@@ -1,8 +1,10 @@
 export function DocumentosPage() {
   return (
-    <section>
-      <h2 className="text-2xl font-semibold text-slate-800">Documentos</h2>
-      <p className="mt-2 text-slate-500">
+    <section className="space-y-2">
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+        Documentos
+      </h1>
+      <p className="text-sm text-muted-foreground">
         Consulta y administración documental.
       </p>
     </section>

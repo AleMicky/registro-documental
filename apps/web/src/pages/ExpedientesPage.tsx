@@ -1,8 +1,10 @@
 export function ExpedientesPage() {
   return (
-    <section>
-      <h2 className="text-2xl font-semibold text-slate-800">Expedientes</h2>
-      <p className="mt-2 text-slate-500">
+    <section className="space-y-2">
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+        Expedientes
+      </h1>
+      <p className="text-sm text-muted-foreground">
         Administración de expedientes institucionales.
       </p>
     </section>

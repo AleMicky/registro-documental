@@ -1,34 +1,43 @@
 import { FileText, FolderOpen, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 export function DashboardPage() {
   return (
-    <section>
-      <h2 className="text-2xl font-semibold text-slate-800">Panel principal</h2>
+    <section className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          Panel principal
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Bienvenido a la plataforma de gestión documental institucional.
+        </p>
+      </div>
 
-      <p className="mt-2 text-slate-500">
-        Bienvenido a la plataforma de gestión documental.
-      </p>
-
-      <div className="mt-8 grid gap-5 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-3">
         <DashboardCard
           to="/expedientes"
-          icon={<FolderOpen size={28} />}
+          icon={<FolderOpen className="size-6" />}
           title="Expedientes"
           description="Administración de expedientes institucionales."
         />
 
         <DashboardCard
           to="/documentos"
-          icon={<FileText size={28} />}
+          icon={<FileText className="size-6" />}
           title="Documentos"
           description="Consulta y administración documental."
         />
 
         <DashboardCard
           to="/seguridad"
-          icon={<ShieldCheck size={28} />}
+          icon={<ShieldCheck className="size-6" />}
           title="Seguridad"
           description="Acceso institucional y permisos."
         />
@@ -49,13 +58,16 @@ function DashboardCard({
   description: string;
 }) {
   return (
-    <Link
-      to={to}
-      className="block rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-[#087E83]/40 hover:shadow-md"
-    >
-      <div className="mb-4 text-[#087E83]">{icon}</div>
-      <h3 className="font-semibold text-slate-800">{title}</h3>
-      <p className="mt-2 text-sm text-slate-500">{description}</p>
+    <Link to={to} className="group block">
+      <Card className="h-full transition-colors group-hover:border-primary/40">
+        <CardHeader>
+          <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+            {icon}
+          </div>
+          <CardTitle>{title}</CardTitle>
+          <CardDescription>{description}</CardDescription>
+        </CardHeader>
+      </Card>
     </Link>
   );
 }
