@@ -14,6 +14,7 @@ import { AppService } from './app.service';
 
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
+
       useFactory: (config: ConfigService) => ({
         type: 'postgres',
         host: config.get<string>('DATABASE_HOST'),
