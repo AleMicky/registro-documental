@@ -50,8 +50,9 @@ export function AppSidebar() {
   const logout = useAuthStore((state) => state.logout);
 
   const handleLogout = () => {
-    logout();
-    navigate("/login", { replace: true });
+    void logout().then(() => {
+      navigate("/login", { replace: true });
+    });
   };
 
   const isRouteActive = (to: string) => {

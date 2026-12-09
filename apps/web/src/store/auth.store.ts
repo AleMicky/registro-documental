@@ -1,70 +1,131 @@
+import type { KeycloakTokenParsed } from "keycloak-js";
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import {
+  initKeycloak,
+  isKeycloakConfigured,
+  keycloak,
+} from "@/lib/keycloak";
 
 export interface AuthUser {
   id: string;
+  username: string;
   name: string;
   email: string;
-  role: string;
+  roles: string[];
   initials: string;
-}
-
-interface LoginCredentials {
-  email: string;
-  password: string;
 }
 
 interface AuthState {
   user: AuthUser | null;
   isAuthenticated: boolean;
-  login: (credentials: LoginCredentials) => Promise<void>;
-  logout: () => void;
+  isInitialized: boolean;
+  authError: string | null;
+  initAuth: () => Promise<void>;
+  loginWithKeycloak: (redirectPath?: string) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
-function buildUserFromEmail(email: string): AuthUser {
-  const localPart = email.split("@")[0] ?? "usuario";
-  const parts = localPart
-    .split(/[._-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase());
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase() || "EN";
+}
 
-  const name = parts.length > 0 ? parts.join(" ") : "Usuario ENDE";
-  const initials =
-    parts.length >= 2
-      ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-      : name.slice(0, 2).toUpperCase();
+function parseUserFromToken(token?: KeycloakTokenParsed): AuthUser | null {
+  if (!token) return null;
+
+  const username =
+    (typeof token.preferred_username === "string" && token.preferred_username) ||
+    "usuario";
+  const name =
+    (typeof token.name === "string" && token.name) ||
+    [token.given_name, token.family_name]
+      .filter((value): value is string => typeof value === "string" && Boolean(value))
+      .join(" ") ||
+    username;
+  const email = (typeof token.email === "string" && token.email) || "";
+  const realmRoles = token.realm_access?.roles ?? [];
 
   return {
-    id: "local-dev-user",
+    id: token.sub ?? username,
+    username,
     name,
     email,
-    role: "Administrador",
-    initials,
+    roles: realmRoles,
+    initials: getInitials(name),
   };
 }
 
-export const useAuthStore = create<AuthState>()(
-  persist(
-    (set) => ({
-      user: null,
-      isAuthenticated: false,
-      login: async ({ email }) => {
-        // Simulación local hasta integrar Keycloak / API
-        await new Promise((resolve) => setTimeout(resolve, 400));
-        set({
-          user: buildUserFromEmail(email),
-          isAuthenticated: true,
+export const useAuthStore = create<AuthState>()((set) => ({
+  user: null,
+  isAuthenticated: false,
+  isInitialized: false,
+  authError: null,
+
+  initAuth: async () => {
+    if (!isKeycloakConfigured()) {
+      set({
+        isInitialized: true,
+        isAuthenticated: false,
+        user: null,
+        authError:
+          "Falta configurar VITE_KEYCLOAK_URL, VITE_KEYCLOAK_REALM o VITE_KEYCLOAK_CLIENT_ID en apps/web/.env.",
+      });
+      return;
+    }
+
+    try {
+      const authenticated = await initKeycloak();
+
+      keycloak.onTokenExpired = () => {
+        void keycloak.updateToken(30).catch(() => {
+          set({ user: null, isAuthenticated: false });
         });
-      },
-      logout: () => {
-        set({
-          user: null,
-          isAuthenticated: false,
-        });
-      },
-    }),
-    {
-      name: "registro-documental-auth",
-    },
-  ),
-);
+      };
+
+      keycloak.onAuthLogout = () => {
+        set({ user: null, isAuthenticated: false });
+      };
+
+      set({
+        isInitialized: true,
+        isAuthenticated: authenticated,
+        user: authenticated ? parseUserFromToken(keycloak.tokenParsed) : null,
+        authError: null,
+      });
+    } catch {
+      set({
+        isInitialized: true,
+        isAuthenticated: false,
+        user: null,
+        authError:
+          "No se pudo conectar con el servidor de autenticación (Keycloak). Verifique la configuración del cliente y CORS/Web Origins.",
+      });
+    }
+  },
+
+  loginWithKeycloak: async (redirectPath = "/") => {
+    if (!isKeycloakConfigured()) {
+      set({
+        authError:
+          "Keycloak no está configurado en apps/web/.env.",
+      });
+      return;
+    }
+
+    const redirectUri = `${window.location.origin}${redirectPath}`;
+    await keycloak.login({ redirectUri });
+  },
+
+  logout: async () => {
+    set({ user: null, isAuthenticated: false });
+
+    if (keycloak.authenticated) {
+      await keycloak.logout({
+        redirectUri: `${window.location.origin}/login`,
+      });
+    }
+  },
+}));

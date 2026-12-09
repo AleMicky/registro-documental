@@ -31,6 +31,7 @@ async function bootstrap() {
     .setTitle('ENDE Registro Documental API')
     .setDescription('API institucional de gestión documental')
     .setVersion('1.0.0')
+    .addBearerAuth()
     .build();
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);
