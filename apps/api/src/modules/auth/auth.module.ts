@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthController } from './auth.controller';
-import { KeycloakJwtGuard } from './keycloak-jwt.guard';
-import { RolesGuard } from './roles.guard';
+import { KeycloakJwtGuard } from './guards/keycloak-jwt.guard';
+import { RolesGuard } from './guards/roles.guard';
 
 @Module({
   controllers: [AuthController],

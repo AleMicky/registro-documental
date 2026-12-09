@@ -6,7 +6,10 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
-import type { AuthenticatedRequest, AuthenticatedUser } from './auth.types';
+import type {
+  AuthenticatedRequest,
+  AuthenticatedUser,
+} from '../types/auth.types';
 
 interface KeycloakJwtPayload extends JWTPayload {
   preferred_username?: string;

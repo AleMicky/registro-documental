@@ -1,11 +1,12 @@
-
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { AuthModule } from './auth/auth.module';
+import { buildDatabaseConfig } from './config';
+import { AlfrescoModule } from './integrations/alfresco/alfresco.module';
+import { AuthModule } from './modules/auth';
+import { DocumentosModule } from './modules/documentos/documentos.module';
+import { ExpedientesModule } from './modules/expedientes/expedientes.module';
+import { HealthModule } from './modules/health/health.module';
 
 @Module({
   imports: [
@@ -15,27 +16,14 @@ import { AuthModule } from './auth/auth.module';
 
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
-
-      useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.get<string>('DATABASE_HOST'),
-        port: config.get<number>('DATABASE_PORT', 5434),
-        username: config.get<string>('DATABASE_USER'),
-        password: config.get<string>('DATABASE_PASSWORD'),
-        database: config.get<string>('DATABASE_NAME'),
-
-        autoLoadEntities: true,
-
-        // Solo para desarrollo local.
-        synchronize: false,
-
-        logging: config.get('NODE_ENV') === 'development',
-      }),
+      useFactory: (config: ConfigService) => buildDatabaseConfig(config),
     }),
 
+    HealthModule,
     AuthModule,
+    AlfrescoModule,
+    ExpedientesModule,
+    DocumentosModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
 })
-export class AppModule { }
+export class AppModule {}

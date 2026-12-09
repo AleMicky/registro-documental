@@ -1,10 +1,10 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { AuthenticatedUser } from './auth.types';
-import { CurrentUser } from './current-user.decorator';
-import { KeycloakJwtGuard } from './keycloak-jwt.guard';
+import { CurrentUser } from './decorators/current-user.decorator';
+import { KeycloakJwtGuard } from './guards/keycloak-jwt.guard';
+import type { AuthenticatedUser } from './types/auth.types';
 
-@ApiTags('auth')
+@ApiTags('Auth')
 @ApiBearerAuth()
 @Controller('auth')
 export class AuthController {

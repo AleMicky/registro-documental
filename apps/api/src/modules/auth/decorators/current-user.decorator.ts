@@ -3,7 +3,10 @@ import {
   ExecutionContext,
   UnauthorizedException,
 } from '@nestjs/common';
-import type { AuthenticatedRequest, AuthenticatedUser } from './auth.types';
+import type {
+  AuthenticatedRequest,
+  AuthenticatedUser,
+} from '../types/auth.types';
 
 export const CurrentUser = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext): AuthenticatedUser => {
