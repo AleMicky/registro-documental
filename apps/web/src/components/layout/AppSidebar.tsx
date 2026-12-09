@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   User,
 } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -31,6 +31,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+import { useAuthStore } from "@/store";
 
 const gestionItems = [
   { to: "/", label: "Panel principal", icon: LayoutDashboard },
@@ -44,6 +45,14 @@ const administracionItems = [
 
 export function AppSidebar() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login", { replace: true });
+  };
 
   const isRouteActive = (to: string) => {
     if (to === "/") return pathname === "/";
@@ -128,12 +137,16 @@ export function AppSidebar() {
                   className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                 >
                   <Avatar className="size-8 rounded-lg">
-                    <AvatarFallback className="rounded-lg">EN</AvatarFallback>
+                    <AvatarFallback className="rounded-lg">
+                      {user?.initials ?? "EN"}
+                    </AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium">Usuario ENDE</span>
+                    <span className="truncate font-medium">
+                      {user?.name ?? "Usuario ENDE"}
+                    </span>
                     <span className="truncate text-xs text-muted-foreground">
-                      usuario@ende.bo
+                      {user?.email ?? "usuario@ende.bo"}
                     </span>
                   </div>
                   <ChevronsUpDown className="ml-auto size-4" />
@@ -148,10 +161,10 @@ export function AppSidebar() {
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
                     <p className="text-sm font-medium leading-none">
-                      Usuario ENDE
+                      {user?.name ?? "Usuario ENDE"}
                     </p>
                     <p className="text-xs leading-none text-muted-foreground">
-                      usuario@ende.bo
+                      {user?.email ?? "usuario@ende.bo"}
                     </p>
                   </div>
                 </DropdownMenuLabel>
@@ -163,7 +176,7 @@ export function AppSidebar() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={handleLogout}>
                   <LogOut className="mr-2 size-4" />
                   <span>Cerrar sesión</span>
                 </DropdownMenuItem>
