@@ -1,10 +1,6 @@
-import type { KeycloakTokenParsed } from "keycloak-js";
 import { create } from "zustand";
-import {
-  initKeycloak,
-  isKeycloakConfigured,
-  keycloak,
-} from "@/lib/keycloak";
+import { persist } from "zustand/middleware";
+import { api, registerApiAuthHandlers } from "@/lib/api";
 
 export interface AuthUser {
   id: string;
@@ -15,14 +11,36 @@ export interface AuthUser {
   initials: string;
 }
 
+interface ApiAuthUser {
+  sub: string;
+  username: string;
+  email: string;
+  name: string;
+  roles: string[];
+}
+
+interface AuthSessionResponse {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+  refreshExpiresIn: number;
+  user: ApiAuthUser;
+}
+
+interface LoginCredentials {
+  username: string;
+  password: string;
+}
+
 interface AuthState {
   user: AuthUser | null;
+  accessToken: string | null;
+  refreshToken: string | null;
   isAuthenticated: boolean;
-  isInitialized: boolean;
-  authError: string | null;
-  initAuth: () => Promise<void>;
-  loginWithKeycloak: (redirectPath?: string) => Promise<void>;
+  login: (credentials: LoginCredentials) => Promise<void>;
+  refreshSession: () => Promise<string | null>;
   logout: () => Promise<void>;
+  clearSession: () => void;
 }
 
 function getInitials(name: string): string {
@@ -33,99 +51,98 @@ function getInitials(name: string): string {
   return name.slice(0, 2).toUpperCase() || "EN";
 }
 
-function parseUserFromToken(token?: KeycloakTokenParsed): AuthUser | null {
-  if (!token) return null;
-
-  const username =
-    (typeof token.preferred_username === "string" && token.preferred_username) ||
-    "usuario";
-  const name =
-    (typeof token.name === "string" && token.name) ||
-    [token.given_name, token.family_name]
-      .filter((value): value is string => typeof value === "string" && Boolean(value))
-      .join(" ") ||
-    username;
-  const email = (typeof token.email === "string" && token.email) || "";
-  const realmRoles = token.realm_access?.roles ?? [];
-
+function mapApiUser(apiUser: ApiAuthUser): AuthUser {
+  const displayName = apiUser.name || apiUser.username || "Usuario ENDE";
   return {
-    id: token.sub ?? username,
-    username,
-    name,
-    email,
-    roles: realmRoles,
-    initials: getInitials(name),
+    id: apiUser.sub || apiUser.username,
+    username: apiUser.username,
+    name: displayName,
+    email: apiUser.email,
+    roles: apiUser.roles ?? [],
+    initials: getInitials(displayName),
   };
 }
 
-export const useAuthStore = create<AuthState>()((set) => ({
-  user: null,
-  isAuthenticated: false,
-  isInitialized: false,
-  authError: null,
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set, get) => ({
+      user: null,
+      accessToken: null,
+      refreshToken: null,
+      isAuthenticated: false,
 
-  initAuth: async () => {
-    if (!isKeycloakConfigured()) {
-      set({
-        isInitialized: true,
-        isAuthenticated: false,
-        user: null,
-        authError:
-          "Falta configurar VITE_KEYCLOAK_URL, VITE_KEYCLOAK_REALM o VITE_KEYCLOAK_CLIENT_ID en apps/web/.env.",
-      });
-      return;
-    }
+      login: async (credentials) => {
+        const { data } = await api.post<AuthSessionResponse>(
+          "/auth/login",
+          credentials,
+        );
 
-    try {
-      const authenticated = await initKeycloak();
-
-      keycloak.onTokenExpired = () => {
-        void keycloak.updateToken(30).catch(() => {
-          set({ user: null, isAuthenticated: false });
+        set({
+          user: mapApiUser(data.user),
+          accessToken: data.accessToken,
+          refreshToken: data.refreshToken,
+          isAuthenticated: true,
         });
-      };
+      },
 
-      keycloak.onAuthLogout = () => {
-        set({ user: null, isAuthenticated: false });
-      };
+      refreshSession: async () => {
+        const currentRefreshToken = get().refreshToken;
+        if (!currentRefreshToken) {
+          return null;
+        }
 
-      set({
-        isInitialized: true,
-        isAuthenticated: authenticated,
-        user: authenticated ? parseUserFromToken(keycloak.tokenParsed) : null,
-        authError: null,
-      });
-    } catch {
-      set({
-        isInitialized: true,
-        isAuthenticated: false,
-        user: null,
-        authError:
-          "No se pudo conectar con el servidor de autenticación (Keycloak). Verifique la configuración del cliente y CORS/Web Origins.",
-      });
-    }
-  },
+        try {
+          const { data } = await api.post<AuthSessionResponse>(
+            "/auth/refresh",
+            { refreshToken: currentRefreshToken },
+          );
 
-  loginWithKeycloak: async (redirectPath = "/") => {
-    if (!isKeycloakConfigured()) {
-      set({
-        authError:
-          "Keycloak no está configurado en apps/web/.env.",
-      });
-      return;
-    }
+          set({
+            user: mapApiUser(data.user),
+            accessToken: data.accessToken,
+            refreshToken: data.refreshToken,
+            isAuthenticated: true,
+          });
 
-    const redirectUri = `${window.location.origin}${redirectPath}`;
-    await keycloak.login({ redirectUri });
-  },
+          return data.accessToken;
+        } catch {
+          return null;
+        }
+      },
 
-  logout: async () => {
-    set({ user: null, isAuthenticated: false });
+      logout: async () => {
+        const currentRefreshToken = get().refreshToken;
+        set({
+          user: null,
+          accessToken: null,
+          refreshToken: null,
+          isAuthenticated: false,
+        });
 
-    if (keycloak.authenticated) {
-      await keycloak.logout({
-        redirectUri: `${window.location.origin}/login`,
-      });
-    }
-  },
-}));
+        if (currentRefreshToken) {
+          await api
+            .post("/auth/logout", { refreshToken: currentRefreshToken })
+            .catch(() => {});
+        }
+      },
+
+      clearSession: () => {
+        set({
+          user: null,
+          accessToken: null,
+          refreshToken: null,
+          isAuthenticated: false,
+        });
+      },
+    }),
+    {
+      name: "registro-documental-auth",
+    },
+  ),
+);
+
+registerApiAuthHandlers({
+  getAccessToken: () => useAuthStore.getState().accessToken,
+  refreshSession: () => useAuthStore.getState().refreshSession(),
+  clearSession: () => useAuthStore.getState().clearSession(),
+});
