@@ -1,0 +1,47 @@
+-- Esquema inicial para PostgreSQL 17 (registro_documental)
+-- Ejecutar con:
+--   psql -h localhost -p 5434 -U registro_app -d registro_documental -f apps/api/src/database/init-schema.sql
+
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+CREATE TABLE IF NOT EXISTS expedientes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  codigo VARCHAR(80) NOT NULL UNIQUE,
+  titulo VARCHAR(255) NOT NULL,
+  descripcion TEXT NULL,
+  estado VARCHAR(30) NOT NULL DEFAULT 'BORRADOR',
+  alfresco_folder_id VARCHAR(128) NULL UNIQUE,
+  alfresco_path VARCHAR(500) NULL,
+  creado_por VARCHAR(120) NOT NULL,
+  actualizado_por VARCHAR(120) NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_expedientes_estado ON expedientes (estado);
+CREATE INDEX IF NOT EXISTS idx_expedientes_created_at ON expedientes (created_at DESC);
+
+CREATE TABLE IF NOT EXISTS documentos (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  expediente_id UUID NULL REFERENCES expedientes (id) ON DELETE SET NULL,
+  codigo VARCHAR(80) NULL UNIQUE,
+  titulo VARCHAR(255) NOT NULL,
+  descripcion TEXT NULL,
+  tipo_documental VARCHAR(100) NULL,
+  nombre_archivo VARCHAR(255) NOT NULL,
+  mime_type VARCHAR(150) NOT NULL,
+  tamano_bytes BIGINT NOT NULL DEFAULT 0,
+  alfresco_node_id VARCHAR(128) NOT NULL UNIQUE,
+  alfresco_path VARCHAR(500) NULL,
+  version_label VARCHAR(20) NOT NULL DEFAULT '1.0',
+  estado VARCHAR(30) NOT NULL DEFAULT 'ACTIVO',
+  creado_por VARCHAR(120) NOT NULL,
+  actualizado_por VARCHAR(120) NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_documentos_expediente_id ON documentos (expediente_id);
+CREATE INDEX IF NOT EXISTS idx_documentos_tipo_documental ON documentos (tipo_documental);
+CREATE INDEX IF NOT EXISTS idx_documentos_estado ON documentos (estado);
+CREATE INDEX IF NOT EXISTS idx_documentos_created_at ON documentos (created_at DESC);
