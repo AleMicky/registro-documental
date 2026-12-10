@@ -1,5 +1,4 @@
-import { Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/common";
 import {
   Select,
   SelectContent,
@@ -27,15 +26,11 @@ export function ExpedientesFilters({
 }: ExpedientesFiltersProps) {
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <div className="relative w-full sm:w-64">
-        <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-        <Input
-          placeholder="Buscar por código o título..."
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          className="pl-8"
-        />
-      </div>
+      <SearchInput
+        value={search}
+        onChange={onSearchChange}
+        placeholder="Buscar por código o título..."
+      />
 
       <Select value={estado} onValueChange={onEstadoChange}>
         <SelectTrigger className="w-full sm:w-44">

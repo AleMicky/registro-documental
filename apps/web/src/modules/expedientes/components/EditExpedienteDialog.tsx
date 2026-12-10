@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,7 +13,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -84,23 +84,20 @@ export function EditExpedienteDialog({
           className="space-y-4"
           noValidate
         >
-          <div className="space-y-2">
-            <Label htmlFor="edit-titulo">Título</Label>
+          <FormField
+            label="Título"
+            htmlFor="edit-titulo"
+            required
+            error={form.formState.errors.titulo?.message}
+          >
             <Input id="edit-titulo" {...form.register("titulo")} />
-            {form.formState.errors.titulo && (
-              <p className="text-xs text-destructive">
-                {form.formState.errors.titulo.message}
-              </p>
-            )}
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="edit-descripcion">Descripción</Label>
+          <FormField label="Descripción" htmlFor="edit-descripcion">
             <Input id="edit-descripcion" {...form.register("descripcion")} />
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label>Estado</Label>
+          <FormField label="Estado">
             <Controller
               control={form.control}
               name="estado"
@@ -119,7 +116,7 @@ export function EditExpedienteDialog({
                 </Select>
               )}
             />
-          </div>
+          </FormField>
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>

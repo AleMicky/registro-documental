@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,7 +13,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -117,8 +117,12 @@ export function UploadDocumentoDialog({
           className="space-y-4"
           noValidate
         >
-          <div className="space-y-2">
-            <Label htmlFor="doc-file">Archivo</Label>
+          <FormField
+            label="Archivo"
+            htmlFor="doc-file"
+            required
+            error={fileError ?? undefined}
+          >
             <Input
               id="doc-file"
               type="file"
@@ -131,37 +135,31 @@ export function UploadDocumentoDialog({
                 }
               }}
             />
-            {fileError && (
-              <p className="text-xs text-destructive">{fileError}</p>
-            )}
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="doc-titulo">Título</Label>
+          <FormField
+            label="Título"
+            htmlFor="doc-titulo"
+            required
+            error={form.formState.errors.titulo?.message}
+          >
             <Input
               id="doc-titulo"
               placeholder="Resolución Administrativa N° 045/2026"
               {...form.register("titulo")}
             />
-            {form.formState.errors.titulo && (
-              <p className="text-xs text-destructive">
-                {form.formState.errors.titulo.message}
-              </p>
-            )}
-          </div>
+          </FormField>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="doc-codigo">Código (opcional)</Label>
+            <FormField label="Código (opcional)" htmlFor="doc-codigo">
               <Input
                 id="doc-codigo"
                 placeholder="RES-2026-045"
                 {...form.register("codigo")}
               />
-            </div>
+            </FormField>
 
-            <div className="space-y-2">
-              <Label>Tipo documental</Label>
+            <FormField label="Tipo documental">
               <Controller
                 control={form.control}
                 name="tipoDocumental"
@@ -184,11 +182,10 @@ export function UploadDocumentoDialog({
                   </Select>
                 )}
               />
-            </div>
+            </FormField>
           </div>
 
-          <div className="space-y-2">
-            <Label>Expediente (opcional)</Label>
+          <FormField label="Expediente (opcional)">
             <Controller
               control={form.control}
               name="expedienteId"
@@ -213,16 +210,15 @@ export function UploadDocumentoDialog({
                 </Select>
               )}
             />
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="doc-desc">Descripción (opcional)</Label>
+          <FormField label="Descripción (opcional)" htmlFor="doc-desc">
             <Input
               id="doc-desc"
               placeholder="Notas o resumen del documento"
               {...form.register("descripcion")}
             />
-          </div>
+          </FormField>
 
           <DialogFooter>
             <Button

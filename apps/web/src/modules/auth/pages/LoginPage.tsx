@@ -3,7 +3,7 @@ import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ErrorAlert } from "@/components/common";
+import { ErrorAlert, FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -14,7 +14,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { getApiErrorMessage } from "@/lib/api";
 import { useAuthStore } from "@/store";
 import { type LoginFormValues, loginSchema } from "../schemas/login.schema";
@@ -70,8 +69,11 @@ export function LoginPage() {
         <CardContent className="space-y-4">
           {submitError && <ErrorAlert message={submitError} />}
 
-          <div className="space-y-2">
-            <Label htmlFor="username">Usuario o correo institucional</Label>
+          <FormField
+            label="Usuario o correo institucional"
+            htmlFor="username"
+            error={errors.username?.message}
+          >
             <Input
               id="username"
               type="text"
@@ -80,15 +82,13 @@ export function LoginPage() {
               aria-invalid={Boolean(errors.username)}
               {...register("username")}
             />
-            {errors.username && (
-              <p className="text-xs text-destructive">
-                {errors.username.message}
-              </p>
-            )}
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="password">Contraseña</Label>
+          <FormField
+            label="Contraseña"
+            htmlFor="password"
+            error={errors.password?.message}
+          >
             <div className="relative">
               <Input
                 id="password"
@@ -116,12 +116,7 @@ export function LoginPage() {
                 )}
               </Button>
             </div>
-            {errors.password && (
-              <p className="text-xs text-destructive">
-                {errors.password.message}
-              </p>
-            )}
-          </div>
+          </FormField>
         </CardContent>
 
         <CardFooter className="pt-2">

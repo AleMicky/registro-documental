@@ -1,17 +1,14 @@
 import { FileText, FolderOpen, ShieldCheck } from "lucide-react";
+import { PageHeader } from "@/components/common";
 import { DashboardCard } from "../components/DashboardCard";
 
 export function DashboardPage() {
   return (
     <section className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Panel principal
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Bienvenido a la plataforma de gestión documental institucional.
-        </p>
-      </div>
+      <PageHeader
+        title="Panel principal"
+        description="Bienvenido a la plataforma de gestión documental institucional."
+      />
 
       <div className="grid gap-4 md:grid-cols-3">
         <DashboardCard

@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,7 +13,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -71,45 +71,41 @@ export function CreateExpedienteDialog({
           className="space-y-4"
           noValidate
         >
-          <div className="space-y-2">
-            <Label htmlFor="exp-codigo">Código</Label>
+          <FormField
+            label="Código"
+            htmlFor="exp-codigo"
+            required
+            error={form.formState.errors.codigo?.message}
+          >
             <Input
               id="exp-codigo"
               placeholder="EXP-2026-0001"
               {...form.register("codigo")}
             />
-            {form.formState.errors.codigo && (
-              <p className="text-xs text-destructive">
-                {form.formState.errors.codigo.message}
-              </p>
-            )}
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="exp-titulo">Título</Label>
+          <FormField
+            label="Título"
+            htmlFor="exp-titulo"
+            required
+            error={form.formState.errors.titulo?.message}
+          >
             <Input
               id="exp-titulo"
               placeholder="Contratación de servicios..."
               {...form.register("titulo")}
             />
-            {form.formState.errors.titulo && (
-              <p className="text-xs text-destructive">
-                {form.formState.errors.titulo.message}
-              </p>
-            )}
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="exp-descripcion">Descripción (opcional)</Label>
+          <FormField label="Descripción (opcional)" htmlFor="exp-descripcion">
             <Input
               id="exp-descripcion"
               placeholder="Detalle del expediente"
               {...form.register("descripcion")}
             />
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label>Estado inicial</Label>
+          <FormField label="Estado inicial">
             <Controller
               control={form.control}
               name="estado"
@@ -128,7 +124,7 @@ export function CreateExpedienteDialog({
                 </Select>
               )}
             />
-          </div>
+          </FormField>
 
           <DialogFooter>
             <Button

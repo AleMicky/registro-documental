@@ -1,6 +1,6 @@
 import { FileText, FolderOpen, Pencil, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Badge } from "@/components/ui/badge";
+import { ActionIconButton, EmptyState, StatusBadge } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -32,16 +32,11 @@ export function ExpedientesTable({
 }: ExpedientesTableProps) {
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 text-center">
-        <FolderOpen className="mb-3 size-10 text-muted-foreground/50" />
-        <p className="text-sm font-medium text-foreground">
-          No se encontraron expedientes
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Crea un nuevo expediente para generar automáticamente su carpeta en
-          Alfresco.
-        </p>
-      </div>
+      <EmptyState
+        icon={<FolderOpen className="size-10" />}
+        title="No se encontraron expedientes"
+        description="Crea un nuevo expediente para generar automáticamente su carpeta en Alfresco."
+      />
     );
   }
 
@@ -75,9 +70,11 @@ export function ExpedientesTable({
                 )}
               </TableCell>
               <TableCell>
-                <Badge variant={EXPEDIENTE_ESTADO_VARIANTS[exp.estado]}>
-                  {EXPEDIENTE_ESTADO_LABELS[exp.estado]}
-                </Badge>
+                <StatusBadge
+                  value={exp.estado}
+                  labels={EXPEDIENTE_ESTADO_LABELS}
+                  variants={EXPEDIENTE_ESTADO_VARIANTS}
+                />
               </TableCell>
               <TableCell className="hidden max-w-[220px] truncate text-xs text-muted-foreground md:table-cell">
                 {exp.alfrescoPath ?? "—"}
@@ -97,23 +94,18 @@ export function ExpedientesTable({
                       <FileText className="size-4" />
                     </Link>
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
+                  <ActionIconButton
+                    label="Editar expediente"
+                    icon={<Pencil className="size-4" />}
                     onClick={() => onEdit(exp)}
-                    title="Editar expediente"
-                  >
-                    <Pencil className="size-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
+                  />
+                  <ActionIconButton
+                    label="Eliminar expediente"
+                    icon={<Trash2 className="size-4" />}
                     onClick={() => onDelete(exp)}
                     disabled={isDeleting}
-                    title="Eliminar expediente"
-                  >
-                    <Trash2 className="size-4 text-destructive" />
-                  </Button>
+                    destructive
+                  />
                 </div>
               </TableCell>
             </TableRow>

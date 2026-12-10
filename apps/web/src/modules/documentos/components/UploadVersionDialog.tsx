@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,7 +13,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   type UploadVersionFormValues,
   uploadVersionSchema,
@@ -91,8 +91,12 @@ export function UploadVersionDialog({
           className="space-y-4"
           noValidate
         >
-          <div className="space-y-2">
-            <Label htmlFor="ver-file">Archivo actualizado</Label>
+          <FormField
+            label="Archivo actualizado"
+            htmlFor="ver-file"
+            required
+            error={fileError ?? undefined}
+          >
             <Input
               id="ver-file"
               type="file"
@@ -101,19 +105,15 @@ export function UploadVersionDialog({
                 setFileError(null);
               }}
             />
-            {fileError && (
-              <p className="text-xs text-destructive">{fileError}</p>
-            )}
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="ver-comment">Comentario de versión</Label>
+          <FormField label="Comentario de versión" htmlFor="ver-comment">
             <Input
               id="ver-comment"
               placeholder="Ej. Versión firmada digitalmente"
               {...form.register("comment")}
             />
-          </div>
+          </FormField>
 
           <label className="flex items-center gap-2 text-sm">
             <input

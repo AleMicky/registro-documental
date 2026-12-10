@@ -1,13 +1,6 @@
-import {
-  Download,
-  FileText,
-  FileUp,
-  History,
-  Loader2,
-  Trash2,
-} from "lucide-react";
+import { Download, FileText, FileUp, History, Trash2 } from "lucide-react";
+import { ActionIconButton, EmptyState, StatusBadge } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -44,16 +37,11 @@ export function DocumentosTable({
 }: DocumentosTableProps) {
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 text-center">
-        <FileText className="mb-3 size-10 text-muted-foreground/50" />
-        <p className="text-sm font-medium text-foreground">
-          No se encontraron documentos
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Sube un archivo para registrarlo en la base de datos y guardarlo en
-          Alfresco.
-        </p>
-      </div>
+      <EmptyState
+        icon={<FileText className="size-10" />}
+        title="No se encontraron documentos"
+        description="Sube un archivo para registrarlo en la base de datos y guardarlo en Alfresco."
+      />
     );
   }
 
@@ -104,50 +92,37 @@ export function DocumentosTable({
                 {formatBytes(doc.tamanoBytes)}
               </TableCell>
               <TableCell>
-                <Badge variant={DOCUMENTO_ESTADO_VARIANTS[doc.estado]}>
-                  {DOCUMENTO_ESTADO_LABELS[doc.estado]}
-                </Badge>
+                <StatusBadge
+                  value={doc.estado}
+                  labels={DOCUMENTO_ESTADO_LABELS}
+                  variants={DOCUMENTO_ESTADO_VARIANTS}
+                />
               </TableCell>
               <TableCell className="text-right">
                 <div className="inline-flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
+                  <ActionIconButton
+                    label="Descargar desde Alfresco"
+                    icon={<Download className="size-4" />}
                     onClick={() => onDownload(doc)}
-                    disabled={downloadingId === doc.id}
-                    title="Descargar desde Alfresco"
-                  >
-                    {downloadingId === doc.id ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <Download className="size-4" />
-                    )}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
+                    loading={downloadingId === doc.id}
+                  />
+                  <ActionIconButton
+                    label="Subir nueva versión"
+                    icon={<FileUp className="size-4" />}
                     onClick={() => onUploadVersion(doc)}
-                    title="Subir nueva versión"
-                  >
-                    <FileUp className="size-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
+                  />
+                  <ActionIconButton
+                    label="Historial de versiones"
+                    icon={<History className="size-4" />}
                     onClick={() => onViewVersions(doc)}
-                    title="Historial de versiones"
-                  >
-                    <History className="size-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
+                  />
+                  <ActionIconButton
+                    label="Eliminar documento"
+                    icon={<Trash2 className="size-4" />}
                     onClick={() => onDelete(doc)}
                     disabled={isDeleting}
-                    title="Eliminar documento"
-                  >
-                    <Trash2 className="size-4 text-destructive" />
-                  </Button>
+                    destructive
+                  />
                 </div>
               </TableCell>
             </TableRow>

@@ -1,4 +1,5 @@
-import { ErrorAlert } from "@/components/common";
+import { History } from "lucide-react";
+import { EmptyState, ErrorAlert, TableSkeleton } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/api";
 import { formatBytes, formatDateTime } from "@/lib/format";
 import { useDocumentoVersionsQuery } from "../hooks/useDocumentos";
@@ -40,16 +40,15 @@ export function DocumentoVersionsDialog({
         </DialogHeader>
 
         {versionsQuery.isLoading ? (
-          <div className="space-y-2 py-4">
-            <Skeleton className="h-8 w-full" />
-            <Skeleton className="h-8 w-full" />
-          </div>
+          <TableSkeleton rows={2} rowClassName="h-8 w-full" />
         ) : versionsQuery.isError ? (
           <ErrorAlert message={getApiErrorMessage(versionsQuery.error)} />
         ) : (versionsQuery.data?.items.length ?? 0) === 0 ? (
-          <p className="py-4 text-sm text-muted-foreground">
-            No se encontraron versiones registradas en Alfresco.
-          </p>
+          <EmptyState
+            icon={<History className="size-8" />}
+            title="Sin versiones registradas"
+            description="No se encontraron versiones anteriores en Alfresco."
+          />
         ) : (
           <div className="max-h-72 space-y-2 overflow-y-auto py-2">
             {versionsQuery.data?.items.map((ver) => (
