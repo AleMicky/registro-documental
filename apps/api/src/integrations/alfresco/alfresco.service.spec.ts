@@ -404,6 +404,65 @@ describe('AlfrescoService', () => {
       const sites = await service.listUserSites('desconocido');
       expect(sites).toEqual([]);
     });
+
+    it('aprovisiona automáticamente el usuario de Keycloak en Alfresco si no existe', async () => {
+      fetchMock
+        // GET /people/nuevo.usuario -> 404
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({ error: { briefSummary: 'Person not found' } }),
+            { status: 404, headers: { 'Content-Type': 'application/json' } },
+          ),
+        )
+        // POST /people -> 201
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({ entry: { id: 'nuevo.usuario' } }),
+            { status: 201, headers: { 'Content-Type': 'application/json' } },
+          ),
+        )
+        // GET /people/nuevo.usuario/sites -> lista vacía
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              list: {
+                pagination: {
+                  count: 0,
+                  hasMoreItems: false,
+                  skipCount: 0,
+                  maxItems: 100,
+                },
+                entries: [],
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+
+      const sites = await service.listUserSites({
+        username: 'nuevo.usuario',
+        name: 'Alejandro Mamani',
+        email: 'alejandro.mamani@endeandina.bo',
+      });
+
+      expect(sites).toEqual([]);
+      const [postUrl, postInit] = fetchMock.mock.calls[1] as [
+        string,
+        RequestInit,
+      ];
+      expect(postUrl).toContain('/people');
+      expect(postInit.method).toBe('POST');
+      const body = JSON.parse(postInit.body as string) as Record<
+        string,
+        unknown
+      >;
+      expect(body.id).toBe('nuevo.usuario');
+      expect(body.firstName).toBe('Alejandro');
+      expect(body.lastName).toBe('Mamani');
+      expect(body.email).toBe('alejandro.mamani@endeandina.bo');
+      expect(typeof body.password).toBe('string');
+      expect((body.password as string).length).toBeGreaterThanOrEqual(20);
+    });
   });
 
   describe('checkUserFolderPermissions', () => {

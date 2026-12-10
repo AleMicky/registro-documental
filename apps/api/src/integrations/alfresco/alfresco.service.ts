@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import {
   BadGatewayException,
   BadRequestException,
@@ -18,6 +19,7 @@ import type {
   AlfrescoNodeList,
   AlfrescoPagination,
   AlfrescoSiteRole,
+  AlfrescoSyncUserInput,
   AlfrescoUserSite,
   AlfrescoVersion,
   AlfrescoVersionList,
@@ -493,10 +495,82 @@ export class AlfrescoService {
     return `${this.alfrescoConfig.shareUrl}/page/document-details?nodeRef=workspace://SpacesStore/${cleanNodeId}`;
   }
 
-  async listUserSites(personId: string): Promise<AlfrescoUserSite[]> {
-    const trimmedPersonId = personId.trim();
+  async ensureUserExists(
+    user: AlfrescoSyncUserInput,
+  ): Promise<{ personId: string; created: boolean }> {
+    const username = user.username.trim();
+    if (!username) {
+      return { personId: '', created: false };
+    }
+
+    const personUrl = this.buildCoreUrl(
+      `/people/${encodeURIComponent(username)}`,
+    );
+
+    try {
+      const existing = await this.requestJson<
+        AlfrescoEntryResponse<{ id: string }>
+      >(personUrl, { method: 'GET' });
+      return { personId: existing.entry.id || username, created: false };
+    } catch (error) {
+      if (!(error instanceof NotFoundException)) {
+        throw error;
+      }
+    }
+
+    const { firstName, lastName } = this.splitDisplayName(user.name, username);
+    const email = user.email?.trim() || `${username}@endeandina.local`;
+    const password = randomBytes(24).toString('base64url');
+
+    const createBody: Record<string, unknown> = {
+      id: username,
+      firstName,
+      email,
+      password,
+      enabled: true,
+    };
+    if (lastName) {
+      createBody.lastName = lastName;
+    }
+
+    try {
+      const created = await this.requestJson<
+        AlfrescoEntryResponse<{ id: string }>
+      >(this.buildCoreUrl('/people'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(createBody),
+      });
+
+      this.logger.log(
+        `Usuario "${username}" aprovisionado automáticamente en Alfresco desde Keycloak.`,
+      );
+      return { personId: created.entry.id || username, created: true };
+    } catch (error) {
+      if (error instanceof ConflictException) {
+        return { personId: username, created: false };
+      }
+      throw error;
+    }
+  }
+
+  async listUserSites(
+    personOrUser: string | AlfrescoSyncUserInput,
+  ): Promise<AlfrescoUserSite[]> {
+    let trimmedPersonId =
+      typeof personOrUser === 'string'
+        ? personOrUser.trim()
+        : personOrUser.username.trim();
+
     if (!trimmedPersonId) {
       return [];
+    }
+
+    if (typeof personOrUser !== 'string') {
+      const synced = await this.ensureUserExists(personOrUser);
+      trimmedPersonId = synced.personId || trimmedPersonId;
     }
 
     const url = this.buildCoreUrl(
@@ -748,6 +822,26 @@ export class AlfrescoService {
     if (!path) return null;
     const match = /\/Sites\/([^/]+)/i.exec(path);
     return match?.[1] ?? null;
+  }
+
+  private splitDisplayName(
+    fullName: string | undefined,
+    fallback: string,
+  ): { firstName: string; lastName?: string } {
+    const cleaned = fullName?.trim();
+    if (!cleaned) {
+      return { firstName: fallback };
+    }
+
+    const parts = cleaned.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) {
+      return { firstName: parts[0] };
+    }
+
+    return {
+      firstName: parts[0],
+      lastName: parts.slice(1).join(' '),
+    };
   }
 
   private resolveNodeId(nodeId?: string): string {

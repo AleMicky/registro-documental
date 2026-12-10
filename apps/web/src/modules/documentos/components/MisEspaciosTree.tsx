@@ -26,6 +26,7 @@ import {
   useAlfrescoSubfolders,
   useMyAlfrescoSpaces,
 } from "@/modules/alfresco";
+import { useAuthStore } from "@/store";
 import { formatAlfrescoSiteRole } from "../schemas/documento.schema";
 import type { SelectedSpaceFolder } from "../types/documento.types";
 
@@ -284,6 +285,7 @@ export function MisEspaciosTree({
   selectedFolderId,
   onSelectFolder,
 }: MisEspaciosTreeProps) {
+  const username = useAuthStore((state) => state.user?.username);
   const spacesQuery = useMyAlfrescoSpaces();
   const sites = spacesQuery.data ?? [];
 
@@ -331,8 +333,9 @@ export function MisEspaciosTree({
 
         {!spacesQuery.isLoading && !spacesQuery.isError && sites.length === 0 && (
           <div className="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
-            Tu cuenta no tiene sitios asignados en Alfresco o aún no está
-            sincronizada.
+            Tu cuenta{username ? ` (${username})` : ""} ya está sincronizada en
+            Alfresco, pero aún no pertenece a ningún sitio. Agrégala como
+            miembro de un sitio en Alfresco Share para ver tus carpetas aquí.
           </div>
         )}
 

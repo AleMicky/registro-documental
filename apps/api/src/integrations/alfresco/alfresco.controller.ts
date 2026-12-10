@@ -65,12 +65,16 @@ export class AlfrescoController {
   @Get('my-spaces')
   @ApiOperation({
     summary:
-      'Listar los sitios de Alfresco a los que la cuenta actual tiene acceso con su rol',
+      'Sincronizar la cuenta actual en Alfresco (si no existe) y listar los sitios a los que tiene acceso con su rol',
   })
   listMySpaces(
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<AlfrescoUserSite[]> {
-    return this.alfrescoService.listUserSites(user.username);
+    return this.alfrescoService.listUserSites({
+      username: user.username,
+      email: user.email,
+      name: user.name,
+    });
   }
 
   @Get('folders/:folderId/permissions')

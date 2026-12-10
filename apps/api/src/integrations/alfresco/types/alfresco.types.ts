@@ -62,6 +62,12 @@ export type AlfrescoSiteRole =
   | 'SiteConsumer'
   | (string & {});
 
+export interface AlfrescoSyncUserInput {
+  username: string;
+  email?: string;
+  name?: string;
+}
+
 export interface AlfrescoUserSite {
   id: string;
   guid?: string;
