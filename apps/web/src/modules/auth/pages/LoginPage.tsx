@@ -1,9 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Eye, EyeOff, Loader2, LogIn } from "lucide-react";
+import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router-dom";
-import { z } from "zod";
+import { ErrorAlert } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -17,16 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getApiErrorMessage } from "@/lib/api";
 import { useAuthStore } from "@/store";
-
-const loginSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(1, "El usuario o correo institucional es obligatorio."),
-  password: z.string().min(1, "Ingrese su contraseña."),
-});
-
-type LoginFormValues = z.infer<typeof loginSchema>;
+import { type LoginFormValues, loginSchema } from "../schemas/login.schema";
 
 interface LocationState {
   from?: {
@@ -77,15 +68,7 @@ export function LoginPage() {
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <CardContent className="space-y-4">
-          {submitError && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
-            >
-              <AlertCircle className="mt-0.5 size-4 shrink-0" />
-              <span>{submitError}</span>
-            </div>
-          )}
+          {submitError && <ErrorAlert message={submitError} />}
 
           <div className="space-y-2">
             <Label htmlFor="username">Usuario o correo institucional</Label>

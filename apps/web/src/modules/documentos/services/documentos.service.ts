@@ -1,90 +1,12 @@
 import { api } from "@/lib/api";
-import type { Expediente, PaginatedResponse } from "./expedientes.service";
-
-export type DocumentoEstado = "ACTIVO" | "ARCHIVADO" | "ANULADO";
-
-export interface Documento {
-  id: string;
-  expedienteId: string | null;
-  expediente?: Pick<Expediente, "id" | "codigo" | "titulo"> | null;
-  codigo: string | null;
-  titulo: string;
-  descripcion: string | null;
-  tipoDocumental: string | null;
-  nombreArchivo: string;
-  mimeType: string;
-  tamanoBytes: number;
-  alfrescoNodeId: string;
-  alfrescoPath: string | null;
-  versionLabel: string;
-  estado: DocumentoEstado;
-  creadoPor: string;
-  actualizadoPor: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface AlfrescoHealthStatus {
-  status: "up" | "down";
-  url: string;
-  message?: string;
-}
-
-export interface AlfrescoVersion {
-  id: string;
-  name: string;
-  modifiedAt?: string;
-  modifiedByUser?: {
-    id: string;
-    displayName: string;
-  };
-  content?: {
-    mimeType: string;
-    sizeInBytes: number;
-  };
-  versionComment?: string;
-}
-
-export interface AlfrescoVersionList {
-  items: AlfrescoVersion[];
-  pagination: {
-    count: number;
-    hasMoreItems: boolean;
-    totalItems?: number;
-    skipCount: number;
-    maxItems: number;
-  };
-}
-
-export interface ListDocumentosParams {
-  page?: number;
-  limit?: number;
-  expedienteId?: string;
-  tipoDocumental?: string;
-  estado?: DocumentoEstado;
-  search?: string;
-}
-
-export interface CreateDocumentoPayload {
-  file: File;
-  titulo: string;
-  expedienteId?: string;
-  codigo?: string;
-  descripcion?: string;
-  tipoDocumental?: string;
-  comment?: string;
-}
-
-export interface UploadVersionPayload {
-  file: File;
-  majorVersion?: boolean;
-  comment?: string;
-}
-
-export async function checkAlfrescoHealth(): Promise<AlfrescoHealthStatus> {
-  const { data } = await api.get<AlfrescoHealthStatus>("/alfresco/health");
-  return data;
-}
+import type { AlfrescoVersionList } from "@/modules/alfresco";
+import type { PaginatedResponse } from "@/types/pagination.types";
+import type {
+  CreateDocumentoPayload,
+  Documento,
+  ListDocumentosParams,
+  UploadVersionPayload,
+} from "../types/documento.types";
 
 export async function listDocumentos(
   params: ListDocumentosParams = {},
@@ -179,15 +101,4 @@ export async function deleteDocumento(
   permanent = false,
 ): Promise<void> {
   await api.delete(`/documentos/${id}`, { params: { permanent } });
-}
-
-export function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
-  const units = ["B", "KB", "MB", "GB"];
-  const exponent = Math.min(
-    Math.floor(Math.log(bytes) / Math.log(1024)),
-    units.length - 1,
-  );
-  const value = bytes / 1024 ** exponent;
-  return `${value >= 10 || exponent === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[exponent]}`;
 }

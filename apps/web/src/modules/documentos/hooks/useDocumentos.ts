@@ -1,0 +1,68 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  createDocumento,
+  deleteDocumento,
+  listDocumentos,
+  listDocumentoVersions,
+  uploadDocumentoVersion,
+} from "../services/documentos.service";
+import type {
+  ListDocumentosParams,
+  UploadVersionPayload,
+} from "../types/documento.types";
+
+export const DOCUMENTOS_QUERY_KEY = ["documentos"] as const;
+
+export function useDocumentosQuery(params: ListDocumentosParams) {
+  return useQuery({
+    queryKey: [...DOCUMENTOS_QUERY_KEY, params],
+    queryFn: () => listDocumentos(params),
+  });
+}
+
+export function useDocumentoVersionsQuery(documentoId: string | null) {
+  return useQuery({
+    queryKey: [...DOCUMENTOS_QUERY_KEY, documentoId, "versions"],
+    queryFn: () => listDocumentoVersions(documentoId!),
+    enabled: Boolean(documentoId),
+  });
+}
+
+export function useCreateDocumentoMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: createDocumento,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: DOCUMENTOS_QUERY_KEY });
+    },
+  });
+}
+
+export function useUploadDocumentoVersionMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: UploadVersionPayload;
+    }) => uploadDocumentoVersion(id, payload),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: DOCUMENTOS_QUERY_KEY });
+    },
+  });
+}
+
+export function useDeleteDocumentoMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => deleteDocumento(id, false),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: DOCUMENTOS_QUERY_KEY });
+    },
+  });
+}
