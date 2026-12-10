@@ -1,12 +1,5 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
-} from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
+import { AuditableEntity, bigintToNumberTransformer } from '../../../common';
 import { Expediente } from '../../expedientes/entities/expediente.entity';
 
 export enum DocumentoEstado {
@@ -15,17 +8,8 @@ export enum DocumentoEstado {
   ANULADO = 'ANULADO',
 }
 
-const bigintTransformer = {
-  to: (value: number | null | undefined) => value,
-  from: (value: string | number | null) =>
-    value === null || value === undefined ? 0 : Number(value),
-};
-
 @Entity({ name: 'documentos' })
-export class Documento {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class Documento extends AuditableEntity {
   @Column({ name: 'expediente_id', type: 'uuid', nullable: true })
   expedienteId: string | null;
 
@@ -63,7 +47,7 @@ export class Documento {
     name: 'tamano_bytes',
     type: 'bigint',
     default: 0,
-    transformer: bigintTransformer,
+    transformer: bigintToNumberTransformer,
   })
   tamanoBytes: number;
 
@@ -97,21 +81,4 @@ export class Documento {
     default: DocumentoEstado.ACTIVO,
   })
   estado: DocumentoEstado;
-
-  @Column({ name: 'creado_por', type: 'varchar', length: 120 })
-  creadoPor: string;
-
-  @Column({
-    name: 'actualizado_por',
-    type: 'varchar',
-    length: 120,
-    nullable: true,
-  })
-  actualizadoPor: string | null;
-
-  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
-  updatedAt: Date;
 }

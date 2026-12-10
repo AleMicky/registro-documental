@@ -10,29 +10,24 @@ import {
   Patch,
   Post,
   Query,
-  UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
-  CurrentUser,
-  KeycloakJwtGuard,
-  type AuthenticatedUser,
-} from '../auth';
+  DeletePermanentQueryDto,
+  type PaginatedResponse,
+  Protected,
+} from '../../common';
+import { CurrentUser, type AuthenticatedUser } from '../auth';
 import {
   CreateExpedienteDto,
-  DeleteExpedienteQueryDto,
   ListExpedientesQueryDto,
   UpdateExpedienteDto,
 } from './dto/expediente.dto';
 import type { Expediente } from './entities/expediente.entity';
-import {
-  ExpedientesService,
-  type PaginatedExpedientesResponse,
-} from './expedientes.service';
+import { ExpedientesService } from './expedientes.service';
 
 @ApiTags('Expedientes')
-@ApiBearerAuth()
-@UseGuards(KeycloakJwtGuard)
+@Protected()
 @Controller('expedientes')
 export class ExpedientesController {
   constructor(private readonly expedientesService: ExpedientesService) {}
@@ -52,7 +47,7 @@ export class ExpedientesController {
   @ApiOperation({ summary: 'Listar expedientes con paginación y filtros' })
   findAll(
     @Query() query: ListExpedientesQueryDto,
-  ): Promise<PaginatedExpedientesResponse> {
+  ): Promise<PaginatedResponse<Expediente>> {
     return this.expedientesService.findAll(query);
   }
 
@@ -81,7 +76,7 @@ export class ExpedientesController {
   })
   remove(
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() query: DeleteExpedienteQueryDto,
+    @Query() query: DeletePermanentQueryDto,
   ): Promise<void> {
     return this.expedientesService.remove(id, query.permanent ?? false);
   }

@@ -13,24 +13,25 @@ import {
   Query,
   StreamableFile,
   UploadedFile,
-  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
-  ApiBearerAuth,
   ApiBody,
   ApiConsumes,
   ApiOperation,
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
-import { KeycloakJwtGuard } from '../../modules/auth';
+import {
+  buildStreamableFile,
+  DeletePermanentQueryDto,
+  DownloadAttachmentQueryDto,
+  Protected,
+} from '../../common';
 import { AlfrescoService } from './alfresco.service';
 import {
   CreateFolderDto,
-  DeleteNodeQueryDto,
-  DownloadContentQueryDto,
   ListChildrenQueryDto,
   SearchNodesQueryDto,
   UpdateContentQueryDto,
@@ -46,8 +47,7 @@ import type {
 } from './types/alfresco.types';
 
 @ApiTags('Alfresco')
-@ApiBearerAuth()
-@UseGuards(KeycloakJwtGuard)
+@Protected()
 @Controller('alfresco')
 export class AlfrescoController {
   constructor(private readonly alfrescoService: AlfrescoService) {}
@@ -155,7 +155,7 @@ export class AlfrescoController {
   @ApiOperation({ summary: 'Descargar o visualizar el contenido de un documento' })
   async downloadContent(
     @Param('nodeId') nodeId: string,
-    @Query() query: DownloadContentQueryDto,
+    @Query() query: DownloadAttachmentQueryDto,
   ): Promise<StreamableFile> {
     const attachment = query.attachment ?? true;
     const downloaded = await this.alfrescoService.downloadContent(
@@ -163,16 +163,7 @@ export class AlfrescoController {
       attachment,
     );
 
-    const dispositionType = attachment ? 'attachment' : 'inline';
-    const disposition = downloaded.fileName
-      ? `${dispositionType}; filename="${downloaded.fileName.replace(/"/g, '')}"`
-      : dispositionType;
-
-    return new StreamableFile(downloaded.buffer, {
-      type: downloaded.contentType,
-      disposition,
-      length: downloaded.contentLength,
-    });
+    return buildStreamableFile({ ...downloaded, attachment });
   }
 
   @Put('documents/:nodeId/content')
@@ -188,7 +179,9 @@ export class AlfrescoController {
       },
     },
   })
-  @ApiOperation({ summary: 'Actualizar el contenido binario (nueva versión) de un documento' })
+  @ApiOperation({
+    summary: 'Actualizar el contenido binario (nueva versión) de un documento',
+  })
   updateContent(
     @Param('nodeId') nodeId: string,
     @UploadedFile() file: UploadedFilePayload | undefined,
@@ -228,10 +221,12 @@ export class AlfrescoController {
   @Delete('nodes/:nodeId')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiParam({ name: 'nodeId', description: 'ID del nodo en Alfresco' })
-  @ApiOperation({ summary: 'Eliminar un nodo en Alfresco (papelera o permanente)' })
+  @ApiOperation({
+    summary: 'Eliminar un nodo en Alfresco (papelera o permanente)',
+  })
   deleteNode(
     @Param('nodeId') nodeId: string,
-    @Query() query: DeleteNodeQueryDto,
+    @Query() query: DeletePermanentQueryDto,
   ): Promise<void> {
     return this.alfrescoService.deleteNode(nodeId, query.permanent ?? false);
   }

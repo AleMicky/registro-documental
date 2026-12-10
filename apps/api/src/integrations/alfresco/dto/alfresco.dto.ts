@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
+import { Type } from 'class-transformer';
 import {
   IsBoolean,
   IsInt,
@@ -10,17 +10,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
-
-function toOptionalBoolean(value: unknown): unknown {
-  if (value === undefined || value === null || value === '') return undefined;
-  if (typeof value === 'boolean') return value;
-  if (typeof value === 'string') {
-    const normalized = value.trim().toLowerCase();
-    if (normalized === 'true' || normalized === '1') return true;
-    if (normalized === 'false' || normalized === '0') return false;
-  }
-  return value;
-}
+import { TransformOptionalBoolean } from '../../../common';
 
 export class ListChildrenQueryDto {
   @ApiPropertyOptional({ default: 0, minimum: 0 })
@@ -62,7 +52,8 @@ export class CreateFolderDto {
   name: string;
 
   @ApiPropertyOptional({
-    description: 'ID del nodo padre en Alfresco (por defecto ALFRESCO_ROOT_NODE_ID)',
+    description:
+      'ID del nodo padre en Alfresco (por defecto ALFRESCO_ROOT_NODE_ID)',
     example: '-root-',
   })
   @IsOptional()
@@ -89,7 +80,7 @@ export class CreateFolderDto {
 
   @ApiPropertyOptional({ default: false })
   @IsOptional()
-  @Transform(({ value }) => toOptionalBoolean(value))
+  @TransformOptionalBoolean()
   @IsBoolean()
   autoRename?: boolean;
 
@@ -105,7 +96,8 @@ export class CreateFolderDto {
 
 export class UploadDocumentDto {
   @ApiPropertyOptional({
-    description: 'ID del nodo padre en Alfresco (por defecto ALFRESCO_ROOT_NODE_ID)',
+    description:
+      'ID del nodo padre en Alfresco (por defecto ALFRESCO_ROOT_NODE_ID)',
   })
   @IsOptional()
   @IsString()
@@ -138,19 +130,19 @@ export class UploadDocumentDto {
 
   @ApiPropertyOptional({ default: true })
   @IsOptional()
-  @Transform(({ value }) => toOptionalBoolean(value))
+  @TransformOptionalBoolean()
   @IsBoolean()
   autoRename?: boolean;
 
   @ApiPropertyOptional({ default: false })
   @IsOptional()
-  @Transform(({ value }) => toOptionalBoolean(value))
+  @TransformOptionalBoolean()
   @IsBoolean()
   overwrite?: boolean;
 
   @ApiPropertyOptional({ default: false })
   @IsOptional()
-  @Transform(({ value }) => toOptionalBoolean(value))
+  @TransformOptionalBoolean()
   @IsBoolean()
   majorVersion?: boolean;
 
@@ -190,7 +182,7 @@ export class UpdateNodeDto {
 export class UpdateContentQueryDto {
   @ApiPropertyOptional({ default: false })
   @IsOptional()
-  @Transform(({ value }) => toOptionalBoolean(value))
+  @TransformOptionalBoolean()
   @IsBoolean()
   majorVersion?: boolean;
 
@@ -205,31 +197,10 @@ export class UpdateContentQueryDto {
   name?: string;
 }
 
-export class DownloadContentQueryDto {
-  @ApiPropertyOptional({
-    default: true,
-    description: 'true para descarga (attachment), false para vista en línea',
-  })
-  @IsOptional()
-  @Transform(({ value }) => toOptionalBoolean(value))
-  @IsBoolean()
-  attachment?: boolean;
-}
-
-export class DeleteNodeQueryDto {
-  @ApiPropertyOptional({
-    default: false,
-    description: 'true para eliminar permanentemente sin pasar por papelera',
-  })
-  @IsOptional()
-  @Transform(({ value }) => toOptionalBoolean(value))
-  @IsBoolean()
-  permanent?: boolean;
-}
-
 export class SearchNodesQueryDto {
   @ApiProperty({
-    description: 'Consulta AFTS de Alfresco (ej. "cm:name:*contrato*" o texto libre)',
+    description:
+      'Consulta AFTS de Alfresco (ej. "cm:name:*contrato*" o texto libre)',
     example: 'resolucion',
   })
   @IsString()

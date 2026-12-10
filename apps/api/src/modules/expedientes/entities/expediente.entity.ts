@@ -1,11 +1,5 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  OneToMany,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
-} from 'typeorm';
+import { Column, Entity, OneToMany } from 'typeorm';
+import { AuditableEntity } from '../../../common';
 import { Documento } from '../../documentos/entities/documento.entity';
 
 export enum ExpedienteEstado {
@@ -16,10 +10,7 @@ export enum ExpedienteEstado {
 }
 
 @Entity({ name: 'expedientes' })
-export class Expediente {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class Expediente extends AuditableEntity {
   @Column({ type: 'varchar', length: 80, unique: true })
   codigo: string;
 
@@ -52,23 +43,6 @@ export class Expediente {
     nullable: true,
   })
   alfrescoPath: string | null;
-
-  @Column({ name: 'creado_por', type: 'varchar', length: 120 })
-  creadoPor: string;
-
-  @Column({
-    name: 'actualizado_por',
-    type: 'varchar',
-    length: 120,
-    nullable: true,
-  })
-  actualizadoPor: string | null;
-
-  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
-  updatedAt: Date;
 
   @OneToMany(() => Documento, (documento) => documento.expediente)
   documentos: Documento[];

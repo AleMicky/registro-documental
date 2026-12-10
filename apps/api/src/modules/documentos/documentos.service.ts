@@ -8,6 +8,12 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
+  buildCreateAudit,
+  buildPaginatedResponse,
+  buildUpdateAudit,
+  type PaginatedResponse,
+} from '../../common';
+import {
   AlfrescoService,
   type AlfrescoVersionList,
   type DownloadedContent,
@@ -22,16 +28,6 @@ import type {
   UploadNewVersionDto,
 } from './dto/documento.dto';
 import { Documento, DocumentoEstado } from './entities/documento.entity';
-
-export interface PaginatedDocumentosResponse {
-  data: Documento[];
-  meta: {
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  };
-}
 
 @Injectable()
 export class DocumentosService {
@@ -112,8 +108,7 @@ export class DocumentosService {
       alfrescoPath,
       versionLabel,
       estado: DocumentoEstado.ACTIVO,
-      creadoPor: user.username || user.sub,
-      actualizadoPor: user.username || user.sub,
+      ...buildCreateAudit(user),
     });
 
     try {
@@ -126,7 +121,7 @@ export class DocumentosService {
 
   async findAll(
     query: ListDocumentosQueryDto,
-  ): Promise<PaginatedDocumentosResponse> {
+  ): Promise<PaginatedResponse<Documento>> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
 
@@ -162,16 +157,7 @@ export class DocumentosService {
     }
 
     const [data, total] = await qb.getManyAndCount();
-
-    return {
-      data,
-      meta: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-      },
-    };
+    return buildPaginatedResponse(data, total, page, limit);
   }
 
   async findOne(id: string): Promise<Documento> {
@@ -244,7 +230,7 @@ export class DocumentosService {
       documento.estado = dto.estado;
     }
 
-    documento.actualizadoPor = user.username || user.sub;
+    Object.assign(documento, buildUpdateAudit(user));
 
     return this.documentoRepo.save(documento);
   }
@@ -281,7 +267,7 @@ export class DocumentosService {
     if (updatedNode.path?.name) {
       documento.alfrescoPath = `${updatedNode.path.name}/${updatedNode.name}`;
     }
-    documento.actualizadoPor = user.username || user.sub;
+    Object.assign(documento, buildUpdateAudit(user));
 
     return this.documentoRepo.save(documento);
   }

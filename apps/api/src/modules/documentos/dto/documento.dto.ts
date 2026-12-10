@@ -1,5 +1,4 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsEnum,
@@ -9,19 +8,8 @@ import {
   IsUUID,
   MaxLength,
 } from 'class-validator';
-import { PaginationQueryDto } from '../../../common';
+import { PaginationQueryDto, TransformOptionalBoolean } from '../../../common';
 import { DocumentoEstado } from '../entities/documento.entity';
-
-function toOptionalBoolean(value: unknown): unknown {
-  if (value === undefined || value === null || value === '') return undefined;
-  if (typeof value === 'boolean') return value;
-  if (typeof value === 'string') {
-    const normalized = value.trim().toLowerCase();
-    if (normalized === 'true' || normalized === '1') return true;
-    if (normalized === 'false' || normalized === '0') return false;
-  }
-  return value;
-}
 
 export class CreateDocumentoDto {
   @ApiPropertyOptional({
@@ -122,7 +110,7 @@ export class UpdateDocumentoDto {
 export class UploadNewVersionDto {
   @ApiPropertyOptional({ default: false })
   @IsOptional()
-  @Transform(({ value }) => toOptionalBoolean(value))
+  @TransformOptionalBoolean()
   @IsBoolean()
   majorVersion?: boolean;
 
@@ -160,26 +148,4 @@ export class ListDocumentosQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsString()
   search?: string;
-}
-
-export class DownloadDocumentoQueryDto {
-  @ApiPropertyOptional({
-    default: true,
-    description: 'true para descarga (attachment), false para visualización en línea',
-  })
-  @IsOptional()
-  @Transform(({ value }) => toOptionalBoolean(value))
-  @IsBoolean()
-  attachment?: boolean;
-}
-
-export class DeleteDocumentoQueryDto {
-  @ApiPropertyOptional({
-    default: false,
-    description: 'true para eliminar permanentemente el archivo en Alfresco',
-  })
-  @IsOptional()
-  @Transform(({ value }) => toOptionalBoolean(value))
-  @IsBoolean()
-  permanent?: boolean;
 }

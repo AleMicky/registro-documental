@@ -1,7 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
 import {
-  IsBoolean,
   IsEnum,
   IsNotEmpty,
   IsOptional,
@@ -10,17 +8,6 @@ import {
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../common';
 import { ExpedienteEstado } from '../entities/expediente.entity';
-
-function toOptionalBoolean(value: unknown): unknown {
-  if (value === undefined || value === null || value === '') return undefined;
-  if (typeof value === 'boolean') return value;
-  if (typeof value === 'string') {
-    const normalized = value.trim().toLowerCase();
-    if (normalized === 'true' || normalized === '1') return true;
-    if (normalized === 'false' || normalized === '0') return false;
-  }
-  return value;
-}
 
 export class CreateExpedienteDto {
   @ApiProperty({ example: 'EXP-2026-0001' })
@@ -91,15 +78,4 @@ export class ListExpedientesQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsEnum(ExpedienteEstado)
   estado?: ExpedienteEstado;
-}
-
-export class DeleteExpedienteQueryDto {
-  @ApiPropertyOptional({
-    default: false,
-    description: 'true para eliminar permanentemente la carpeta en Alfresco',
-  })
-  @IsOptional()
-  @Transform(({ value }) => toOptionalBoolean(value))
-  @IsBoolean()
-  permanent?: boolean;
 }

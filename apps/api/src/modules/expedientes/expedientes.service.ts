@@ -6,6 +6,12 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import {
+  buildCreateAudit,
+  buildPaginatedResponse,
+  buildUpdateAudit,
+  type PaginatedResponse,
+} from '../../common';
 import { AlfrescoService } from '../../integrations/alfresco';
 import type { AuthenticatedUser } from '../auth';
 import type {
@@ -14,16 +20,6 @@ import type {
   UpdateExpedienteDto,
 } from './dto/expediente.dto';
 import { Expediente, ExpedienteEstado } from './entities/expediente.entity';
-
-export interface PaginatedExpedientesResponse {
-  data: Expediente[];
-  meta: {
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  };
-}
 
 @Injectable()
 export class ExpedientesService {
@@ -69,8 +65,7 @@ export class ExpedientesService {
       estado: dto.estado ?? ExpedienteEstado.BORRADOR,
       alfrescoFolderId: folder.id,
       alfrescoPath,
-      creadoPor: user.username || user.sub,
-      actualizadoPor: user.username || user.sub,
+      ...buildCreateAudit(user),
     });
 
     try {
@@ -83,7 +78,7 @@ export class ExpedientesService {
 
   async findAll(
     query: ListExpedientesQueryDto,
-  ): Promise<PaginatedExpedientesResponse> {
+  ): Promise<PaginatedResponse<Expediente>> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
 
@@ -106,16 +101,7 @@ export class ExpedientesService {
     }
 
     const [data, total] = await qb.getManyAndCount();
-
-    return {
-      data,
-      meta: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-      },
-    };
+    return buildPaginatedResponse(data, total, page, limit);
   }
 
   async findOne(id: string): Promise<Expediente> {
@@ -148,7 +134,7 @@ export class ExpedientesService {
       expediente.estado = dto.estado;
     }
 
-    expediente.actualizadoPor = user.username || user.sub;
+    Object.assign(expediente, buildUpdateAudit(user));
 
     if (
       expediente.alfrescoFolderId &&
