@@ -4,6 +4,7 @@ import type { PaginatedResponse } from "@/types/pagination.types";
 import type {
   CreateDocumentoPayload,
   Documento,
+  FolderDocumentsResponse,
   ListDocumentosParams,
   UploadVersionPayload,
 } from "../types/documento.types";
@@ -17,6 +18,19 @@ export async function listDocumentos(
   return data;
 }
 
+export async function listDocumentosByFolder(
+  folderId: string,
+  siteId?: string | null,
+): Promise<FolderDocumentsResponse> {
+  const { data } = await api.get<FolderDocumentsResponse>(
+    `/documentos/by-folder/${encodeURIComponent(folderId)}`,
+    {
+      params: siteId ? { siteId } : undefined,
+    },
+  );
+  return data;
+}
+
 export async function createDocumento(
   payload: CreateDocumentoPayload,
 ): Promise<Documento> {
@@ -27,6 +41,9 @@ export async function createDocumento(
   if (payload.expedienteId) {
     formData.append("expedienteId", payload.expedienteId);
   }
+  if (payload.parentFolderId) {
+    formData.append("parentFolderId", payload.parentFolderId);
+  }
   if (payload.codigo) {
     formData.append("codigo", payload.codigo);
   }
@@ -35,6 +52,12 @@ export async function createDocumento(
   }
   if (payload.tipoDocumental) {
     formData.append("tipoDocumental", payload.tipoDocumental);
+  }
+  if (payload.area) {
+    formData.append("area", payload.area);
+  }
+  if (payload.confidencialidad) {
+    formData.append("confidencialidad", payload.confidencialidad);
   }
   if (payload.comment) {
     formData.append("comment", payload.comment);

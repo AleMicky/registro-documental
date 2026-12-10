@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import type { Repository } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
@@ -8,7 +8,11 @@ import type {
 import type { AuthenticatedUser } from '../auth';
 import type { ExpedientesService } from '../expedientes';
 import { DocumentosService } from './documentos.service';
-import { Documento, DocumentoEstado } from './entities/documento.entity';
+import {
+  Documento,
+  DocumentoConfidencialidad,
+  DocumentoEstado,
+} from './entities/documento.entity';
 
 const mockUser: AuthenticatedUser = {
   sub: 'user-1',
@@ -28,6 +32,7 @@ const mockFile: UploadedFilePayload = {
 describe('DocumentosService', () => {
   let service: DocumentosService;
   let repo: {
+    find: ReturnType<typeof vi.fn>;
     findOne: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
@@ -37,6 +42,10 @@ describe('DocumentosService', () => {
     findOne: ReturnType<typeof vi.fn>;
   };
   let alfrescoService: {
+    listChildren: ReturnType<typeof vi.fn>;
+    checkUserFolderPermissions: ReturnType<typeof vi.fn>;
+    extractSiteIdFromPath: ReturnType<typeof vi.fn>;
+    buildShareDocumentUrl: ReturnType<typeof vi.fn>;
     uploadDocument: ReturnType<typeof vi.fn>;
     downloadContent: ReturnType<typeof vi.fn>;
     updateNode: ReturnType<typeof vi.fn>;
@@ -47,6 +56,7 @@ describe('DocumentosService', () => {
 
   beforeEach(() => {
     repo = {
+      find: vi.fn(),
       findOne: vi.fn(),
       create: vi.fn((data: Partial<Documento>) => data as Documento),
       save: vi.fn((entity: Documento) =>
@@ -60,6 +70,13 @@ describe('DocumentosService', () => {
     };
 
     alfrescoService = {
+      listChildren: vi.fn(),
+      checkUserFolderPermissions: vi.fn(),
+      extractSiteIdFromPath: vi.fn(() => 'legal'),
+      buildShareDocumentUrl: vi.fn(
+        (nodeId: string, siteId?: string | null) =>
+          `http://localhost:8080/share/page/site/${siteId ?? 'default'}/document-details?nodeRef=workspace://SpacesStore/${nodeId}`,
+      ),
       uploadDocument: vi.fn(),
       downloadContent: vi.fn(),
       updateNode: vi.fn(),
@@ -190,5 +207,101 @@ describe('DocumentosService', () => {
     expect(updated.versionLabel).toBe('2.0');
     expect(updated.tamanoBytes).toBe(4096);
     expect(updated.nombreArchivo).toBe('resolucion-v2.pdf');
+  });
+
+  it('rechaza la carga en parentFolderId si la cuenta no tiene permisos en Alfresco', async () => {
+    alfrescoService.checkUserFolderPermissions.mockResolvedValueOnce({
+      folderId: 'folder-readonly',
+      folderName: 'Solo lectura',
+      folderPath: '/Company Home/Sites/legal/documentLibrary/Solo lectura',
+      siteId: 'legal',
+      siteRole: 'SiteConsumer',
+      username: 'alejandro.mamani',
+      canUpload: false,
+      reason: 'Tu rol en el sitio (SiteConsumer) solo permite lectura.',
+    });
+
+    await expect(
+      service.create(
+        mockFile,
+        {
+          titulo: 'Documento restringido',
+          parentFolderId: 'folder-readonly',
+        },
+        mockUser,
+      ),
+    ).rejects.toThrow(ForbiddenException);
+
+    expect(alfrescoService.uploadDocument).not.toHaveBeenCalled();
+  });
+
+  it('combina archivos de una carpeta de Alfresco con su ficha y marca los demás como Sin ficha', async () => {
+    alfrescoService.listChildren.mockResolvedValueOnce({
+      items: [
+        {
+          id: 'node-con-ficha',
+          name: 'resolucion.pdf',
+          nodeType: 'cm:content',
+          isFolder: false,
+          isFile: true,
+          content: { mimeType: 'application/pdf', sizeInBytes: 2048 },
+          path: { name: '/Company Home/Sites/legal/documentLibrary' },
+          properties: { 'cm:versionLabel': '1.0' },
+        },
+        {
+          id: 'node-sin-ficha',
+          name: 'borrador-externo.docx',
+          nodeType: 'cm:content',
+          isFolder: false,
+          isFile: true,
+          content: {
+            mimeType:
+              'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            sizeInBytes: 5120,
+          },
+          path: { name: '/Company Home/Sites/legal/documentLibrary' },
+          properties: { 'cm:versionLabel': '1.0' },
+        },
+      ],
+      pagination: {
+        count: 2,
+        hasMoreItems: false,
+        skipCount: 0,
+        maxItems: 200,
+      },
+    });
+
+    repo.find.mockResolvedValueOnce([
+      {
+        id: 'doc-uuid-1',
+        titulo: 'Resolución 045/2026',
+        area: 'Gerencia Legal',
+        tipoDocumental: 'RESOLUCION',
+        confidencialidad: DocumentoConfidencialidad.CONFIDENCIAL,
+        estado: DocumentoEstado.ACTIVO,
+        creadoPor: 'alejandro.mamani',
+        nombreArchivo: 'resolucion.pdf',
+        mimeType: 'application/pdf',
+        tamanoBytes: 2048,
+        alfrescoNodeId: 'node-con-ficha',
+        alfrescoPath: '/Company Home/Sites/legal/documentLibrary/resolucion.pdf',
+        versionLabel: '1.0',
+      } as Documento,
+    ]);
+
+    const result = await service.listByFolder('doclib-1', 'legal');
+
+    expect(result.total).toBe(2);
+    expect(result.items[0].hasFicha).toBe(true);
+    expect(result.items[0].documento?.area).toBe('Gerencia Legal');
+    expect(result.items[0].documento?.confidencialidad).toBe(
+      DocumentoConfidencialidad.CONFIDENCIAL,
+    );
+    expect(result.items[0].shareUrl).toContain('node-con-ficha');
+
+    expect(result.items[1].hasFicha).toBe(false);
+    expect(result.items[1].documento).toBeNull();
+    expect(result.items[1].nombreArchivo).toBe('borrador-externo.docx');
+    expect(result.items[1].shareUrl).toContain('node-sin-ficha');
   });
 });

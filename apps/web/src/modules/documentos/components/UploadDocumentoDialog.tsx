@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { FolderOpen, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { FormField } from "@/components/common";
@@ -22,15 +22,22 @@ import {
 } from "@/components/ui/select";
 import type { Expediente } from "@/modules/expedientes";
 import {
+  DOCUMENTO_CONFIDENCIALIDAD_LABELS,
+  DOCUMENTO_CONFIDENCIALIDADES,
   TIPOS_DOCUMENTALES,
   type UploadDocumentoFormValues,
   uploadDocumentoSchema,
 } from "../schemas/documento.schema";
-import type { CreateDocumentoPayload } from "../types/documento.types";
+import type {
+  CreateDocumentoPayload,
+  DocumentoConfidencialidad,
+  SelectedSpaceFolder,
+} from "../types/documento.types";
 
 interface UploadDocumentoDialogProps {
   open: boolean;
   defaultExpedienteId?: string;
+  targetFolder?: SelectedSpaceFolder | null;
   expedientes: Expediente[];
   isSubmitting: boolean;
   onOpenChange: (open: boolean) => void;
@@ -40,6 +47,7 @@ interface UploadDocumentoDialogProps {
 export function UploadDocumentoDialog({
   open,
   defaultExpedienteId,
+  targetFolder,
   expedientes,
   isSubmitting,
   onOpenChange,
@@ -54,6 +62,8 @@ export function UploadDocumentoDialog({
       titulo: "",
       codigo: "",
       tipoDocumental: "NONE",
+      area: "",
+      confidencialidad: "INTERNA",
       expedienteId: defaultExpedienteId || "NONE",
       descripcion: "",
     },
@@ -65,11 +75,13 @@ export function UploadDocumentoDialog({
         titulo: "",
         codigo: "",
         tipoDocumental: "NONE",
-        expedienteId: defaultExpedienteId || "NONE",
+        area: "",
+        confidencialidad: "INTERNA",
+        expedienteId: targetFolder ? "NONE" : defaultExpedienteId || "NONE",
         descripcion: "",
       });
     }
-  }, [open, defaultExpedienteId, form]);
+  }, [open, defaultExpedienteId, targetFolder, form]);
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
@@ -86,6 +98,11 @@ export function UploadDocumentoDialog({
     }
 
     setFileError(null);
+    const expedienteId =
+      !targetFolder && values.expedienteId && values.expedienteId !== "NONE"
+        ? values.expedienteId
+        : undefined;
+
     onSubmit({
       file: selectedFile,
       titulo: values.titulo,
@@ -94,23 +111,41 @@ export function UploadDocumentoDialog({
         values.tipoDocumental && values.tipoDocumental !== "NONE"
           ? values.tipoDocumental
           : undefined,
-      expedienteId:
-        values.expedienteId && values.expedienteId !== "NONE"
-          ? values.expedienteId
+      area: values.area?.trim() || undefined,
+      confidencialidad:
+        values.confidencialidad && values.confidencialidad !== "NONE"
+          ? (values.confidencialidad as DocumentoConfidencialidad)
           : undefined,
+      expedienteId,
+      parentFolderId: targetFolder?.folderId,
       descripcion: values.descripcion || undefined,
     });
   };
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Subir documento</DialogTitle>
           <DialogDescription>
-            El archivo se almacenará en Alfresco y sus metadatos en PostgreSQL.
+            El archivo se almacenará en Alfresco y su ficha documental se
+            registrará en PostgreSQL.
           </DialogDescription>
         </DialogHeader>
+
+        {targetFolder && (
+          <div className="flex items-center gap-2 rounded-md border bg-muted/50 px-3 py-2 text-xs">
+            <FolderOpen className="size-4 shrink-0 text-amber-500" />
+            <div className="min-w-0">
+              <span className="font-medium text-foreground">
+                Carpeta destino:{" "}
+              </span>
+              <span className="truncate font-mono text-muted-foreground">
+                {targetFolder.displayPath}
+              </span>
+            </div>
+          </div>
+        )}
 
         <form
           onSubmit={form.handleSubmit(handleFormSubmit)}
@@ -151,14 +186,41 @@ export function UploadDocumentoDialog({
           </FormField>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label="Código (opcional)" htmlFor="doc-codigo">
+            <FormField label="Área" htmlFor="doc-area">
               <Input
-                id="doc-codigo"
-                placeholder="RES-2026-045"
-                {...form.register("codigo")}
+                id="doc-area"
+                placeholder="Ej. Gerencia Legal"
+                {...form.register("area")}
               />
             </FormField>
 
+            <FormField label="Confidencialidad">
+              <Controller
+                control={form.control}
+                name="confidencialidad"
+                render={({ field }) => (
+                  <Select
+                    value={field.value ?? "NONE"}
+                    onValueChange={field.onChange}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Seleccionar nivel" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="NONE">Sin especificar</SelectItem>
+                      {DOCUMENTO_CONFIDENCIALIDADES.map((nivel) => (
+                        <SelectItem key={nivel} value={nivel}>
+                          {DOCUMENTO_CONFIDENCIALIDAD_LABELS[nivel]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </FormField>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
             <FormField label="Tipo documental">
               <Controller
                 control={form.control}
@@ -183,34 +245,44 @@ export function UploadDocumentoDialog({
                 )}
               />
             </FormField>
+
+            <FormField label="Código (opcional)" htmlFor="doc-codigo">
+              <Input
+                id="doc-codigo"
+                placeholder="RES-2026-045"
+                {...form.register("codigo")}
+              />
+            </FormField>
           </div>
 
-          <FormField label="Expediente (opcional)">
-            <Controller
-              control={form.control}
-              name="expedienteId"
-              render={({ field }) => (
-                <Select
-                  value={field.value ?? "NONE"}
-                  onValueChange={field.onChange}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Sin expediente asociado" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="NONE">
-                      Sin expediente asociado
-                    </SelectItem>
-                    {expedientes.map((exp) => (
-                      <SelectItem key={exp.id} value={exp.id}>
-                        {exp.codigo} — {exp.titulo}
+          {!targetFolder && (
+            <FormField label="Expediente (opcional)">
+              <Controller
+                control={form.control}
+                name="expedienteId"
+                render={({ field }) => (
+                  <Select
+                    value={field.value ?? "NONE"}
+                    onValueChange={field.onChange}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Sin expediente asociado" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="NONE">
+                        Sin expediente asociado
                       </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </FormField>
+                      {expedientes.map((exp) => (
+                        <SelectItem key={exp.id} value={exp.id}>
+                          {exp.codigo} — {exp.titulo}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </FormField>
+          )}
 
           <FormField label="Descripción (opcional)" htmlFor="doc-desc">
             <Input

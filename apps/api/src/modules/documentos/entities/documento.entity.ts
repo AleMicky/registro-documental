@@ -8,6 +8,13 @@ export enum DocumentoEstado {
   ANULADO = 'ANULADO',
 }
 
+export enum DocumentoConfidencialidad {
+  PUBLICA = 'PUBLICA',
+  INTERNA = 'INTERNA',
+  CONFIDENCIAL = 'CONFIDENCIAL',
+  RESERVADA = 'RESERVADA',
+}
+
 @Entity({ name: 'documentos' })
 export class Documento extends AuditableEntity {
   @Column({ name: 'expediente_id', type: 'uuid', nullable: true })
@@ -36,6 +43,20 @@ export class Documento extends AuditableEntity {
     nullable: true,
   })
   tipoDocumental: string | null;
+
+  @Column({
+    type: 'varchar',
+    length: 120,
+    nullable: true,
+  })
+  area: string | null;
+
+  @Column({
+    type: 'varchar',
+    length: 40,
+    nullable: true,
+  })
+  confidencialidad: DocumentoConfidencialidad | null;
 
   @Column({ name: 'nombre_archivo', type: 'varchar', length: 255 })
   nombreArchivo: string;

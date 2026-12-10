@@ -4,6 +4,58 @@ export interface AlfrescoHealthStatus {
   message?: string;
 }
 
+export type AlfrescoSiteRole =
+  | "SiteManager"
+  | "SiteCollaborator"
+  | "SiteContributor"
+  | "SiteConsumer"
+  | (string & {});
+
+export interface AlfrescoUserSite {
+  id: string;
+  guid?: string;
+  title: string;
+  description?: string;
+  visibility: string;
+  role: AlfrescoSiteRole;
+  documentLibraryId: string | null;
+}
+
+export interface AlfrescoNode {
+  id: string;
+  name: string;
+  nodeType: string;
+  isFolder: boolean;
+  isFile: boolean;
+  parentId?: string;
+  path?: {
+    name?: string;
+  };
+  properties?: Record<string, unknown>;
+}
+
+export interface AlfrescoNodeList {
+  items: AlfrescoNode[];
+  pagination: {
+    count: number;
+    hasMoreItems: boolean;
+    totalItems?: number;
+    skipCount: number;
+    maxItems: number;
+  };
+}
+
+export interface AlfrescoFolderPermissions {
+  folderId: string;
+  folderName: string;
+  folderPath: string | null;
+  siteId: string | null;
+  siteRole: AlfrescoSiteRole | null;
+  username: string;
+  canUpload: boolean;
+  reason: string;
+}
+
 export interface AlfrescoVersion {
   id: string;
   name: string;

@@ -1,12 +1,13 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import {
   buildCreateAudit,
   buildPaginatedResponse,
@@ -28,6 +29,28 @@ import type {
   UploadNewVersionDto,
 } from './dto/documento.dto';
 import { Documento, DocumentoEstado } from './entities/documento.entity';
+
+export interface FolderDocumentItem {
+  alfrescoNodeId: string;
+  nombreArchivo: string;
+  mimeType: string;
+  tamanoBytes: number;
+  alfrescoPath: string | null;
+  modifiedAt: string | null;
+  modifiedBy: string | null;
+  createdByAlfresco: string | null;
+  versionLabel: string;
+  shareUrl: string;
+  hasFicha: boolean;
+  documento: Documento | null;
+}
+
+export interface FolderDocumentsResponse {
+  folderId: string;
+  siteId: string | null;
+  items: FolderDocumentItem[];
+  total: number;
+}
 
 @Injectable()
 export class DocumentosService {
@@ -68,7 +91,15 @@ export class DocumentosService {
       }
       targetParentId = expediente.alfrescoFolderId;
       targetRelativePath = undefined;
-    } else if (!targetParentId && !targetRelativePath) {
+    } else if (targetParentId) {
+      const permissions = await this.alfrescoService.checkUserFolderPermissions(
+        targetParentId,
+        user.username,
+      );
+      if (!permissions.canUpload) {
+        throw new ForbiddenException(permissions.reason);
+      }
+    } else if (!targetRelativePath) {
       const currentYear = new Date().getFullYear();
       targetRelativePath = `Documentos/${currentYear}`;
     }
@@ -98,6 +129,8 @@ export class DocumentosService {
       titulo: dto.titulo.trim(),
       descripcion: dto.descripcion?.trim() ?? null,
       tipoDocumental: dto.tipoDocumental?.trim() ?? null,
+      area: dto.area?.trim() ?? null,
+      confidencialidad: dto.confidencialidad ?? null,
       nombreArchivo: uploadedNode.name,
       mimeType:
         uploadedNode.content?.mimeType ||
@@ -158,6 +191,75 @@ export class DocumentosService {
 
     const [data, total] = await qb.getManyAndCount();
     return buildPaginatedResponse(data, total, page, limit);
+  }
+
+  async listByFolder(
+    folderId: string,
+    siteId?: string,
+  ): Promise<FolderDocumentsResponse> {
+    const children = await this.alfrescoService.listChildren(folderId, {
+      where: '(isFile=true)',
+      maxItems: 200,
+    });
+
+    const nodeIds = children.items.map((item) => item.id);
+    const docs =
+      nodeIds.length > 0
+        ? await this.documentoRepo.find({
+            where: { alfrescoNodeId: In(nodeIds) },
+            relations: { expediente: true },
+          })
+        : [];
+
+    const docsByNodeId = new Map<string, Documento>(
+      docs.map((doc) => [doc.alfrescoNodeId, doc]),
+    );
+
+    const resolvedSiteId =
+      siteId?.trim() ||
+      this.alfrescoService.extractSiteIdFromPath(
+        children.items[0]?.path?.name,
+      );
+
+    const items: FolderDocumentItem[] = children.items.map((node) => {
+      const doc = docsByNodeId.get(node.id) ?? null;
+      const nodePath = node.path?.name
+        ? `${node.path.name}/${node.name}`
+        : node.name;
+      const itemSiteId =
+        resolvedSiteId || this.alfrescoService.extractSiteIdFromPath(nodePath);
+
+      return {
+        alfrescoNodeId: node.id,
+        nombreArchivo: doc?.nombreArchivo ?? node.name,
+        mimeType:
+          doc?.mimeType ??
+          node.content?.mimeType ??
+          'application/octet-stream',
+        tamanoBytes: doc?.tamanoBytes ?? node.content?.sizeInBytes ?? 0,
+        alfrescoPath: doc?.alfrescoPath ?? nodePath,
+        modifiedAt: node.modifiedAt ?? doc?.updatedAt?.toISOString() ?? null,
+        modifiedBy:
+          node.modifiedByUser?.displayName ?? node.modifiedByUser?.id ?? null,
+        createdByAlfresco:
+          node.createdByUser?.displayName ?? node.createdByUser?.id ?? null,
+        versionLabel:
+          doc?.versionLabel ?? this.extractVersionLabel(node.properties),
+        shareUrl: this.alfrescoService.buildShareDocumentUrl(
+          node.id,
+          itemSiteId,
+        ),
+        hasFicha: Boolean(doc),
+        documento: doc,
+      };
+    });
+
+    return {
+      folderId,
+      siteId: resolvedSiteId,
+      items,
+      total: items.length,
+    };
   }
 
   async findOne(id: string): Promise<Documento> {
@@ -225,6 +327,12 @@ export class DocumentosService {
     }
     if (dto.tipoDocumental !== undefined) {
       documento.tipoDocumental = dto.tipoDocumental.trim();
+    }
+    if (dto.area !== undefined) {
+      documento.area = dto.area.trim() || null;
+    }
+    if (dto.confidencialidad !== undefined) {
+      documento.confidencialidad = dto.confidencialidad;
     }
     if (dto.estado !== undefined) {
       documento.estado = dto.estado;

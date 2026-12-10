@@ -1,8 +1,25 @@
 export { AlfrescoStatusBadge } from "./components/AlfrescoStatusBadge";
 export { useAlfrescoHealth } from "./hooks/useAlfrescoHealth";
-export { checkAlfrescoHealth } from "./services/alfresco.service";
+export {
+  alfrescoSpaceKeys,
+  useAlfrescoFolderPermissions,
+  useAlfrescoSubfolders,
+  useMyAlfrescoSpaces,
+} from "./hooks/useAlfrescoSpaces";
+export {
+  checkAlfrescoFolderPermissions,
+  checkAlfrescoHealth,
+  listAlfrescoSubfolders,
+  listMyAlfrescoSpaces,
+  openAlfrescoNodeInViewer,
+} from "./services/alfresco.service";
 export type {
+  AlfrescoFolderPermissions,
   AlfrescoHealthStatus,
+  AlfrescoNode,
+  AlfrescoNodeList,
+  AlfrescoSiteRole,
+  AlfrescoUserSite,
   AlfrescoVersion,
   AlfrescoVersionList,
 } from "./types/alfresco.types";

@@ -1,5 +1,8 @@
 import { z } from "zod";
-import type { DocumentoEstado } from "../types/documento.types";
+import type {
+  DocumentoConfidencialidad,
+  DocumentoEstado,
+} from "../types/documento.types";
 
 export const DOCUMENTO_ESTADOS: DocumentoEstado[] = [
   "ACTIVO",
@@ -22,6 +25,45 @@ export const DOCUMENTO_ESTADO_VARIANTS: Record<
   ANULADO: "destructive",
 };
 
+export const DOCUMENTO_CONFIDENCIALIDADES: DocumentoConfidencialidad[] = [
+  "PUBLICA",
+  "INTERNA",
+  "CONFIDENCIAL",
+  "RESERVADA",
+];
+
+export const DOCUMENTO_CONFIDENCIALIDAD_LABELS: Record<
+  DocumentoConfidencialidad,
+  string
+> = {
+  PUBLICA: "Pública",
+  INTERNA: "Interna",
+  CONFIDENCIAL: "Confidencial",
+  RESERVADA: "Reservada",
+};
+
+export const DOCUMENTO_CONFIDENCIALIDAD_VARIANTS: Record<
+  DocumentoConfidencialidad,
+  "default" | "secondary" | "outline" | "destructive"
+> = {
+  PUBLICA: "outline",
+  INTERNA: "secondary",
+  CONFIDENCIAL: "default",
+  RESERVADA: "destructive",
+};
+
+export const ALFRESCO_SITE_ROLE_LABELS: Record<string, string> = {
+  SiteManager: "Gestor",
+  SiteCollaborator: "Colaborador",
+  SiteContributor: "Contribuidor",
+  SiteConsumer: "Lector",
+};
+
+export function formatAlfrescoSiteRole(role?: string | null): string {
+  if (!role) return "Sin rol";
+  return ALFRESCO_SITE_ROLE_LABELS[role] ?? role;
+}
+
 export const TIPOS_DOCUMENTALES = [
   "RESOLUCION",
   "INFORME",
@@ -40,6 +82,8 @@ export const uploadDocumentoSchema = z.object({
     .max(255, "Máximo 255 caracteres."),
   codigo: z.string().trim().max(80, "Máximo 80 caracteres.").optional(),
   tipoDocumental: z.string().optional(),
+  area: z.string().trim().max(120, "Máximo 120 caracteres.").optional(),
+  confidencialidad: z.string().optional(),
   expedienteId: z.string().optional(),
   descripcion: z.string().trim().optional(),
 });

@@ -9,7 +9,10 @@ import {
   MaxLength,
 } from 'class-validator';
 import { PaginationQueryDto, TransformOptionalBoolean } from '../../../common';
-import { DocumentoEstado } from '../entities/documento.entity';
+import {
+  DocumentoConfidencialidad,
+  DocumentoEstado,
+} from '../entities/documento.entity';
 
 export class CreateDocumentoDto {
   @ApiPropertyOptional({
@@ -42,6 +45,17 @@ export class CreateDocumentoDto {
   @IsString()
   @MaxLength(100)
   tipoDocumental?: string;
+
+  @ApiPropertyOptional({ example: 'Gerencia Legal' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  area?: string;
+
+  @ApiPropertyOptional({ enum: DocumentoConfidencialidad })
+  @IsOptional()
+  @IsEnum(DocumentoConfidencialidad)
+  confidencialidad?: DocumentoConfidencialidad;
 
   @ApiPropertyOptional({
     description: 'Nombre personalizado para almacenar el archivo en Alfresco',
@@ -93,6 +107,17 @@ export class UpdateDocumentoDto {
   @IsString()
   @MaxLength(100)
   tipoDocumental?: string;
+
+  @ApiPropertyOptional({ example: 'Gerencia Legal' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  area?: string;
+
+  @ApiPropertyOptional({ enum: DocumentoConfidencialidad })
+  @IsOptional()
+  @IsEnum(DocumentoConfidencialidad)
+  confidencialidad?: DocumentoConfidencialidad;
 
   @ApiPropertyOptional({ enum: DocumentoEstado })
   @IsOptional()
@@ -148,4 +173,14 @@ export class ListDocumentosQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsString()
   search?: string;
+}
+
+export class ListFolderDocumentosQueryDto {
+  @ApiPropertyOptional({
+    description: 'ID corto del sitio en Alfresco para construir enlaces a Share',
+    example: 'biblioteca',
+  })
+  @IsOptional()
+  @IsString()
+  siteId?: string;
 }

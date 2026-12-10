@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS documentos (
   titulo VARCHAR(255) NOT NULL,
   descripcion TEXT NULL,
   tipo_documental VARCHAR(100) NULL,
+  area VARCHAR(120) NULL,
+  confidencialidad VARCHAR(40) NULL,
   nombre_archivo VARCHAR(255) NOT NULL,
   mime_type VARCHAR(150) NOT NULL,
   tamano_bytes BIGINT NOT NULL DEFAULT 0,

@@ -1,6 +1,13 @@
+import type { AlfrescoSiteRole } from "@/modules/alfresco";
 import type { Expediente } from "@/modules/expedientes";
 
 export type DocumentoEstado = "ACTIVO" | "ARCHIVADO" | "ANULADO";
+
+export type DocumentoConfidencialidad =
+  | "PUBLICA"
+  | "INTERNA"
+  | "CONFIDENCIAL"
+  | "RESERVADA";
 
 export interface Documento {
   id: string;
@@ -10,6 +17,8 @@ export interface Documento {
   titulo: string;
   descripcion: string | null;
   tipoDocumental: string | null;
+  area: string | null;
+  confidencialidad: DocumentoConfidencialidad | null;
   nombreArchivo: string;
   mimeType: string;
   tamanoBytes: number;
@@ -21,6 +30,37 @@ export interface Documento {
   actualizadoPor: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface FolderDocumentItem {
+  alfrescoNodeId: string;
+  nombreArchivo: string;
+  mimeType: string;
+  tamanoBytes: number;
+  alfrescoPath: string | null;
+  modifiedAt: string | null;
+  modifiedBy: string | null;
+  createdByAlfresco: string | null;
+  versionLabel: string;
+  shareUrl: string;
+  hasFicha: boolean;
+  documento: Documento | null;
+}
+
+export interface FolderDocumentsResponse {
+  folderId: string;
+  siteId: string | null;
+  items: FolderDocumentItem[];
+  total: number;
+}
+
+export interface SelectedSpaceFolder {
+  folderId: string;
+  folderName: string;
+  siteId: string;
+  siteTitle: string;
+  siteRole: AlfrescoSiteRole;
+  displayPath: string;
 }
 
 export interface ListDocumentosParams {
@@ -36,9 +76,12 @@ export interface CreateDocumentoPayload {
   file: File;
   titulo: string;
   expedienteId?: string;
+  parentFolderId?: string;
   codigo?: string;
   descripcion?: string;
   tipoDocumental?: string;
+  area?: string;
+  confidencialidad?: DocumentoConfidencialidad;
   comment?: string;
 }
 

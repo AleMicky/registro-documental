@@ -222,3 +222,13 @@ export class SearchNodesQueryDto {
   @Max(200)
   maxItems?: number = 25;
 }
+
+export class CheckFolderPermissionsQueryDto {
+  @ApiPropertyOptional({
+    description: 'ID corto del sitio en Alfresco al que pertenece la carpeta',
+    example: 'biblioteca',
+  })
+  @IsOptional()
+  @IsString()
+  siteId?: string;
+}

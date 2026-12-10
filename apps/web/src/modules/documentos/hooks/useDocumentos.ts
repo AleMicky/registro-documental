@@ -3,6 +3,7 @@ import {
   createDocumento,
   deleteDocumento,
   listDocumentos,
+  listDocumentosByFolder,
   listDocumentoVersions,
   uploadDocumentoVersion,
 } from "../services/documentos.service";
@@ -17,6 +18,17 @@ export function useDocumentosQuery(params: ListDocumentosParams) {
   return useQuery({
     queryKey: [...DOCUMENTOS_QUERY_KEY, params],
     queryFn: () => listDocumentos(params),
+  });
+}
+
+export function useFolderDocumentosQuery(
+  folderId: string | null,
+  siteId?: string | null,
+) {
+  return useQuery({
+    queryKey: [...DOCUMENTOS_QUERY_KEY, "by-folder", folderId, siteId ?? ""],
+    queryFn: () => listDocumentosByFolder(folderId!, siteId),
+    enabled: Boolean(folderId),
   });
 }
 

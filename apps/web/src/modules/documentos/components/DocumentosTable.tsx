@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/table";
 import { formatBytes } from "@/lib/format";
 import {
+  DOCUMENTO_CONFIDENCIALIDAD_LABELS,
+  DOCUMENTO_CONFIDENCIALIDAD_VARIANTS,
   DOCUMENTO_ESTADO_LABELS,
   DOCUMENTO_ESTADO_VARIANTS,
 } from "../schemas/documento.schema";
@@ -51,8 +53,8 @@ export function DocumentosTable({
         <TableHeader>
           <TableRow>
             <TableHead>Documento</TableHead>
-            <TableHead className="hidden md:table-cell">Expediente</TableHead>
-            <TableHead className="hidden sm:table-cell">Tipo</TableHead>
+            <TableHead className="hidden md:table-cell">Ficha</TableHead>
+            <TableHead className="hidden sm:table-cell">Registrado por</TableHead>
             <TableHead>Versión</TableHead>
             <TableHead className="hidden lg:table-cell">Tamaño</TableHead>
             <TableHead>Estado</TableHead>
@@ -73,15 +75,36 @@ export function DocumentosTable({
                   </span>
                 </div>
               </TableCell>
-              <TableCell className="hidden text-xs text-muted-foreground md:table-cell">
-                {doc.expediente ? (
-                  <span className="font-mono">{doc.expediente.codigo}</span>
-                ) : (
-                  "—"
-                )}
+              <TableCell className="hidden md:table-cell">
+                <div className="flex flex-wrap items-center gap-1 text-xs">
+                  {doc.area && (
+                    <Badge variant="outline" className="font-normal">
+                      {doc.area}
+                    </Badge>
+                  )}
+                  {doc.tipoDocumental && (
+                    <Badge variant="outline" className="font-normal">
+                      {doc.tipoDocumental}
+                    </Badge>
+                  )}
+                  {doc.confidencialidad && (
+                    <Badge
+                      variant={
+                        DOCUMENTO_CONFIDENCIALIDAD_VARIANTS[
+                          doc.confidencialidad
+                        ]
+                      }
+                    >
+                      {DOCUMENTO_CONFIDENCIALIDAD_LABELS[doc.confidencialidad]}
+                    </Badge>
+                  )}
+                  {!doc.area && !doc.tipoDocumental && !doc.confidencialidad && (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </div>
               </TableCell>
-              <TableCell className="hidden text-xs sm:table-cell">
-                {doc.tipoDocumental ?? "—"}
+              <TableCell className="hidden text-xs text-muted-foreground sm:table-cell">
+                {doc.creadoPor}
               </TableCell>
               <TableCell>
                 <Badge variant="outline" className="font-mono text-xs">

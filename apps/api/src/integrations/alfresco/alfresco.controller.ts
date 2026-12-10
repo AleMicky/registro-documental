@@ -29,8 +29,10 @@ import {
   DownloadAttachmentQueryDto,
   Protected,
 } from '../../common';
+import { CurrentUser, type AuthenticatedUser } from '../../modules/auth';
 import { AlfrescoService } from './alfresco.service';
 import {
+  CheckFolderPermissionsQueryDto,
   CreateFolderDto,
   ListChildrenQueryDto,
   SearchNodesQueryDto,
@@ -39,9 +41,11 @@ import {
   UploadDocumentDto,
 } from './dto/alfresco.dto';
 import type {
+  AlfrescoFolderPermissions,
   AlfrescoHealthStatus,
   AlfrescoNode,
   AlfrescoNodeList,
+  AlfrescoUserSite,
   AlfrescoVersionList,
   UploadedFilePayload,
 } from './types/alfresco.types';
@@ -56,6 +60,38 @@ export class AlfrescoController {
   @ApiOperation({ summary: 'Verificar conectividad con el repositorio Alfresco' })
   checkHealth(): Promise<AlfrescoHealthStatus> {
     return this.alfrescoService.checkHealth();
+  }
+
+  @Get('my-spaces')
+  @ApiOperation({
+    summary:
+      'Listar los sitios de Alfresco a los que la cuenta actual tiene acceso con su rol',
+  })
+  listMySpaces(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<AlfrescoUserSite[]> {
+    return this.alfrescoService.listUserSites(user.username);
+  }
+
+  @Get('folders/:folderId/permissions')
+  @ApiParam({
+    name: 'folderId',
+    description: 'ID de la carpeta en Alfresco',
+  })
+  @ApiOperation({
+    summary:
+      'Verificar en Alfresco si la cuenta actual puede cargar documentos en la carpeta',
+  })
+  checkFolderPermissions(
+    @Param('folderId') folderId: string,
+    @Query() query: CheckFolderPermissionsQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<AlfrescoFolderPermissions> {
+    return this.alfrescoService.checkUserFolderPermissions(
+      folderId,
+      user.username,
+      query.siteId,
+    );
   }
 
   @Get('search')

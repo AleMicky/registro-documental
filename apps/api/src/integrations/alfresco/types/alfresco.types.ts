@@ -22,6 +22,19 @@ export interface AlfrescoPathInfo {
   elements?: AlfrescoPathElement[];
 }
 
+export interface AlfrescoPermissionElement {
+  authorityId: string;
+  name: string;
+  accessStatus: 'ALLOWED' | 'DENIED';
+}
+
+export interface AlfrescoPermissionsInfo {
+  isInheritanceEnabled?: boolean;
+  inherited?: AlfrescoPermissionElement[];
+  locallySet?: AlfrescoPermissionElement[];
+  settable?: string[];
+}
+
 export interface AlfrescoNode {
   id: string;
   name: string;
@@ -38,6 +51,36 @@ export interface AlfrescoNode {
   aspectNames?: string[];
   properties?: Record<string, unknown>;
   path?: AlfrescoPathInfo;
+  permissions?: AlfrescoPermissionsInfo;
+  allowableOperations?: string[];
+}
+
+export type AlfrescoSiteRole =
+  | 'SiteManager'
+  | 'SiteCollaborator'
+  | 'SiteContributor'
+  | 'SiteConsumer'
+  | (string & {});
+
+export interface AlfrescoUserSite {
+  id: string;
+  guid?: string;
+  title: string;
+  description?: string;
+  visibility: string;
+  role: AlfrescoSiteRole;
+  documentLibraryId: string | null;
+}
+
+export interface AlfrescoFolderPermissions {
+  folderId: string;
+  folderName: string;
+  folderPath: string | null;
+  siteId: string | null;
+  siteRole: AlfrescoSiteRole | null;
+  username: string;
+  canUpload: boolean;
+  reason: string;
 }
 
 export interface AlfrescoVersion {

@@ -12,10 +12,13 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { buildAlfrescoConfig, type AlfrescoConfig } from '../../config';
 import type {
+  AlfrescoFolderPermissions,
   AlfrescoHealthStatus,
   AlfrescoNode,
   AlfrescoNodeList,
   AlfrescoPagination,
+  AlfrescoSiteRole,
+  AlfrescoUserSite,
   AlfrescoVersion,
   AlfrescoVersionList,
   CreateFolderParams,
@@ -37,6 +40,48 @@ interface AlfrescoListResponse<T> {
     entries: Array<{ entry: T }>;
   };
 }
+
+interface AlfrescoSiteRoleEntry {
+  id: string;
+  guid?: string;
+  role: AlfrescoSiteRole;
+  site: {
+    id: string;
+    guid?: string;
+    title: string;
+    description?: string;
+    visibility: string;
+    role?: AlfrescoSiteRole;
+  };
+}
+
+interface AlfrescoSiteContainerEntry {
+  id: string;
+  folderId: string;
+}
+
+interface AlfrescoGroupEntry {
+  id: string;
+  displayName?: string;
+}
+
+const WRITE_PERMISSIONS = new Set([
+  'Coordinator',
+  'Collaborator',
+  'Contributor',
+  'SiteManager',
+  'SiteCollaborator',
+  'SiteContributor',
+  'All',
+  'Write',
+  'CreateChildren',
+]);
+
+const WRITE_SITE_ROLES = new Set([
+  'SiteManager',
+  'SiteCollaborator',
+  'SiteContributor',
+]);
 
 interface AlfrescoErrorResponse {
   error?: {
@@ -437,6 +482,272 @@ export class AlfrescoService {
       items: data.list.entries.map((item) => item.entry),
       pagination: data.list.pagination,
     };
+  }
+
+  buildShareDocumentUrl(nodeId: string, siteId?: string | null): string {
+    const cleanNodeId = encodeURIComponent(nodeId.trim());
+    const cleanSiteId = siteId?.trim();
+    if (cleanSiteId) {
+      return `${this.alfrescoConfig.shareUrl}/page/site/${encodeURIComponent(cleanSiteId)}/document-details?nodeRef=workspace://SpacesStore/${cleanNodeId}`;
+    }
+    return `${this.alfrescoConfig.shareUrl}/page/document-details?nodeRef=workspace://SpacesStore/${cleanNodeId}`;
+  }
+
+  async listUserSites(personId: string): Promise<AlfrescoUserSite[]> {
+    const trimmedPersonId = personId.trim();
+    if (!trimmedPersonId) {
+      return [];
+    }
+
+    const url = this.buildCoreUrl(
+      `/people/${encodeURIComponent(trimmedPersonId)}/sites`,
+      { maxItems: 100 },
+    );
+
+    let data: AlfrescoListResponse<AlfrescoSiteRoleEntry>;
+    try {
+      data = await this.requestJson<AlfrescoListResponse<AlfrescoSiteRoleEntry>>(
+        url,
+        { method: 'GET' },
+      );
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        this.logger.warn(
+          `El usuario "${trimmedPersonId}" no existe en Alfresco al consultar sus sitios.`,
+        );
+        return [];
+      }
+      throw error;
+    }
+
+    const rawSites = data.list.entries.map((item) => item.entry);
+    const resolved = await Promise.all(
+      rawSites.map(async (membership): Promise<AlfrescoUserSite> => {
+        const siteId = membership.site?.id || membership.id;
+        const documentLibraryId = await this.getSiteDocumentLibraryId(siteId);
+
+        return {
+          id: siteId,
+          guid: membership.site?.guid || membership.guid,
+          title: membership.site?.title || siteId,
+          description: membership.site?.description,
+          visibility: membership.site?.visibility || 'PRIVATE',
+          role: membership.role || membership.site?.role || 'SiteConsumer',
+          documentLibraryId,
+        };
+      }),
+    );
+
+    return resolved.sort((a, b) => a.title.localeCompare(b.title, 'es'));
+  }
+
+  async checkUserFolderPermissions(
+    folderId: string,
+    personId: string,
+    siteId?: string,
+  ): Promise<AlfrescoFolderPermissions> {
+    const targetId = this.resolveNodeId(folderId);
+    const trimmedPersonId = personId.trim();
+
+    const nodeUrl = this.buildCoreUrl(`/nodes/${encodeURIComponent(targetId)}`, {
+      include: 'path,properties,permissions,allowableOperations',
+    });
+    const nodeData = await this.requestJson<AlfrescoEntryResponse<AlfrescoNode>>(
+      nodeUrl,
+      { method: 'GET' },
+    );
+    const node = nodeData.entry;
+
+    const folderPath = node.path?.name
+      ? `${node.path.name}/${node.name}`
+      : node.name;
+    const resolvedSiteId =
+      siteId?.trim() || this.extractSiteIdFromPath(folderPath);
+
+    if (!node.isFolder) {
+      return {
+        folderId: node.id,
+        folderName: node.name,
+        folderPath,
+        siteId: resolvedSiteId,
+        siteRole: null,
+        username: trimmedPersonId,
+        canUpload: false,
+        reason: 'El nodo seleccionado no es una carpeta.',
+      };
+    }
+
+    const [userGroups, siteRole] = await Promise.all([
+      this.getUserGroupIds(trimmedPersonId),
+      resolvedSiteId
+        ? this.getUserSiteRole(trimmedPersonId, resolvedSiteId)
+        : Promise.resolve(null),
+    ]);
+
+    const authorities = new Set<string>([
+      trimmedPersonId,
+      'GROUP_EVERYONE',
+      ...userGroups,
+    ]);
+
+    if (
+      trimmedPersonId.toLowerCase() === 'admin' ||
+      authorities.has('GROUP_ALFRESCO_ADMINISTRATORS')
+    ) {
+      return {
+        folderId: node.id,
+        folderName: node.name,
+        folderPath,
+        siteId: resolvedSiteId,
+        siteRole,
+        username: trimmedPersonId,
+        canUpload: true,
+        reason: 'Cuenta con permisos de administrador en Alfresco.',
+      };
+    }
+
+    const permissionEntries = [
+      ...(node.permissions?.locallySet ?? []),
+      ...(node.permissions?.isInheritanceEnabled !== false
+        ? (node.permissions?.inherited ?? [])
+        : []),
+    ];
+
+    const matchingEntries = permissionEntries.filter((entry) =>
+      authorities.has(entry.authorityId),
+    );
+
+    const hasExplicitDeny = matchingEntries.some(
+      (entry) =>
+        entry.accessStatus === 'DENIED' && WRITE_PERMISSIONS.has(entry.name),
+    );
+    if (hasExplicitDeny) {
+      return {
+        folderId: node.id,
+        folderName: node.name,
+        folderPath,
+        siteId: resolvedSiteId,
+        siteRole,
+        username: trimmedPersonId,
+        canUpload: false,
+        reason: 'La cuenta tiene restringida la carga en esta carpeta.',
+      };
+    }
+
+    const hasExplicitAllow = matchingEntries.some(
+      (entry) =>
+        entry.accessStatus === 'ALLOWED' && WRITE_PERMISSIONS.has(entry.name),
+    );
+    if (hasExplicitAllow) {
+      return {
+        folderId: node.id,
+        folderName: node.name,
+        folderPath,
+        siteId: resolvedSiteId,
+        siteRole,
+        username: trimmedPersonId,
+        canUpload: true,
+        reason: siteRole
+          ? `Permiso verificado en Alfresco (${siteRole}).`
+          : 'La cuenta tiene permisos de escritura en esta carpeta.',
+      };
+    }
+
+    if (siteRole) {
+      const canUploadByRole = WRITE_SITE_ROLES.has(siteRole);
+      return {
+        folderId: node.id,
+        folderName: node.name,
+        folderPath,
+        siteId: resolvedSiteId,
+        siteRole,
+        username: trimmedPersonId,
+        canUpload: canUploadByRole,
+        reason: canUploadByRole
+          ? `Permiso verificado por rol en el sitio (${siteRole}).`
+          : `Tu rol en el sitio (${siteRole}) solo permite lectura.`,
+      };
+    }
+
+    return {
+      folderId: node.id,
+      folderName: node.name,
+      folderPath,
+      siteId: resolvedSiteId,
+      siteRole: null,
+      username: trimmedPersonId,
+      canUpload: false,
+      reason: 'La cuenta no tiene permisos de carga en esta carpeta.',
+    };
+  }
+
+  private async getSiteDocumentLibraryId(siteId: string): Promise<string | null> {
+    const url = this.buildCoreUrl(
+      `/sites/${encodeURIComponent(siteId)}/containers/documentLibrary`,
+    );
+
+    try {
+      const data = await this.requestJson<
+        AlfrescoEntryResponse<AlfrescoSiteContainerEntry>
+      >(url, { method: 'GET' });
+      return data.entry?.id ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private async getUserGroupIds(personId: string): Promise<Set<string>> {
+    if (!personId) {
+      return new Set();
+    }
+
+    const url = this.buildCoreUrl(
+      `/people/${encodeURIComponent(personId)}/groups`,
+      { maxItems: 200 },
+    );
+
+    try {
+      const data = await this.requestJson<
+        AlfrescoListResponse<AlfrescoGroupEntry>
+      >(url, { method: 'GET' });
+      return new Set(data.list.entries.map((item) => item.entry.id));
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        return new Set();
+      }
+      this.logger.warn(
+        `No se pudieron consultar los grupos de "${personId}" en Alfresco.`,
+      );
+      return new Set();
+    }
+  }
+
+  private async getUserSiteRole(
+    personId: string,
+    siteId: string,
+  ): Promise<AlfrescoSiteRole | null> {
+    if (!personId || !siteId) {
+      return null;
+    }
+
+    const url = this.buildCoreUrl(
+      `/people/${encodeURIComponent(personId)}/sites/${encodeURIComponent(siteId)}`,
+    );
+
+    try {
+      const data = await this.requestJson<
+        AlfrescoEntryResponse<AlfrescoSiteRoleEntry>
+      >(url, { method: 'GET' });
+      return data.entry?.role ?? data.entry?.site?.role ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  extractSiteIdFromPath(path?: string | null): string | null {
+    if (!path) return null;
+    const match = /\/Sites\/([^/]+)/i.exec(path);
+    return match?.[1] ?? null;
   }
 
   private resolveNodeId(nodeId?: string): string {

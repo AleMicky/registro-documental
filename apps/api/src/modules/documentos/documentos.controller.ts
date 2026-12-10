@@ -30,10 +30,14 @@ import type {
   UploadedFilePayload,
 } from '../../integrations/alfresco';
 import { CurrentUser, type AuthenticatedUser } from '../auth';
-import { DocumentosService } from './documentos.service';
+import {
+  DocumentosService,
+  type FolderDocumentsResponse,
+} from './documentos.service';
 import {
   CreateDocumentoDto,
   ListDocumentosQueryDto,
+  ListFolderDocumentosQueryDto,
   UpdateDocumentoDto,
   UploadNewVersionDto,
 } from './dto/documento.dto';
@@ -59,6 +63,8 @@ export class DocumentosController {
         codigo: { type: 'string' },
         descripcion: { type: 'string' },
         tipoDocumental: { type: 'string' },
+        area: { type: 'string' },
+        confidencialidad: { type: 'string' },
         nombreArchivo: { type: 'string' },
         parentFolderId: { type: 'string' },
         relativePath: { type: 'string' },
@@ -90,6 +96,18 @@ export class DocumentosController {
     @Query() query: ListDocumentosQueryDto,
   ): Promise<PaginatedResponse<Documento>> {
     return this.documentosService.findAll(query);
+  }
+
+  @Get('by-folder/:folderId')
+  @ApiOperation({
+    summary:
+      'Listar archivos en una carpeta de Alfresco combinados con su ficha en PostgreSQL',
+  })
+  listByFolder(
+    @Param('folderId') folderId: string,
+    @Query() query: ListFolderDocumentosQueryDto,
+  ): Promise<FolderDocumentsResponse> {
+    return this.documentosService.listByFolder(folderId, query.siteId);
   }
 
   @Get(':id')

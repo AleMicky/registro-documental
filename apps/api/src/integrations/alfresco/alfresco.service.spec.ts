@@ -337,4 +337,222 @@ describe('AlfrescoService', () => {
       );
     });
   });
+
+  describe('listUserSites', () => {
+    it('lista los sitios de la cuenta con su rol y documentLibraryId', async () => {
+      fetchMock
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              list: {
+                pagination: {
+                  count: 1,
+                  hasMoreItems: false,
+                  skipCount: 0,
+                  maxItems: 100,
+                },
+                entries: [
+                  {
+                    entry: {
+                      id: 'legal',
+                      role: 'SiteCollaborator',
+                      site: {
+                        id: 'legal',
+                        title: 'Gerencia Legal',
+                        visibility: 'PRIVATE',
+                      },
+                    },
+                  },
+                ],
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              entry: { id: 'doclib-legal-1', folderId: 'documentLibrary' },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+
+      const sites = await service.listUserSites('alejandro.mamani');
+
+      expect(sites).toEqual([
+        {
+          id: 'legal',
+          guid: undefined,
+          title: 'Gerencia Legal',
+          description: undefined,
+          visibility: 'PRIVATE',
+          role: 'SiteCollaborator',
+          documentLibraryId: 'doclib-legal-1',
+        },
+      ]);
+    });
+
+    it('retorna arreglo vacío si el usuario no existe en Alfresco (404)', async () => {
+      fetchMock.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ error: { briefSummary: 'Person not found' } }),
+          { status: 404, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+
+      const sites = await service.listUserSites('desconocido');
+      expect(sites).toEqual([]);
+    });
+  });
+
+  describe('checkUserFolderPermissions', () => {
+    it('permite carga cuando la cuenta tiene grupo con permiso SiteCollaborator en la carpeta', async () => {
+      fetchMock
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              entry: {
+                id: 'folder-10',
+                name: 'Resoluciones',
+                nodeType: 'cm:folder',
+                isFolder: true,
+                isFile: false,
+                path: { name: '/Company Home/Sites/legal/documentLibrary' },
+                permissions: {
+                  isInheritanceEnabled: true,
+                  inherited: [
+                    {
+                      authorityId: 'GROUP_site_legal_SiteCollaborator',
+                      name: 'SiteCollaborator',
+                      accessStatus: 'ALLOWED',
+                    },
+                  ],
+                  locallySet: [],
+                },
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              list: {
+                pagination: {
+                  count: 1,
+                  hasMoreItems: false,
+                  skipCount: 0,
+                  maxItems: 200,
+                },
+                entries: [
+                  { entry: { id: 'GROUP_site_legal_SiteCollaborator' } },
+                ],
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              entry: {
+                id: 'legal',
+                role: 'SiteCollaborator',
+                site: { id: 'legal', title: 'Legal', visibility: 'PRIVATE' },
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+
+      const result = await service.checkUserFolderPermissions(
+        'folder-10',
+        'alejandro.mamani',
+        'legal',
+      );
+
+      expect(result.canUpload).toBe(true);
+      expect(result.siteId).toBe('legal');
+      expect(result.siteRole).toBe('SiteCollaborator');
+    });
+
+    it('deniega carga cuando la cuenta solo tiene rol SiteConsumer', async () => {
+      fetchMock
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              entry: {
+                id: 'folder-10',
+                name: 'Resoluciones',
+                nodeType: 'cm:folder',
+                isFolder: true,
+                isFile: false,
+                path: { name: '/Company Home/Sites/legal/documentLibrary' },
+                permissions: {
+                  isInheritanceEnabled: true,
+                  inherited: [
+                    {
+                      authorityId: 'GROUP_site_legal_SiteConsumer',
+                      name: 'SiteConsumer',
+                      accessStatus: 'ALLOWED',
+                    },
+                  ],
+                  locallySet: [],
+                },
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              list: {
+                pagination: {
+                  count: 1,
+                  hasMoreItems: false,
+                  skipCount: 0,
+                  maxItems: 200,
+                },
+                entries: [{ entry: { id: 'GROUP_site_legal_SiteConsumer' } }],
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              entry: {
+                id: 'legal',
+                role: 'SiteConsumer',
+                site: { id: 'legal', title: 'Legal', visibility: 'PRIVATE' },
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+
+      const result = await service.checkUserFolderPermissions(
+        'folder-10',
+        'lector.usuario',
+        'legal',
+      );
+
+      expect(result.canUpload).toBe(false);
+      expect(result.siteRole).toBe('SiteConsumer');
+    });
+  });
+
+  describe('buildShareDocumentUrl', () => {
+    it('construye la URL de Alfresco Share con y sin siteId', () => {
+      expect(service.buildShareDocumentUrl('node-abc', 'legal')).toBe(
+        'http://localhost:8080/share/page/site/legal/document-details?nodeRef=workspace://SpacesStore/node-abc',
+      );
+      expect(service.buildShareDocumentUrl('node-abc')).toBe(
+        'http://localhost:8080/share/page/document-details?nodeRef=workspace://SpacesStore/node-abc',
+      );
+    });
+  });
 });
