@@ -5,6 +5,7 @@ import { LoginPage } from "@/modules/auth";
 import { DashboardPage } from "@/modules/dashboard";
 import { DocumentosPage } from "@/modules/documentos";
 import { ExpedientesPage } from "@/modules/expedientes";
+import { RepositorioPage } from "@/modules/repositorio";
 import { SeguridadPage } from "@/modules/seguridad";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { ProtectedRoute } from "./ProtectedRoute";
@@ -43,6 +44,10 @@ export const router = createBrowserRouter([
           {
             path: "documentos",
             element: <DocumentosPage />,
+          },
+          {
+            path: "repositorio",
+            element: <RepositorioPage />,
           },
           {
             path: "seguridad",

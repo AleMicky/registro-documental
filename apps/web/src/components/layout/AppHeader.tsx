@@ -17,6 +17,7 @@ import { useUiStore } from "@/store";
 const routeLabels: Record<string, string> = {
   expedientes: "Expedientes",
   documentos: "Documentos",
+  repositorio: "Repositorio",
   seguridad: "Seguridad",
 };
 

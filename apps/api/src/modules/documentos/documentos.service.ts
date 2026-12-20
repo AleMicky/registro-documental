@@ -83,18 +83,29 @@ export class DocumentosService {
     let targetRelativePath = dto.relativePath;
 
     if (dto.expedienteId) {
-      const expediente = await this.expedientesService.findOne(dto.expedienteId);
+      const expediente = await this.expedientesService.findOne(
+        dto.expedienteId,
+        user,
+      );
       if (!expediente.alfrescoFolderId) {
         throw new BadRequestException(
           'El expediente indicado no tiene una carpeta asociada en Alfresco.',
         );
       }
+      await this.alfrescoService.assertUserNodePermission(
+        expediente.alfrescoFolderId,
+        user,
+        'create',
+        { ownerUsername: expediente.creadoPor },
+      );
       targetParentId = expediente.alfrescoFolderId;
       targetRelativePath = undefined;
     } else if (targetParentId) {
       const permissions = await this.alfrescoService.checkUserFolderPermissions(
         targetParentId,
         user.username,
+        undefined,
+        user.roles,
       );
       if (!permissions.canUpload) {
         throw new ForbiddenException(permissions.reason);
@@ -154,6 +165,7 @@ export class DocumentosService {
 
   async findAll(
     query: ListDocumentosQueryDto,
+    user?: AuthenticatedUser,
   ): Promise<PaginatedResponse<Documento>> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
@@ -164,6 +176,35 @@ export class DocumentosService {
       .orderBy('documento.createdAt', 'DESC')
       .skip((page - 1) * limit)
       .take(limit);
+
+    if (user && !this.alfrescoService.isAppAdmin(user)) {
+      const userSites = await this.alfrescoService
+        .listUserSites(user.username)
+        .catch(() => []);
+      const sitePathClauses = userSites.map(
+        (_, index) => `documento.alfrescoPath LIKE :sitePath${index}`,
+      );
+      const sitePathParams = Object.fromEntries(
+        userSites.map((site, index) => [
+          `sitePath${index}`,
+          `%/Sites/${site.id}/%`,
+        ]),
+      );
+
+      if (sitePathClauses.length > 0) {
+        qb.andWhere(
+          `(documento.creadoPor = :currentUsername OR ${sitePathClauses.join(' OR ')})`,
+          {
+            currentUsername: user.username,
+            ...sitePathParams,
+          },
+        );
+      } else {
+        qb.andWhere('documento.creadoPor = :currentUsername', {
+          currentUsername: user.username,
+        });
+      }
+    }
 
     if (query.expedienteId) {
       qb.andWhere('documento.expedienteId = :expedienteId', {
@@ -196,7 +237,17 @@ export class DocumentosService {
   async listByFolder(
     folderId: string,
     siteId?: string,
+    user?: AuthenticatedUser,
   ): Promise<FolderDocumentsResponse> {
+    if (user) {
+      await this.alfrescoService.assertUserNodePermission(
+        folderId,
+        user,
+        'read',
+        { siteId },
+      );
+    }
+
     const children = await this.alfrescoService.listChildren(folderId, {
       where: '(isFile=true)',
       maxItems: 200,
@@ -262,7 +313,7 @@ export class DocumentosService {
     };
   }
 
-  async findOne(id: string): Promise<Documento> {
+  async findOne(id: string, user?: AuthenticatedUser): Promise<Documento> {
     const documento = await this.documentoRepo.findOne({
       where: { id },
       relations: { expediente: true },
@@ -272,14 +323,24 @@ export class DocumentosService {
       throw new NotFoundException(`No se encontró el documento con ID "${id}".`);
     }
 
+    if (user) {
+      await this.alfrescoService.assertUserNodePermission(
+        documento.alfrescoNodeId,
+        user,
+        'read',
+        { ownerUsername: documento.creadoPor },
+      );
+    }
+
     return documento;
   }
 
   async download(
     id: string,
     attachment = true,
+    user?: AuthenticatedUser,
   ): Promise<DownloadedContent & { fileName: string }> {
-    const documento = await this.findOne(id);
+    const documento = await this.findOne(id, user);
     const content = await this.alfrescoService.downloadContent(
       documento.alfrescoNodeId,
       attachment,
@@ -297,6 +358,12 @@ export class DocumentosService {
     user: AuthenticatedUser,
   ): Promise<Documento> {
     const documento = await this.findOne(id);
+    await this.alfrescoService.assertUserNodePermission(
+      documento.alfrescoNodeId,
+      user,
+      'edit',
+      { ownerUsername: documento.creadoPor },
+    );
 
     const needsAlfrescoSync =
       dto.nombreArchivo !== undefined ||
@@ -350,6 +417,12 @@ export class DocumentosService {
     user: AuthenticatedUser,
   ): Promise<Documento> {
     const documento = await this.findOne(id);
+    await this.alfrescoService.assertUserNodePermission(
+      documento.alfrescoNodeId,
+      user,
+      'edit',
+      { ownerUsername: documento.creadoPor },
+    );
 
     const updatedNode = await this.alfrescoService.updateContent(
       documento.alfrescoNodeId,
@@ -380,13 +453,38 @@ export class DocumentosService {
     return this.documentoRepo.save(documento);
   }
 
-  async listVersions(id: string): Promise<AlfrescoVersionList> {
-    const documento = await this.findOne(id);
+  async listVersions(
+    id: string,
+    user?: AuthenticatedUser,
+  ): Promise<AlfrescoVersionList> {
+    const documento = await this.findOne(id, user);
     return this.alfrescoService.listVersions(documento.alfrescoNodeId);
   }
 
-  async remove(id: string, permanent = false): Promise<void> {
+  async remove(
+    id: string,
+    permanent = false,
+    user?: AuthenticatedUser,
+  ): Promise<void> {
     const documento = await this.findOne(id);
+
+    if (user) {
+      try {
+        await this.alfrescoService.assertUserNodePermission(
+          documento.alfrescoNodeId,
+          user,
+          'delete',
+          { ownerUsername: documento.creadoPor },
+        );
+      } catch (error) {
+        const isOwnerOrAdmin =
+          this.alfrescoService.isAppAdmin(user) ||
+          documento.creadoPor?.toLowerCase() === user.username.toLowerCase();
+        if (!(error instanceof NotFoundException && isOwnerOrAdmin)) {
+          throw error;
+        }
+      }
+    }
 
     try {
       await this.alfrescoService.deleteNode(

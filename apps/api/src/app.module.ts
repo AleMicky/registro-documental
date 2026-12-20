@@ -8,6 +8,7 @@ import { AuthModule } from './modules/auth';
 import { DocumentosModule } from './modules/documentos';
 import { ExpedientesModule } from './modules/expedientes';
 import { HealthModule } from './modules/health';
+import { RepositorioModule } from './modules/repositorio';
 import { SeguridadModule } from './modules/seguridad';
 
 @Module({
@@ -28,6 +29,7 @@ import { SeguridadModule } from './modules/seguridad';
     ExpedientesModule,
     DocumentosModule,
     SeguridadModule,
+    RepositorioModule,
   ],
 })
 export class AppModule {}

@@ -47,14 +47,18 @@ export class ExpedientesController {
   @ApiOperation({ summary: 'Listar expedientes con paginación y filtros' })
   findAll(
     @Query() query: ListExpedientesQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<PaginatedResponse<Expediente>> {
-    return this.expedientesService.findAll(query);
+    return this.expedientesService.findAll(query, user);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Obtener detalle de un expediente y sus documentos' })
-  findOne(@Param('id', ParseUUIDPipe) id: string): Promise<Expediente> {
-    return this.expedientesService.findOne(id);
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<Expediente> {
+    return this.expedientesService.findOne(id, user);
   }
 
   @Patch(':id')
@@ -77,7 +81,8 @@ export class ExpedientesController {
   remove(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: DeletePermanentQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<void> {
-    return this.expedientesService.remove(id, query.permanent ?? false);
+    return this.expedientesService.remove(id, query.permanent ?? false, user);
   }
 }

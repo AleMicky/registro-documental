@@ -3,6 +3,7 @@ import {
   ChevronsUpDown,
   FileText,
   FolderOpen,
+  HardDrive,
   LayoutDashboard,
   LogOut,
   ShieldCheck,
@@ -40,6 +41,7 @@ const gestionItems = [
 ];
 
 const administracionItems = [
+  { to: "/repositorio", label: "Repositorio", icon: HardDrive },
   { to: "/seguridad", label: "Seguridad", icon: ShieldCheck },
 ];
 

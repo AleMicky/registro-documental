@@ -95,14 +95,45 @@ export class AlfrescoController {
       folderId,
       user.username,
       query.siteId,
+      user.roles,
     );
   }
 
   @Get('search')
   @ApiOperation({ summary: 'Buscar nodos en Alfresco mediante AFTS' })
-  searchNodes(@Query() query: SearchNodesQueryDto): Promise<AlfrescoNodeList> {
+  async searchNodes(
+    @Query() query: SearchNodesQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<AlfrescoNodeList> {
+    let effectiveQuery = query.query.trim();
+
+    if (!this.alfrescoService.isAppAdmin(user)) {
+      const userSites = await this.alfrescoService.listUserSites(user.username);
+      const docLibIds = userSites
+        .map((site) => site.documentLibraryId)
+        .filter((id): id is string => Boolean(id));
+
+      if (docLibIds.length === 0) {
+        return {
+          items: [],
+          pagination: {
+            count: 0,
+            hasMoreItems: false,
+            totalItems: 0,
+            skipCount: query.skipCount ?? 0,
+            maxItems: query.maxItems ?? 25,
+          },
+        };
+      }
+
+      const scopeClause = docLibIds
+        .map((id) => `ANCESTOR:'workspace://SpacesStore/${id}'`)
+        .join(' OR ');
+      effectiveQuery = `(${effectiveQuery}) AND (${scopeClause})`;
+    }
+
     return this.alfrescoService.searchNodes({
-      query: query.query,
+      query: effectiveQuery,
       skipCount: query.skipCount,
       maxItems: query.maxItems,
     });
@@ -114,7 +145,11 @@ export class AlfrescoController {
     description: 'ID del nodo en Alfresco o "root" para el nodo raíz configurado',
   })
   @ApiOperation({ summary: 'Obtener metadatos de un nodo en Alfresco' })
-  getNode(@Param('nodeId') nodeId: string): Promise<AlfrescoNode> {
+  async getNode(
+    @Param('nodeId') nodeId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<AlfrescoNode> {
+    await this.alfrescoService.assertUserNodePermission(nodeId, user, 'read');
     return this.alfrescoService.getNode(nodeId);
   }
 
@@ -124,10 +159,12 @@ export class AlfrescoController {
     description: 'ID de la carpeta padre o "root" para la raíz configurada',
   })
   @ApiOperation({ summary: 'Listar hijos (carpetas y documentos) de un nodo' })
-  listChildren(
+  async listChildren(
     @Param('nodeId') nodeId: string,
     @Query() query: ListChildrenQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<AlfrescoNodeList> {
+    await this.alfrescoService.assertUserNodePermission(nodeId, user, 'read');
     return this.alfrescoService.listChildren(nodeId, {
       skipCount: query.skipCount,
       maxItems: query.maxItems,
@@ -138,7 +175,15 @@ export class AlfrescoController {
 
   @Post('folders')
   @ApiOperation({ summary: 'Crear una carpeta en Alfresco' })
-  createFolder(@Body() dto: CreateFolderDto): Promise<AlfrescoNode> {
+  async createFolder(
+    @Body() dto: CreateFolderDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<AlfrescoNode> {
+    await this.alfrescoService.assertUserNodePermission(
+      dto.parentId ?? 'root',
+      user,
+      'create',
+    );
     return this.alfrescoService.createFolder(dto);
   }
 
@@ -164,15 +209,22 @@ export class AlfrescoController {
     },
   })
   @ApiOperation({ summary: 'Subir un documento a Alfresco' })
-  uploadDocument(
+  async uploadDocument(
     @UploadedFile() file: UploadedFilePayload | undefined,
     @Body() dto: UploadDocumentDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<AlfrescoNode> {
     if (!file) {
       throw new BadRequestException(
         'Debe adjuntar un archivo en el campo "file".',
       );
     }
+
+    await this.alfrescoService.assertUserNodePermission(
+      dto.parentId ?? 'root',
+      user,
+      'create',
+    );
 
     return this.alfrescoService.uploadDocument({
       buffer: file.buffer,
@@ -196,7 +248,9 @@ export class AlfrescoController {
   async downloadContent(
     @Param('nodeId') nodeId: string,
     @Query() query: DownloadAttachmentQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<StreamableFile> {
+    await this.alfrescoService.assertUserNodePermission(nodeId, user, 'read');
     const attachment = query.attachment ?? true;
     const downloaded = await this.alfrescoService.downloadContent(
       nodeId,
@@ -222,16 +276,19 @@ export class AlfrescoController {
   @ApiOperation({
     summary: 'Actualizar el contenido binario (nueva versión) de un documento',
   })
-  updateContent(
+  async updateContent(
     @Param('nodeId') nodeId: string,
     @UploadedFile() file: UploadedFilePayload | undefined,
     @Query() query: UpdateContentQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<AlfrescoNode> {
     if (!file) {
       throw new BadRequestException(
         'Debe adjuntar un archivo en el campo "file".',
       );
     }
+
+    await this.alfrescoService.assertUserNodePermission(nodeId, user, 'edit');
 
     return this.alfrescoService.updateContent(nodeId, file.buffer, {
       mimeType: file.mimetype,
@@ -244,17 +301,23 @@ export class AlfrescoController {
   @Get('documents/:nodeId/versions')
   @ApiParam({ name: 'nodeId', description: 'ID del documento en Alfresco' })
   @ApiOperation({ summary: 'Listar historial de versiones de un documento' })
-  listVersions(@Param('nodeId') nodeId: string): Promise<AlfrescoVersionList> {
+  async listVersions(
+    @Param('nodeId') nodeId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<AlfrescoVersionList> {
+    await this.alfrescoService.assertUserNodePermission(nodeId, user, 'read');
     return this.alfrescoService.listVersions(nodeId);
   }
 
   @Patch('nodes/:nodeId')
   @ApiParam({ name: 'nodeId', description: 'ID del nodo en Alfresco' })
   @ApiOperation({ summary: 'Actualizar nombre o metadatos de un nodo' })
-  updateNode(
+  async updateNode(
     @Param('nodeId') nodeId: string,
     @Body() dto: UpdateNodeDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<AlfrescoNode> {
+    await this.alfrescoService.assertUserNodePermission(nodeId, user, 'edit');
     return this.alfrescoService.updateNode(nodeId, dto);
   }
 
@@ -264,10 +327,12 @@ export class AlfrescoController {
   @ApiOperation({
     summary: 'Eliminar un nodo en Alfresco (papelera o permanente)',
   })
-  deleteNode(
+  async deleteNode(
     @Param('nodeId') nodeId: string,
     @Query() query: DeletePermanentQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<void> {
+    await this.alfrescoService.assertUserNodePermission(nodeId, user, 'delete');
     return this.alfrescoService.deleteNode(nodeId, query.permanent ?? false);
   }
 }

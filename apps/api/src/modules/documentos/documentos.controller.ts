@@ -94,8 +94,9 @@ export class DocumentosController {
   @ApiOperation({ summary: 'Listar documentos con paginación y filtros' })
   findAll(
     @Query() query: ListDocumentosQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<PaginatedResponse<Documento>> {
-    return this.documentosService.findAll(query);
+    return this.documentosService.findAll(query, user);
   }
 
   @Get('by-folder/:folderId')
@@ -106,14 +107,18 @@ export class DocumentosController {
   listByFolder(
     @Param('folderId') folderId: string,
     @Query() query: ListFolderDocumentosQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<FolderDocumentsResponse> {
-    return this.documentosService.listByFolder(folderId, query.siteId);
+    return this.documentosService.listByFolder(folderId, query.siteId, user);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Obtener detalle de un documento registrado' })
-  findOne(@Param('id', ParseUUIDPipe) id: string): Promise<Documento> {
-    return this.documentosService.findOne(id);
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<Documento> {
+    return this.documentosService.findOne(id, user);
   }
 
   @Get(':id/download')
@@ -121,9 +126,14 @@ export class DocumentosController {
   async download(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: DownloadAttachmentQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<StreamableFile> {
     const attachment = query.attachment ?? true;
-    const downloaded = await this.documentosService.download(id, attachment);
+    const downloaded = await this.documentosService.download(
+      id,
+      attachment,
+      user,
+    );
     return buildStreamableFile({ ...downloaded, attachment });
   }
 
@@ -179,8 +189,9 @@ export class DocumentosController {
   })
   listVersions(
     @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<AlfrescoVersionList> {
-    return this.documentosService.listVersions(id);
+    return this.documentosService.listVersions(id, user);
   }
 
   @Delete(':id')
@@ -189,7 +200,8 @@ export class DocumentosController {
   remove(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: DeletePermanentQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<void> {
-    return this.documentosService.remove(id, query.permanent ?? false);
+    return this.documentosService.remove(id, query.permanent ?? false, user);
   }
 }

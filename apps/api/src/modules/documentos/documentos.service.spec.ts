@@ -42,8 +42,11 @@ describe('DocumentosService', () => {
     findOne: ReturnType<typeof vi.fn>;
   };
   let alfrescoService: {
+    isAppAdmin: ReturnType<typeof vi.fn>;
+    listUserSites: ReturnType<typeof vi.fn>;
     listChildren: ReturnType<typeof vi.fn>;
     checkUserFolderPermissions: ReturnType<typeof vi.fn>;
+    assertUserNodePermission: ReturnType<typeof vi.fn>;
     extractSiteIdFromPath: ReturnType<typeof vi.fn>;
     buildShareDocumentUrl: ReturnType<typeof vi.fn>;
     uploadDocument: ReturnType<typeof vi.fn>;
@@ -70,8 +73,11 @@ describe('DocumentosService', () => {
     };
 
     alfrescoService = {
+      isAppAdmin: vi.fn(() => true),
+      listUserSites: vi.fn(() => Promise.resolve([])),
       listChildren: vi.fn(),
       checkUserFolderPermissions: vi.fn(),
+      assertUserNodePermission: vi.fn(() => Promise.resolve({})),
       extractSiteIdFromPath: vi.fn(() => 'legal'),
       buildShareDocumentUrl: vi.fn(
         (nodeId: string, siteId?: string | null) =>
@@ -303,5 +309,26 @@ describe('DocumentosService', () => {
     expect(result.items[1].documento).toBeNull();
     expect(result.items[1].nombreArchivo).toBe('borrador-externo.docx');
     expect(result.items[1].shareUrl).toContain('node-sin-ficha');
+  });
+
+  it('bloquea la descarga o visualización si el usuario no tiene permiso de lectura en Alfresco', async () => {
+    repo.findOne.mockResolvedValueOnce({
+      id: 'doc-uuid-privado',
+      alfrescoNodeId: 'alf-node-privado',
+      creadoPor: 'otro.usuario',
+    } as Documento);
+    alfrescoService.assertUserNodePermission.mockRejectedValueOnce(
+      new ForbiddenException('Sin permisos de lectura'),
+    );
+
+    await expect(
+      service.download('doc-uuid-privado', true, {
+        ...mockUser,
+        username: 'consulta.sin.acceso',
+        roles: ['registro_consulta'],
+      }),
+    ).rejects.toThrow(ForbiddenException);
+
+    expect(alfrescoService.downloadContent).not.toHaveBeenCalled();
   });
 });

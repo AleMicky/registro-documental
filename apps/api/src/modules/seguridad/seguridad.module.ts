@@ -10,6 +10,6 @@ import { SeguridadService } from './seguridad.service';
   imports: [AuthModule, KeycloakAdminModule, AlfrescoModule],
   controllers: [SeguridadController],
   providers: [SeguridadService, SeguridadAdminGuard],
-  exports: [SeguridadService],
+  exports: [SeguridadService, SeguridadAdminGuard],
 })
 export class SeguridadModule {}

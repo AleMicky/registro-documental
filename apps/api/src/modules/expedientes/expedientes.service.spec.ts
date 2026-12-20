@@ -23,6 +23,9 @@ describe('ExpedientesService', () => {
     remove: ReturnType<typeof vi.fn>;
   };
   let alfrescoService: {
+    isAppAdmin: ReturnType<typeof vi.fn>;
+    listUserSites: ReturnType<typeof vi.fn>;
+    assertUserNodePermission: ReturnType<typeof vi.fn>;
     createFolder: ReturnType<typeof vi.fn>;
     updateNode: ReturnType<typeof vi.fn>;
     deleteNode: ReturnType<typeof vi.fn>;
@@ -39,6 +42,9 @@ describe('ExpedientesService', () => {
     };
 
     alfrescoService = {
+      isAppAdmin: vi.fn(() => true),
+      listUserSites: vi.fn(() => Promise.resolve([])),
+      assertUserNodePermission: vi.fn(() => Promise.resolve({})),
       createFolder: vi.fn(),
       updateNode: vi.fn(),
       deleteNode: vi.fn(),

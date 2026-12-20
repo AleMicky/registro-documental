@@ -55,12 +55,126 @@ export interface AlfrescoNode {
   allowableOperations?: string[];
 }
 
+export type AlfrescoSiteVisibility = 'PUBLIC' | 'MODERATED' | 'PRIVATE';
+
 export type AlfrescoSiteRole =
   | 'SiteManager'
   | 'SiteCollaborator'
   | 'SiteContributor'
   | 'SiteConsumer'
   | (string & {});
+
+export type AlfrescoNodePermissionRole =
+  | 'Coordinator'
+  | 'Collaborator'
+  | 'Contributor'
+  | 'Editor'
+  | 'Consumer'
+  | (string & {});
+
+export type AlfrescoNodeAction = 'read' | 'create' | 'edit' | 'delete';
+
+export interface AlfrescoSite {
+  id: string;
+  guid?: string;
+  title: string;
+  description?: string;
+  visibility: AlfrescoSiteVisibility | (string & {});
+  role?: AlfrescoSiteRole;
+  documentLibraryId: string | null;
+}
+
+export interface AlfrescoSiteList {
+  items: AlfrescoSite[];
+  pagination: AlfrescoPagination;
+}
+
+export interface CreateSiteParams {
+  id?: string;
+  title: string;
+  description?: string;
+  visibility: AlfrescoSiteVisibility;
+}
+
+export interface UpdateSiteParams {
+  title?: string;
+  description?: string;
+  visibility?: AlfrescoSiteVisibility;
+}
+
+export interface AlfrescoSiteGroupMember {
+  id: string;
+  displayName: string;
+  role: AlfrescoSiteRole;
+}
+
+export interface AlfrescoSitePersonMember {
+  id: string;
+  displayName: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  enabled?: boolean;
+  role: AlfrescoSiteRole;
+}
+
+export interface AlfrescoNodePermissionsDetail {
+  nodeId: string;
+  name: string;
+  nodeType: string;
+  isFolder: boolean;
+  path: string | null;
+  isInheritanceEnabled: boolean;
+  inherited: AlfrescoPermissionElement[];
+  locallySet: AlfrescoPermissionElement[];
+  settable: string[];
+}
+
+export interface UpdateNodePermissionsParams {
+  isInheritanceEnabled?: boolean;
+  locallySet?: AlfrescoPermissionElement[];
+}
+
+export interface AlfrescoDeletedNode {
+  id: string;
+  name: string;
+  nodeType: string;
+  isFolder: boolean;
+  isFile: boolean;
+  archivedAt?: string;
+  archivedByUser?: AlfrescoUserInfo;
+  createdAt?: string;
+  modifiedAt?: string;
+  content?: AlfrescoContentInfo;
+  path?: AlfrescoPathInfo;
+  properties?: Record<string, unknown>;
+}
+
+export interface AlfrescoDeletedNodeList {
+  items: AlfrescoDeletedNode[];
+  pagination: AlfrescoPagination;
+}
+
+export interface AlfrescoEffectiveNodePermissions {
+  nodeId: string;
+  nodeName: string;
+  nodePath: string | null;
+  isFolder: boolean;
+  siteId: string | null;
+  siteRole: AlfrescoSiteRole | null;
+  username: string;
+  canRead: boolean;
+  canCreate: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  canManagePermissions: boolean;
+  reason: string;
+}
+
+export interface AlfrescoUserContext {
+  username: string;
+  roles?: string[];
+}
 
 export interface AlfrescoSyncUserInput {
   username: string;

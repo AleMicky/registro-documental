@@ -11,30 +11,47 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { buildAlfrescoConfig, type AlfrescoConfig } from '../../config';
+import {
+  buildAlfrescoConfig,
+  buildKeycloakAdminConfig,
+  type AlfrescoConfig,
+} from '../../config';
 import type {
+  AlfrescoDeletedNode,
+  AlfrescoDeletedNodeList,
+  AlfrescoEffectiveNodePermissions,
   AlfrescoEnsureGroupInput,
   AlfrescoFolderPermissions,
   AlfrescoGroup,
   AlfrescoGroupList,
   AlfrescoHealthStatus,
   AlfrescoNode,
+  AlfrescoNodeAction,
   AlfrescoNodeList,
+  AlfrescoNodePermissionsDetail,
   AlfrescoPagination,
   AlfrescoPerson,
   AlfrescoPersonList,
+  AlfrescoSite,
+  AlfrescoSiteGroupMember,
+  AlfrescoSiteList,
+  AlfrescoSitePersonMember,
   AlfrescoSiteRole,
   AlfrescoSyncUserInput,
   AlfrescoUpdateUserInput,
+  AlfrescoUserContext,
   AlfrescoUserSite,
   AlfrescoVersion,
   AlfrescoVersionList,
   CreateFolderParams,
+  CreateSiteParams,
   DownloadedContent,
   ListChildrenOptions,
   SearchNodesOptions,
   UpdateContentOptions,
   UpdateNodeParams,
+  UpdateNodePermissionsParams,
+  UpdateSiteParams,
   UploadDocumentParams,
 } from './types/alfresco.types';
 
@@ -76,6 +93,54 @@ interface AlfrescoGroupEntry {
   zones?: string[];
 }
 
+interface AlfrescoSiteEntry {
+  id: string;
+  guid?: string;
+  title: string;
+  description?: string;
+  visibility: string;
+  role?: AlfrescoSiteRole;
+}
+
+interface AlfrescoSiteGroupMemberEntry {
+  id: string;
+  role: AlfrescoSiteRole;
+  group?: {
+    id: string;
+    displayName?: string;
+  };
+}
+
+interface AlfrescoSitePersonMemberEntry {
+  id: string;
+  role: AlfrescoSiteRole;
+  person?: {
+    id: string;
+    firstName?: string;
+    lastName?: string;
+    displayName?: string;
+    email?: string;
+    enabled?: boolean;
+  };
+}
+
+const READ_PERMISSIONS = new Set([
+  'Coordinator',
+  'Collaborator',
+  'Contributor',
+  'Editor',
+  'Consumer',
+  'SiteManager',
+  'SiteCollaborator',
+  'SiteContributor',
+  'SiteConsumer',
+  'All',
+  'Read',
+  'ReadProperties',
+  'ReadContent',
+  'ReadChildren',
+]);
+
 const WRITE_PERMISSIONS = new Set([
   'Coordinator',
   'Collaborator',
@@ -88,11 +153,50 @@ const WRITE_PERMISSIONS = new Set([
   'CreateChildren',
 ]);
 
+const EDIT_PERMISSIONS = new Set([
+  'Coordinator',
+  'Collaborator',
+  'Editor',
+  'SiteManager',
+  'SiteCollaborator',
+  'All',
+  'Write',
+  'WriteProperties',
+  'WriteContent',
+]);
+
+const DELETE_PERMISSIONS = new Set([
+  'Coordinator',
+  'SiteManager',
+  'All',
+  'Delete',
+  'DeleteNode',
+  'DeleteChildren',
+]);
+
+const MANAGE_PERMISSIONS = new Set([
+  'Coordinator',
+  'SiteManager',
+  'All',
+  'ChangePermissions',
+]);
+
+const READ_SITE_ROLES = new Set([
+  'SiteManager',
+  'SiteCollaborator',
+  'SiteContributor',
+  'SiteConsumer',
+]);
+
 const WRITE_SITE_ROLES = new Set([
   'SiteManager',
   'SiteCollaborator',
   'SiteContributor',
 ]);
+
+const EDIT_SITE_ROLES = new Set(['SiteManager', 'SiteCollaborator']);
+
+const DELETE_SITE_ROLES = new Set(['SiteManager']);
 
 interface AlfrescoErrorResponse {
   error?: {
@@ -107,12 +211,15 @@ interface AlfrescoErrorResponse {
 export class AlfrescoService {
   private readonly logger = new Logger(AlfrescoService.name);
   private readonly alfrescoConfig: AlfrescoConfig;
+  private readonly adminRoles: Set<string>;
   private readonly coreApiBaseUrl: string;
   private readonly searchApiBaseUrl: string;
   private readonly authHeader: string;
 
   constructor(private readonly configService: ConfigService) {
     this.alfrescoConfig = buildAlfrescoConfig(this.configService);
+    const keycloakAdminConfig = buildKeycloakAdminConfig(this.configService);
+    this.adminRoles = new Set(['admin', ...keycloakAdminConfig.adminRoles]);
     this.coreApiBaseUrl = `${this.alfrescoConfig.baseUrl}/alfresco/api/-default-/public/alfresco/versions/1`;
     this.searchApiBaseUrl = `${this.alfrescoConfig.baseUrl}/alfresco/api/-default-/public/search/versions/1`;
 
@@ -121,6 +228,14 @@ export class AlfrescoService {
       'utf-8',
     ).toString('base64');
     this.authHeader = `Basic ${credentials}`;
+  }
+
+  isAppAdmin(user?: AlfrescoUserContext | null): boolean {
+    if (!user) return false;
+    if (user.username?.trim().toLowerCase() === 'admin') {
+      return true;
+    }
+    return (user.roles ?? []).some((role) => this.adminRoles.has(role));
   }
 
   async checkHealth(): Promise<AlfrescoHealthStatus> {
@@ -1036,10 +1151,697 @@ export class AlfrescoService {
     return resolved.sort((a, b) => a.title.localeCompare(b.title, 'es'));
   }
 
+  async listSites(
+    options: {
+      skipCount?: number;
+      maxItems?: number;
+      includeDocumentLibrary?: boolean;
+    } = {},
+  ): Promise<AlfrescoSiteList> {
+    const url = this.buildCoreUrl('/sites', {
+      skipCount: options.skipCount ?? 0,
+      maxItems: options.maxItems ?? 100,
+    });
+
+    const data = await this.requestJson<AlfrescoListResponse<AlfrescoSiteEntry>>(
+      url,
+      { method: 'GET' },
+    );
+
+    const includeDocLib = options.includeDocumentLibrary !== false;
+    const rawSites = data.list.entries.map((item) => item.entry);
+
+    const items = await Promise.all(
+      rawSites.map(async (site): Promise<AlfrescoSite> => ({
+        id: site.id,
+        guid: site.guid,
+        title: site.title || site.id,
+        description: site.description,
+        visibility: site.visibility || 'PRIVATE',
+        role: site.role,
+        documentLibraryId: includeDocLib
+          ? await this.getSiteDocumentLibraryId(site.id)
+          : null,
+      })),
+    );
+
+    return {
+      items: items.sort((a, b) => a.title.localeCompare(b.title, 'es')),
+      pagination: data.list.pagination,
+    };
+  }
+
+  async getSite(siteId: string): Promise<AlfrescoSite> {
+    const cleanId = siteId.trim();
+    const url = this.buildCoreUrl(`/sites/${encodeURIComponent(cleanId)}`);
+    const data = await this.requestJson<AlfrescoEntryResponse<AlfrescoSiteEntry>>(
+      url,
+      { method: 'GET' },
+    );
+    const site = data.entry;
+    const documentLibraryId = await this.getSiteDocumentLibraryId(site.id);
+
+    return {
+      id: site.id,
+      guid: site.guid,
+      title: site.title || site.id,
+      description: site.description,
+      visibility: site.visibility || 'PRIVATE',
+      role: site.role,
+      documentLibraryId,
+    };
+  }
+
+  async createSite(params: CreateSiteParams): Promise<AlfrescoSite> {
+    const url = this.buildCoreUrl('/sites');
+    const body: Record<string, unknown> = {
+      title: params.title.trim(),
+      visibility: params.visibility,
+    };
+    if (params.id?.trim()) {
+      body.id = params.id.trim();
+    }
+    if (params.description !== undefined) {
+      body.description = params.description.trim();
+    }
+
+    const data = await this.requestJson<AlfrescoEntryResponse<AlfrescoSiteEntry>>(
+      url,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+    );
+
+    const site = data.entry;
+    const documentLibraryId = await this.getSiteDocumentLibraryId(site.id);
+
+    return {
+      id: site.id,
+      guid: site.guid,
+      title: site.title || site.id,
+      description: site.description,
+      visibility: site.visibility || params.visibility,
+      role: site.role,
+      documentLibraryId,
+    };
+  }
+
+  async updateSite(
+    siteId: string,
+    params: UpdateSiteParams,
+  ): Promise<AlfrescoSite> {
+    const cleanId = siteId.trim();
+    const url = this.buildCoreUrl(`/sites/${encodeURIComponent(cleanId)}`);
+    const body: Record<string, unknown> = {};
+    if (params.title !== undefined) {
+      body.title = params.title.trim();
+    }
+    if (params.description !== undefined) {
+      body.description = params.description.trim();
+    }
+    if (params.visibility !== undefined) {
+      body.visibility = params.visibility;
+    }
+
+    const data = await this.requestJson<AlfrescoEntryResponse<AlfrescoSiteEntry>>(
+      url,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+    );
+
+    const site = data.entry;
+    const documentLibraryId = await this.getSiteDocumentLibraryId(site.id);
+
+    return {
+      id: site.id,
+      guid: site.guid,
+      title: site.title || site.id,
+      description: site.description,
+      visibility: site.visibility || 'PRIVATE',
+      role: site.role,
+      documentLibraryId,
+    };
+  }
+
+  async deleteSite(siteId: string, permanent = false): Promise<void> {
+    const cleanId = siteId.trim();
+    const url = this.buildCoreUrl(`/sites/${encodeURIComponent(cleanId)}`, {
+      permanent,
+    });
+
+    const response = await this.executeFetch(url, {
+      method: 'DELETE',
+      headers: { Authorization: this.authHeader },
+    });
+
+    if (!response.ok) {
+      await this.throwMappedError(response);
+    }
+  }
+
+  async listSiteGroupMembers(siteId: string): Promise<AlfrescoSiteGroupMember[]> {
+    const cleanId = siteId.trim();
+    const url = this.buildCoreUrl(
+      `/sites/${encodeURIComponent(cleanId)}/group-members`,
+      { maxItems: 200 },
+    );
+
+    const data = await this.requestJson<
+      AlfrescoListResponse<AlfrescoSiteGroupMemberEntry>
+    >(url, { method: 'GET' });
+
+    return data.list.entries
+      .map((item) => {
+        const entry = item.entry;
+        const id = entry.group?.id || entry.id;
+        return {
+          id,
+          displayName: entry.group?.displayName || id.replace(/^GROUP_/, ''),
+          role: entry.role,
+        };
+      })
+      .sort((a, b) => a.displayName.localeCompare(b.displayName, 'es'));
+  }
+
+  async addSiteGroupMember(
+    siteId: string,
+    groupId: string,
+    role: AlfrescoSiteRole,
+  ): Promise<AlfrescoSiteGroupMember> {
+    const cleanSiteId = siteId.trim();
+    const normalizedGroupId = this.toAlfrescoGroupId(groupId);
+    const url = this.buildCoreUrl(
+      `/sites/${encodeURIComponent(cleanSiteId)}/group-members`,
+    );
+
+    const data = await this.requestJson<
+      AlfrescoEntryResponse<AlfrescoSiteGroupMemberEntry>
+    >(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: normalizedGroupId, role }),
+    });
+
+    const entry = data.entry;
+    const id = entry.group?.id || entry.id || normalizedGroupId;
+    return {
+      id,
+      displayName: entry.group?.displayName || id.replace(/^GROUP_/, ''),
+      role: entry.role || role,
+    };
+  }
+
+  async updateSiteGroupMemberRole(
+    siteId: string,
+    groupId: string,
+    role: AlfrescoSiteRole,
+  ): Promise<AlfrescoSiteGroupMember> {
+    const cleanSiteId = siteId.trim();
+    const normalizedGroupId = this.toAlfrescoGroupId(groupId);
+    const url = this.buildCoreUrl(
+      `/sites/${encodeURIComponent(cleanSiteId)}/group-members/${encodeURIComponent(normalizedGroupId)}`,
+    );
+
+    const data = await this.requestJson<
+      AlfrescoEntryResponse<AlfrescoSiteGroupMemberEntry>
+    >(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role }),
+    });
+
+    const entry = data.entry;
+    const id = entry.group?.id || entry.id || normalizedGroupId;
+    return {
+      id,
+      displayName: entry.group?.displayName || id.replace(/^GROUP_/, ''),
+      role: entry.role || role,
+    };
+  }
+
+  async removeSiteGroupMember(siteId: string, groupId: string): Promise<void> {
+    const cleanSiteId = siteId.trim();
+    const normalizedGroupId = this.toAlfrescoGroupId(groupId);
+    const url = this.buildCoreUrl(
+      `/sites/${encodeURIComponent(cleanSiteId)}/group-members/${encodeURIComponent(normalizedGroupId)}`,
+    );
+
+    const response = await this.executeFetch(url, {
+      method: 'DELETE',
+      headers: { Authorization: this.authHeader },
+    });
+
+    if (response.status === 404) {
+      return;
+    }
+
+    if (!response.ok) {
+      await this.throwMappedError(response);
+    }
+  }
+
+  async listSiteMembers(siteId: string): Promise<AlfrescoSitePersonMember[]> {
+    const cleanId = siteId.trim();
+    const url = this.buildCoreUrl(
+      `/sites/${encodeURIComponent(cleanId)}/members`,
+      { maxItems: 200 },
+    );
+
+    const data = await this.requestJson<
+      AlfrescoListResponse<AlfrescoSitePersonMemberEntry>
+    >(url, { method: 'GET' });
+
+    return data.list.entries
+      .map((item) => {
+        const entry = item.entry;
+        const id = entry.person?.id || entry.id;
+        const fullName = [entry.person?.firstName, entry.person?.lastName]
+          .filter(Boolean)
+          .join(' ')
+          .trim();
+
+        return {
+          id,
+          displayName: entry.person?.displayName || fullName || id,
+          firstName: entry.person?.firstName,
+          lastName: entry.person?.lastName,
+          email: entry.person?.email,
+          enabled: entry.person?.enabled,
+          role: entry.role,
+        };
+      })
+      .sort((a, b) => a.displayName.localeCompare(b.displayName, 'es'));
+  }
+
+  async addSiteMember(
+    siteId: string,
+    personId: string,
+    role: AlfrescoSiteRole,
+  ): Promise<AlfrescoSitePersonMember> {
+    const cleanSiteId = siteId.trim();
+    const cleanPersonId = personId.trim();
+    const url = this.buildCoreUrl(
+      `/sites/${encodeURIComponent(cleanSiteId)}/members`,
+    );
+
+    const data = await this.requestJson<
+      AlfrescoEntryResponse<AlfrescoSitePersonMemberEntry>
+    >(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: cleanPersonId, role }),
+    });
+
+    const entry = data.entry;
+    const id = entry.person?.id || entry.id || cleanPersonId;
+    const fullName = [entry.person?.firstName, entry.person?.lastName]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+
+    return {
+      id,
+      displayName: entry.person?.displayName || fullName || id,
+      firstName: entry.person?.firstName,
+      lastName: entry.person?.lastName,
+      email: entry.person?.email,
+      enabled: entry.person?.enabled,
+      role: entry.role || role,
+    };
+  }
+
+  async updateSiteMemberRole(
+    siteId: string,
+    personId: string,
+    role: AlfrescoSiteRole,
+  ): Promise<AlfrescoSitePersonMember> {
+    const cleanSiteId = siteId.trim();
+    const cleanPersonId = personId.trim();
+    const url = this.buildCoreUrl(
+      `/sites/${encodeURIComponent(cleanSiteId)}/members/${encodeURIComponent(cleanPersonId)}`,
+    );
+
+    const data = await this.requestJson<
+      AlfrescoEntryResponse<AlfrescoSitePersonMemberEntry>
+    >(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role }),
+    });
+
+    const entry = data.entry;
+    const id = entry.person?.id || entry.id || cleanPersonId;
+    const fullName = [entry.person?.firstName, entry.person?.lastName]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+
+    return {
+      id,
+      displayName: entry.person?.displayName || fullName || id,
+      firstName: entry.person?.firstName,
+      lastName: entry.person?.lastName,
+      email: entry.person?.email,
+      enabled: entry.person?.enabled,
+      role: entry.role || role,
+    };
+  }
+
+  async removeSiteMember(siteId: string, personId: string): Promise<void> {
+    const cleanSiteId = siteId.trim();
+    const cleanPersonId = personId.trim();
+    const url = this.buildCoreUrl(
+      `/sites/${encodeURIComponent(cleanSiteId)}/members/${encodeURIComponent(cleanPersonId)}`,
+    );
+
+    const response = await this.executeFetch(url, {
+      method: 'DELETE',
+      headers: { Authorization: this.authHeader },
+    });
+
+    if (response.status === 404) {
+      return;
+    }
+
+    if (!response.ok) {
+      await this.throwMappedError(response);
+    }
+  }
+
+  async getNodePermissions(nodeId: string): Promise<AlfrescoNodePermissionsDetail> {
+    const targetId = this.resolveNodeId(nodeId);
+    const url = this.buildCoreUrl(`/nodes/${encodeURIComponent(targetId)}`, {
+      include: 'path,permissions',
+    });
+
+    const data = await this.requestJson<AlfrescoEntryResponse<AlfrescoNode>>(
+      url,
+      { method: 'GET' },
+    );
+
+    return this.mapNodePermissionsDetail(data.entry);
+  }
+
+  async updateNodePermissions(
+    nodeId: string,
+    params: UpdateNodePermissionsParams,
+  ): Promise<AlfrescoNodePermissionsDetail> {
+    const targetId = this.resolveNodeId(nodeId);
+    const url = this.buildCoreUrl(`/nodes/${encodeURIComponent(targetId)}`, {
+      include: 'path,permissions',
+    });
+
+    const permissionsBody: Record<string, unknown> = {};
+    if (params.isInheritanceEnabled !== undefined) {
+      permissionsBody.isInheritanceEnabled = params.isInheritanceEnabled;
+    }
+    if (params.locallySet !== undefined) {
+      permissionsBody.locallySet = params.locallySet.map((item) => ({
+        authorityId: item.authorityId.trim(),
+        name: item.name.trim(),
+        accessStatus: item.accessStatus,
+      }));
+    }
+
+    const data = await this.requestJson<AlfrescoEntryResponse<AlfrescoNode>>(
+      url,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ permissions: permissionsBody }),
+      },
+    );
+
+    return this.mapNodePermissionsDetail(data.entry);
+  }
+
+  async listDeletedNodes(
+    options: { skipCount?: number; maxItems?: number } = {},
+  ): Promise<AlfrescoDeletedNodeList> {
+    const url = this.buildCoreUrl('/deleted-nodes', {
+      include: 'path,properties',
+      skipCount: options.skipCount ?? 0,
+      maxItems: options.maxItems ?? 50,
+    });
+
+    const data = await this.requestJson<
+      AlfrescoListResponse<AlfrescoDeletedNode>
+    >(url, { method: 'GET' });
+
+    return {
+      items: data.list.entries.map((item) => item.entry),
+      pagination: data.list.pagination,
+    };
+  }
+
+  async restoreDeletedNode(nodeId: string): Promise<AlfrescoNode> {
+    const cleanId = nodeId.trim();
+    const url = this.buildCoreUrl(
+      `/deleted-nodes/${encodeURIComponent(cleanId)}/restore`,
+    );
+
+    const data = await this.requestJson<AlfrescoEntryResponse<AlfrescoNode>>(
+      url,
+      { method: 'POST' },
+    );
+
+    return data.entry;
+  }
+
+  async purgeDeletedNode(nodeId: string): Promise<void> {
+    const cleanId = nodeId.trim();
+    const url = this.buildCoreUrl(
+      `/deleted-nodes/${encodeURIComponent(cleanId)}`,
+    );
+
+    const response = await this.executeFetch(url, {
+      method: 'DELETE',
+      headers: { Authorization: this.authHeader },
+    });
+
+    if (response.status === 404) {
+      return;
+    }
+
+    if (!response.ok) {
+      await this.throwMappedError(response);
+    }
+  }
+
+  async checkUserNodePermissions(
+    nodeId: string,
+    userOrUsername: string | AlfrescoUserContext,
+    options: { siteId?: string; ownerUsername?: string | null } = {},
+  ): Promise<AlfrescoEffectiveNodePermissions> {
+    const targetId = this.resolveNodeId(nodeId);
+    const user: AlfrescoUserContext =
+      typeof userOrUsername === 'string'
+        ? { username: userOrUsername.trim() }
+        : {
+            username: userOrUsername.username.trim(),
+            roles: userOrUsername.roles,
+          };
+    const trimmedPersonId = user.username;
+
+    const nodeUrl = this.buildCoreUrl(`/nodes/${encodeURIComponent(targetId)}`, {
+      include: 'path,properties,permissions,allowableOperations',
+    });
+    const nodeData = await this.requestJson<AlfrescoEntryResponse<AlfrescoNode>>(
+      nodeUrl,
+      { method: 'GET' },
+    );
+    const node = nodeData.entry;
+
+    const nodePath = node.path?.name
+      ? `${node.path.name}/${node.name}`
+      : node.name;
+    const resolvedSiteId =
+      options.siteId?.trim() || this.extractSiteIdFromPath(nodePath);
+
+    if (this.isAppAdmin(user)) {
+      return {
+        nodeId: node.id,
+        nodeName: node.name,
+        nodePath,
+        isFolder: node.isFolder,
+        siteId: resolvedSiteId,
+        siteRole: null,
+        username: trimmedPersonId,
+        canRead: true,
+        canCreate: node.isFolder,
+        canEdit: true,
+        canDelete: true,
+        canManagePermissions: true,
+        reason: 'Cuenta con permisos de administrador.',
+      };
+    }
+
+    const [userGroups, siteRole] = await Promise.all([
+      this.getUserGroupIds(trimmedPersonId),
+      resolvedSiteId
+        ? this.getUserSiteRole(trimmedPersonId, resolvedSiteId)
+        : Promise.resolve(null),
+    ]);
+
+    const authorities = new Set<string>([
+      trimmedPersonId,
+      'GROUP_EVERYONE',
+      ...userGroups,
+    ]);
+
+    if (authorities.has('GROUP_ALFRESCO_ADMINISTRATORS')) {
+      return {
+        nodeId: node.id,
+        nodeName: node.name,
+        nodePath,
+        isFolder: node.isFolder,
+        siteId: resolvedSiteId,
+        siteRole,
+        username: trimmedPersonId,
+        canRead: true,
+        canCreate: node.isFolder,
+        canEdit: true,
+        canDelete: true,
+        canManagePermissions: true,
+        reason: 'Cuenta con permisos de administrador en Alfresco.',
+      };
+    }
+
+    const inheritanceEnabled = node.permissions?.isInheritanceEnabled !== false;
+    const permissionEntries = [
+      ...(node.permissions?.locallySet ?? []),
+      ...(inheritanceEnabled ? (node.permissions?.inherited ?? []) : []),
+    ];
+
+    const matchingEntries = permissionEntries.filter((entry) =>
+      authorities.has(entry.authorityId),
+    );
+
+    const isOwner = Boolean(
+      trimmedPersonId &&
+        ((options.ownerUsername &&
+          options.ownerUsername.trim().toLowerCase() ===
+            trimmedPersonId.toLowerCase()) ||
+          (node.createdByUser?.id &&
+            node.createdByUser.id.trim().toLowerCase() ===
+              trimmedPersonId.toLowerCase())),
+    );
+
+    const evaluate = (
+      allowedSet: Set<string>,
+      siteRoleSet: Set<string>,
+      ownerFallback = false,
+    ): boolean => {
+      const denied = matchingEntries.some(
+        (entry) =>
+          entry.accessStatus === 'DENIED' && allowedSet.has(entry.name),
+      );
+      if (denied) return false;
+
+      const allowed = matchingEntries.some(
+        (entry) =>
+          entry.accessStatus === 'ALLOWED' && allowedSet.has(entry.name),
+      );
+      if (allowed) return true;
+
+      if (inheritanceEnabled && siteRole && siteRoleSet.has(siteRole)) {
+        return true;
+      }
+
+      if (ownerFallback && isOwner) {
+        return true;
+      }
+
+      return false;
+    };
+
+    const canRead = evaluate(READ_PERMISSIONS, READ_SITE_ROLES, true);
+    const canCreate =
+      node.isFolder && evaluate(WRITE_PERMISSIONS, WRITE_SITE_ROLES, false);
+    const canEdit = evaluate(EDIT_PERMISSIONS, EDIT_SITE_ROLES, true);
+    const canDelete = evaluate(DELETE_PERMISSIONS, DELETE_SITE_ROLES, true);
+    const canManagePermissions = evaluate(
+      MANAGE_PERMISSIONS,
+      DELETE_SITE_ROLES,
+      false,
+    );
+
+    let reason = 'La cuenta no tiene permisos sobre este recurso en Alfresco.';
+    if (canManagePermissions) {
+      reason = siteRole
+        ? `Permiso completo verificado (${siteRole}).`
+        : 'La cuenta tiene permisos de coordinador sobre este nodo.';
+    } else if (canEdit || canCreate) {
+      reason = siteRole
+        ? `Permiso de escritura verificado (${siteRole}).`
+        : 'La cuenta tiene permisos de escritura sobre este recurso.';
+    } else if (canRead) {
+      reason = siteRole
+        ? `Tu rol en el sitio (${siteRole}) solo permite lectura.`
+        : 'La cuenta solo tiene permisos de lectura sobre este recurso.';
+    }
+
+    return {
+      nodeId: node.id,
+      nodeName: node.name,
+      nodePath,
+      isFolder: node.isFolder,
+      siteId: resolvedSiteId,
+      siteRole,
+      username: trimmedPersonId,
+      canRead,
+      canCreate,
+      canEdit,
+      canDelete,
+      canManagePermissions,
+      reason,
+    };
+  }
+
+  async assertUserNodePermission(
+    nodeId: string,
+    user: AlfrescoUserContext,
+    action: AlfrescoNodeAction,
+    options: { siteId?: string; ownerUsername?: string | null } = {},
+  ): Promise<AlfrescoEffectiveNodePermissions> {
+    const permissions = await this.checkUserNodePermissions(
+      nodeId,
+      user,
+      options,
+    );
+
+    const allowedByAction: Record<AlfrescoNodeAction, boolean> = {
+      read: permissions.canRead,
+      create: permissions.canCreate,
+      edit: permissions.canEdit,
+      delete: permissions.canDelete,
+    };
+
+    if (!allowedByAction[action]) {
+      const actionLabels: Record<AlfrescoNodeAction, string> = {
+        read: 'consultar o descargar',
+        create: 'cargar o crear elementos en',
+        edit: 'editar o versionar',
+        delete: 'eliminar',
+      };
+      throw new ForbiddenException(
+        `No tiene permisos en Alfresco para ${actionLabels[action]} "${permissions.nodeName}". ${permissions.reason}`,
+      );
+    }
+
+    return permissions;
+  }
+
   async checkUserFolderPermissions(
     folderId: string,
     personId: string,
     siteId?: string,
+    userRoles?: string[],
   ): Promise<AlfrescoFolderPermissions> {
     const targetId = this.resolveNodeId(folderId);
     const trimmedPersonId = personId.trim();
@@ -1072,6 +1874,19 @@ export class AlfrescoService {
       };
     }
 
+    if (this.isAppAdmin({ username: trimmedPersonId, roles: userRoles })) {
+      return {
+        folderId: node.id,
+        folderName: node.name,
+        folderPath,
+        siteId: resolvedSiteId,
+        siteRole: null,
+        username: trimmedPersonId,
+        canUpload: true,
+        reason: 'Cuenta con permisos de administrador en Alfresco.',
+      };
+    }
+
     const [userGroups, siteRole] = await Promise.all([
       this.getUserGroupIds(trimmedPersonId),
       resolvedSiteId
@@ -1085,10 +1900,7 @@ export class AlfrescoService {
       ...userGroups,
     ]);
 
-    if (
-      trimmedPersonId.toLowerCase() === 'admin' ||
-      authorities.has('GROUP_ALFRESCO_ADMINISTRATORS')
-    ) {
+    if (authorities.has('GROUP_ALFRESCO_ADMINISTRATORS')) {
       return {
         folderId: node.id,
         folderName: node.name,
@@ -1101,11 +1913,10 @@ export class AlfrescoService {
       };
     }
 
+    const inheritanceEnabled = node.permissions?.isInheritanceEnabled !== false;
     const permissionEntries = [
       ...(node.permissions?.locallySet ?? []),
-      ...(node.permissions?.isInheritanceEnabled !== false
-        ? (node.permissions?.inherited ?? [])
-        : []),
+      ...(inheritanceEnabled ? (node.permissions?.inherited ?? []) : []),
     ];
 
     const matchingEntries = permissionEntries.filter((entry) =>
@@ -1148,7 +1959,7 @@ export class AlfrescoService {
       };
     }
 
-    if (siteRole) {
+    if (inheritanceEnabled && siteRole) {
       const canUploadByRole = WRITE_SITE_ROLES.has(siteRole);
       return {
         folderId: node.id,
@@ -1169,10 +1980,36 @@ export class AlfrescoService {
       folderName: node.name,
       folderPath,
       siteId: resolvedSiteId,
-      siteRole: null,
+      siteRole: inheritanceEnabled ? siteRole : null,
       username: trimmedPersonId,
       canUpload: false,
       reason: 'La cuenta no tiene permisos de carga en esta carpeta.',
+    };
+  }
+
+  private mapNodePermissionsDetail(
+    node: AlfrescoNode,
+  ): AlfrescoNodePermissionsDetail {
+    const path = node.path?.name
+      ? `${node.path.name}/${node.name}`
+      : node.name;
+
+    return {
+      nodeId: node.id,
+      name: node.name,
+      nodeType: node.nodeType,
+      isFolder: node.isFolder,
+      path,
+      isInheritanceEnabled: node.permissions?.isInheritanceEnabled !== false,
+      inherited: node.permissions?.inherited ?? [],
+      locallySet: node.permissions?.locallySet ?? [],
+      settable: node.permissions?.settable ?? [
+        'Coordinator',
+        'Collaborator',
+        'Contributor',
+        'Editor',
+        'Consumer',
+      ],
     };
   }
 

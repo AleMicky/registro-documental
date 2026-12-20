@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -795,6 +796,203 @@ describe('AlfrescoService', () => {
       await expect(
         service.removeGroupMember('GROUP_OLD', 'juan.perez'),
       ).resolves.toBeUndefined();
+    });
+  });
+
+  describe('administración de sitios, ACL, papelera y verificación de permisos', () => {
+    it('crea un sitio y resuelve su documentLibraryId', async () => {
+      fetchMock
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              entry: {
+                id: 'gerencia-legal',
+                title: 'Gerencia Legal',
+                visibility: 'PRIVATE',
+              },
+            }),
+            { status: 201, headers: { 'Content-Type': 'application/json' } },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              entry: { id: 'doclib-legal-1', folderId: 'documentLibrary' },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+
+      const site = await service.createSite({
+        id: 'gerencia-legal',
+        title: 'Gerencia Legal',
+        visibility: 'PRIVATE',
+      });
+
+      expect(site.id).toBe('gerencia-legal');
+      expect(site.documentLibraryId).toBe('doclib-legal-1');
+    });
+
+    it('actualiza herencia y permisos locales ACL de un nodo', async () => {
+      fetchMock.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            entry: {
+              id: 'folder-conf',
+              name: 'Confidencial',
+              nodeType: 'cm:folder',
+              isFolder: true,
+              isFile: false,
+              path: { name: '/Company Home/Sites/legal/documentLibrary' },
+              permissions: {
+                isInheritanceEnabled: false,
+                inherited: [],
+                locallySet: [
+                  {
+                    authorityId: 'GROUP_DIRECTORIO',
+                    name: 'Coordinator',
+                    accessStatus: 'ALLOWED',
+                  },
+                ],
+                settable: ['Coordinator', 'Collaborator', 'Consumer'],
+              },
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+
+      const updated = await service.updateNodePermissions('folder-conf', {
+        isInheritanceEnabled: false,
+        locallySet: [
+          {
+            authorityId: 'GROUP_DIRECTORIO',
+            name: 'Coordinator',
+            accessStatus: 'ALLOWED',
+          },
+        ],
+      });
+
+      expect(updated.isInheritanceEnabled).toBe(false);
+      expect(updated.locallySet[0].authorityId).toBe('GROUP_DIRECTORIO');
+      const [calledUrl, calledInit] = fetchMock.mock.calls[0] as [
+        string,
+        RequestInit,
+      ];
+      expect(calledUrl).toContain('/nodes/folder-conf');
+      expect(calledInit.method).toBe('PUT');
+    });
+
+    it('respeta herencia rota en checkUserNodePermissions y bloquea con ForbiddenException', async () => {
+      fetchMock
+        // GET /nodes/folder-secret
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              entry: {
+                id: 'folder-secret',
+                name: 'Reservados',
+                nodeType: 'cm:folder',
+                isFolder: true,
+                isFile: false,
+                path: { name: '/Company Home/Sites/legal/documentLibrary' },
+                permissions: {
+                  isInheritanceEnabled: false,
+                  inherited: [
+                    {
+                      authorityId: 'GROUP_GERENCIA_LEGAL',
+                      name: 'Collaborator',
+                      accessStatus: 'ALLOWED',
+                    },
+                  ],
+                  locallySet: [
+                    {
+                      authorityId: 'GROUP_DIRECTORIO',
+                      name: 'Coordinator',
+                      accessStatus: 'ALLOWED',
+                    },
+                  ],
+                },
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        )
+        // GET /people/ana.silva/groups
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              list: {
+                pagination: { count: 1, hasMoreItems: false, skipCount: 0, maxItems: 200 },
+                entries: [{ entry: { id: 'GROUP_GERENCIA_LEGAL' } }],
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        )
+        // GET /people/ana.silva/sites/legal
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              entry: { id: 'legal', role: 'SiteCollaborator' },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+
+      await expect(
+        service.assertUserNodePermission(
+          'folder-secret',
+          { username: 'ana.silva', roles: ['registro_operador'] },
+          'read',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('lista y restaura nodos de la papelera de Alfresco', async () => {
+      fetchMock
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              list: {
+                pagination: { count: 1, hasMoreItems: false, skipCount: 0, maxItems: 50 },
+                entries: [
+                  {
+                    entry: {
+                      id: 'del-1',
+                      name: 'contrato-antiguo.pdf',
+                      nodeType: 'cm:content',
+                      isFolder: false,
+                      isFile: true,
+                    },
+                  },
+                ],
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              entry: {
+                id: 'del-1',
+                name: 'contrato-antiguo.pdf',
+                nodeType: 'cm:content',
+                isFolder: false,
+                isFile: true,
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+
+      const trash = await service.listDeletedNodes();
+      expect(trash.items).toHaveLength(1);
+      expect(trash.items[0].id).toBe('del-1');
+
+      const restored = await service.restoreDeletedNode('del-1');
+      expect(restored.id).toBe('del-1');
     });
   });
 });
