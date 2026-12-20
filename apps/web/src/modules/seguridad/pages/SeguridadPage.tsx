@@ -1,11 +1,18 @@
-import { FolderTree, Loader2, RefreshCw, Shield, Users } from "lucide-react";
+import {
+  FolderTree,
+  Loader2,
+  RefreshCw,
+  Shield,
+  ShieldAlert,
+  Users,
+} from "lucide-react";
 import { ErrorAlert, PageHeader } from "@/components/common";
+import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
 import { useAuthStore } from "@/store";
 import { GruposTab } from "../components/GruposTab";
 import { KeycloakStatusBadge } from "../components/KeycloakStatusBadge";
-import { MiAccesoCard } from "../components/MiAccesoCard";
 import { ReconciliacionTab } from "../components/ReconciliacionTab";
 import { RolesTab } from "../components/RolesTab";
 import { UsuariosTab } from "../components/UsuariosTab";
@@ -41,11 +48,20 @@ export function SeguridadPage() {
         </div>
       ) : miAccesoQuery.isError ? (
         <ErrorAlert message={getApiErrorMessage(miAccesoQuery.error)} />
+      ) : !canManageSecurity ? (
+        <Card>
+          <CardContent className="flex items-start gap-3 py-6">
+            <ShieldAlert className="mt-0.5 size-5 shrink-0 text-amber-500" />
+            <div className="space-y-1">
+              <p className="text-sm font-medium">Acceso restringido</p>
+              <p className="text-sm text-muted-foreground">
+                Solo cuentas administradoras pueden gestionar usuarios, roles y
+                grupos en Keycloak.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
       ) : (
-        miAccesoQuery.data && <MiAccesoCard acceso={miAccesoQuery.data} />
-      )}
-
-      {canManageSecurity && (
         <Tabs defaultValue="usuarios" className="space-y-4">
           <TabsList>
             <TabsTrigger value="usuarios">
