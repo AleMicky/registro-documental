@@ -1,10 +1,12 @@
 import {
   Injectable,
   InternalServerErrorException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { decodeJwt, type JWTPayload } from 'jose';
+import { KeycloakAdminService } from '../../integrations/keycloak';
 import type { LoginDto, LogoutDto, RefreshTokenDto } from './dto/auth.dto';
 import type { AuthenticatedUser } from './types/auth.types';
 
@@ -39,14 +41,24 @@ export interface AuthSessionResponse {
   user: AuthenticatedUser;
 }
 
+export type AuthLoginErrorCode =
+  | 'TOTP_REQUIRED'
+  | 'TOTP_SETUP_REQUIRED'
+  | 'ACCOUNT_SETUP_REQUIRED'
+  | 'INVALID_TOTP_OR_CREDENTIALS';
+
 @Injectable()
 export class AuthService {
   private readonly tokenEndpoint: string;
   private readonly logoutEndpoint: string;
+  private readonly accountConsoleUrl: string;
   private readonly clientId: string;
   private readonly clientSecret?: string;
 
-  constructor(private readonly config: ConfigService) {
+  constructor(
+    private readonly config: ConfigService,
+    @Optional() private readonly keycloakAdmin?: KeycloakAdminService,
+  ) {
     const keycloakUrl = this.config
       .getOrThrow<string>('KEYCLOAK_URL')
       .replace(/\/+$/, '');
@@ -54,6 +66,7 @@ export class AuthService {
 
     this.tokenEndpoint = `${keycloakUrl}/realms/${realm}/protocol/openid-connect/token`;
     this.logoutEndpoint = `${keycloakUrl}/realms/${realm}/protocol/openid-connect/logout`;
+    this.accountConsoleUrl = `${keycloakUrl}/realms/${encodeURIComponent(realm)}/account`;
     this.clientId = this.config.get<string>(
       'KEYCLOAK_CLIENT_ID',
       'registro-documental-web',
@@ -62,19 +75,29 @@ export class AuthService {
   }
 
   async login(dto: LoginDto): Promise<AuthSessionResponse> {
+    const username = dto.username.trim();
+    const totp = dto.totp?.trim();
+
     const body = new URLSearchParams({
       grant_type: 'password',
       client_id: this.clientId,
-      username: dto.username.trim(),
+      username,
       password: dto.password,
       scope: 'openid profile email',
     });
+
+    if (totp) {
+      body.set('totp', totp);
+    }
 
     if (this.clientSecret) {
       body.set('client_secret', this.clientSecret);
     }
 
-    const tokenData = await this.requestToken(body, 'Credenciales inválidas.');
+    const tokenData = await this.requestLoginToken(body, {
+      username,
+      hasTotp: Boolean(totp),
+    });
     return this.buildSessionResponse(tokenData);
   }
 
@@ -119,6 +142,154 @@ export class AuthService {
     }
 
     return { ok: true };
+  }
+
+  private async requestLoginToken(
+    body: URLSearchParams,
+    context: { username: string; hasTotp: boolean },
+  ): Promise<KeycloakTokenResponse> {
+    let response: Response;
+
+    try {
+      response = await fetch(this.tokenEndpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: body.toString(),
+      });
+    } catch {
+      throw new InternalServerErrorException(
+        'No se pudo conectar con el servidor de autenticación (Keycloak).',
+      );
+    }
+
+    if (response.ok) {
+      return (await response.json()) as KeycloakTokenResponse;
+    }
+
+    const errorData = (await response
+      .json()
+      .catch(() => ({}))) as KeycloakErrorResponse;
+    const description = errorData.error_description ?? '';
+    const normalizedDescription = description.toLowerCase();
+
+    if (response.status === 400 || response.status === 401) {
+      if (normalizedDescription.includes('account is not fully set up')) {
+        await this.throwAccountSetupException(context.username);
+      }
+
+      if (!context.hasTotp) {
+        const otpCheck = await this.inspectUserOtpState(context.username);
+
+        if (otpCheck === 'setup_required') {
+          this.throwStructuredUnauthorized(
+            'TOTP_SETUP_REQUIRED',
+            'Tu cuenta requiere configurar la autenticación de doble factor (2FA) en Keycloak antes de ingresar.',
+            this.accountConsoleUrl,
+          );
+        }
+
+        if (otpCheck === 'otp_required') {
+          this.throwStructuredUnauthorized(
+            'TOTP_REQUIRED',
+            'Ingrese el código de verificación de 6 dígitos de su aplicación autenticadora.',
+          );
+        }
+
+        throw new UnauthorizedException(
+          description || 'Credenciales inválidas.',
+        );
+      }
+
+      this.throwStructuredUnauthorized(
+        'INVALID_TOTP_OR_CREDENTIALS',
+        'Código de verificación 2FA o credenciales inválidas. Verifica el código de tu aplicación autenticadora e intenta nuevamente.',
+      );
+    }
+
+    throw new InternalServerErrorException(
+      description || 'Error al autenticar con el servidor Keycloak.',
+    );
+  }
+
+  private async throwAccountSetupException(username: string): Promise<never> {
+    if (this.keycloakAdmin?.isAdminConfigured()) {
+      try {
+        const user =
+          await this.keycloakAdmin.findUserByUsernameOrEmail(username);
+        const actions = user?.requiredActions ?? [];
+
+        if (actions.includes('CONFIGURE_TOTP')) {
+          this.throwStructuredUnauthorized(
+            'TOTP_SETUP_REQUIRED',
+            'Tu cuenta requiere configurar la autenticación de doble factor (2FA) en Keycloak antes de ingresar.',
+            this.accountConsoleUrl,
+          );
+        }
+
+        if (actions.length > 0) {
+          this.throwStructuredUnauthorized(
+            'ACCOUNT_SETUP_REQUIRED',
+            'Tu cuenta tiene acciones pendientes en Keycloak (por ejemplo, actualizar contraseña o verificar correo) antes de ingresar.',
+            this.accountConsoleUrl,
+          );
+        }
+      } catch (error) {
+        if (error instanceof UnauthorizedException) {
+          throw error;
+        }
+        // Si falla la consulta administrativa, respondemos con el aviso genérico de configuración pendiente
+      }
+    }
+
+    this.throwStructuredUnauthorized(
+      'TOTP_SETUP_REQUIRED',
+      'Tu cuenta tiene configuración pendiente en Keycloak (como activar 2FA o actualizar contraseña). Complétala en la consola de cuenta antes de ingresar.',
+      this.accountConsoleUrl,
+    );
+  }
+
+  private async inspectUserOtpState(
+    username: string,
+  ): Promise<'none' | 'otp_required' | 'setup_required'> {
+    if (!this.keycloakAdmin?.isAdminConfigured()) {
+      return 'none';
+    }
+
+    try {
+      const user = await this.keycloakAdmin.findUserByUsernameOrEmail(username);
+      if (!user || !user.enabled) {
+        return 'none';
+      }
+
+      if (user.requiredActions?.includes('CONFIGURE_TOTP')) {
+        return 'setup_required';
+      }
+
+      const credentials = await this.keycloakAdmin.getUserCredentials(user.id);
+      const hasOtp = credentials.some(
+        (cred) => cred.type.toLowerCase() === 'otp',
+      );
+
+      return hasOtp ? 'otp_required' : 'none';
+    } catch {
+      return 'none';
+    }
+  }
+
+  private throwStructuredUnauthorized(
+    code: AuthLoginErrorCode,
+    message: string,
+    accountSetupUrl?: string,
+  ): never {
+    throw new UnauthorizedException({
+      statusCode: 401,
+      error: 'Unauthorized',
+      code,
+      message,
+      ...(accountSetupUrl ? { accountSetupUrl } : {}),
+    });
   }
 
   private async requestToken(

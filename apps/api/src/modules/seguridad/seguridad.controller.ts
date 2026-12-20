@@ -35,6 +35,7 @@ import {
   CreateUsuarioDto,
   ListUsuariosQueryDto,
   ResetPasswordDto,
+  ResetTwoFactorDto,
   SyncUsuarioGruposDto,
   SyncUsuarioRolesDto,
   UpdateUsuarioDto,
@@ -46,6 +47,7 @@ import type {
   ImportAlfrescoUsersResult,
   ReconciliacionEjecutarResult,
   ReconciliacionPreviewResponse,
+  ResetUsuarioTwoFactorResult,
   SeguridadAccesoResponse,
   SeguridadGrupo,
   SeguridadGrupoDetalle,
@@ -53,6 +55,7 @@ import type {
   SeguridadRolDetalle,
   SeguridadUsuario,
   SeguridadUsuarioDetalle,
+  SeguridadUsuarioTwoFactorStatus,
 } from './types/seguridad.types';
 
 @ApiTags('Seguridad')
@@ -74,6 +77,17 @@ export class SeguridadController {
     @CurrentUser() user: AuthenticatedUser,
   ): SeguridadAccesoResponse {
     return this.seguridadService.getMiAcceso(user);
+  }
+
+  @Get('mi-2fa')
+  @ApiOperation({
+    summary:
+      'Retorna el estado de doble factor (2FA/OTP) del usuario autenticado y la URL de Keycloak Account',
+  })
+  getMiTwoFactorStatus(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<SeguridadUsuarioTwoFactorStatus> {
+    return this.seguridadService.getMiTwoFactorStatus(user);
   }
 
   @Get('health')
@@ -172,6 +186,86 @@ export class SeguridadController {
       detalle: { temporary: dto.temporary ?? false, alfrescoSynced: res.alfrescoSynced },
     });
     return res;
+  }
+
+  @Get('usuarios/:id/2fa')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({
+    summary: 'Consultar el estado de doble factor (2FA/OTP) de un usuario en Keycloak',
+  })
+  getUsuarioTwoFactorStatus(
+    @Param('id') id: string,
+  ): Promise<SeguridadUsuarioTwoFactorStatus> {
+    return this.seguridadService.getUsuarioTwoFactorStatus(id);
+  }
+
+  @Post('usuarios/:id/2fa/exigir')
+  @UseGuards(SeguridadAdminGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Exigir al usuario configurar 2FA (agrega acción requerida CONFIGURE_TOTP)',
+  })
+  async requireUsuarioTwoFactor(
+    @Param('id') id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+  ): Promise<SeguridadUsuarioTwoFactorStatus> {
+    const status = await this.seguridadService.requireUsuarioTwoFactor(id);
+    await this.auditoriaService?.registrar({
+      usuario: actor.username,
+      accion: 'USUARIO_2FA_EXIGIDO',
+      recursoTipo: 'USUARIO',
+      recursoId: id,
+      recursoNombre: status.username,
+      detalle: { setupRequired: status.setupRequired },
+    });
+    return status;
+  }
+
+  @Delete('usuarios/:id/2fa/exigir')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({
+    summary: 'Quitar la exigencia pendiente de configurar 2FA (CONFIGURE_TOTP)',
+  })
+  async clearRequireUsuarioTwoFactor(
+    @Param('id') id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+  ): Promise<SeguridadUsuarioTwoFactorStatus> {
+    const status = await this.seguridadService.clearRequireUsuarioTwoFactor(id);
+    await this.auditoriaService?.registrar({
+      usuario: actor.username,
+      accion: 'USUARIO_2FA_REQUISITO_REMOVIDO',
+      recursoTipo: 'USUARIO',
+      recursoId: id,
+      recursoNombre: status.username,
+      detalle: { setupRequired: status.setupRequired },
+    });
+    return status;
+  }
+
+  @Delete('usuarios/:id/2fa')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({
+    summary:
+      'Restablecer (eliminar) las credenciales OTP de un usuario en Keycloak',
+  })
+  async resetUsuarioTwoFactor(
+    @Param('id') id: string,
+    @Body() dto: ResetTwoFactorDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ): Promise<ResetUsuarioTwoFactorResult> {
+    const result = await this.seguridadService.resetUsuarioTwoFactor(id, dto);
+    await this.auditoriaService?.registrar({
+      usuario: actor.username,
+      accion: 'USUARIO_2FA_RESTABLECIDO',
+      recursoTipo: 'USUARIO',
+      recursoId: id,
+      recursoNombre: result.status.username,
+      detalle: {
+        removedCount: result.removedCount,
+        requireSetup: dto?.requireSetup ?? false,
+      },
+    });
+    return result;
   }
 
   @Put('usuarios/:id/roles')

@@ -178,3 +178,14 @@ export class SyncUsuarioGruposDto {
   @IsString({ each: true })
   groupIds: string[];
 }
+
+export class ResetTwoFactorDto {
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      'Si es true, agrega CONFIGURE_TOTP al usuario para exigirle volver a configurar su 2FA',
+  })
+  @IsOptional()
+  @IsBoolean()
+  requireSetup?: boolean;
+}

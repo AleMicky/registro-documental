@@ -62,6 +62,27 @@ export interface SeguridadUsuarioDetalle extends SeguridadUsuario {
   alfrescoSynced?: boolean;
 }
 
+export interface SeguridadUsuarioTwoFactorCredential {
+  id: string;
+  label: string;
+  createdAt: string | null;
+}
+
+export interface SeguridadUsuarioTwoFactorStatus {
+  userId: string;
+  username: string;
+  enabled: boolean;
+  setupRequired: boolean;
+  credentials: SeguridadUsuarioTwoFactorCredential[];
+  accountConsoleUrl: string;
+  adminApiAvailable: boolean;
+}
+
+export interface ResetUsuarioTwoFactorResult {
+  removedCount: number;
+  status: SeguridadUsuarioTwoFactorStatus;
+}
+
 export interface SeguridadRolDetalle extends SeguridadRol {
   users: SeguridadUsuario[];
 }

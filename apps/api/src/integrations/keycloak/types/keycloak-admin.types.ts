@@ -18,6 +18,13 @@ export interface KeycloakUserRepresentation {
   attributes?: Record<string, string[]>;
 }
 
+export interface KeycloakCredentialRepresentation {
+  id: string;
+  type: string;
+  userLabel?: string;
+  createdDate?: number;
+}
+
 export interface KeycloakRoleRepresentation {
   id: string;
   name: string;

@@ -3,6 +3,7 @@ import {
   KeyRound,
   Pencil,
   Shield,
+  Smartphone,
   Trash2,
   UserPlus,
   Users,
@@ -52,6 +53,7 @@ import { EditUsuarioDialog } from "./EditUsuarioDialog";
 import { ImportAlfrescoUsersDialog } from "./ImportAlfrescoUsersDialog";
 import { ResetPasswordDialog } from "./ResetPasswordDialog";
 import { UsuarioAccessDialog } from "./UsuarioAccessDialog";
+import { UsuarioTwoFactorDialog } from "./UsuarioTwoFactorDialog";
 
 interface UsuariosTabProps {
   currentUserId: string;
@@ -74,6 +76,8 @@ export function UsuariosTab({
   const [managingAccess, setManagingAccess] = useState<SeguridadUsuario | null>(
     null,
   );
+  const [managingTwoFactor, setManagingTwoFactor] =
+    useState<SeguridadUsuario | null>(null);
   const [resettingPassword, setResettingPassword] =
     useState<SeguridadUsuario | null>(null);
   const [deleting, setDeleting] = useState<SeguridadUsuario | null>(null);
@@ -216,11 +220,18 @@ export function UsuariosTab({
                       {usuario.email || "—"}
                     </TableCell>
                     <TableCell>
-                      <Badge
-                        variant={usuario.enabled ? "default" : "secondary"}
-                      >
-                        {usuario.enabled ? "Habilitado" : "Deshabilitado"}
-                      </Badge>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge
+                          variant={usuario.enabled ? "default" : "secondary"}
+                        >
+                          {usuario.enabled ? "Habilitado" : "Deshabilitado"}
+                        </Badge>
+                        {usuario.requiredActions.includes("CONFIGURE_TOTP") && (
+                          <Badge variant="outline" className="text-[10px]">
+                            2FA pendiente
+                          </Badge>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {usuario.createdAt ? formatDate(usuario.createdAt) : "—"}
@@ -234,6 +245,15 @@ export function UsuariosTab({
                             setActionError(null);
                             setActionSuccess(null);
                             setManagingAccess(usuario);
+                          }}
+                        />
+                        <ActionIconButton
+                          label="Gestionar doble factor (2FA)"
+                          icon={<Smartphone className="size-4" />}
+                          onClick={() => {
+                            setActionError(null);
+                            setActionSuccess(null);
+                            setManagingTwoFactor(usuario);
                           }}
                         />
                         <ActionIconButton
@@ -378,6 +398,11 @@ export function UsuariosTab({
         availableRoles={availableRoles}
         availableGrupos={availableGrupos}
         onClose={() => setManagingAccess(null)}
+      />
+
+      <UsuarioTwoFactorDialog
+        usuario={managingTwoFactor}
+        onClose={() => setManagingTwoFactor(null)}
       />
 
       <ConfirmDialog

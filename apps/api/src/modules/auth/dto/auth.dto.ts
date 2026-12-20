@@ -1,5 +1,11 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MinLength,
+} from 'class-validator';
 
 export class LoginDto {
   @ApiProperty({ example: 'nombre.apellido@ende.bo' })
@@ -11,6 +17,18 @@ export class LoginDto {
   @IsString()
   @MinLength(1, { message: 'La contraseña es requerida.' })
   password: string;
+
+  @ApiPropertyOptional({
+    example: '123456',
+    description:
+      'Código OTP de 6 a 8 dígitos generado por la aplicación autenticadora (2FA de Keycloak)',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{6,8}$/, {
+    message: 'El código de verificación 2FA debe tener entre 6 y 8 dígitos.',
+  })
+  totp?: string;
 }
 
 export class RefreshTokenDto {

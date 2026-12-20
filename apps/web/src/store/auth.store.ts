@@ -1,6 +1,41 @@
+import axios from "axios";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { api, registerApiAuthHandlers } from "@/lib/api";
+import { api, getApiErrorMessage, registerApiAuthHandlers } from "@/lib/api";
+
+export type AuthLoginErrorCode =
+  | "TOTP_REQUIRED"
+  | "TOTP_SETUP_REQUIRED"
+  | "ACCOUNT_SETUP_REQUIRED"
+  | "INVALID_TOTP_OR_CREDENTIALS";
+
+export interface ParsedAuthLoginError {
+  code?: AuthLoginErrorCode;
+  message: string;
+  accountSetupUrl?: string;
+}
+
+export function parseAuthLoginError(error: unknown): ParsedAuthLoginError {
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data as
+      | {
+          code?: AuthLoginErrorCode;
+          message?: string | string[];
+          accountSetupUrl?: string;
+        }
+      | undefined;
+
+    return {
+      code: data?.code,
+      accountSetupUrl: data?.accountSetupUrl,
+      message: getApiErrorMessage(error),
+    };
+  }
+
+  return {
+    message: getApiErrorMessage(error),
+  };
+}
 
 export interface AuthUser {
   id: string;
@@ -27,9 +62,10 @@ interface AuthSessionResponse {
   user: ApiAuthUser;
 }
 
-interface LoginCredentials {
+export interface LoginCredentials {
   username: string;
   password: string;
+  totp?: string;
 }
 
 interface AuthState {
@@ -72,9 +108,15 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
 
       login: async (credentials) => {
+        const payload: LoginCredentials = {
+          username: credentials.username,
+          password: credentials.password,
+          ...(credentials.totp?.trim() ? { totp: credentials.totp.trim() } : {}),
+        };
+
         const { data } = await api.post<AuthSessionResponse>(
           "/auth/login",
-          credentials,
+          payload,
         );
 
         set({

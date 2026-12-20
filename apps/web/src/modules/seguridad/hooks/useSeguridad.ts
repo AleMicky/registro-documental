@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addGrupoMiembros,
+  clearRequireUsuarioTwoFactor,
   createGrupo,
   createRol,
   createUsuario,
@@ -10,15 +11,19 @@ import {
   getGrupoDetalle,
   getKeycloakHealth,
   getMiAcceso,
+  getMiTwoFactorStatus,
   getRolDetalle,
   getUsuarioDetalle,
+  getUsuarioTwoFactorStatus,
   importarUsuariosAlfresco,
   listAlfrescoUsuariosParaImportar,
   listGrupos,
   listRoles,
   listUsuarios,
   removeGrupoMiembro,
+  requireUsuarioTwoFactor,
   resetUsuarioPassword,
+  resetUsuarioTwoFactor,
   syncGrupoRoles,
   syncUsuarioGrupos,
   syncUsuarioRoles,
@@ -39,9 +44,11 @@ import type {
 export const SEGURIDAD_KEYS = {
   all: ["seguridad"] as const,
   miAcceso: ["seguridad", "mi-acceso"] as const,
+  miTwoFactor: ["seguridad", "mi-2fa"] as const,
   health: ["seguridad", "health"] as const,
   usuarios: ["seguridad", "usuarios"] as const,
   usuarioDetalle: (id: string) => ["seguridad", "usuarios", id] as const,
+  usuarioTwoFactor: (id: string) => ["seguridad", "usuarios", id, "2fa"] as const,
   roles: ["seguridad", "roles"] as const,
   rolDetalle: (name: string) => ["seguridad", "roles", name] as const,
   grupos: ["seguridad", "grupos"] as const,
@@ -54,6 +61,15 @@ export function useMiAccesoQuery() {
     queryKey: SEGURIDAD_KEYS.miAcceso,
     queryFn: getMiAcceso,
     staleTime: 60_000,
+  });
+}
+
+export function useMiTwoFactorQuery() {
+  return useQuery({
+    queryKey: SEGURIDAD_KEYS.miTwoFactor,
+    queryFn: getMiTwoFactorStatus,
+    staleTime: 60_000,
+    retry: false,
   });
 }
 
@@ -124,6 +140,68 @@ export function useResetUsuarioPasswordMutation() {
       id: string;
       payload: ResetPasswordPayload;
     }) => resetUsuarioPassword(id, payload),
+  });
+}
+
+export function useUsuarioTwoFactorQuery(userId: string | null) {
+  return useQuery({
+    queryKey: SEGURIDAD_KEYS.usuarioTwoFactor(userId ?? ""),
+    queryFn: () => getUsuarioTwoFactorStatus(userId!),
+    enabled: Boolean(userId),
+  });
+}
+
+export function useRequireUsuarioTwoFactorMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => requireUsuarioTwoFactor(id),
+    onSuccess: async (_, id) => {
+      await queryClient.invalidateQueries({
+        queryKey: SEGURIDAD_KEYS.usuarioTwoFactor(id),
+      });
+      await queryClient.invalidateQueries({ queryKey: SEGURIDAD_KEYS.usuarios });
+      await queryClient.invalidateQueries({
+        queryKey: SEGURIDAD_KEYS.miTwoFactor,
+      });
+    },
+  });
+}
+
+export function useClearRequireUsuarioTwoFactorMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => clearRequireUsuarioTwoFactor(id),
+    onSuccess: async (_, id) => {
+      await queryClient.invalidateQueries({
+        queryKey: SEGURIDAD_KEYS.usuarioTwoFactor(id),
+      });
+      await queryClient.invalidateQueries({ queryKey: SEGURIDAD_KEYS.usuarios });
+      await queryClient.invalidateQueries({
+        queryKey: SEGURIDAD_KEYS.miTwoFactor,
+      });
+    },
+  });
+}
+
+export function useResetUsuarioTwoFactorMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      requireSetup,
+    }: {
+      id: string;
+      requireSetup?: boolean;
+    }) => resetUsuarioTwoFactor(id, requireSetup),
+    onSuccess: async (_, variables) => {
+      await queryClient.invalidateQueries({
+        queryKey: SEGURIDAD_KEYS.usuarioTwoFactor(variables.id),
+      });
+      await queryClient.invalidateQueries({ queryKey: SEGURIDAD_KEYS.usuarios });
+      await queryClient.invalidateQueries({
+        queryKey: SEGURIDAD_KEYS.miTwoFactor,
+      });
+    },
   });
 }
 

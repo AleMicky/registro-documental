@@ -12,6 +12,7 @@ import type {
   ListRolesParams,
   ListUsuariosParams,
   ResetPasswordPayload,
+  ResetUsuarioTwoFactorResult,
   SeguridadAccesoResponse,
   SeguridadGrupo,
   SeguridadGrupoDetalle,
@@ -19,6 +20,7 @@ import type {
   SeguridadRolDetalle,
   SeguridadUsuario,
   SeguridadUsuarioDetalle,
+  SeguridadUsuarioTwoFactorStatus,
   UpdateGrupoPayload,
   UpdateRolPayload,
   UpdateUsuarioPayload,
@@ -26,6 +28,13 @@ import type {
 
 export async function getMiAcceso(): Promise<SeguridadAccesoResponse> {
   const { data } = await api.get<SeguridadAccesoResponse>("/seguridad/mi-acceso");
+  return data;
+}
+
+export async function getMiTwoFactorStatus(): Promise<SeguridadUsuarioTwoFactorStatus> {
+  const { data } = await api.get<SeguridadUsuarioTwoFactorStatus>(
+    "/seguridad/mi-2fa",
+  );
   return data;
 }
 
@@ -83,6 +92,44 @@ export async function resetUsuarioPassword(
   const { data } = await api.patch<{ ok: boolean; alfrescoSynced?: boolean }>(
     `/seguridad/usuarios/${encodeURIComponent(id)}/password`,
     payload,
+  );
+  return data;
+}
+
+export async function getUsuarioTwoFactorStatus(
+  id: string,
+): Promise<SeguridadUsuarioTwoFactorStatus> {
+  const { data } = await api.get<SeguridadUsuarioTwoFactorStatus>(
+    `/seguridad/usuarios/${encodeURIComponent(id)}/2fa`,
+  );
+  return data;
+}
+
+export async function requireUsuarioTwoFactor(
+  id: string,
+): Promise<SeguridadUsuarioTwoFactorStatus> {
+  const { data } = await api.post<SeguridadUsuarioTwoFactorStatus>(
+    `/seguridad/usuarios/${encodeURIComponent(id)}/2fa/exigir`,
+  );
+  return data;
+}
+
+export async function clearRequireUsuarioTwoFactor(
+  id: string,
+): Promise<SeguridadUsuarioTwoFactorStatus> {
+  const { data } = await api.delete<SeguridadUsuarioTwoFactorStatus>(
+    `/seguridad/usuarios/${encodeURIComponent(id)}/2fa/exigir`,
+  );
+  return data;
+}
+
+export async function resetUsuarioTwoFactor(
+  id: string,
+  requireSetup = false,
+): Promise<ResetUsuarioTwoFactorResult> {
+  const { data } = await api.delete<ResetUsuarioTwoFactorResult>(
+    `/seguridad/usuarios/${encodeURIComponent(id)}/2fa`,
+    { data: { requireSetup } },
   );
   return data;
 }

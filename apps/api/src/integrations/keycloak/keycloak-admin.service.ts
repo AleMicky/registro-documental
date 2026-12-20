@@ -18,6 +18,7 @@ import type {
   CreateKeycloakGroupParams,
   CreateKeycloakRoleParams,
   CreateKeycloakUserParams,
+  KeycloakCredentialRepresentation,
   KeycloakGroupRepresentation,
   KeycloakHealthStatus,
   KeycloakRoleRepresentation,
@@ -59,6 +60,15 @@ export class KeycloakAdminService {
 
   getConfig(): KeycloakAdminConfig {
     return this.keycloakConfig;
+  }
+
+  isAdminConfigured(): boolean {
+    return Boolean(this.keycloakConfig.adminClientSecret);
+  }
+
+  getAccountConsoleUrl(): string {
+    const { baseUrl, realm } = this.keycloakConfig;
+    return `${baseUrl}/realms/${encodeURIComponent(realm)}/account`;
   }
 
   async checkHealth(): Promise<KeycloakHealthStatus> {
@@ -182,6 +192,38 @@ export class KeycloakAdminService {
     return users[0] ?? null;
   }
 
+  async findUserByExactEmail(
+    email: string,
+  ): Promise<KeycloakUserRepresentation | null> {
+    const query = new URLSearchParams({
+      email: email.trim(),
+      exact: 'true',
+    });
+
+    const users = await this.requestJson<KeycloakUserRepresentation[]>(
+      `/users?${query.toString()}`,
+      { method: 'GET' },
+    );
+
+    return users[0] ?? null;
+  }
+
+  async findUserByUsernameOrEmail(
+    identifier: string,
+  ): Promise<KeycloakUserRepresentation | null> {
+    const trimmed = identifier.trim();
+    if (!trimmed) return null;
+
+    const byUsername = await this.findUserByExactUsername(trimmed);
+    if (byUsername) return byUsername;
+
+    if (trimmed.includes('@')) {
+      return this.findUserByExactEmail(trimmed);
+    }
+
+    return null;
+  }
+
   async createUser(
     params: CreateKeycloakUserParams,
   ): Promise<KeycloakUserRepresentation> {
@@ -285,6 +327,53 @@ export class KeycloakAdminService {
         }),
       },
     );
+  }
+
+  async getUserCredentials(
+    userId: string,
+  ): Promise<KeycloakCredentialRepresentation[]> {
+    return this.requestJson<KeycloakCredentialRepresentation[]>(
+      `/users/${encodeURIComponent(userId)}/credentials`,
+      { method: 'GET' },
+    );
+  }
+
+  async deleteUserCredential(
+    userId: string,
+    credentialId: string,
+  ): Promise<void> {
+    await this.requestVoid(
+      `/users/${encodeURIComponent(userId)}/credentials/${encodeURIComponent(credentialId)}`,
+      { method: 'DELETE' },
+    );
+  }
+
+  async setUserRequiredActions(
+    userId: string,
+    requiredActions: string[],
+  ): Promise<KeycloakUserRepresentation> {
+    const current = await this.getUserById(userId);
+    const uniqueActions = Array.from(
+      new Set(requiredActions.map((a) => a.trim()).filter(Boolean)),
+    );
+
+    const updatedPayload: Record<string, unknown> = {
+      username: current.username,
+      firstName: current.firstName ?? '',
+      lastName: current.lastName ?? '',
+      email: current.email ?? '',
+      enabled: current.enabled,
+      emailVerified: current.emailVerified ?? true,
+      requiredActions: uniqueActions,
+    };
+
+    await this.requestVoid(`/users/${encodeURIComponent(userId)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updatedPayload),
+    });
+
+    return this.getUserById(userId);
   }
 
   async deleteUser(userId: string): Promise<void> {
