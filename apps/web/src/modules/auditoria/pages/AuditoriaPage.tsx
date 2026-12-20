@@ -1,0 +1,266 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery } from "@tanstack/react-query";
+import { ClipboardList, Loader2, RotateCcw, Search, ShieldAlert } from "lucide-react";
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import {
+  DataTableCard,
+  EmptyState,
+  ErrorAlert,
+  PageHeader,
+} from "@/components/common";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { getApiErrorMessage } from "@/lib/api";
+import { formatDateTime } from "@/lib/format";
+import { useMiAccesoQuery } from "@/modules/seguridad";
+import {
+  AUDITORIA_ACCIONES,
+  AUDITORIA_RECURSO_TIPOS,
+  type AuditoriaFilterFormValues,
+  auditoriaFilterSchema,
+} from "../schemas/auditoria.schema";
+import {
+  listAuditoria,
+  type ListAuditoriaParams,
+} from "../services/auditoria.service";
+
+const ALL_VALUE = "ALL";
+
+export function AuditoriaPage() {
+  const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<Omit<ListAuditoriaParams, "page" | "limit">>({});
+
+  const miAccesoQuery = useMiAccesoQuery();
+  const canManageSecurity = miAccesoQuery.data?.canManageSecurity ?? false;
+
+  const form = useForm<AuditoriaFilterFormValues>({
+    resolver: zodResolver(auditoriaFilterSchema),
+    defaultValues: {
+      usuario: "",
+      recursoTipo: ALL_VALUE,
+      accion: ALL_VALUE,
+    },
+  });
+
+  const queryParams: ListAuditoriaParams = {
+    page,
+    limit: 20,
+    ...filters,
+  };
+
+  const auditoriaQuery = useQuery({
+    queryKey: ["auditoria", queryParams],
+    queryFn: () => listAuditoria(queryParams),
+    enabled: canManageSecurity,
+  });
+
+  const handleFilterSubmit = (values: AuditoriaFilterFormValues) => {
+    setPage(1);
+    setFilters({
+      usuario: values.usuario || undefined,
+      recursoTipo:
+        values.recursoTipo !== ALL_VALUE ? values.recursoTipo : undefined,
+      accion: values.accion !== ALL_VALUE ? values.accion : undefined,
+    });
+  };
+
+  const handleReset = () => {
+    form.reset({ usuario: "", recursoTipo: ALL_VALUE, accion: ALL_VALUE });
+    setPage(1);
+    setFilters({});
+  };
+
+  const items = auditoriaQuery.data?.data ?? [];
+  const meta = auditoriaQuery.data?.meta;
+
+  return (
+    <section className="space-y-6">
+      <PageHeader
+        title="Auditoría Institucional"
+        description="Bitácora de trazabilidad sobre documentos, expedientes, sitios y cambios de permisos ACL."
+      />
+
+      {miAccesoQuery.isLoading ? (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" />
+          Verificando permisos de auditoría...
+        </div>
+      ) : miAccesoQuery.isError ? (
+        <ErrorAlert message={getApiErrorMessage(miAccesoQuery.error)} />
+      ) : !canManageSecurity ? (
+        <Card>
+          <CardContent className="flex items-start gap-3 py-6">
+            <ShieldAlert className="mt-0.5 size-5 shrink-0 text-amber-500" />
+            <div className="space-y-1">
+              <p className="text-sm font-medium">Acceso restringido</p>
+              <p className="text-sm text-muted-foreground">
+                Solo cuentas administradoras pueden consultar la bitácora de
+                auditoría institucional.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <DataTableCard
+          title="Registro de eventos"
+          description={
+            meta
+              ? `${meta.total} evento(s) registrados`
+              : "Consultando bitácora..."
+          }
+          filters={
+            <form
+              onSubmit={form.handleSubmit(handleFilterSubmit)}
+              className="grid gap-2 sm:grid-cols-12"
+              noValidate
+            >
+              <div className="sm:col-span-4">
+                <Input
+                  placeholder="Filtrar por usuario..."
+                  {...form.register("usuario")}
+                />
+              </div>
+
+              <div className="sm:col-span-3">
+                <Controller
+                  control={form.control}
+                  name="recursoTipo"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={ALL_VALUE}>Todos los recursos</SelectItem>
+                        {AUDITORIA_RECURSO_TIPOS.map((tipo) => (
+                          <SelectItem key={tipo} value={tipo}>
+                            {tipo}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </div>
+
+              <div className="sm:col-span-3">
+                <Controller
+                  control={form.control}
+                  name="accion"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={ALL_VALUE}>Todas las acciones</SelectItem>
+                        {AUDITORIA_ACCIONES.map((acc) => (
+                          <SelectItem key={acc} value={acc}>
+                            {acc}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </div>
+
+              <div className="flex gap-1.5 sm:col-span-2">
+                <Button type="submit" size="sm" className="h-9 flex-1">
+                  <Search className="mr-1 size-3.5" />
+                  Filtrar
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-9 px-2.5"
+                  onClick={handleReset}
+                  aria-label="Limpiar filtros"
+                >
+                  <RotateCcw className="size-3.5" />
+                </Button>
+              </div>
+            </form>
+          }
+          isLoading={auditoriaQuery.isLoading}
+          errorMessage={
+            auditoriaQuery.isError
+              ? getApiErrorMessage(auditoriaQuery.error)
+              : null
+          }
+          meta={meta}
+          onPageChange={setPage}
+        >
+          {items.length === 0 ? (
+            <EmptyState
+              icon={<ClipboardList className="size-10" />}
+              title="Sin eventos registrados"
+              description="Las operaciones sobre documentos, expedientes y permisos ACL aparecerán registradas aquí."
+            />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Fecha y hora</TableHead>
+                  <TableHead>Usuario</TableHead>
+                  <TableHead>Acción</TableHead>
+                  <TableHead>Recurso</TableHead>
+                  <TableHead>Detalle</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.map((log) => (
+                  <TableRow key={log.id}>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {formatDateTime(log.createdAt)}
+                    </TableCell>
+                    <TableCell className="text-xs font-medium">
+                      {log.usuario}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary" className="font-mono text-[10px]">
+                        {log.accion}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="whitespace-normal break-words">
+                      <div className="flex items-center gap-1.5">
+                        <Badge variant="outline" className="text-[10px]">
+                          {log.recursoTipo}
+                        </Badge>
+                        <span className="text-xs font-medium">
+                          {log.recursoNombre ?? log.recursoId ?? "—"}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="max-w-xs whitespace-normal break-all font-mono text-[11px] text-muted-foreground">
+                      {log.detalle ? JSON.stringify(log.detalle) : "—"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </DataTableCard>
+      )}
+    </section>
+  );
+}

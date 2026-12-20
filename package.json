@@ -11,6 +11,8 @@
     "build:web": "bun run --cwd apps/web build",
     "build:api": "bun run --cwd apps/api build",
     "check:web": "bun run --cwd apps/web build",
-    "check:api": "bun run --cwd apps/api build"
+    "check:api": "bun run --cwd apps/api build",
+    "db:migrate": "bun run --cwd apps/api db:migrate",
+    "db:migrate:status": "bun run --cwd apps/api db:migrate:status"
   }
 }

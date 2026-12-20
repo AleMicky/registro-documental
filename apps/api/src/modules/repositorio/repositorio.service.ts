@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import {
   AlfrescoService,
   type AlfrescoDeletedNodeList,
@@ -10,6 +10,7 @@ import {
   type AlfrescoSiteList,
   type AlfrescoSitePersonMember,
 } from '../../integrations/alfresco';
+import { AuditoriaService } from '../auditoria';
 import type {
   AddSiteGroupMemberDto,
   AddSitePersonMemberDto,
@@ -32,7 +33,10 @@ const SYSTEM_USERNAMES = new Set(['guest', 'system']);
 
 @Injectable()
 export class RepositorioService {
-  constructor(private readonly alfrescoService: AlfrescoService) {}
+  constructor(
+    private readonly alfrescoService: AlfrescoService,
+    @Optional() private readonly auditoriaService?: AuditoriaService,
+  ) {}
 
   async listSitios(query: ListSitiosQueryDto = {}): Promise<AlfrescoSiteList> {
     const result = await this.alfrescoService.listSites({
@@ -78,30 +82,65 @@ export class RepositorioService {
     };
   }
 
-  async createSitio(dto: CreateSitioDto): Promise<AlfrescoSite> {
+  async createSitio(dto: CreateSitioDto, actor = 'admin'): Promise<AlfrescoSite> {
     const slugId = dto.id?.trim() || this.slugifySiteId(dto.title);
 
-    return this.alfrescoService.createSite({
+    const created = await this.alfrescoService.createSite({
       id: slugId,
       title: dto.title.trim(),
       description: dto.description?.trim(),
       visibility: dto.visibility,
     });
+
+    await this.auditoriaService?.registrar({
+      usuario: actor,
+      accion: 'SITIO_CREADO',
+      recursoTipo: 'SITIO',
+      recursoId: created.id,
+      recursoNombre: created.title,
+      detalle: { visibility: created.visibility },
+    });
+
+    return created;
   }
 
   async updateSitio(
     siteId: string,
     dto: UpdateSitioDto,
+    actor = 'admin',
   ): Promise<AlfrescoSite> {
-    return this.alfrescoService.updateSite(siteId, {
+    const updated = await this.alfrescoService.updateSite(siteId, {
       title: dto.title,
       description: dto.description,
       visibility: dto.visibility,
     });
+
+    await this.auditoriaService?.registrar({
+      usuario: actor,
+      accion: 'SITIO_ACTUALIZADO',
+      recursoTipo: 'SITIO',
+      recursoId: updated.id,
+      recursoNombre: updated.title,
+      detalle: { visibility: updated.visibility },
+    });
+
+    return updated;
   }
 
-  async deleteSitio(siteId: string, permanent = false): Promise<void> {
+  async deleteSitio(
+    siteId: string,
+    permanent = false,
+    actor = 'admin',
+  ): Promise<void> {
     await this.alfrescoService.deleteSite(siteId, permanent);
+    await this.auditoriaService?.registrar({
+      usuario: actor,
+      accion: 'SITIO_ELIMINADO',
+      recursoTipo: 'SITIO',
+      recursoId: siteId,
+      recursoNombre: siteId,
+      detalle: { permanent },
+    });
   }
 
   async addSiteGroupMember(
@@ -202,11 +241,26 @@ export class RepositorioService {
   async updateNodePermissions(
     nodeId: string,
     dto: UpdateNodePermissionsDto,
+    actor = 'admin',
   ): Promise<AlfrescoNodePermissionsDetail> {
-    return this.alfrescoService.updateNodePermissions(nodeId, {
+    const updated = await this.alfrescoService.updateNodePermissions(nodeId, {
       isInheritanceEnabled: dto.isInheritanceEnabled,
       locallySet: dto.locallySet,
     });
+
+    await this.auditoriaService?.registrar({
+      usuario: actor,
+      accion: 'ACL_ACTUALIZADA',
+      recursoTipo: 'ACL',
+      recursoId: updated.nodeId,
+      recursoNombre: updated.path ?? updated.name,
+      detalle: {
+        isInheritanceEnabled: updated.isInheritanceEnabled,
+        locallySetCount: updated.locallySet.length,
+      },
+    });
+
+    return updated;
   }
 
   async listAutoridades(): Promise<RepositorioAutoridadesResponse> {
@@ -253,12 +307,27 @@ export class RepositorioService {
     });
   }
 
-  async restoreDeletedNode(nodeId: string): Promise<AlfrescoNode> {
-    return this.alfrescoService.restoreDeletedNode(nodeId);
+  async restoreDeletedNode(nodeId: string, actor = 'admin'): Promise<AlfrescoNode> {
+    const restored = await this.alfrescoService.restoreDeletedNode(nodeId);
+    await this.auditoriaService?.registrar({
+      usuario: actor,
+      accion: 'PAPELERA_RESTAURADA',
+      recursoTipo: 'PAPELERA',
+      recursoId: restored.id,
+      recursoNombre: restored.name,
+    });
+    return restored;
   }
 
-  async purgeDeletedNode(nodeId: string): Promise<void> {
+  async purgeDeletedNode(nodeId: string, actor = 'admin'): Promise<void> {
     await this.alfrescoService.purgeDeletedNode(nodeId);
+    await this.auditoriaService?.registrar({
+      usuario: actor,
+      accion: 'PAPELERA_PURGADA',
+      recursoTipo: 'PAPELERA',
+      recursoId: nodeId,
+      recursoNombre: nodeId,
+    });
   }
 
   private slugifySiteId(title: string): string {

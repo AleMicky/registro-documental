@@ -90,3 +90,59 @@ export interface UploadVersionPayload {
   majorVersion?: boolean;
   comment?: string;
 }
+
+export interface UpdateDocumentoPayload {
+  titulo?: string;
+  descripcion?: string;
+  tipoDocumental?: string;
+  area?: string;
+  confidencialidad?: DocumentoConfidencialidad;
+  estado?: DocumentoEstado;
+  nombreArchivo?: string;
+}
+
+export interface CatalogarDocumentoPayload {
+  alfrescoNodeId: string;
+  titulo: string;
+  codigo?: string;
+  descripcion?: string;
+  tipoDocumental?: string;
+  area?: string;
+  confidencialidad?: DocumentoConfidencialidad;
+  expedienteId?: string;
+}
+
+export interface MoveDocumentoPayload {
+  expedienteId?: string;
+  targetFolderId?: string;
+}
+
+export interface BuscarDocumentosParams {
+  q?: string;
+  area?: string;
+  tipoDocumental?: string;
+  confidencialidad?: DocumentoConfidencialidad;
+  estado?: DocumentoEstado;
+  expedienteId?: string;
+}
+
+export interface SearchDocumentItem {
+  alfrescoNodeId: string;
+  nombreArchivo: string;
+  mimeType: string;
+  tamanoBytes: number;
+  alfrescoPath: string | null;
+  modifiedAt: string | null;
+  versionLabel: string;
+  shareUrl: string;
+  hasFicha: boolean;
+  documento: Documento | null;
+  source: "fulltext" | "metadata";
+}
+
+export interface SearchDocumentosResponse {
+  query: string;
+  usedFullText: boolean;
+  items: SearchDocumentItem[];
+  total: number;
+}

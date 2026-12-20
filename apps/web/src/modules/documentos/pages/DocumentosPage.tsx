@@ -11,23 +11,34 @@ import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api";
 import {
   AlfrescoStatusBadge,
-  openAlfrescoNodeInViewer,
   useAlfrescoFolderPermissions,
 } from "@/modules/alfresco";
 import { useExpedientesSelectorQuery } from "@/modules/expedientes";
 import { CarpetaSeleccionadaCard } from "../components/CarpetaSeleccionadaCard";
+import {
+  DocumentoFichaDialog,
+  type FichaDialogTarget,
+} from "../components/DocumentoFichaDialog";
+import {
+  DocumentoPreviewDialog,
+  type PreviewDocumentTarget,
+} from "../components/DocumentoPreviewDialog";
 import { DocumentosFilters } from "../components/DocumentosFilters";
 import { DocumentosTable } from "../components/DocumentosTable";
 import { DocumentoVersionsDialog } from "../components/DocumentoVersionsDialog";
 import { FolderDocumentosTable } from "../components/FolderDocumentosTable";
 import { MisEspaciosTree } from "../components/MisEspaciosTree";
+import { MoveDocumentoDialog } from "../components/MoveDocumentoDialog";
 import { UploadDocumentoDialog } from "../components/UploadDocumentoDialog";
 import { UploadVersionDialog } from "../components/UploadVersionDialog";
 import {
+  useCatalogarDocumentoMutation,
   useCreateDocumentoMutation,
   useDeleteDocumentoMutation,
   useDocumentosQuery,
   useFolderDocumentosQuery,
+  useMoveDocumentoMutation,
+  useUpdateDocumentoMutation,
   useUploadDocumentoVersionMutation,
 } from "../hooks/useDocumentos";
 import { downloadDocumento } from "../services/documentos.service";
@@ -56,11 +67,18 @@ export function DocumentosPage() {
   const [expedienteFilter, setExpedienteFilter] = useState(initialExpedienteId);
   const [actionError, setActionError] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
-  const [viewingNodeId, setViewingNodeId] = useState<string | null>(null);
 
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [uploadTargetFolder, setUploadTargetFolder] =
     useState<SelectedSpaceFolder | null>(null);
+  const [fichaTarget, setFichaTarget] = useState<FichaDialogTarget | null>(
+    null,
+  );
+  const [fichaError, setFichaError] = useState<string | null>(null);
+  const [moveTarget, setMoveTarget] = useState<Documento | null>(null);
+  const [moveError, setMoveError] = useState<string | null>(null);
+  const [previewTarget, setPreviewTarget] =
+    useState<PreviewDocumentTarget | null>(null);
   const [versionTarget, setVersionTarget] = useState<Documento | null>(null);
   const [historyTarget, setHistoryTarget] = useState<Documento | null>(null);
   const [deleting, setDeleting] = useState<Documento | null>(null);
@@ -86,6 +104,9 @@ export function DocumentosPage() {
   );
 
   const createMutation = useCreateDocumentoMutation();
+  const updateMutation = useUpdateDocumentoMutation();
+  const catalogarMutation = useCatalogarDocumentoMutation();
+  const moveMutation = useMoveDocumentoMutation();
   const versionMutation = useUploadDocumentoVersionMutation();
   const deleteMutation = useDeleteDocumentoMutation();
 
@@ -112,16 +133,25 @@ export function DocumentosPage() {
     }
   };
 
-  const handleViewNode = async (item: FolderDocumentItem) => {
+  const handleViewNode = (item: FolderDocumentItem) => {
     setActionError(null);
-    setViewingNodeId(item.alfrescoNodeId);
-    try {
-      await openAlfrescoNodeInViewer(item.alfrescoNodeId);
-    } catch (error) {
-      setActionError(getApiErrorMessage(error));
-    } finally {
-      setViewingNodeId(null);
-    }
+    setPreviewTarget({
+      nodeId: item.alfrescoNodeId,
+      fileName: item.nombreArchivo,
+      title: item.documento?.titulo ?? item.nombreArchivo,
+      mimeType: item.mimeType,
+      shareUrl: item.shareUrl,
+    });
+  };
+
+  const handlePreviewDocumento = (doc: Documento) => {
+    setActionError(null);
+    setPreviewTarget({
+      nodeId: doc.alfrescoNodeId,
+      fileName: doc.nombreArchivo,
+      title: doc.titulo,
+      mimeType: doc.mimeType,
+    });
   };
 
   const items = documentosQuery.data?.data ?? [];
@@ -214,11 +244,26 @@ export function DocumentosPage() {
                     ? getApiErrorMessage(folderDocsQuery.error)
                     : null
                 }
-                viewingNodeId={viewingNodeId}
+                viewingNodeId={null}
                 downloadingId={downloadingId}
                 isDeleting={deleteMutation.isPending}
-                onView={(item) => void handleViewNode(item)}
+                onView={handleViewNode}
                 onDownload={(doc) => void handleDownload(doc)}
+                onEditFicha={(doc) => {
+                  setActionError(null);
+                  setFichaError(null);
+                  setFichaTarget({ mode: "edit", documento: doc });
+                }}
+                onCatalogar={(item) => {
+                  setActionError(null);
+                  setFichaError(null);
+                  setFichaTarget({ mode: "catalog", item });
+                }}
+                onMove={(doc) => {
+                  setActionError(null);
+                  setMoveError(null);
+                  setMoveTarget(doc);
+                }}
                 onUploadVersion={(doc) => {
                   setActionError(null);
                   setVersionTarget(doc);
@@ -270,6 +315,17 @@ export function DocumentosPage() {
             items={items}
             downloadingId={downloadingId}
             isDeleting={deleteMutation.isPending}
+            onPreview={handlePreviewDocumento}
+            onEditFicha={(doc) => {
+              setActionError(null);
+              setFichaError(null);
+              setFichaTarget({ mode: "edit", documento: doc });
+            }}
+            onMove={(doc) => {
+              setActionError(null);
+              setMoveError(null);
+              setMoveTarget(doc);
+            }}
             onDownload={(doc) => void handleDownload(doc)}
             onUploadVersion={(doc) => {
               setActionError(null);
@@ -331,6 +387,63 @@ export function DocumentosPage() {
       <DocumentoVersionsDialog
         documento={historyTarget}
         onClose={() => setHistoryTarget(null)}
+      />
+
+      <DocumentoFichaDialog
+        target={fichaTarget}
+        expedientes={expedientes}
+        isSubmitting={updateMutation.isPending || catalogarMutation.isPending}
+        errorMessage={fichaError}
+        onClose={() => setFichaTarget(null)}
+        onUpdate={(id, payload) => {
+          setFichaError(null);
+          updateMutation.mutate(
+            { id, payload },
+            {
+              onSuccess: () => {
+                setFichaTarget(null);
+                setActionError(null);
+              },
+              onError: (err) => setFichaError(getApiErrorMessage(err)),
+            },
+          );
+        }}
+        onCatalog={(payload) => {
+          setFichaError(null);
+          catalogarMutation.mutate(payload, {
+            onSuccess: () => {
+              setFichaTarget(null);
+              setActionError(null);
+            },
+            onError: (err) => setFichaError(getApiErrorMessage(err)),
+          });
+        }}
+      />
+
+      <MoveDocumentoDialog
+        documento={moveTarget}
+        expedientes={expedientes}
+        isSubmitting={moveMutation.isPending}
+        errorMessage={moveError}
+        onClose={() => setMoveTarget(null)}
+        onSubmit={(id, payload) => {
+          setMoveError(null);
+          moveMutation.mutate(
+            { id, payload },
+            {
+              onSuccess: () => {
+                setMoveTarget(null);
+                setActionError(null);
+              },
+              onError: (err) => setMoveError(getApiErrorMessage(err)),
+            },
+          );
+        }}
+      />
+
+      <DocumentoPreviewDialog
+        target={previewTarget}
+        onClose={() => setPreviewTarget(null)}
       />
 
       <ConfirmDialog

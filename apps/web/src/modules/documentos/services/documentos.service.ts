@@ -2,10 +2,15 @@ import { api } from "@/lib/api";
 import type { AlfrescoVersionList } from "@/modules/alfresco";
 import type { PaginatedResponse } from "@/types/pagination.types";
 import type {
+  BuscarDocumentosParams,
+  CatalogarDocumentoPayload,
   CreateDocumentoPayload,
   Documento,
   FolderDocumentsResponse,
   ListDocumentosParams,
+  MoveDocumentoPayload,
+  SearchDocumentosResponse,
+  UpdateDocumentoPayload,
   UploadVersionPayload,
 } from "../types/documento.types";
 
@@ -124,4 +129,60 @@ export async function deleteDocumento(
   permanent = false,
 ): Promise<void> {
   await api.delete(`/documentos/${id}`, { params: { permanent } });
+}
+
+export async function updateDocumento(
+  id: string,
+  payload: UpdateDocumentoPayload,
+): Promise<Documento> {
+  const { data } = await api.patch<Documento>(`/documentos/${id}`, payload);
+  return data;
+}
+
+export async function catalogarDocumento(
+  payload: CatalogarDocumentoPayload,
+): Promise<Documento> {
+  const { data } = await api.post<Documento>("/documentos/catalogar", payload);
+  return data;
+}
+
+export async function moverDocumento(
+  id: string,
+  payload: MoveDocumentoPayload,
+): Promise<Documento> {
+  const { data } = await api.post<Documento>(
+    `/documentos/${id}/mover`,
+    payload,
+  );
+  return data;
+}
+
+export async function buscarDocumentos(
+  params: BuscarDocumentosParams,
+): Promise<SearchDocumentosResponse> {
+  const { data } = await api.get<SearchDocumentosResponse>(
+    "/documentos/buscar",
+    { params },
+  );
+  return data;
+}
+
+export async function fetchNodePreviewBlob(nodeId: string): Promise<{
+  blob: Blob;
+  contentType: string;
+}> {
+  const response = await api.get<Blob>(
+    `/alfresco/documents/${encodeURIComponent(nodeId)}/content`,
+    {
+      params: { attachment: false },
+      responseType: "blob",
+    },
+  );
+
+  const contentType =
+    (response.headers["content-type"] as string | undefined) ||
+    response.data.type ||
+    "application/octet-stream";
+
+  return { blob: response.data, contentType };
 }

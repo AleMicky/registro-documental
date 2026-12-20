@@ -96,3 +96,50 @@ export const uploadVersionSchema = z.object({
 });
 
 export type UploadVersionFormValues = z.infer<typeof uploadVersionSchema>;
+
+export const documentoFichaSchema = z.object({
+  titulo: z
+    .string()
+    .trim()
+    .min(1, "El título del documento es obligatorio.")
+    .max(255, "Máximo 255 caracteres."),
+  codigo: z.string().trim().max(80, "Máximo 80 caracteres."),
+  tipoDocumental: z.string(),
+  area: z.string().trim().max(120, "Máximo 120 caracteres."),
+  confidencialidad: z.string(),
+  estado: z.enum(["ACTIVO", "ARCHIVADO", "ANULADO"]),
+  expedienteId: z.string(),
+  descripcion: z.string().trim().max(2000, "Máximo 2000 caracteres."),
+});
+
+export type DocumentoFichaFormValues = z.infer<typeof documentoFichaSchema>;
+
+export const moveDocumentoSchema = z
+  .object({
+    destinationType: z.enum(["expediente", "folder"]),
+    expedienteId: z.string().trim(),
+    targetFolderId: z.string().trim(),
+  })
+  .refine(
+    (data) =>
+      data.destinationType === "expediente"
+        ? data.expedienteId.length > 0
+        : data.targetFolderId.length > 0,
+    {
+      message: "Seleccione un destino válido para mover el documento.",
+      path: ["expedienteId"],
+    },
+  );
+
+export type MoveDocumentoFormValues = z.infer<typeof moveDocumentoSchema>;
+
+export const buscarDocumentosSchema = z.object({
+  q: z.string().trim().max(200, "Máximo 200 caracteres."),
+  area: z.string().trim().max(120, "Máximo 120 caracteres."),
+  tipoDocumental: z.string(),
+  confidencialidad: z.string(),
+  estado: z.string(),
+  expedienteId: z.string(),
+});
+
+export type BuscarDocumentosFormValues = z.infer<typeof buscarDocumentosSchema>;

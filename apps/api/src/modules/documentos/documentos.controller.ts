@@ -33,11 +33,15 @@ import { CurrentUser, type AuthenticatedUser } from '../auth';
 import {
   DocumentosService,
   type FolderDocumentsResponse,
+  type SearchDocumentosResponse,
 } from './documentos.service';
 import {
+  BuscarDocumentosQueryDto,
+  CatalogarDocumentoDto,
   CreateDocumentoDto,
   ListDocumentosQueryDto,
   ListFolderDocumentosQueryDto,
+  MoveDocumentoDto,
   UpdateDocumentoDto,
   UploadNewVersionDto,
 } from './dto/documento.dto';
@@ -97,6 +101,30 @@ export class DocumentosController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<PaginatedResponse<Documento>> {
     return this.documentosService.findAll(query, user);
+  }
+
+  @Get('buscar')
+  @ApiOperation({
+    summary:
+      'Búsqueda global full-text (OCR / OpenSearch en Alfresco) combinada con filtros de ficha documental',
+  })
+  buscar(
+    @Query() query: BuscarDocumentosQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<SearchDocumentosResponse> {
+    return this.documentosService.buscar(query, user);
+  }
+
+  @Post('catalogar')
+  @ApiOperation({
+    summary:
+      'Crear ficha documental en PostgreSQL para un archivo ya existente en Alfresco',
+  })
+  catalogar(
+    @Body() dto: CatalogarDocumentoDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<Documento> {
+    return this.documentosService.catalogar(dto, user);
   }
 
   @Get('by-folder/:folderId')
@@ -192,6 +220,19 @@ export class DocumentosController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<AlfrescoVersionList> {
     return this.documentosService.listVersions(id, user);
+  }
+
+  @Post(':id/mover')
+  @ApiOperation({
+    summary:
+      'Mover un documento a otro expediente o carpeta en Alfresco y actualizar su ficha',
+  })
+  mover(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: MoveDocumentoDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<Documento> {
+    return this.documentosService.mover(id, dto, user);
   }
 
   @Delete(':id')

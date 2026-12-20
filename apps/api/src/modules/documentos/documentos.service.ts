@@ -5,7 +5,9 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import {
@@ -20,15 +22,44 @@ import {
   type DownloadedContent,
   type UploadedFilePayload,
 } from '../../integrations/alfresco';
+import { AuditoriaService } from '../auditoria';
 import type { AuthenticatedUser } from '../auth';
-import { ExpedientesService } from '../expedientes';
+import { ExpedienteEstado, ExpedientesService } from '../expedientes';
 import type {
+  BuscarDocumentosQueryDto,
+  CatalogarDocumentoDto,
   CreateDocumentoDto,
   ListDocumentosQueryDto,
+  MoveDocumentoDto,
   UpdateDocumentoDto,
   UploadNewVersionDto,
 } from './dto/documento.dto';
-import { Documento, DocumentoEstado } from './entities/documento.entity';
+import {
+  Documento,
+  DocumentoConfidencialidad,
+  DocumentoEstado,
+} from './entities/documento.entity';
+
+export interface SearchDocumentItem {
+  alfrescoNodeId: string;
+  nombreArchivo: string;
+  mimeType: string;
+  tamanoBytes: number;
+  alfrescoPath: string | null;
+  modifiedAt: string | null;
+  versionLabel: string;
+  shareUrl: string;
+  hasFicha: boolean;
+  documento: Documento | null;
+  source: 'fulltext' | 'metadata';
+}
+
+export interface SearchDocumentosResponse {
+  query: string;
+  usedFullText: boolean;
+  items: SearchDocumentItem[];
+  total: number;
+}
 
 export interface FolderDocumentItem {
   alfrescoNodeId: string;
@@ -55,13 +86,56 @@ export interface FolderDocumentsResponse {
 @Injectable()
 export class DocumentosService {
   private readonly logger = new Logger(DocumentosService.name);
+  private readonly reservadaRoles: Set<string>;
 
   constructor(
     @InjectRepository(Documento)
     private readonly documentoRepo: Repository<Documento>,
     private readonly expedientesService: ExpedientesService,
     private readonly alfrescoService: AlfrescoService,
-  ) {}
+    @Optional() private readonly configService?: ConfigService,
+    @Optional() private readonly auditoriaService?: AuditoriaService,
+  ) {
+    const rawRoles =
+      this.configService?.get<string>(
+        'CONFIDENCIALIDAD_RESERVADA_ROLES',
+        'registro_admin,registro_reservado',
+      ) ?? 'registro_admin,registro_reservado';
+    this.reservadaRoles = new Set(
+      rawRoles
+        .split(',')
+        .map((r) => r.trim())
+        .filter(Boolean),
+    );
+  }
+
+  private canReadReservada(
+    user: AuthenticatedUser,
+    ownerUsername?: string | null,
+  ): boolean {
+    if (this.alfrescoService.isAppAdmin(user)) return true;
+    if (
+      ownerUsername &&
+      ownerUsername.trim().toLowerCase() === user.username.trim().toLowerCase()
+    ) {
+      return true;
+    }
+    return (user.roles ?? []).some((role) => this.reservadaRoles.has(role));
+  }
+
+  private assertConfidencialidadAccess(
+    documento: Documento,
+    user: AuthenticatedUser,
+  ): void {
+    if (
+      documento.confidencialidad === DocumentoConfidencialidad.RESERVADA &&
+      !this.canReadReservada(user, documento.creadoPor)
+    ) {
+      throw new ForbiddenException(
+        'Este documento tiene clasificación RESERVADA y requiere permisos especiales para su consulta.',
+      );
+    }
+  }
 
   async create(
     file: UploadedFilePayload,
@@ -87,6 +161,15 @@ export class DocumentosService {
         dto.expedienteId,
         user,
       );
+      if (
+        (expediente.estado === ExpedienteEstado.CERRADO ||
+          expediente.estado === ExpedienteEstado.ARCHIVADO) &&
+        !this.alfrescoService.isAppAdmin(user)
+      ) {
+        throw new ForbiddenException(
+          `No se pueden cargar documentos en un expediente en estado ${expediente.estado}.`,
+        );
+      }
       if (!expediente.alfrescoFolderId) {
         throw new BadRequestException(
           'El expediente indicado no tiene una carpeta asociada en Alfresco.',
@@ -126,6 +209,9 @@ export class DocumentosService {
       description: dto.descripcion?.trim(),
       autoRename: true,
       comment: dto.comment?.trim(),
+      properties: {
+        'cm:author': user.username,
+      },
     });
 
     const alfrescoPath = uploadedNode.path?.name
@@ -156,7 +242,20 @@ export class DocumentosService {
     });
 
     try {
-      return await this.documentoRepo.save(entity);
+      const saved = await this.documentoRepo.save(entity);
+      await this.auditoriaService?.registrar({
+        usuario: user.username,
+        accion: 'DOCUMENTO_CREADO',
+        recursoTipo: 'DOCUMENTO',
+        recursoId: saved.id,
+        recursoNombre: saved.titulo,
+        detalle: {
+          alfrescoNodeId: saved.alfrescoNodeId,
+          nombreArchivo: saved.nombreArchivo,
+          confidencialidad: saved.confidencialidad,
+        },
+      });
+      return saved;
     } catch (error) {
       await this.cleanupAlfrescoNode(uploadedNode.id);
       throw error;
@@ -203,6 +302,16 @@ export class DocumentosService {
         qb.andWhere('documento.creadoPor = :currentUsername', {
           currentUsername: user.username,
         });
+      }
+
+      if (!this.canReadReservada(user)) {
+        qb.andWhere(
+          '(documento.confidencialidad IS NULL OR documento.confidencialidad <> :reservada OR documento.creadoPor = :currentUsername)',
+          {
+            reservada: DocumentoConfidencialidad.RESERVADA,
+            currentUsername: user.username,
+          },
+        );
       }
     }
 
@@ -324,6 +433,7 @@ export class DocumentosService {
     }
 
     if (user) {
+      this.assertConfidencialidadAccess(documento, user);
       await this.alfrescoService.assertUserNodePermission(
         documento.alfrescoNodeId,
         user,
@@ -333,6 +443,430 @@ export class DocumentosService {
     }
 
     return documento;
+  }
+
+  async catalogar(
+    dto: CatalogarDocumentoDto,
+    user: AuthenticatedUser,
+  ): Promise<Documento> {
+    const cleanNodeId = dto.alfrescoNodeId.trim();
+    const existingByNode = await this.documentoRepo.findOne({
+      where: { alfrescoNodeId: cleanNodeId },
+    });
+    if (existingByNode) {
+      throw new ConflictException(
+        'Este archivo de Alfresco ya cuenta con una ficha documental registrada.',
+      );
+    }
+
+    const codigo = dto.codigo?.trim() || null;
+    if (codigo) {
+      const existingByCode = await this.documentoRepo.findOne({
+        where: { codigo },
+      });
+      if (existingByCode) {
+        throw new ConflictException(
+          `Ya existe un documento registrado con el código "${codigo}".`,
+        );
+      }
+    }
+
+    if (dto.expedienteId) {
+      const expediente = await this.expedientesService.findOne(
+        dto.expedienteId,
+        user,
+      );
+      if (
+        (expediente.estado === ExpedienteEstado.CERRADO ||
+          expediente.estado === ExpedienteEstado.ARCHIVADO) &&
+        !this.alfrescoService.isAppAdmin(user)
+      ) {
+        throw new ForbiddenException(
+          `No se pueden asociar documentos a un expediente en estado ${expediente.estado}.`,
+        );
+      }
+    }
+
+    await this.alfrescoService.assertUserNodePermission(
+      cleanNodeId,
+      user,
+      'edit',
+    );
+    const node = await this.alfrescoService.getNode(cleanNodeId);
+    if (node.isFolder) {
+      throw new BadRequestException(
+        'Solo se pueden catalogar archivos, no carpetas.',
+      );
+    }
+
+    await this.alfrescoService
+      .updateNode(cleanNodeId, {
+        title: dto.titulo.trim(),
+        description: dto.descripcion?.trim(),
+        properties: { 'cm:author': user.username },
+      })
+      .catch((err) => {
+        this.logger.warn(
+          `No se pudieron actualizar metadatos en Alfresco al catalogar ${cleanNodeId}: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+      });
+
+    const alfrescoPath = node.path?.name
+      ? `${node.path.name}/${node.name}`
+      : node.name;
+
+    const entity = this.documentoRepo.create({
+      expedienteId: dto.expedienteId ?? null,
+      codigo,
+      titulo: dto.titulo.trim(),
+      descripcion: dto.descripcion?.trim() ?? null,
+      tipoDocumental: dto.tipoDocumental?.trim() ?? null,
+      area: dto.area?.trim() ?? null,
+      confidencialidad: dto.confidencialidad ?? null,
+      nombreArchivo: node.name,
+      mimeType: node.content?.mimeType || 'application/octet-stream',
+      tamanoBytes: node.content?.sizeInBytes ?? 0,
+      alfrescoNodeId: node.id,
+      alfrescoPath,
+      versionLabel: this.extractVersionLabel(node.properties),
+      estado: DocumentoEstado.ACTIVO,
+      ...buildCreateAudit(user),
+    });
+
+    const saved = await this.documentoRepo.save(entity);
+    await this.auditoriaService?.registrar({
+      usuario: user.username,
+      accion: 'DOCUMENTO_CATALOGADO',
+      recursoTipo: 'DOCUMENTO',
+      recursoId: saved.id,
+      recursoNombre: saved.titulo,
+      detalle: { alfrescoNodeId: saved.alfrescoNodeId },
+    });
+    return saved;
+  }
+
+  async mover(
+    id: string,
+    dto: MoveDocumentoDto,
+    user: AuthenticatedUser,
+  ): Promise<Documento> {
+    const documento = await this.findOne(id, user);
+
+    if (
+      (documento.estado === DocumentoEstado.ANULADO ||
+        documento.estado === DocumentoEstado.ARCHIVADO) &&
+      !this.alfrescoService.isAppAdmin(user)
+    ) {
+      throw new ForbiddenException(
+        `No se puede mover un documento en estado ${documento.estado}.`,
+      );
+    }
+
+    await this.alfrescoService.assertUserNodePermission(
+      documento.alfrescoNodeId,
+      user,
+      'edit',
+      { ownerUsername: documento.creadoPor },
+    );
+
+    let targetFolderId = dto.targetFolderId?.trim();
+    let nextExpedienteId: string | null = documento.expedienteId;
+
+    if (dto.expedienteId) {
+      const expediente = await this.expedientesService.findOne(
+        dto.expedienteId,
+        user,
+      );
+      if (
+        (expediente.estado === ExpedienteEstado.CERRADO ||
+          expediente.estado === ExpedienteEstado.ARCHIVADO) &&
+        !this.alfrescoService.isAppAdmin(user)
+      ) {
+        throw new ForbiddenException(
+          `No se pueden mover documentos hacia un expediente en estado ${expediente.estado}.`,
+        );
+      }
+      if (!expediente.alfrescoFolderId) {
+        throw new BadRequestException(
+          'El expediente destino no tiene una carpeta asociada en Alfresco.',
+        );
+      }
+      targetFolderId = expediente.alfrescoFolderId;
+      nextExpedienteId = expediente.id;
+    } else if (targetFolderId) {
+      nextExpedienteId = null;
+    } else {
+      throw new BadRequestException(
+        'Debe indicar un expediente destino o una carpeta destino en Alfresco.',
+      );
+    }
+
+    await this.alfrescoService.assertUserNodePermission(
+      targetFolderId,
+      user,
+      'create',
+    );
+
+    const movedNode = await this.alfrescoService.moveNode(
+      documento.alfrescoNodeId,
+      targetFolderId,
+    );
+
+    documento.expedienteId = nextExpedienteId;
+    documento.nombreArchivo = movedNode.name || documento.nombreArchivo;
+    if (movedNode.path?.name) {
+      documento.alfrescoPath = `${movedNode.path.name}/${movedNode.name}`;
+    }
+    Object.assign(documento, buildUpdateAudit(user));
+
+    const saved = await this.documentoRepo.save(documento);
+    await this.auditoriaService?.registrar({
+      usuario: user.username,
+      accion: 'DOCUMENTO_MOVIDO',
+      recursoTipo: 'DOCUMENTO',
+      recursoId: saved.id,
+      recursoNombre: saved.titulo,
+      detalle: {
+        expedienteId: saved.expedienteId,
+        alfrescoPath: saved.alfrescoPath,
+      },
+    });
+    return saved;
+  }
+
+  async buscar(
+    query: BuscarDocumentosQueryDto,
+    user: AuthenticatedUser,
+  ): Promise<SearchDocumentosResponse> {
+    const cleanQuery = query.q?.trim() ?? '';
+    const isAdmin = this.alfrescoService.isAppAdmin(user);
+    const allowReservada = this.canReadReservada(user);
+
+    const userSites = isAdmin
+      ? []
+      : await this.alfrescoService
+          .listUserSites(user.username)
+          .catch(() => []);
+
+    let usedFullText = false;
+    let alfrescoMatches: Array<{
+      id: string;
+      name: string;
+      mimeType: string;
+      tamanoBytes: number;
+      path: string | null;
+      modifiedAt: string | null;
+      versionLabel: string;
+      shareUrl: string;
+    }> = [];
+
+    if (cleanQuery) {
+      const escaped = cleanQuery.replace(/['\\]/g, ' ').trim();
+      if (escaped) {
+        const docLibIds = userSites
+          .map((s) => s.documentLibraryId)
+          .filter((id): id is string => Boolean(id));
+
+        if (isAdmin || docLibIds.length > 0) {
+          let afts = `TYPE:'cm:content' AND (TEXT:'${escaped}' OR @cm\\:name:'*${escaped}*' OR @cm\\:title:'*${escaped}*')`;
+          if (!isAdmin && docLibIds.length > 0) {
+            const scopeClause = docLibIds
+              .map((id) => `ANCESTOR:'workspace://SpacesStore/${id}'`)
+              .join(' OR ');
+            afts = `(${afts}) AND (${scopeClause})`;
+          }
+
+          try {
+            const searchRes = await this.alfrescoService.searchNodes({
+              query: afts,
+              maxItems: 50,
+            });
+            usedFullText = true;
+            alfrescoMatches = searchRes.items
+              .filter((node) => node.isFile)
+              .map((node) => {
+                const fullPath = node.path?.name
+                  ? `${node.path.name}/${node.name}`
+                  : node.name;
+                const siteId = this.alfrescoService.extractSiteIdFromPath(fullPath);
+                return {
+                  id: node.id,
+                  name: node.name,
+                  mimeType: node.content?.mimeType || 'application/octet-stream',
+                  tamanoBytes: node.content?.sizeInBytes ?? 0,
+                  path: fullPath,
+                  modifiedAt: node.modifiedAt ?? null,
+                  versionLabel: this.extractVersionLabel(node.properties),
+                  shareUrl: this.alfrescoService.buildShareDocumentUrl(
+                    node.id,
+                    siteId,
+                  ),
+                };
+              });
+          } catch (error) {
+            this.logger.warn(
+              `Búsqueda AFTS en Alfresco falló, usando solo PostgreSQL: ${
+                error instanceof Error ? error.message : String(error)
+              }`,
+            );
+          }
+        }
+      }
+    }
+
+    const qb = this.documentoRepo
+      .createQueryBuilder('documento')
+      .leftJoinAndSelect('documento.expediente', 'expediente')
+      .orderBy('documento.updatedAt', 'DESC')
+      .take(100);
+
+    if (!isAdmin) {
+      const sitePathClauses = userSites.map(
+        (_, index) => `documento.alfrescoPath LIKE :sitePath${index}`,
+      );
+      const sitePathParams = Object.fromEntries(
+        userSites.map((site, index) => [
+          `sitePath${index}`,
+          `%/Sites/${site.id}/%`,
+        ]),
+      );
+      if (sitePathClauses.length > 0) {
+        qb.andWhere(
+          `(documento.creadoPor = :currentUsername OR ${sitePathClauses.join(' OR ')})`,
+          { currentUsername: user.username, ...sitePathParams },
+        );
+      } else {
+        qb.andWhere('documento.creadoPor = :currentUsername', {
+          currentUsername: user.username,
+        });
+      }
+
+      if (!allowReservada) {
+        qb.andWhere(
+          '(documento.confidencialidad IS NULL OR documento.confidencialidad <> :reservada OR documento.creadoPor = :currentUsername)',
+          {
+            reservada: DocumentoConfidencialidad.RESERVADA,
+            currentUsername: user.username,
+          },
+        );
+      }
+    }
+
+    if (query.area?.trim()) {
+      qb.andWhere('documento.area ILIKE :area', {
+        area: `%${query.area.trim()}%`,
+      });
+    }
+    if (query.tipoDocumental?.trim()) {
+      qb.andWhere('documento.tipoDocumental = :tipoDocumental', {
+        tipoDocumental: query.tipoDocumental.trim(),
+      });
+    }
+    if (query.confidencialidad) {
+      qb.andWhere('documento.confidencialidad = :confidencialidad', {
+        confidencialidad: query.confidencialidad,
+      });
+    }
+    if (query.estado) {
+      qb.andWhere('documento.estado = :estado', { estado: query.estado });
+    }
+    if (query.expedienteId) {
+      qb.andWhere('documento.expedienteId = :expedienteId', {
+        expedienteId: query.expedienteId,
+      });
+    }
+
+    const hasMetadataFilters = Boolean(
+      query.area?.trim() ||
+        query.tipoDocumental?.trim() ||
+        query.confidencialidad ||
+        query.estado ||
+        query.expedienteId,
+    );
+
+    const matchedNodeIds = alfrescoMatches.map((m) => m.id);
+    if (cleanQuery) {
+      const term = `%${cleanQuery}%`;
+      if (matchedNodeIds.length > 0) {
+        qb.andWhere(
+          '(documento.alfrescoNodeId IN (:...matchedNodeIds) OR documento.codigo ILIKE :term OR documento.titulo ILIKE :term OR documento.descripcion ILIKE :term OR documento.nombreArchivo ILIKE :term)',
+          { matchedNodeIds, term },
+        );
+      } else {
+        qb.andWhere(
+          '(documento.codigo ILIKE :term OR documento.titulo ILIKE :term OR documento.descripcion ILIKE :term OR documento.nombreArchivo ILIKE :term)',
+          { term },
+        );
+      }
+    }
+
+    const dbDocs = await qb.getMany();
+    const docsByNodeId = new Map<string, Documento>(
+      dbDocs.map((doc) => [doc.alfrescoNodeId, doc]),
+    );
+
+    const results: SearchDocumentItem[] = [];
+    const seenNodeIds = new Set<string>();
+
+    for (const match of alfrescoMatches) {
+      const doc = docsByNodeId.get(match.id) ?? null;
+      if (hasMetadataFilters && !doc) {
+        continue;
+      }
+      if (
+        doc &&
+        doc.confidencialidad === DocumentoConfidencialidad.RESERVADA &&
+        !this.canReadReservada(user, doc.creadoPor)
+      ) {
+        continue;
+      }
+      seenNodeIds.add(match.id);
+      results.push({
+        alfrescoNodeId: match.id,
+        nombreArchivo: doc?.nombreArchivo ?? match.name,
+        mimeType: doc?.mimeType ?? match.mimeType,
+        tamanoBytes: doc?.tamanoBytes ?? match.tamanoBytes,
+        alfrescoPath: doc?.alfrescoPath ?? match.path,
+        modifiedAt: match.modifiedAt ?? doc?.updatedAt?.toISOString() ?? null,
+        versionLabel: doc?.versionLabel ?? match.versionLabel,
+        shareUrl: match.shareUrl,
+        hasFicha: Boolean(doc),
+        documento: doc,
+        source: 'fulltext',
+      });
+    }
+
+    for (const doc of dbDocs) {
+      if (seenNodeIds.has(doc.alfrescoNodeId)) continue;
+      const siteId = this.alfrescoService.extractSiteIdFromPath(
+        doc.alfrescoPath,
+      );
+      results.push({
+        alfrescoNodeId: doc.alfrescoNodeId,
+        nombreArchivo: doc.nombreArchivo,
+        mimeType: doc.mimeType,
+        tamanoBytes: doc.tamanoBytes,
+        alfrescoPath: doc.alfrescoPath,
+        modifiedAt: doc.updatedAt?.toISOString() ?? null,
+        versionLabel: doc.versionLabel,
+        shareUrl: this.alfrescoService.buildShareDocumentUrl(
+          doc.alfrescoNodeId,
+          siteId,
+        ),
+        hasFicha: true,
+        documento: doc,
+        source: 'metadata',
+      });
+    }
+
+    return {
+      query: cleanQuery,
+      usedFullText,
+      items: results,
+      total: results.length,
+    };
   }
 
   async download(
@@ -346,6 +880,17 @@ export class DocumentosService {
       attachment,
     );
 
+    if (user) {
+      await this.auditoriaService?.registrar({
+        usuario: user.username,
+        accion: attachment ? 'DOCUMENTO_DESCARGADO' : 'DOCUMENTO_VISUALIZADO',
+        recursoTipo: 'DOCUMENTO',
+        recursoId: documento.id,
+        recursoNombre: documento.titulo,
+        detalle: { alfrescoNodeId: documento.alfrescoNodeId },
+      });
+    }
+
     return {
       ...content,
       fileName: content.fileName || documento.nombreArchivo,
@@ -358,6 +903,18 @@ export class DocumentosService {
     user: AuthenticatedUser,
   ): Promise<Documento> {
     const documento = await this.findOne(id);
+    this.assertConfidencialidadAccess(documento, user);
+
+    if (
+      (documento.estado === DocumentoEstado.ANULADO ||
+        documento.estado === DocumentoEstado.ARCHIVADO) &&
+      !this.alfrescoService.isAppAdmin(user)
+    ) {
+      throw new ForbiddenException(
+        `No se puede editar un documento en estado ${documento.estado}.`,
+      );
+    }
+
     await this.alfrescoService.assertUserNodePermission(
       documento.alfrescoNodeId,
       user,
@@ -407,7 +964,16 @@ export class DocumentosService {
 
     Object.assign(documento, buildUpdateAudit(user));
 
-    return this.documentoRepo.save(documento);
+    const saved = await this.documentoRepo.save(documento);
+    await this.auditoriaService?.registrar({
+      usuario: user.username,
+      accion: 'DOCUMENTO_ACTUALIZADO',
+      recursoTipo: 'DOCUMENTO',
+      recursoId: saved.id,
+      recursoNombre: saved.titulo,
+      detalle: { estado: saved.estado, confidencialidad: saved.confidencialidad },
+    });
+    return saved;
   }
 
   async uploadNewVersion(
@@ -417,6 +983,18 @@ export class DocumentosService {
     user: AuthenticatedUser,
   ): Promise<Documento> {
     const documento = await this.findOne(id);
+    this.assertConfidencialidadAccess(documento, user);
+
+    if (
+      (documento.estado === DocumentoEstado.ANULADO ||
+        documento.estado === DocumentoEstado.ARCHIVADO) &&
+      !this.alfrescoService.isAppAdmin(user)
+    ) {
+      throw new ForbiddenException(
+        `No se pueden subir nuevas versiones a un documento en estado ${documento.estado}.`,
+      );
+    }
+
     await this.alfrescoService.assertUserNodePermission(
       documento.alfrescoNodeId,
       user,
@@ -450,7 +1028,16 @@ export class DocumentosService {
     }
     Object.assign(documento, buildUpdateAudit(user));
 
-    return this.documentoRepo.save(documento);
+    const saved = await this.documentoRepo.save(documento);
+    await this.auditoriaService?.registrar({
+      usuario: user.username,
+      accion: 'DOCUMENTO_VERSIONADO',
+      recursoTipo: 'DOCUMENTO',
+      recursoId: saved.id,
+      recursoNombre: saved.titulo,
+      detalle: { versionLabel: saved.versionLabel, comment: dto.comment },
+    });
+    return saved;
   }
 
   async listVersions(
@@ -501,6 +1088,16 @@ export class DocumentosService {
     }
 
     await this.documentoRepo.remove(documento);
+    if (user) {
+      await this.auditoriaService?.registrar({
+        usuario: user.username,
+        accion: 'DOCUMENTO_ELIMINADO',
+        recursoTipo: 'DOCUMENTO',
+        recursoId: documento.id,
+        recursoNombre: documento.titulo,
+        detalle: { alfrescoNodeId: documento.alfrescoNodeId, permanent },
+      });
+    }
   }
 
   private extractVersionLabel(

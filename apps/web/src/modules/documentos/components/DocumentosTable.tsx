@@ -1,4 +1,13 @@
-import { Download, FileText, FileUp, History, Trash2 } from "lucide-react";
+import {
+  Download,
+  Eye,
+  FileText,
+  FileUp,
+  FolderInput,
+  History,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import { ActionIconButton, EmptyState, StatusBadge } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -22,6 +31,9 @@ interface DocumentosTableProps {
   items: Documento[];
   downloadingId: string | null;
   isDeleting: boolean;
+  onPreview: (documento: Documento) => void;
+  onEditFicha: (documento: Documento) => void;
+  onMove: (documento: Documento) => void;
   onDownload: (documento: Documento) => void;
   onUploadVersion: (documento: Documento) => void;
   onViewVersions: (documento: Documento) => void;
@@ -32,6 +44,9 @@ export function DocumentosTable({
   items,
   downloadingId,
   isDeleting,
+  onPreview,
+  onEditFicha,
+  onMove,
   onDownload,
   onUploadVersion,
   onViewVersions,
@@ -123,6 +138,21 @@ export function DocumentosTable({
               </TableCell>
               <TableCell className="text-right">
                 <div className="inline-flex items-center gap-1">
+                  <ActionIconButton
+                    label="Vista previa"
+                    icon={<Eye className="size-4" />}
+                    onClick={() => onPreview(doc)}
+                  />
+                  <ActionIconButton
+                    label="Editar ficha"
+                    icon={<Pencil className="size-4" />}
+                    onClick={() => onEditFicha(doc)}
+                  />
+                  <ActionIconButton
+                    label="Mover documento"
+                    icon={<FolderInput className="size-4" />}
+                    onClick={() => onMove(doc)}
+                  />
                   <ActionIconButton
                     label="Descargar desde Alfresco"
                     icon={<Download className="size-4" />}

@@ -1,6 +1,8 @@
 import {
   BookOpen,
   ChevronsUpDown,
+  ClipboardList,
+  FileSearch,
   FileText,
   FolderOpen,
   HardDrive,
@@ -32,17 +34,20 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+import { useMiAccesoQuery } from "@/modules/seguridad";
 import { useAuthStore } from "@/store";
 
 const gestionItems = [
   { to: "/", label: "Panel principal", icon: LayoutDashboard },
   { to: "/expedientes", label: "Expedientes", icon: FolderOpen },
   { to: "/documentos", label: "Documentos", icon: FileText },
+  { to: "/buscar", label: "Búsqueda global", icon: FileSearch },
 ];
 
 const administracionItems = [
   { to: "/repositorio", label: "Repositorio", icon: HardDrive },
   { to: "/seguridad", label: "Seguridad", icon: ShieldCheck },
+  { to: "/auditoria", label: "Auditoría", icon: ClipboardList },
 ];
 
 export function AppSidebar() {
@@ -50,6 +55,8 @@ export function AppSidebar() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
+  const miAccesoQuery = useMiAccesoQuery();
+  const canManageSecurity = miAccesoQuery.data?.canManageSecurity ?? false;
 
   const handleLogout = () => {
     void logout().then(() => {
@@ -107,27 +114,29 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarGroup>
-          <SidebarGroupLabel>Administración</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {administracionItems.map(({ to, label, icon: Icon }) => (
-                <SidebarMenuItem key={to}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={isRouteActive(to)}
-                    tooltip={label}
-                  >
-                    <Link to={to}>
-                      <Icon />
-                      <span>{label}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {canManageSecurity && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Administración</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {administracionItems.map(({ to, label, icon: Icon }) => (
+                  <SidebarMenuItem key={to}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isRouteActive(to)}
+                      tooltip={label}
+                    >
+                      <Link to={to}>
+                        <Icon />
+                        <span>{label}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
 
       <SidebarFooter>

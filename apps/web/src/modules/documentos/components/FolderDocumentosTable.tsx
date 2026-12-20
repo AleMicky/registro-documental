@@ -2,11 +2,14 @@ import {
   Download,
   ExternalLink,
   Eye,
+  FilePlus2,
   FileText,
   FileUp,
+  FolderInput,
   History,
   Loader2,
   MoreHorizontal,
+  Pencil,
   Trash2,
   User,
 } from "lucide-react";
@@ -53,6 +56,9 @@ interface FolderDocumentosTableProps {
   isDeleting: boolean;
   onView: (item: FolderDocumentItem) => void;
   onDownload: (documento: Documento) => void;
+  onEditFicha: (documento: Documento) => void;
+  onCatalogar: (item: FolderDocumentItem) => void;
+  onMove: (documento: Documento) => void;
   onUploadVersion: (documento: Documento) => void;
   onViewVersions: (documento: Documento) => void;
   onDelete: (documento: Documento) => void;
@@ -67,6 +73,9 @@ export function FolderDocumentosTable({
   isDeleting,
   onView,
   onDownload,
+  onEditFicha,
+  onCatalogar,
+  onMove,
   onUploadVersion,
   onViewVersions,
   onDelete,
@@ -246,6 +255,19 @@ export function FolderDocumentosTable({
                             </a>
                           </Button>
 
+                          {!doc && (
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              className="h-8 px-2.5 text-xs"
+                              onClick={() => onCatalogar(item)}
+                            >
+                              <FilePlus2 className="mr-1.5 size-3.5" />
+                              Crear ficha
+                            </Button>
+                          )}
+
                           {doc && (
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
@@ -260,6 +282,18 @@ export function FolderDocumentosTable({
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                  onClick={() => onEditFicha(doc)}
+                                >
+                                  <Pencil className="mr-2 size-4" />
+                                  Editar ficha
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => onMove(doc)}
+                                >
+                                  <FolderInput className="mr-2 size-4" />
+                                  Mover documento
+                                </DropdownMenuItem>
                                 <DropdownMenuItem
                                   disabled={downloadingId === doc.id}
                                   onClick={() => onDownload(doc)}

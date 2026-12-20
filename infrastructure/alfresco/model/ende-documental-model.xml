@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model name="ende:modeloDocumental" xmlns="http://www.alfresco.org/model/dictionary/1.0">
+  <description>Modelo de metadatos de negocio - ENDE Registro Documental</description>
+  <author>Equipo de Arquitectura</author>
+  <version>1.0</version>
+
+  <imports>
+    <import uri="http://www.alfresco.org/model/dictionary/1.0" prefix="d" />
+    <import uri="http://www.alfresco.org/model/content/1.0" prefix="cm" />
+  </imports>
+
+  <namespaces>
+    <namespace uri="http://www.endeandina.bo/model/documental/1.0" prefix="ende" />
+  </namespaces>
+
+  <constraints>
+    <constraint name="ende:confidencialidadLista" type="LIST">
+      <parameter name="allowedValues">
+        <list>
+          <value>PUBLICA</value>
+          <value>INTERNA</value>
+          <value>CONFIDENCIAL</value>
+          <value>RESERVADA</value>
+        </list>
+      </parameter>
+    </constraint>
+    <constraint name="ende:estadoDocumentoLista" type="LIST">
+      <parameter name="allowedValues">
+        <list>
+          <value>ACTIVO</value>
+          <value>ARCHIVADO</value>
+          <value>ANULADO</value>
+        </list>
+      </parameter>
+    </constraint>
+    <constraint name="ende:estadoExpedienteLista" type="LIST">
+      <parameter name="allowedValues">
+        <list>
+          <value>BORRADOR</value>
+          <value>EN_TRAMITE</value>
+          <value>ARCHIVADO</value>
+          <value>CERRADO</value>
+        </list>
+      </parameter>
+    </constraint>
+  </constraints>
+
+  <aspects>
+    <aspect name="ende:fichaDocumental">
+      <title>Ficha Documental</title>
+      <properties>
+        <property name="ende:documentoId">
+          <title>ID Documento (App)</title>
+          <type>d:text</type>
+          <index enabled="true">
+            <tokenised>false</tokenised>
+          </index>
+        </property>
+        <property name="ende:expedienteId">
+          <title>ID Expediente (App)</title>
+          <type>d:text</type>
+          <index enabled="true">
+            <tokenised>false</tokenised>
+          </index>
+        </property>
+        <property name="ende:codigo">
+          <title>Código Documental</title>
+          <type>d:text</type>
+          <index enabled="true">
+            <tokenised>false</tokenised>
+          </index>
+        </property>
+        <property name="ende:tipoDocumental">
+          <title>Tipo Documental</title>
+          <type>d:text</type>
+          <index enabled="true" />
+        </property>
+        <property name="ende:area">
+          <title>Área / Gerencia</title>
+          <type>d:text</type>
+          <index enabled="true" />
+        </property>
+        <property name="ende:confidencialidad">
+          <title>Confidencialidad</title>
+          <type>d:text</type>
+          <default>INTERNA</default>
+          <constraints>
+            <constraint ref="ende:confidencialidadLista" />
+          </constraints>
+        </property>
+        <property name="ende:estado">
+          <title>Estado</title>
+          <type>d:text</type>
+          <default>ACTIVO</default>
+          <constraints>
+            <constraint ref="ende:estadoDocumentoLista" />
+          </constraints>
+        </property>
+        <property name="ende:creadoPorApp">
+          <title>Registrado por</title>
+          <type>d:text</type>
+        </property>
+      </properties>
+    </aspect>
+
+    <aspect name="ende:fichaExpediente">
+      <title>Ficha de Expediente</title>
+      <properties>
+        <property name="ende:expId">
+          <title>ID Expediente (App)</title>
+          <type>d:text</type>
+          <index enabled="true">
+            <tokenised>false</tokenised>
+          </index>
+        </property>
+        <property name="ende:expCodigo">
+          <title>Código de Expediente</title>
+          <type>d:text</type>
+          <index enabled="true">
+            <tokenised>false</tokenised>
+          </index>
+        </property>
+        <property name="ende:expEstado">
+          <title>Estado de Expediente</title>
+          <type>d:text</type>
+          <default>BORRADOR</default>
+          <constraints>
+            <constraint ref="ende:estadoExpedienteLista" />
+          </constraints>
+        </property>
+      </properties>
+    </aspect>
+  </aspects>
+</model>

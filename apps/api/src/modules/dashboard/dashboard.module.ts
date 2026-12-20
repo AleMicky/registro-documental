@@ -1,0 +1,19 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AlfrescoModule } from '../../integrations/alfresco';
+import { AuthModule } from '../auth';
+import { Documento } from '../documentos/entities/documento.entity';
+import { Expediente } from '../expedientes/entities/expediente.entity';
+import { DashboardController } from './dashboard.controller';
+import { DashboardService } from './dashboard.service';
+
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([Expediente, Documento]),
+    AuthModule,
+    AlfrescoModule,
+  ],
+  controllers: [DashboardController],
+  providers: [DashboardService],
+})
+export class DashboardModule {}

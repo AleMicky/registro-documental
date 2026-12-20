@@ -17,7 +17,7 @@ services:
 
         environment:
             JAVA_TOOL_OPTIONS: " -Dencryption.keystore.type=JCEKS -Dencryption.cipherAlgorithm=DESede/CBC/PKCS5Padding -Dencryption.keyAlgorithm=DESede -Dencryption.keystore.location=/usr/local/tomcat/shared/classes/alfresco/extension/keystore/keystore -Dmetadata-keystore.password=mp6yc0UD9e -Dmetadata-keystore.aliases=metadata -Dmetadata-keystore.metadata.password=oKIWzVdEdA -Dmetadata-keystore.metadata.algorithm=DESede "
-            JAVA_OPTS: ' -XX:-UseBASE64Intrinsics -Ddb.username=alfresco -Ddb.password=alfresco -Ddb.driver=org.postgresql.Driver -Ddb.url=jdbc:postgresql://postgres:5432/alfresco -Dalfresco_user_store.adminpassword=209c6174da490caeb422f3fa5a7ae634 -Dsystem.preferred.password.encoding=bcrypt10 -Dsolr.secureComms=secret -Dsolr.sharedSecret=aa65xt9ul -Dindex.subsystem.name=elasticsearch -Delasticsearch.host=opensearch -Delasticsearch.port=9200 -Delasticsearch.createIndexIfNotExists=true -Dalfresco.host=${SERVER_NAME} -Dalfresco.port=8080 -Dapi-explorer.url=http://${SERVER_NAME}:8080/api-explorer -Dalfresco.protocol=http -Dshare.host=${SERVER_NAME} -Dshare.port=8080 -Dshare.protocol=http -Daos.baseUrlOverwrite=http://${SERVER_NAME}/alfresco/aos -Dmessaging.broker.url="failover:(nio://activemq:61616)?timeout=3000&jms.useCompression=true" -Dmessaging.broker.username=admin -Dmessaging.broker.password=mundoLibre2026 -Ddeployment.method=DOCKER_COMPOSE -Dcsrf.filter.enabled=false -Dopencmis.server.override=true -Dopencmis.server.value=http://${SERVER_NAME}:8080 -DlocalTransform.core-aio.url=http://transform-core-aio:8090/ -Dhttpclient.config.transform.connectionRequestTimeout=500000 -DlocalTransform.ocr.url=http://transform-ocr:8090/ -Dhttpclient.config.transform.socketTimeout=500000 -Dhttpclient.config.transform.connectionTimeout=500000 -Dcsrf.filter.enabled=false -Dalfresco.restApi.basicAuthScheme=true -Dauthentication.protection.enabled=false -XX:+UseG1GC -XX:+UseStringDeduplication -Dgoogledocs.enabled=false -Ddev.email.not.sent=true -XX:MinRAMPercentage=50 -XX:MaxRAMPercentage=80 '
+            JAVA_OPTS: ' -XX:-UseBASE64Intrinsics -Ddb.username=${ALFRESCO_DB_USER:-alfresco} -Ddb.password=${ALFRESCO_DB_PASSWORD:-alfresco} -Ddb.driver=org.postgresql.Driver -Ddb.url=jdbc:postgresql://postgres:5432/${ALFRESCO_DB_NAME:-alfresco} -Dalfresco_user_store.adminpassword=209c6174da490caeb422f3fa5a7ae634 -Dsystem.preferred.password.encoding=bcrypt10 -Dsolr.secureComms=secret -Dsolr.sharedSecret=${ALFRESCO_SHARED_SECRET:-aa65xt9ul} -Dindex.subsystem.name=elasticsearch -Delasticsearch.host=opensearch -Delasticsearch.port=9200 -Delasticsearch.createIndexIfNotExists=true -Dalfresco.host=${SERVER_NAME} -Dalfresco.port=8080 -Dapi-explorer.url=http://${SERVER_NAME}:8080/api-explorer -Dalfresco.protocol=http -Dshare.host=${SERVER_NAME} -Dshare.port=8080 -Dshare.protocol=http -Daos.baseUrlOverwrite=http://${SERVER_NAME}/alfresco/aos -Dmessaging.broker.url="failover:(nio://activemq:61616)?timeout=3000&jms.useCompression=true" -Dmessaging.broker.username=admin -Dmessaging.broker.password=${ACTIVEMQ_ADMIN_PASSWORD:-mundoLibre2026} -Ddeployment.method=DOCKER_COMPOSE -Dcsrf.filter.enabled=false -Dopencmis.server.override=true -Dopencmis.server.value=http://${SERVER_NAME}:8080 -DlocalTransform.core-aio.url=http://transform-core-aio:8090/ -Dhttpclient.config.transform.connectionRequestTimeout=500000 -DlocalTransform.ocr.url=http://transform-ocr:8090/ -Dhttpclient.config.transform.socketTimeout=500000 -Dhttpclient.config.transform.connectionTimeout=500000 -Dalfresco.restApi.basicAuthScheme=true -Dauthentication.protection.enabled=false -XX:+UseG1GC -XX:+UseStringDeduplication -Dgoogledocs.enabled=false -Ddev.email.not.sent=true -XX:MinRAMPercentage=50 -XX:MaxRAMPercentage=80 '
         healthcheck:
             test:
                 - CMD
@@ -72,10 +72,10 @@ services:
                 limits:
                     memory: 1488m
         environment:
-            - POSTGRES_PASSWORD=alfresco
-            - POSTGRES_USER=alfresco
-            - POSTGRES_DB=alfresco
-            - PGUSER=alfresco
+            - POSTGRES_PASSWORD=${ALFRESCO_DB_PASSWORD:-alfresco}
+            - POSTGRES_USER=${ALFRESCO_DB_USER:-alfresco}
+            - POSTGRES_DB=${ALFRESCO_DB_NAME:-alfresco}
+            - PGUSER=${ALFRESCO_DB_USER:-alfresco}
         command: " postgres -c max_connections=200 -c logging_collector=on -c log_min_messages=LOG -c log_directory=/var/log/postgresql"
         healthcheck:
             test: [ "CMD-SHELL", "pg_isready" ]
@@ -114,12 +114,12 @@ services:
         environment:
             JAVA_TOOL_OPTIONS: "-XX:-UseBASE64Intrinsics"
             SPRING_ELASTICSEARCH_REST_URIS: http://opensearch:9200
-            SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/alfresco
-            SPRING_DATASOURCE_USERNAME: alfresco
-            SPRING_DATASOURCE_PASSWORD: alfresco
+            SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${ALFRESCO_DB_NAME:-alfresco}
+            SPRING_DATASOURCE_USERNAME: ${ALFRESCO_DB_USER:-alfresco}
+            SPRING_DATASOURCE_PASSWORD: ${ALFRESCO_DB_PASSWORD:-alfresco}
             ALFRESCO_ACCEPTEDCONTENTMEDIATYPESCACHE_BASEURL: http://transform-core-aio:8090/transform/config
             ALFRESCO_ACS_URL: http://alfresco:8080
-            ALFRESCO_CONTENT_TRANSFORM_SHAREDSECRET: aa65xt9ul
+            ALFRESCO_CONTENT_TRANSFORM_SHAREDSECRET: ${ALFRESCO_SHARED_SECRET:-aa65xt9ul}
             ALFRESCO_REINDEX_CONTINUOUS_POLLINGINTERVAL: 15s
             ALFRESCO_REINDEX_CONTINUOUS_CATCHUPPOLLINGINTERVAL: 1s
             ALFRESCO_REINDEX_CONTINUOUS_MAXWINDOW: 30m
@@ -147,7 +147,7 @@ services:
             opensearch:
                 condition: service_healthy
         ports:
-            - ${BIND_IP_NGINX:-0.0.0.0}:5601:5601
+            - ${BIND_IP_OPENSEARCH_DASHBOARDS:-127.0.0.1}:5601:5601
 
     activemq:
         image: alfresco/alfresco-activemq:${ACTIVEMQ_TAG}

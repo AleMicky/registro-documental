@@ -24,7 +24,11 @@ import type {
   AlfrescoSiteList,
   AlfrescoSitePersonMember,
 } from '../../integrations/alfresco';
-import { KeycloakJwtGuard } from '../auth';
+import {
+  CurrentUser,
+  KeycloakJwtGuard,
+  type AuthenticatedUser,
+} from '../auth';
 import { SeguridadAdminGuard } from '../seguridad';
 import {
   AddSiteGroupMemberDto,
@@ -73,8 +77,11 @@ export class RepositorioController {
 
   @Post('sitios')
   @ApiOperation({ summary: 'Crear un nuevo sitio en Alfresco' })
-  createSitio(@Body() dto: CreateSitioDto): Promise<AlfrescoSite> {
-    return this.repositorioService.createSitio(dto);
+  createSitio(
+    @Body() dto: CreateSitioDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<AlfrescoSite> {
+    return this.repositorioService.createSitio(dto, user.username);
   }
 
   @Patch('sitios/:siteId')
@@ -82,8 +89,9 @@ export class RepositorioController {
   updateSitio(
     @Param('siteId') siteId: string,
     @Body() dto: UpdateSitioDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<AlfrescoSite> {
-    return this.repositorioService.updateSitio(siteId, dto);
+    return this.repositorioService.updateSitio(siteId, dto, user.username);
   }
 
   @Delete('sitios/:siteId')
@@ -92,8 +100,13 @@ export class RepositorioController {
   deleteSitio(
     @Param('siteId') siteId: string,
     @Query() query: DeletePermanentQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<void> {
-    return this.repositorioService.deleteSitio(siteId, query.permanent ?? false);
+    return this.repositorioService.deleteSitio(
+      siteId,
+      query.permanent ?? false,
+      user.username,
+    );
   }
 
   // ==================== MIEMBROS DE SITIO ====================
@@ -220,8 +233,13 @@ export class RepositorioController {
   updateNodePermissions(
     @Param('nodeId') nodeId: string,
     @Body() dto: UpdateNodePermissionsDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<AlfrescoNodePermissionsDetail> {
-    return this.repositorioService.updateNodePermissions(nodeId, dto);
+    return this.repositorioService.updateNodePermissions(
+      nodeId,
+      dto,
+      user.username,
+    );
   }
 
   // ==================== AUTORIDADES ====================
@@ -246,8 +264,11 @@ export class RepositorioController {
 
   @Post('papelera/:nodeId/restaurar')
   @ApiOperation({ summary: 'Restaurar un nodo desde la papelera de Alfresco' })
-  restoreDeletedNode(@Param('nodeId') nodeId: string): Promise<AlfrescoNode> {
-    return this.repositorioService.restoreDeletedNode(nodeId);
+  restoreDeletedNode(
+    @Param('nodeId') nodeId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<AlfrescoNode> {
+    return this.repositorioService.restoreDeletedNode(nodeId, user.username);
   }
 
   @Delete('papelera/:nodeId')
@@ -255,7 +276,10 @@ export class RepositorioController {
   @ApiOperation({
     summary: 'Purgar definitivamente un nodo de la papelera de Alfresco',
   })
-  purgeDeletedNode(@Param('nodeId') nodeId: string): Promise<void> {
-    return this.repositorioService.purgeDeletedNode(nodeId);
+  purgeDeletedNode(
+    @Param('nodeId') nodeId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<void> {
+    return this.repositorioService.purgeDeletedNode(nodeId, user.username);
   }
 }

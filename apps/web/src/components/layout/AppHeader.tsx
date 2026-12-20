@@ -17,8 +17,10 @@ import { useUiStore } from "@/store";
 const routeLabels: Record<string, string> = {
   expedientes: "Expedientes",
   documentos: "Documentos",
+  buscar: "Búsqueda global",
   repositorio: "Repositorio",
   seguridad: "Seguridad",
+  auditoria: "Auditoría",
 };
 
 export function AppHeader() {

@@ -184,3 +184,108 @@ export class ListFolderDocumentosQueryDto {
   @IsString()
   siteId?: string;
 }
+
+export class CatalogarDocumentoDto {
+  @ApiProperty({
+    description: 'ID del nodo ya existente en Alfresco',
+    example: '8f2105b4-daaf-4874-9e8a-2152569d109b',
+  })
+  @IsString()
+  @IsNotEmpty({ message: 'El ID del nodo en Alfresco es obligatorio.' })
+  @MaxLength(128)
+  alfrescoNodeId: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID('4', { message: 'El ID de expediente debe ser un UUID válido.' })
+  expedienteId?: string;
+
+  @ApiPropertyOptional({ example: 'RES-2026-045' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  codigo?: string;
+
+  @ApiProperty({ example: 'Resolución Administrativa N° 045/2026' })
+  @IsString()
+  @IsNotEmpty({ message: 'El título del documento es obligatorio.' })
+  @MaxLength(255)
+  titulo: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  descripcion?: string;
+
+  @ApiPropertyOptional({ example: 'RESOLUCION' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  tipoDocumental?: string;
+
+  @ApiPropertyOptional({ example: 'Gerencia Legal' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  area?: string;
+
+  @ApiPropertyOptional({ enum: DocumentoConfidencialidad })
+  @IsOptional()
+  @IsEnum(DocumentoConfidencialidad)
+  confidencialidad?: DocumentoConfidencialidad;
+}
+
+export class MoveDocumentoDto {
+  @ApiPropertyOptional({
+    description: 'UUID del expediente destino (si se mueve a un expediente)',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID('4', { message: 'El ID de expediente destino debe ser un UUID válido.' })
+  expedienteId?: string;
+
+  @ApiPropertyOptional({
+    description: 'ID de la carpeta destino en Alfresco (si no se envía expedienteId)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  targetFolderId?: string;
+}
+
+export class BuscarDocumentosQueryDto {
+  @ApiPropertyOptional({
+    description: 'Texto libre para búsqueda full-text / OCR en Alfresco y metadatos',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  q?: string;
+
+  @ApiPropertyOptional({ example: 'Gerencia Legal' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  area?: string;
+
+  @ApiPropertyOptional({ example: 'RESOLUCION' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  tipoDocumental?: string;
+
+  @ApiPropertyOptional({ enum: DocumentoConfidencialidad })
+  @IsOptional()
+  @IsEnum(DocumentoConfidencialidad)
+  confidencialidad?: DocumentoConfidencialidad;
+
+  @ApiPropertyOptional({ enum: DocumentoEstado })
+  @IsOptional()
+  @IsEnum(DocumentoEstado)
+  estado?: DocumentoEstado;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID('4')
+  expedienteId?: string;
+}

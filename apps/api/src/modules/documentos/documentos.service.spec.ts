@@ -45,6 +45,9 @@ describe('DocumentosService', () => {
     isAppAdmin: ReturnType<typeof vi.fn>;
     listUserSites: ReturnType<typeof vi.fn>;
     listChildren: ReturnType<typeof vi.fn>;
+    getNode: ReturnType<typeof vi.fn>;
+    moveNode: ReturnType<typeof vi.fn>;
+    searchNodes: ReturnType<typeof vi.fn>;
     checkUserFolderPermissions: ReturnType<typeof vi.fn>;
     assertUserNodePermission: ReturnType<typeof vi.fn>;
     extractSiteIdFromPath: ReturnType<typeof vi.fn>;
@@ -76,6 +79,9 @@ describe('DocumentosService', () => {
       isAppAdmin: vi.fn(() => true),
       listUserSites: vi.fn(() => Promise.resolve([])),
       listChildren: vi.fn(),
+      getNode: vi.fn(),
+      moveNode: vi.fn(),
+      searchNodes: vi.fn(),
       checkUserFolderPermissions: vi.fn(),
       assertUserNodePermission: vi.fn(() => Promise.resolve({})),
       extractSiteIdFromPath: vi.fn(() => 'legal'),
@@ -85,7 +91,7 @@ describe('DocumentosService', () => {
       ),
       uploadDocument: vi.fn(),
       downloadContent: vi.fn(),
-      updateNode: vi.fn(),
+      updateNode: vi.fn(() => Promise.resolve({})),
       updateContent: vi.fn(),
       listVersions: vi.fn(),
       deleteNode: vi.fn(),
@@ -330,5 +336,109 @@ describe('DocumentosService', () => {
     ).rejects.toThrow(ForbiddenException);
 
     expect(alfrescoService.downloadContent).not.toHaveBeenCalled();
+  });
+
+  it('bloquea la consulta de documentos RESERVADA a usuarios sin rol autorizado', async () => {
+    alfrescoService.isAppAdmin.mockReturnValueOnce(false);
+    repo.findOne.mockResolvedValueOnce({
+      id: 'doc-reservado',
+      alfrescoNodeId: 'alf-res-1',
+      confidencialidad: DocumentoConfidencialidad.RESERVADA,
+      creadoPor: 'gerente.general',
+    } as Documento);
+
+    await expect(
+      service.findOne('doc-reservado', {
+        ...mockUser,
+        username: 'operador.normal',
+        roles: ['registro_operador'],
+      }),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('bloquea la carga de documentos en un expediente CERRADO para no administradores', async () => {
+    alfrescoService.isAppAdmin.mockReturnValueOnce(false);
+    expedientesService.findOne.mockResolvedValueOnce({
+      id: 'exp-cerrado',
+      estado: 'CERRADO',
+      alfrescoFolderId: 'alf-folder-cerrado',
+    });
+
+    await expect(
+      service.create(
+        mockFile,
+        { titulo: 'Intento en cerrado', expedienteId: 'exp-cerrado' },
+        { ...mockUser, username: 'operador.normal', roles: ['registro_operador'] },
+      ),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('cataloga un archivo existente en Alfresco creando su ficha en PostgreSQL', async () => {
+    repo.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+    alfrescoService.getNode.mockResolvedValueOnce({
+      id: 'alf-existing-1',
+      name: 'acta-directorio.pdf',
+      nodeType: 'cm:content',
+      isFolder: false,
+      isFile: true,
+      content: { mimeType: 'application/pdf', sizeInBytes: 10240 },
+      path: { name: '/Company Home/Sites/legal/documentLibrary' },
+      properties: { 'cm:versionLabel': '1.2' },
+    });
+
+    const created = await service.catalogar(
+      {
+        alfrescoNodeId: 'alf-existing-1',
+        titulo: 'Acta de Directorio 05/2026',
+        codigo: 'ACT-2026-005',
+        area: 'Gerencia Legal',
+        confidencialidad: DocumentoConfidencialidad.CONFIDENCIAL,
+      },
+      mockUser,
+    );
+
+    expect(created.alfrescoNodeId).toBe('alf-existing-1');
+    expect(created.versionLabel).toBe('1.2');
+    expect(created.area).toBe('Gerencia Legal');
+  });
+
+  it('mueve un documento a otro expediente en Alfresco y actualiza su ficha', async () => {
+    repo.findOne.mockResolvedValueOnce({
+      id: 'doc-uuid-1',
+      titulo: 'Contrato',
+      nombreArchivo: 'contrato.pdf',
+      alfrescoNodeId: 'alf-doc-1',
+      alfrescoPath: '/Company Home/Documentos/2026/contrato.pdf',
+      expedienteId: null,
+      estado: DocumentoEstado.ACTIVO,
+      creadoPor: 'alejandro.mamani',
+    } as Documento);
+
+    expedientesService.findOne.mockResolvedValueOnce({
+      id: 'exp-destino',
+      estado: 'EN_TRAMITE',
+      alfrescoFolderId: 'alf-folder-destino',
+    });
+
+    alfrescoService.moveNode.mockResolvedValueOnce({
+      id: 'alf-doc-1',
+      name: 'contrato.pdf',
+      path: { name: '/Company Home/Expedientes/2026/EXP-DESTINO' },
+    });
+
+    const moved = await service.mover(
+      'doc-uuid-1',
+      { expedienteId: 'exp-destino' },
+      mockUser,
+    );
+
+    expect(alfrescoService.moveNode).toHaveBeenCalledWith(
+      'alf-doc-1',
+      'alf-folder-destino',
+    );
+    expect(moved.expedienteId).toBe('exp-destino');
+    expect(moved.alfrescoPath).toBe(
+      '/Company Home/Expedientes/2026/EXP-DESTINO/contrato.pdf',
+    );
   });
 });

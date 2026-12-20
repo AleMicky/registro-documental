@@ -4,7 +4,9 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { buildDatabaseConfig } from './config';
 import { AlfrescoModule } from './integrations/alfresco';
 import { KeycloakAdminModule } from './integrations/keycloak';
+import { AuditoriaModule } from './modules/auditoria';
 import { AuthModule } from './modules/auth';
+import { DashboardModule } from './modules/dashboard';
 import { DocumentosModule } from './modules/documentos';
 import { ExpedientesModule } from './modules/expedientes';
 import { HealthModule } from './modules/health';
@@ -30,6 +32,8 @@ import { SeguridadModule } from './modules/seguridad';
     DocumentosModule,
     SeguridadModule,
     RepositorioModule,
+    AuditoriaModule,
+    DashboardModule,
   ],
 })
 export class AppModule {}

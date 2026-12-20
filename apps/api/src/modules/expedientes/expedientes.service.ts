@@ -1,8 +1,10 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -13,6 +15,7 @@ import {
   type PaginatedResponse,
 } from '../../common';
 import { AlfrescoService } from '../../integrations/alfresco';
+import { AuditoriaService } from '../auditoria';
 import type { AuthenticatedUser } from '../auth';
 import type {
   CreateExpedienteDto,
@@ -29,6 +32,7 @@ export class ExpedientesService {
     @InjectRepository(Expediente)
     private readonly expedienteRepo: Repository<Expediente>,
     private readonly alfrescoService: AlfrescoService,
+    @Optional() private readonly auditoriaService?: AuditoriaService,
   ) {}
 
   async create(
@@ -77,7 +81,15 @@ export class ExpedientesService {
     });
 
     try {
-      return await this.expedienteRepo.save(entity);
+      const saved = await this.expedienteRepo.save(entity);
+      await this.auditoriaService?.registrar({
+        usuario: user.username,
+        accion: 'EXPEDIENTE_CREADO',
+        recursoTipo: 'EXPEDIENTE',
+        recursoId: saved.id,
+        recursoNombre: `${saved.codigo} - ${saved.titulo}`,
+      });
+      return saved;
     } catch (error) {
       await this.cleanupAlfrescoFolder(folder.id);
       throw error;
@@ -171,6 +183,15 @@ export class ExpedientesService {
   ): Promise<Expediente> {
     const expediente = await this.findOne(id);
 
+    if (
+      expediente.estado === ExpedienteEstado.CERRADO &&
+      !this.alfrescoService.isAppAdmin(user)
+    ) {
+      throw new ForbiddenException(
+        'No se puede modificar un expediente que se encuentra en estado CERRADO.',
+      );
+    }
+
     if (expediente.alfrescoFolderId) {
       await this.alfrescoService.assertUserNodePermission(
         expediente.alfrescoFolderId,
@@ -202,7 +223,16 @@ export class ExpedientesService {
       });
     }
 
-    return this.expedienteRepo.save(expediente);
+    const saved = await this.expedienteRepo.save(expediente);
+    await this.auditoriaService?.registrar({
+      usuario: user.username,
+      accion: 'EXPEDIENTE_ACTUALIZADO',
+      recursoTipo: 'EXPEDIENTE',
+      recursoId: saved.id,
+      recursoNombre: `${saved.codigo} - ${saved.titulo}`,
+      detalle: { estado: saved.estado },
+    });
+    return saved;
   }
 
   async remove(
@@ -211,6 +241,16 @@ export class ExpedientesService {
     user?: AuthenticatedUser,
   ): Promise<void> {
     const expediente = await this.findOne(id);
+
+    if (
+      user &&
+      expediente.estado === ExpedienteEstado.CERRADO &&
+      !this.alfrescoService.isAppAdmin(user)
+    ) {
+      throw new ForbiddenException(
+        'No se puede eliminar un expediente que se encuentra en estado CERRADO.',
+      );
+    }
 
     if (expediente.alfrescoFolderId) {
       if (user) {
@@ -247,6 +287,16 @@ export class ExpedientesService {
     }
 
     await this.expedienteRepo.remove(expediente);
+    if (user) {
+      await this.auditoriaService?.registrar({
+        usuario: user.username,
+        accion: 'EXPEDIENTE_ELIMINADO',
+        recursoTipo: 'EXPEDIENTE',
+        recursoId: expediente.id,
+        recursoNombre: `${expediente.codigo} - ${expediente.titulo}`,
+        detalle: { permanent },
+      });
+    }
   }
 
   private async cleanupAlfrescoFolder(folderId: string): Promise<void> {

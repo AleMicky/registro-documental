@@ -513,6 +513,39 @@ export class AlfrescoService {
     return data.entry;
   }
 
+  async moveNode(
+    nodeId: string,
+    targetParentId: string,
+    name?: string,
+  ): Promise<AlfrescoNode> {
+    const cleanNodeId = this.resolveNodeId(nodeId);
+    const cleanTargetId = this.resolveNodeId(targetParentId);
+    const url = this.buildCoreUrl(
+      `/nodes/${encodeURIComponent(cleanNodeId)}/move`,
+      { include: 'path,properties' },
+    );
+
+    const body: Record<string, unknown> = {
+      targetParentId: cleanTargetId,
+    };
+    if (name?.trim()) {
+      body.name = name.trim();
+    }
+
+    const data = await this.requestJson<AlfrescoEntryResponse<AlfrescoNode>>(
+      url,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      },
+    );
+
+    return data.entry;
+  }
+
   async updateContent(
     nodeId: string,
     buffer: Buffer,

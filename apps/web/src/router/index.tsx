@@ -1,7 +1,9 @@
 import { createBrowserRouter } from "react-router-dom";
 import { AuthLayout } from "@/layouts/AuthLayout";
 import { MainLayout } from "@/layouts/MainLayout";
+import { AuditoriaPage } from "@/modules/auditoria";
 import { LoginPage } from "@/modules/auth";
+import { BusquedaPage } from "@/modules/busqueda";
 import { DashboardPage } from "@/modules/dashboard";
 import { DocumentosPage } from "@/modules/documentos";
 import { ExpedientesPage } from "@/modules/expedientes";
@@ -46,12 +48,20 @@ export const router = createBrowserRouter([
             element: <DocumentosPage />,
           },
           {
+            path: "buscar",
+            element: <BusquedaPage />,
+          },
+          {
             path: "repositorio",
             element: <RepositorioPage />,
           },
           {
             path: "seguridad",
             element: <SeguridadPage />,
+          },
+          {
+            path: "auditoria",
+            element: <AuditoriaPage />,
           },
           {
             path: "*",
