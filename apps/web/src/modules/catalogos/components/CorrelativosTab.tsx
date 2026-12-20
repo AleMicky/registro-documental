@@ -7,15 +7,18 @@ import {
   RotateCw,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   ActionIconButton,
   ConfirmDialog,
+  DataTable,
   DataTableCard,
+  DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
   FormField,
+  type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -36,14 +39,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api";
 import {
   useAjustarContadorCorrelativoMutation,
@@ -669,6 +664,184 @@ export function CorrelativosTab() {
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
+  const columns = useMemo<DataTableColumnDef<CatCorrelativoSerie>[]>(
+    () => [
+      {
+        id: "serie",
+        accessorFn: (serie) =>
+          [
+            serie.nombre,
+            CORRELATIVO_ENTIDAD_LABELS[serie.entidad],
+            serie.tipoDocumental?.nombre,
+            serie.area?.nombre,
+          ]
+            .filter(Boolean)
+            .join(" "),
+        meta: { label: "Serie / Ámbito" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Serie / Ámbito" />
+        ),
+        cell: ({ row }) => {
+          const serie = row.original;
+          return (
+            <div>
+              <div className="font-medium">{serie.nombre}</div>
+              <div className="mt-1 flex flex-wrap gap-1">
+                <Badge variant="outline" className="text-[10px]">
+                  {CORRELATIVO_ENTIDAD_LABELS[serie.entidad]}
+                </Badge>
+                {serie.tipoDocumental && (
+                  <Badge variant="secondary" className="text-[10px]">
+                    {serie.tipoDocumental.nombre}
+                  </Badge>
+                )}
+                {serie.area && (
+                  <Badge variant="secondary" className="text-[10px]">
+                    {serie.area.nombre}
+                  </Badge>
+                )}
+                {!serie.tipoDocumental && !serie.area && (
+                  <span className="text-[11px] text-muted-foreground">
+                    Ámbito general
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "formato",
+        meta: {
+          label: "Formato",
+          cellClassName: "font-mono text-xs",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Formato" />
+        ),
+        cell: ({ row }) => row.original.formato,
+      },
+      {
+        accessorKey: "reinicio",
+        meta: {
+          label: "Reinicio",
+          cellClassName: "text-xs",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Reinicio" />
+        ),
+        cell: ({ row }) => {
+          const serie = row.original;
+          return (
+            <div>
+              <div>{CORRELATIVO_REINICIO_LABELS[serie.reinicio]}</div>
+              {serie.reinicio === "ANUAL" && (
+                <div className="text-[11px] text-muted-foreground">
+                  Gestión {serie.periodoActual}
+                </div>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "ultimoNumero",
+        meta: { label: "Último / Próximo" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Último / Próximo" />
+        ),
+        cell: ({ row }) => {
+          const serie = row.original;
+          return (
+            <div>
+              <div className="text-[11px] text-muted-foreground">
+                Emitidos: <span className="font-mono">{serie.ultimoNumero}</span>
+              </div>
+              <Badge variant="secondary" className="mt-0.5 font-mono text-xs">
+                {serie.proximoCodigo}
+              </Badge>
+            </div>
+          );
+        },
+      },
+      {
+        id: "reglas",
+        accessorFn: (serie) =>
+          `${serie.autoAsignar ? "Auto" : ""} ${serie.permitirManual ? "Permite manual" : "Solo auto"}`,
+        meta: { label: "Reglas" },
+        header: "Reglas",
+        cell: ({ row }) => {
+          const serie = row.original;
+          return (
+            <div className="flex flex-wrap gap-1">
+              {serie.autoAsignar && (
+                <Badge variant="outline" className="text-[10px]">
+                  Auto
+                </Badge>
+              )}
+              <Badge
+                variant={serie.permitirManual ? "outline" : "destructive"}
+                className="text-[10px]"
+              >
+                {serie.permitirManual ? "Permite manual" : "Solo auto"}
+              </Badge>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "activo",
+        meta: { label: "Estado" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Estado" />
+        ),
+        cell: ({ row }) => (
+          <Badge variant={row.original.activo ? "default" : "secondary"}>
+            {row.original.activo ? "Activa" : "Inactiva"}
+          </Badge>
+        ),
+      },
+      {
+        id: "actions",
+        enableSorting: false,
+        enableHiding: false,
+        meta: {
+          label: "Acciones",
+          headerClassName: "w-28 text-right",
+          cellClassName: "text-right",
+        },
+        header: "Acciones",
+        cell: ({ row }) => {
+          const serie = row.original;
+          return (
+            <div className="flex justify-end gap-1">
+              <ActionIconButton
+                label="Ajustar contador"
+                icon={<RotateCw className="size-4" />}
+                onClick={() => {
+                  setAdjustError(null);
+                  setAdjusting(serie);
+                }}
+              />
+              <ActionIconButton
+                label="Editar serie"
+                icon={<Pencil className="size-4" />}
+                onClick={() => handleOpenEdit(serie)}
+              />
+              <ActionIconButton
+                label="Eliminar serie"
+                icon={<Trash2 className="size-4" />}
+                destructive
+                onClick={() => setDeleting(serie)}
+              />
+            </div>
+          );
+        },
+      },
+    ],
+    [],
+  );
+
   return (
     <div className="space-y-4">
       {seriesQuery.isError && (
@@ -689,124 +862,26 @@ export function CorrelativosTab() {
         }
         isLoading={seriesQuery.isLoading}
       >
-        {series.length === 0 ? (
-          <EmptyState
-            icon={<Hash className="size-10" />}
-            title="Sin series correlativas configuradas"
-            description="Crea series para asignar códigos automáticos a documentos y expedientes."
-            action={
-              <Button size="sm" onClick={handleOpenCreate}>
-                <Plus className="mr-1.5 size-4" />
-                Crear primera serie
-              </Button>
-            }
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Serie / Ámbito</TableHead>
-                <TableHead>Formato</TableHead>
-                <TableHead>Reinicio</TableHead>
-                <TableHead>Último / Próximo</TableHead>
-                <TableHead>Reglas</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead className="w-28 text-right">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {series.map((serie) => (
-                <TableRow key={serie.id}>
-                  <TableCell>
-                    <div className="font-medium">{serie.nombre}</div>
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      <Badge variant="outline" className="text-[10px]">
-                        {CORRELATIVO_ENTIDAD_LABELS[serie.entidad]}
-                      </Badge>
-                      {serie.tipoDocumental && (
-                        <Badge variant="secondary" className="text-[10px]">
-                          {serie.tipoDocumental.nombre}
-                        </Badge>
-                      )}
-                      {serie.area && (
-                        <Badge variant="secondary" className="text-[10px]">
-                          {serie.area.nombre}
-                        </Badge>
-                      )}
-                      {!serie.tipoDocumental && !serie.area && (
-                        <span className="text-[11px] text-muted-foreground">
-                          Ámbito general
-                        </span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="font-mono text-xs">
-                    {serie.formato}
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    <div>{CORRELATIVO_REINICIO_LABELS[serie.reinicio]}</div>
-                    {serie.reinicio === "ANUAL" && (
-                      <div className="text-[11px] text-muted-foreground">
-                        Gestión {serie.periodoActual}
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <div className="text-[11px] text-muted-foreground">
-                      Emitidos: <span className="font-mono">{serie.ultimoNumero}</span>
-                    </div>
-                    <Badge variant="secondary" className="mt-0.5 font-mono text-xs">
-                      {serie.proximoCodigo}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {serie.autoAsignar && (
-                        <Badge variant="outline" className="text-[10px]">
-                          Auto
-                        </Badge>
-                      )}
-                      <Badge
-                        variant={serie.permitirManual ? "outline" : "destructive"}
-                        className="text-[10px]"
-                      >
-                        {serie.permitirManual ? "Permite manual" : "Solo auto"}
-                      </Badge>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={serie.activo ? "default" : "secondary"}>
-                      {serie.activo ? "Activa" : "Inactiva"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      <ActionIconButton
-                        label="Ajustar contador"
-                        icon={<RotateCw className="size-4" />}
-                        onClick={() => {
-                          setAdjustError(null);
-                          setAdjusting(serie);
-                        }}
-                      />
-                      <ActionIconButton
-                        label="Editar serie"
-                        icon={<Pencil className="size-4" />}
-                        onClick={() => handleOpenEdit(serie)}
-                      />
-                      <ActionIconButton
-                        label="Eliminar serie"
-                        icon={<Trash2 className="size-4" />}
-                        destructive
-                        onClick={() => setDeleting(serie)}
-                      />
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
+        <DataTable
+          columns={columns}
+          data={series}
+          getRowId={(serie) => serie.id}
+          searchable
+          searchPlaceholder="Buscar por serie, formato o ámbito..."
+          emptyState={
+            <EmptyState
+              icon={<Hash className="size-10" />}
+              title="Sin series correlativas configuradas"
+              description="Crea series para asignar códigos automáticos a documentos y expedientes."
+              action={
+                <Button size="sm" onClick={handleOpenCreate}>
+                  <Plus className="mr-1.5 size-4" />
+                  Crear primera serie
+                </Button>
+              }
+            />
+          }
+        />
       </DataTableCard>
 
       <Dialog

@@ -1,14 +1,17 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Building2, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   ActionIconButton,
   ConfirmDialog,
+  DataTable,
   DataTableCard,
+  DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
   FormField,
+  type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,14 +25,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api";
 import {
   useAreasQuery,
@@ -197,6 +192,102 @@ export function AreasTab() {
 
   const items = areasQuery.data ?? [];
 
+  const columns = useMemo<DataTableColumnDef<CatArea>[]>(
+    () => [
+      {
+        accessorKey: "codigo",
+        meta: {
+          label: "Código",
+          cellClassName: "font-mono text-xs",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Código" />
+        ),
+        cell: ({ row }) => row.original.codigo,
+      },
+      {
+        id: "nombre",
+        accessorFn: (area) => `${area.nombre} ${area.descripcion ?? ""}`,
+        meta: {
+          label: "Nombre",
+          cellClassName: "whitespace-normal break-words",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Nombre" />
+        ),
+        cell: ({ row }) => {
+          const area = row.original;
+          return (
+            <div>
+              <div className="font-medium">{area.nombre}</div>
+              {area.descripcion && (
+                <div className="text-xs text-muted-foreground">
+                  {area.descripcion}
+                </div>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "sigla",
+        meta: {
+          label: "Sigla",
+          cellClassName: "font-mono text-xs text-muted-foreground",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Sigla" />
+        ),
+        cell: ({ row }) => row.original.sigla ?? "—",
+      },
+      {
+        accessorKey: "activo",
+        meta: { label: "Estado" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Estado" />
+        ),
+        cell: ({ row }) => (
+          <Badge variant={row.original.activo ? "secondary" : "outline"}>
+            {row.original.activo ? "Activa" : "Inactiva"}
+          </Badge>
+        ),
+      },
+      {
+        id: "actions",
+        enableSorting: false,
+        enableHiding: false,
+        meta: {
+          label: "Acciones",
+          className: "text-right",
+        },
+        header: "Acciones",
+        cell: ({ row }) => {
+          const area = row.original;
+          return (
+            <div className="inline-flex items-center gap-1">
+              <ActionIconButton
+                label="Editar área"
+                icon={<Pencil className="size-4" />}
+                onClick={() => {
+                  setFormError(null);
+                  setEditing(area);
+                  setFormOpen(true);
+                }}
+              />
+              <ActionIconButton
+                label="Eliminar área"
+                icon={<Trash2 className="size-4" />}
+                destructive
+                onClick={() => setDeleting(area)}
+              />
+            </div>
+          );
+        },
+      },
+    ],
+    [],
+  );
+
   return (
     <div className="space-y-4">
       {actionError && <ErrorAlert message={actionError} />}
@@ -231,69 +322,20 @@ export function AreasTab() {
           areasQuery.isError ? getApiErrorMessage(areasQuery.error) : null
         }
       >
-        {items.length === 0 ? (
-          <EmptyState
-            icon={<Building2 className="size-10" />}
-            title="No hay áreas registradas"
-            description="Crea las gerencias o unidades oficiales para estandarizar el campo Área en documentos y búsquedas."
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Código</TableHead>
-                <TableHead>Nombre</TableHead>
-                <TableHead>Sigla</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((area) => (
-                <TableRow key={area.id}>
-                  <TableCell className="font-mono text-xs">
-                    {area.codigo}
-                  </TableCell>
-                  <TableCell className="whitespace-normal break-words">
-                    <div className="font-medium">{area.nombre}</div>
-                    {area.descripcion && (
-                      <div className="text-xs text-muted-foreground">
-                        {area.descripcion}
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
-                    {area.sigla ?? "—"}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={area.activo ? "secondary" : "outline"}>
-                      {area.activo ? "Activa" : "Inactiva"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="inline-flex items-center gap-1">
-                      <ActionIconButton
-                        label="Editar área"
-                        icon={<Pencil className="size-4" />}
-                        onClick={() => {
-                          setFormError(null);
-                          setEditing(area);
-                          setFormOpen(true);
-                        }}
-                      />
-                      <ActionIconButton
-                        label="Eliminar área"
-                        icon={<Trash2 className="size-4" />}
-                        destructive
-                        onClick={() => setDeleting(area)}
-                      />
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
+        <DataTable
+          columns={columns}
+          data={items}
+          getRowId={(area) => area.id}
+          searchable
+          searchPlaceholder="Buscar por código, nombre o sigla..."
+          emptyState={
+            <EmptyState
+              icon={<Building2 className="size-10" />}
+              title="No hay áreas registradas"
+              description="Crea las gerencias o unidades oficiales para estandarizar el campo Área en documentos y búsquedas."
+            />
+          }
+        />
       </DataTableCard>
 
       <Dialog

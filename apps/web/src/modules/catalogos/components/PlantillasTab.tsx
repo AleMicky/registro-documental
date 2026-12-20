@@ -7,15 +7,18 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import {
   ActionIconButton,
   ConfirmDialog,
+  DataTable,
   DataTableCard,
+  DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
   FormField,
+  type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,14 +32,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api";
 import {
   useCreatePlantillaMutation,
@@ -257,6 +252,105 @@ export function PlantillasTab() {
 
   const items = plantillasQuery.data ?? [];
 
+  const columns = useMemo<DataTableColumnDef<CatPlantillaCarpeta>[]>(
+    () => [
+      {
+        id: "nombre",
+        accessorFn: (pl) => `${pl.nombre} ${pl.descripcion ?? ""}`,
+        meta: {
+          label: "Plantilla",
+          cellClassName: "whitespace-normal break-words",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Plantilla" />
+        ),
+        cell: ({ row }) => {
+          const pl = row.original;
+          return (
+            <div>
+              <div className="font-medium">{pl.nombre}</div>
+              {pl.descripcion && (
+                <div className="text-xs text-muted-foreground">
+                  {pl.descripcion}
+                </div>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        id: "subcarpetas",
+        accessorFn: (pl) => pl.estructura.map((n) => n.name).join(" "),
+        meta: {
+          label: "Subcarpetas",
+          cellClassName: "whitespace-normal",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Subcarpetas" />
+        ),
+        cell: ({ row }) => (
+          <div className="flex flex-wrap gap-1">
+            {row.original.estructura.map((node, idx) => (
+              <Badge
+                key={`${node.name}-${idx}`}
+                variant={node.breakInheritance ? "destructive" : "outline"}
+                className="text-[10px]"
+              >
+                {node.breakInheritance && <Lock className="mr-1 size-2.5" />}
+                {node.name}
+              </Badge>
+            ))}
+          </div>
+        ),
+      },
+      {
+        accessorKey: "activo",
+        meta: { label: "Estado" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Estado" />
+        ),
+        cell: ({ row }) => (
+          <Badge variant={row.original.activo ? "secondary" : "outline"}>
+            {row.original.activo ? "Activa" : "Inactiva"}
+          </Badge>
+        ),
+      },
+      {
+        id: "actions",
+        enableSorting: false,
+        enableHiding: false,
+        meta: {
+          label: "Acciones",
+          className: "text-right",
+        },
+        header: "Acciones",
+        cell: ({ row }) => {
+          const pl = row.original;
+          return (
+            <div className="inline-flex items-center gap-1">
+              <ActionIconButton
+                label="Editar plantilla"
+                icon={<Pencil className="size-4" />}
+                onClick={() => {
+                  setFormError(null);
+                  setEditing(pl);
+                  setFormOpen(true);
+                }}
+              />
+              <ActionIconButton
+                label="Eliminar plantilla"
+                icon={<Trash2 className="size-4" />}
+                destructive
+                onClick={() => setDeleting(pl)}
+              />
+            </div>
+          );
+        },
+      },
+    ],
+    [],
+  );
+
   return (
     <div className="space-y-4">
       {actionError && <ErrorAlert message={actionError} />}
@@ -293,78 +387,20 @@ export function PlantillasTab() {
             : null
         }
       >
-        {items.length === 0 ? (
-          <EmptyState
-            icon={<FolderKanban className="size-10" />}
-            title="No hay plantillas creadas"
-            description="Crea plantillas reutilizables de subcarpetas y herencia ACL para aplicarlas en un clic."
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Plantilla</TableHead>
-                <TableHead>Subcarpetas</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((pl) => (
-                <TableRow key={pl.id}>
-                  <TableCell className="whitespace-normal break-words">
-                    <div className="font-medium">{pl.nombre}</div>
-                    {pl.descripcion && (
-                      <div className="text-xs text-muted-foreground">
-                        {pl.descripcion}
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="whitespace-normal">
-                    <div className="flex flex-wrap gap-1">
-                      {pl.estructura.map((node, idx) => (
-                        <Badge
-                          key={`${node.name}-${idx}`}
-                          variant={node.breakInheritance ? "destructive" : "outline"}
-                          className="text-[10px]"
-                        >
-                          {node.breakInheritance && (
-                            <Lock className="mr-1 size-2.5" />
-                          )}
-                          {node.name}
-                        </Badge>
-                      ))}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={pl.activo ? "secondary" : "outline"}>
-                      {pl.activo ? "Activa" : "Inactiva"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="inline-flex items-center gap-1">
-                      <ActionIconButton
-                        label="Editar plantilla"
-                        icon={<Pencil className="size-4" />}
-                        onClick={() => {
-                          setFormError(null);
-                          setEditing(pl);
-                          setFormOpen(true);
-                        }}
-                      />
-                      <ActionIconButton
-                        label="Eliminar plantilla"
-                        icon={<Trash2 className="size-4" />}
-                        destructive
-                        onClick={() => setDeleting(pl)}
-                      />
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
+        <DataTable
+          columns={columns}
+          data={items}
+          getRowId={(pl) => pl.id}
+          searchable
+          searchPlaceholder="Buscar plantilla o subcarpeta..."
+          emptyState={
+            <EmptyState
+              icon={<FolderKanban className="size-10" />}
+              title="No hay plantillas creadas"
+              description="Crea plantillas reutilizables de subcarpetas y herencia ACL para aplicarlas en un clic."
+            />
+          }
+        />
       </DataTableCard>
 
       <Dialog

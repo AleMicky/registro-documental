@@ -6,8 +6,13 @@ import {
   RefreshCw,
   Wrench,
 } from "lucide-react";
-import { useState } from "react";
-import { ErrorAlert } from "@/components/common";
+import { useMemo, useState } from "react";
+import {
+  DataTable,
+  DataTableColumnHeader,
+  ErrorAlert,
+  type DataTableColumnDef,
+} from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,14 +22,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { api, getApiErrorMessage } from "@/lib/api";
 
 interface ReconciliacionUserIssue {
@@ -112,6 +109,133 @@ export function ReconciliacionTab() {
   const data = query.data;
   const totalIssues =
     (data?.userIssues.length ?? 0) + (data?.groupIssues.length ?? 0);
+
+  const groupColumns = useMemo<DataTableColumnDef<ReconciliacionGroupIssue>[]>(
+    () => [
+      {
+        accessorKey: "path",
+        meta: {
+          label: "Grupo Keycloak",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-2 text-xs font-medium",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Grupo Keycloak" />
+        ),
+        cell: ({ row }) => row.original.path,
+      },
+      {
+        accessorKey: "alfrescoGroupId",
+        meta: {
+          label: "ID Alfresco",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-2 font-mono text-xs text-muted-foreground",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="ID Alfresco" />
+        ),
+        cell: ({ row }) => row.original.alfrescoGroupId,
+      },
+      {
+        accessorKey: "issueType",
+        meta: {
+          label: "Diagnóstico",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-2",
+        },
+        header: "Diagnóstico",
+        cell: () => (
+          <Badge variant="destructive" className="text-[10px]">
+            No existe en Alfresco
+          </Badge>
+        ),
+      },
+    ],
+    [],
+  );
+
+  const userColumns = useMemo<DataTableColumnDef<ReconciliacionUserIssue>[]>(
+    () => [
+      {
+        id: "usuario",
+        accessorFn: (u) => `${u.fullName} ${u.username} ${u.email}`,
+        meta: {
+          label: "Usuario",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-2 text-xs",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Usuario" />
+        ),
+        cell: ({ row }) => (
+          <div>
+            <div className="font-medium">{row.original.fullName}</div>
+            <div className="text-muted-foreground">
+              @{row.original.username}
+            </div>
+          </div>
+        ),
+      },
+      {
+        accessorKey: "keycloakEnabled",
+        meta: {
+          label: "Keycloak",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-2",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Keycloak" />
+        ),
+        cell: ({ row }) => (
+          <Badge
+            variant={row.original.keycloakEnabled ? "secondary" : "outline"}
+          >
+            {row.original.keycloakEnabled ? "Activo" : "Inactivo"}
+          </Badge>
+        ),
+      },
+      {
+        accessorKey: "alfrescoEnabled",
+        meta: {
+          label: "Alfresco",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-2",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Alfresco" />
+        ),
+        cell: ({ row }) =>
+          row.original.alfrescoEnabled === null ? (
+            <span className="text-xs text-muted-foreground">No existe</span>
+          ) : (
+            <Badge
+              variant={row.original.alfrescoEnabled ? "secondary" : "outline"}
+            >
+              {row.original.alfrescoEnabled ? "Activo" : "Inactivo"}
+            </Badge>
+          ),
+      },
+      {
+        accessorKey: "issueType",
+        meta: {
+          label: "Diagnóstico",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-2",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Diagnóstico" />
+        ),
+        cell: ({ row }) => (
+          <Badge variant="destructive" className="text-[10px]">
+            {row.original.issueType === "missing_in_alfresco"
+              ? "Faltante en Alfresco"
+              : "Estado distinto"}
+          </Badge>
+        ),
+      },
+    ],
+    [],
+  );
 
   return (
     <div className="space-y-4">
@@ -230,32 +354,14 @@ export function ReconciliacionTab() {
                   <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     Grupos pendientes de sincronizar ({data.groupIssues.length})
                   </h4>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="h-8 text-xs">Grupo Keycloak</TableHead>
-                        <TableHead className="h-8 text-xs">ID Alfresco</TableHead>
-                        <TableHead className="h-8 text-xs">Diagnóstico</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {data.groupIssues.map((g) => (
-                        <TableRow key={g.keycloakGroupId}>
-                          <TableCell className="py-2 text-xs font-medium">
-                            {g.path}
-                          </TableCell>
-                          <TableCell className="py-2 font-mono text-xs text-muted-foreground">
-                            {g.alfrescoGroupId}
-                          </TableCell>
-                          <TableCell className="py-2">
-                            <Badge variant="destructive" className="text-[10px]">
-                              No existe en Alfresco
-                            </Badge>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                  <DataTable
+                    columns={groupColumns}
+                    data={data.groupIssues}
+                    getRowId={(g) => g.keycloakGroupId}
+                    showColumnToggle={false}
+                    searchable={data.groupIssues.length > 5}
+                    searchPlaceholder="Filtrar grupos..."
+                  />
                 </div>
               )}
 
@@ -264,51 +370,14 @@ export function ReconciliacionTab() {
                   <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     Usuarios con discrepancias ({data.userIssues.length})
                   </h4>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="h-8 text-xs">Usuario</TableHead>
-                        <TableHead className="h-8 text-xs">Keycloak</TableHead>
-                        <TableHead className="h-8 text-xs">Alfresco</TableHead>
-                        <TableHead className="h-8 text-xs">Diagnóstico</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {data.userIssues.map((u) => (
-                        <TableRow key={u.keycloakUserId}>
-                          <TableCell className="py-2 text-xs">
-                            <div className="font-medium">{u.fullName}</div>
-                            <div className="text-muted-foreground">@{u.username}</div>
-                          </TableCell>
-                          <TableCell className="py-2">
-                            <Badge variant={u.keycloakEnabled ? "secondary" : "outline"}>
-                              {u.keycloakEnabled ? "Activo" : "Inactivo"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="py-2">
-                            {u.alfrescoEnabled === null ? (
-                              <span className="text-xs text-muted-foreground">
-                                No existe
-                              </span>
-                            ) : (
-                              <Badge
-                                variant={u.alfrescoEnabled ? "secondary" : "outline"}
-                              >
-                                {u.alfrescoEnabled ? "Activo" : "Inactivo"}
-                              </Badge>
-                            )}
-                          </TableCell>
-                          <TableCell className="py-2">
-                            <Badge variant="destructive" className="text-[10px]">
-                              {u.issueType === "missing_in_alfresco"
-                                ? "Faltante en Alfresco"
-                                : "Estado distinto"}
-                            </Badge>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                  <DataTable
+                    columns={userColumns}
+                    data={data.userIssues}
+                    getRowId={(u) => u.keycloakUserId}
+                    showColumnToggle={false}
+                    searchable={data.userIssues.length > 5}
+                    searchPlaceholder="Filtrar usuarios..."
+                  />
                 </div>
               )}
             </>

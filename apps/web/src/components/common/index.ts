@@ -1,5 +1,25 @@
 export { ActionIconButton } from "./ActionIconButton";
 export { ConfirmDialog } from "./ConfirmDialog";
+export {
+  createDataTableColumnHelper,
+  DataTable,
+  DataTableColumnHeader,
+  DataTablePagination,
+  DataTableViewOptions,
+  dataTableFeatures,
+  type ColumnVisibilityState,
+  type DataTableColumn,
+  type DataTableColumnDef,
+  type DataTableColumnMeta,
+  type DataTableFeatures,
+  type DataTableProps,
+  type DataTableRow,
+  type OnChangeFn,
+  type PaginationState,
+  type RowSelectionState,
+  type ServerPaginationConfig,
+  type SortingState,
+} from "./data-table";
 export { DataTableCard } from "./DataTableCard";
 export { EmptyState } from "./EmptyState";
 export { ErrorAlert } from "./ErrorAlert";

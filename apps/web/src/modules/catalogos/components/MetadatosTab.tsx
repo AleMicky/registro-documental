@@ -7,15 +7,18 @@ import {
   SlidersHorizontal,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   ActionIconButton,
   ConfirmDialog,
+  DataTable,
   DataTableCard,
+  DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
   FormField,
+  type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -36,14 +39,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api";
 import {
   useCreateMetadatoCampoMutation,
@@ -467,6 +462,159 @@ export function MetadatosTab() {
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
+  const columns = useMemo<DataTableColumnDef<CatMetadatoCampo>[]>(
+    () => [
+      {
+        accessorKey: "orden",
+        meta: {
+          label: "Orden",
+          headerClassName: "w-16",
+          cellClassName: "font-mono text-xs text-muted-foreground",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Orden" />
+        ),
+        cell: ({ row }) => row.original.orden,
+      },
+      {
+        id: "ambito",
+        accessorFn: (campo) => campo.tipoDocumental?.nombre ?? "Global",
+        meta: { label: "Ámbito" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Ámbito" />
+        ),
+        cell: ({ row }) => {
+          const campo = row.original;
+          return campo.tipoDocumental ? (
+            <Badge variant="secondary" className="text-xs">
+              {campo.tipoDocumental.nombre}
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="gap-1 text-xs">
+              <Globe className="size-3" />
+              Global
+            </Badge>
+          );
+        },
+      },
+      {
+        id: "campo",
+        accessorFn: (campo) => `${campo.etiqueta} ${campo.clave}`,
+        meta: { label: "Campo" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Campo" />
+        ),
+        cell: ({ row }) => (
+          <div>
+            <div className="font-medium">{row.original.etiqueta}</div>
+            <div className="font-mono text-xs text-muted-foreground">
+              {row.original.clave}
+            </div>
+          </div>
+        ),
+      },
+      {
+        accessorKey: "tipoDato",
+        meta: { label: "Tipo" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Tipo" />
+        ),
+        cell: ({ row }) => {
+          const campo = row.original;
+          return (
+            <div>
+              <div className="text-xs font-medium">
+                {METADATO_TIPO_DATO_LABELS[campo.tipoDato]}
+              </div>
+              {campo.tipoDato === "SELECCION" && campo.opciones.length > 0 && (
+                <div className="max-w-48 truncate text-[11px] text-muted-foreground">
+                  {campo.opciones.join(", ")}
+                </div>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        id: "reglas",
+        accessorFn: (campo) =>
+          [
+            campo.obligatorio && "Obligatorio",
+            campo.filtrable && "Filtrable",
+            campo.visibleEnTabla && "En tabla",
+          ]
+            .filter(Boolean)
+            .join(" "),
+        meta: { label: "Reglas" },
+        header: "Reglas",
+        cell: ({ row }) => {
+          const campo = row.original;
+          return (
+            <div className="flex flex-wrap gap-1">
+              {campo.obligatorio && (
+                <Badge variant="destructive" className="text-[10px]">
+                  Obligatorio
+                </Badge>
+              )}
+              {campo.filtrable && (
+                <Badge variant="outline" className="text-[10px]">
+                  Filtrable
+                </Badge>
+              )}
+              {campo.visibleEnTabla && (
+                <Badge variant="secondary" className="text-[10px]">
+                  En tabla
+                </Badge>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "activo",
+        meta: { label: "Estado" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Estado" />
+        ),
+        cell: ({ row }) => (
+          <Badge variant={row.original.activo ? "default" : "secondary"}>
+            {row.original.activo ? "Activo" : "Inactivo"}
+          </Badge>
+        ),
+      },
+      {
+        id: "actions",
+        enableSorting: false,
+        enableHiding: false,
+        meta: {
+          label: "Acciones",
+          headerClassName: "w-24 text-right",
+          cellClassName: "text-right",
+        },
+        header: "Acciones",
+        cell: ({ row }) => {
+          const campo = row.original;
+          return (
+            <div className="flex justify-end gap-1">
+              <ActionIconButton
+                label="Editar metadato"
+                icon={<Pencil className="size-4" />}
+                onClick={() => handleOpenEdit(campo)}
+              />
+              <ActionIconButton
+                label="Eliminar metadato"
+                icon={<Trash2 className="size-4" />}
+                destructive
+                onClick={() => setDeleting(campo)}
+              />
+            </div>
+          );
+        },
+      },
+    ],
+    [],
+  );
+
   return (
     <div className="space-y-4">
       {camposQuery.isError && (
@@ -503,110 +651,26 @@ export function MetadatosTab() {
         }
         isLoading={camposQuery.isLoading}
       >
-        {filteredCampos.length === 0 ? (
-          <EmptyState
-            icon={<SlidersHorizontal className="size-10" />}
-            title="Sin campos de metadatos en este ámbito"
-            description="Crea campos personalizados como N° de Contrato, Contratista, Monto o Fecha de vencimiento."
-            action={
-              <Button size="sm" onClick={handleOpenCreate}>
-                <Plus className="mr-1.5 size-4" />
-                Crear primer metadato
-              </Button>
-            }
-          />
-        ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-16">Orden</TableHead>
-              <TableHead>Ámbito</TableHead>
-              <TableHead>Campo</TableHead>
-              <TableHead>Tipo</TableHead>
-              <TableHead>Reglas</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead className="w-24 text-right">Acciones</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredCampos.map((campo) => (
-              <TableRow key={campo.id}>
-                <TableCell className="font-mono text-xs text-muted-foreground">
-                  {campo.orden}
-                </TableCell>
-                <TableCell>
-                  {campo.tipoDocumental ? (
-                    <Badge variant="secondary" className="text-xs">
-                      {campo.tipoDocumental.nombre}
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline" className="gap-1 text-xs">
-                      <Globe className="size-3" />
-                      Global
-                    </Badge>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <div className="font-medium">{campo.etiqueta}</div>
-                  <div className="font-mono text-xs text-muted-foreground">
-                    {campo.clave}
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <div className="text-xs font-medium">
-                    {METADATO_TIPO_DATO_LABELS[campo.tipoDato]}
-                  </div>
-                  {campo.tipoDato === "SELECCION" &&
-                    campo.opciones.length > 0 && (
-                      <div className="max-w-48 truncate text-[11px] text-muted-foreground">
-                        {campo.opciones.join(", ")}
-                      </div>
-                    )}
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap gap-1">
-                    {campo.obligatorio && (
-                      <Badge variant="destructive" className="text-[10px]">
-                        Obligatorio
-                      </Badge>
-                    )}
-                    {campo.filtrable && (
-                      <Badge variant="outline" className="text-[10px]">
-                        Filtrable
-                      </Badge>
-                    )}
-                    {campo.visibleEnTabla && (
-                      <Badge variant="secondary" className="text-[10px]">
-                        En tabla
-                      </Badge>
-                    )}
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <Badge variant={campo.activo ? "default" : "secondary"}>
-                    {campo.activo ? "Activo" : "Inactivo"}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-1">
-                    <ActionIconButton
-                      label="Editar metadato"
-                      icon={<Pencil className="size-4" />}
-                      onClick={() => handleOpenEdit(campo)}
-                    />
-                    <ActionIconButton
-                      label="Eliminar metadato"
-                      icon={<Trash2 className="size-4" />}
-                      destructive
-                      onClick={() => setDeleting(campo)}
-                    />
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        )}
+        <DataTable
+          columns={columns}
+          data={filteredCampos}
+          getRowId={(campo) => campo.id}
+          searchable
+          searchPlaceholder="Buscar por etiqueta, clave o ámbito..."
+          emptyState={
+            <EmptyState
+              icon={<SlidersHorizontal className="size-10" />}
+              title="Sin campos de metadatos en este ámbito"
+              description="Crea campos personalizados como N° de Contrato, Contratista, Monto o Fecha de vencimiento."
+              action={
+                <Button size="sm" onClick={handleOpenCreate}>
+                  <Plus className="mr-1.5 size-4" />
+                  Crear primer metadato
+                </Button>
+              }
+            />
+          }
+        />
       </DataTableCard>
 
       <Dialog

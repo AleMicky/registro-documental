@@ -9,15 +9,18 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import {
+  DataTable,
   DataTableCard,
+  DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
   PageContainer,
   PageHeader,
   StatusBadge,
+  type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,14 +34,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api";
 import { formatBytes } from "@/lib/format";
 import {
@@ -175,6 +170,225 @@ export function BusquedaPage() {
   };
 
   const items = searchQuery.data?.items ?? [];
+
+  type BusquedaResultItem = (typeof items)[number];
+
+  const columns = useMemo<DataTableColumnDef<BusquedaResultItem>[]>(
+    () => [
+      {
+        id: "documento",
+        accessorFn: (item) =>
+          [
+            item.documento?.titulo,
+            item.documento?.codigo,
+            item.nombreArchivo,
+            item.alfrescoPath,
+          ]
+            .filter(Boolean)
+            .join(" "),
+        meta: {
+          label: "Documento",
+          cellClassName: "whitespace-normal break-words",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Documento" />
+        ),
+        cell: ({ row }) => {
+          const item = row.original;
+          const doc = item.documento;
+          return (
+            <div>
+              <div className="font-medium">
+                {doc ? doc.titulo : item.nombreArchivo}
+              </div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                {doc?.codigo && (
+                  <span className="font-mono">{doc.codigo}</span>
+                )}
+                <span>{item.nombreArchivo}</span>
+                <Badge
+                  variant="outline"
+                  className="h-5 font-mono text-[10px]"
+                >
+                  v{item.versionLabel}
+                </Badge>
+                <span>{formatBytes(item.tamanoBytes)}</span>
+              </div>
+              {item.alfrescoPath && (
+                <div className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
+                  {item.alfrescoPath}
+                </div>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        id: "ficha",
+        accessorFn: (item) =>
+          item.documento
+            ? [
+                item.documento.area,
+                item.documento.tipoDocumental,
+                item.documento.confidencialidad,
+              ]
+                .filter(Boolean)
+                .join(" ")
+            : "Sin ficha",
+        meta: { label: "Ficha" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Ficha" />
+        ),
+        cell: ({ row }) => {
+          const doc = row.original.documento;
+          return doc ? (
+            <div className="flex flex-wrap gap-1">
+              {doc.area && (
+                <Badge variant="outline" className="text-[11px]">
+                  {doc.area}
+                </Badge>
+              )}
+              {doc.tipoDocumental && (
+                <Badge variant="outline" className="text-[11px]">
+                  {doc.tipoDocumental}
+                </Badge>
+              )}
+              {doc.confidencialidad && (
+                <Badge
+                  variant={
+                    DOCUMENTO_CONFIDENCIALIDAD_VARIANTS[doc.confidencialidad]
+                  }
+                  className="text-[11px]"
+                >
+                  {DOCUMENTO_CONFIDENCIALIDAD_LABELS[doc.confidencialidad]}
+                </Badge>
+              )}
+            </div>
+          ) : (
+            <Badge variant="outline" className="text-[11px]">
+              Sin ficha
+            </Badge>
+          );
+        },
+      },
+      {
+        accessorKey: "source",
+        meta: { label: "Origen" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Origen" />
+        ),
+        cell: ({ row }) => (
+          <Badge
+            variant={
+              row.original.source === "fulltext" ? "secondary" : "outline"
+            }
+            className="text-[10px]"
+          >
+            {row.original.source === "fulltext" ? (
+              <>
+                <Sparkles className="mr-1 size-3" />
+                Full-Text / OCR
+              </>
+            ) : (
+              "Metadatos"
+            )}
+          </Badge>
+        ),
+      },
+      {
+        id: "estado",
+        accessorFn: (item) => item.documento?.estado ?? "",
+        meta: { label: "Estado" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Estado" />
+        ),
+        cell: ({ row }) => {
+          const doc = row.original.documento;
+          return doc ? (
+            <StatusBadge
+              value={doc.estado}
+              labels={DOCUMENTO_ESTADO_LABELS}
+              variants={DOCUMENTO_ESTADO_VARIANTS}
+            />
+          ) : (
+            "—"
+          );
+        },
+      },
+      {
+        id: "actions",
+        enableSorting: false,
+        enableHiding: false,
+        meta: {
+          label: "Acciones",
+          className: "text-right",
+        },
+        header: "Acciones",
+        cell: ({ row }) => {
+          const item = row.original;
+          const doc = item.documento;
+          return (
+            <div className="inline-flex items-center gap-1.5">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8 px-2.5 text-xs"
+                onClick={() =>
+                  setPreviewTarget({
+                    nodeId: item.alfrescoNodeId,
+                    fileName: item.nombreArchivo,
+                    title: doc?.titulo ?? item.nombreArchivo,
+                    mimeType: item.mimeType,
+                    shareUrl: item.shareUrl,
+                    tipoDocumental: doc?.tipoDocumental,
+                    metadatos: doc?.metadatos,
+                  })
+                }
+              >
+                <Eye className="mr-1 size-3.5" />
+                Ver
+              </Button>
+              {doc && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 px-2.5 text-xs"
+                  disabled={downloadingId === doc.id}
+                  onClick={() => {
+                    setDownloadingId(doc.id);
+                    void downloadDocumento(doc)
+                      .catch((err) => setActionError(getApiErrorMessage(err)))
+                      .finally(() => setDownloadingId(null));
+                  }}
+                >
+                  <Download className="mr-1 size-3.5" />
+                  Descargar
+                </Button>
+              )}
+              <Button
+                asChild
+                size="sm"
+                variant="ghost"
+                className="h-8 px-2 text-xs"
+              >
+                <a
+                  href={item.shareUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Abrir en Share"
+                >
+                  <ExternalLink className="size-3.5" />
+                </a>
+              </Button>
+            </div>
+          );
+        },
+      },
+    ],
+    [downloadingId],
+  );
 
   return (
     <PageContainer>
@@ -479,177 +693,23 @@ export function BusquedaPage() {
             searchQuery.isError ? getApiErrorMessage(searchQuery.error) : null
           }
         >
-          {items.length === 0 ? (
-            <EmptyState
-              icon={<FileSearch className="size-10" />}
-              title="Sin coincidencias"
-              description="Prueba con otras palabras clave o amplía los filtros seleccionados."
-            />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Documento</TableHead>
-                  <TableHead>Ficha</TableHead>
-                  <TableHead>Origen</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead className="text-right">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((item) => {
-                  const doc = item.documento;
-                  return (
-                    <TableRow key={item.alfrescoNodeId}>
-                      <TableCell className="whitespace-normal break-words">
-                        <div className="font-medium">
-                          {doc ? doc.titulo : item.nombreArchivo}
-                        </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                          {doc?.codigo && (
-                            <span className="font-mono">{doc.codigo}</span>
-                          )}
-                          <span>{item.nombreArchivo}</span>
-                          <Badge variant="outline" className="h-5 font-mono text-[10px]">
-                            v{item.versionLabel}
-                          </Badge>
-                          <span>{formatBytes(item.tamanoBytes)}</span>
-                        </div>
-                        {item.alfrescoPath && (
-                          <div className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
-                            {item.alfrescoPath}
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {doc ? (
-                          <div className="flex flex-wrap gap-1">
-                            {doc.area && (
-                              <Badge variant="outline" className="text-[11px]">
-                                {doc.area}
-                              </Badge>
-                            )}
-                            {doc.tipoDocumental && (
-                              <Badge variant="outline" className="text-[11px]">
-                                {doc.tipoDocumental}
-                              </Badge>
-                            )}
-                            {doc.confidencialidad && (
-                              <Badge
-                                variant={
-                                  DOCUMENTO_CONFIDENCIALIDAD_VARIANTS[
-                                    doc.confidencialidad
-                                  ]
-                                }
-                                className="text-[11px]"
-                              >
-                                {
-                                  DOCUMENTO_CONFIDENCIALIDAD_LABELS[
-                                    doc.confidencialidad
-                                  ]
-                                }
-                              </Badge>
-                            )}
-                          </div>
-                        ) : (
-                          <Badge variant="outline" className="text-[11px]">
-                            Sin ficha
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            item.source === "fulltext" ? "secondary" : "outline"
-                          }
-                          className="text-[10px]"
-                        >
-                          {item.source === "fulltext" ? (
-                            <>
-                              <Sparkles className="mr-1 size-3" />
-                              Full-Text / OCR
-                            </>
-                          ) : (
-                            "Metadatos"
-                          )}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {doc ? (
-                          <StatusBadge
-                            value={doc.estado}
-                            labels={DOCUMENTO_ESTADO_LABELS}
-                            variants={DOCUMENTO_ESTADO_VARIANTS}
-                          />
-                        ) : (
-                          "—"
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className="h-8 px-2.5 text-xs"
-                            onClick={() =>
-                              setPreviewTarget({
-                                nodeId: item.alfrescoNodeId,
-                                fileName: item.nombreArchivo,
-                                title: doc?.titulo ?? item.nombreArchivo,
-                                mimeType: item.mimeType,
-                                shareUrl: item.shareUrl,
-                                tipoDocumental: doc?.tipoDocumental,
-                                metadatos: doc?.metadatos,
-                              })
-                            }
-                          >
-                            <Eye className="mr-1 size-3.5" />
-                            Ver
-                          </Button>
-                          {doc && (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className="h-8 px-2.5 text-xs"
-                              disabled={downloadingId === doc.id}
-                              onClick={() => {
-                                setDownloadingId(doc.id);
-                                void downloadDocumento(doc)
-                                  .catch((err) =>
-                                    setActionError(getApiErrorMessage(err)),
-                                  )
-                                  .finally(() => setDownloadingId(null));
-                              }}
-                            >
-                              <Download className="mr-1 size-3.5" />
-                              Descargar
-                            </Button>
-                          )}
-                          <Button
-                            asChild
-                            size="sm"
-                            variant="ghost"
-                            className="h-8 px-2 text-xs"
-                          >
-                            <a
-                              href={item.shareUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label="Abrir en Share"
-                            >
-                              <ExternalLink className="size-3.5" />
-                            </a>
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
+          <DataTable
+            columns={columns}
+            data={items}
+            getRowId={(item) => item.alfrescoNodeId}
+            searchable
+            searchPlaceholder="Refinar resultados..."
+            enableRowSelection
+            initialPageSize={15}
+            pageSizeOptions={[10, 15, 25, 50]}
+            emptyState={
+              <EmptyState
+                icon={<FileSearch className="size-10" />}
+                title="Sin coincidencias"
+                description="Prueba con otras palabras clave o amplía los filtros seleccionados."
+              />
+            }
+          />
         </DataTableCard>
       )}
 

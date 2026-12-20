@@ -22,13 +22,16 @@ import {
   User,
   Users,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   ConfirmDialog,
+  DataTable,
+  DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
   FormField,
+  type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -56,14 +59,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
@@ -504,12 +499,209 @@ export function CarpetasPermisosTab({
     });
   };
 
-  const handleRemoveLocalPermission = (index: number) => {
-    updateDraft((current) => ({
-      ...current,
-      locallySet: current.locallySet.filter((_, idx) => idx !== index),
-    }));
-  };
+  const handleRemoveLocalPermission = useCallback(
+    (index: number) => {
+      if (!selectedFolder) return;
+      setDraft((prev) => {
+        const base =
+          prev && prev.nodeId === selectedFolder.nodeId
+            ? prev
+            : {
+                nodeId: selectedFolder.nodeId,
+                isInheritanceEnabled:
+                  permissionsQuery.data?.isInheritanceEnabled ?? true,
+                locallySet: permissionsQuery.data?.locallySet ?? [],
+              };
+        return {
+          ...base,
+          locallySet: base.locallySet.filter((_, idx) => idx !== index),
+        };
+      });
+    },
+    [
+      permissionsQuery.data?.isInheritanceEnabled,
+      permissionsQuery.data?.locallySet,
+      selectedFolder,
+    ],
+  );
+
+  const localPermissionColumns = useMemo<
+    DataTableColumnDef<NodePermissionEntry>[]
+  >(
+    () => [
+      {
+        id: "authority",
+        accessorFn: (entry) => {
+          const info = formatAuthorityReadable(entry.authorityId, authorityMap);
+          return `${info.label} ${entry.authorityId}`;
+        },
+        meta: {
+          label: "Grupo / Usuario",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-2 whitespace-normal break-words",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Grupo / Usuario" />
+        ),
+        cell: ({ row }) => {
+          const info = formatAuthorityReadable(
+            row.original.authorityId,
+            authorityMap,
+          );
+          return (
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-medium">
+                {info.kind === "group" ? (
+                  <Users className="size-3.5 shrink-0 text-muted-foreground" />
+                ) : (
+                  <User className="size-3.5 shrink-0 text-muted-foreground" />
+                )}
+                <span>{info.label}</span>
+              </div>
+              {info.sub && (
+                <div className="pl-5 font-mono text-[10px] text-muted-foreground">
+                  {info.sub}
+                </div>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "name",
+        meta: {
+          label: "Permiso",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-2 text-xs",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Permiso" />
+        ),
+        cell: ({ row }) => (
+          <Badge variant="outline" className="text-[11px]">
+            {formatRoleShort(row.original.name)}
+          </Badge>
+        ),
+      },
+      {
+        accessorKey: "accessStatus",
+        meta: {
+          label: "Acceso",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-2",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Acceso" />
+        ),
+        cell: ({ row }) => (
+          <Badge
+            variant={
+              row.original.accessStatus === "ALLOWED"
+                ? "secondary"
+                : "destructive"
+            }
+            className="text-[10px]"
+          >
+            {row.original.accessStatus === "ALLOWED" ? "Permitir" : "Denegar"}
+          </Badge>
+        ),
+      },
+      {
+        id: "actions",
+        enableSorting: false,
+        enableHiding: false,
+        meta: {
+          label: "Quitar",
+          headerClassName: "h-8 w-12 text-right text-xs",
+          cellClassName: "py-2 text-right",
+        },
+        header: "Quitar",
+        cell: ({ row }) => (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-7 text-destructive hover:text-destructive"
+            onClick={() => handleRemoveLocalPermission(row.index)}
+            aria-label="Quitar regla"
+          >
+            <Trash2 className="size-3.5" />
+          </Button>
+        ),
+      },
+    ],
+    [authorityMap, handleRemoveLocalPermission],
+  );
+
+  const inheritedPermissionColumns = useMemo<
+    DataTableColumnDef<NodePermissionEntry>[]
+  >(
+    () => [
+      {
+        id: "authority",
+        accessorFn: (entry) => {
+          const info = formatAuthorityReadable(entry.authorityId, authorityMap);
+          return `${info.label} ${entry.authorityId}`;
+        },
+        meta: {
+          label: "Origen (Grupo / Usuario)",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-1.5 whitespace-normal break-words",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader
+            column={column}
+            title="Origen (Grupo / Usuario)"
+          />
+        ),
+        cell: ({ row }) => {
+          const info = formatAuthorityReadable(
+            row.original.authorityId,
+            authorityMap,
+          );
+          return (
+            <div>
+              <div className="text-xs font-medium">{info.label}</div>
+              {info.sub && (
+                <div className="font-mono text-[10px] text-muted-foreground">
+                  {info.sub}
+                </div>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "name",
+        meta: {
+          label: "Permiso",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-1.5 text-xs",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Permiso" />
+        ),
+        cell: ({ row }) => formatRoleShort(row.original.name),
+      },
+      {
+        accessorKey: "accessStatus",
+        meta: {
+          label: "Acceso",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-1.5",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Acceso" />
+        ),
+        cell: ({ row }) => (
+          <Badge variant="outline" className="text-[10px]">
+            {row.original.accessStatus === "ALLOWED" ? "Permitir" : "Denegar"}
+          </Badge>
+        ),
+      },
+    ],
+    [authorityMap],
+  );
 
   const handleSavePermissions = () => {
     if (!selectedFolder) return;
@@ -1020,93 +1212,22 @@ export function CarpetasPermisosTab({
                     </form>
 
                     {/* Tabla compacta de permisos locales */}
-                    {localEntries.length === 0 ? (
-                      <p className="py-2 text-center text-xs text-muted-foreground">
-                        Sin reglas locales. Esta carpeta usa únicamente los
-                        permisos heredados.
-                      </p>
-                    ) : (
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className="h-8 text-xs">
-                              Grupo / Usuario
-                            </TableHead>
-                            <TableHead className="h-8 text-xs">
-                              Permiso
-                            </TableHead>
-                            <TableHead className="h-8 text-xs">
-                              Acceso
-                            </TableHead>
-                            <TableHead className="h-8 w-12 text-right text-xs">
-                              Quitar
-                            </TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {localEntries.map((entry, idx) => {
-                            const info = formatAuthorityReadable(
-                              entry.authorityId,
-                              authorityMap,
-                            );
-                            return (
-                              <TableRow
-                                key={`${entry.authorityId}-${entry.name}-${entry.accessStatus}-${idx}`}
-                              >
-                                <TableCell className="py-2 whitespace-normal break-words">
-                                  <div className="flex items-center gap-1.5 text-xs font-medium">
-                                    {info.kind === "group" ? (
-                                      <Users className="size-3.5 shrink-0 text-muted-foreground" />
-                                    ) : (
-                                      <User className="size-3.5 shrink-0 text-muted-foreground" />
-                                    )}
-                                    <span>{info.label}</span>
-                                  </div>
-                                  {info.sub && (
-                                    <div className="pl-5 font-mono text-[10px] text-muted-foreground">
-                                      {info.sub}
-                                    </div>
-                                  )}
-                                </TableCell>
-                                <TableCell className="py-2 text-xs">
-                                  <Badge variant="outline" className="text-[11px]">
-                                    {formatRoleShort(entry.name)}
-                                  </Badge>
-                                </TableCell>
-                                <TableCell className="py-2">
-                                  <Badge
-                                    variant={
-                                      entry.accessStatus === "ALLOWED"
-                                        ? "secondary"
-                                        : "destructive"
-                                    }
-                                    className="text-[10px]"
-                                  >
-                                    {entry.accessStatus === "ALLOWED"
-                                      ? "Permitir"
-                                      : "Denegar"}
-                                  </Badge>
-                                </TableCell>
-                                <TableCell className="py-2 text-right">
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="size-7 text-destructive hover:text-destructive"
-                                    onClick={() =>
-                                      handleRemoveLocalPermission(idx)
-                                    }
-                                    aria-label="Quitar regla"
-                                  >
-                                    <Trash2 className="size-3.5" />
-                                  </Button>
-                                </TableCell>
-                              </TableRow>
-                            );
-                          })}
-                        </TableBody>
-                      </Table>
-                    )}
+                    <DataTable
+                      columns={localPermissionColumns}
+                      data={localEntries}
+                      getRowId={(entry, idx) =>
+                        `${entry.authorityId}-${entry.name}-${entry.accessStatus}-${idx}`
+                      }
+                      showColumnToggle={false}
+                      searchable={localEntries.length > 5}
+                      searchPlaceholder="Filtrar reglas locales..."
+                      emptyState={
+                        <p className="py-2 text-center text-xs text-muted-foreground">
+                          Sin reglas locales. Esta carpeta usa únicamente los
+                          permisos heredados.
+                        </p>
+                      }
+                    />
                   </CardContent>
                 </Card>
 
@@ -1150,58 +1271,16 @@ export function CarpetasPermisosTab({
                             !inheritanceEnabled && "opacity-50 line-through",
                           )}
                         >
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead className="h-8 text-xs">
-                                  Origen (Grupo / Usuario)
-                                </TableHead>
-                                <TableHead className="h-8 text-xs">
-                                  Permiso
-                                </TableHead>
-                                <TableHead className="h-8 text-xs">
-                                  Acceso
-                                </TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {inheritedEntries.map((entry, idx) => {
-                                const info = formatAuthorityReadable(
-                                  entry.authorityId,
-                                  authorityMap,
-                                );
-                                return (
-                                  <TableRow
-                                    key={`inh-${entry.authorityId}-${entry.name}-${idx}`}
-                                  >
-                                    <TableCell className="py-1.5 whitespace-normal break-words">
-                                      <div className="text-xs font-medium">
-                                        {info.label}
-                                      </div>
-                                      {info.sub && (
-                                        <div className="font-mono text-[10px] text-muted-foreground">
-                                          {info.sub}
-                                        </div>
-                                      )}
-                                    </TableCell>
-                                    <TableCell className="py-1.5 text-xs">
-                                      {formatRoleShort(entry.name)}
-                                    </TableCell>
-                                    <TableCell className="py-1.5">
-                                      <Badge
-                                        variant="outline"
-                                        className="text-[10px]"
-                                      >
-                                        {entry.accessStatus === "ALLOWED"
-                                          ? "Permitir"
-                                          : "Denegar"}
-                                      </Badge>
-                                    </TableCell>
-                                  </TableRow>
-                                );
-                              })}
-                            </TableBody>
-                          </Table>
+                          <DataTable
+                            columns={inheritedPermissionColumns}
+                            data={inheritedEntries}
+                            getRowId={(entry, idx) =>
+                              `inh-${entry.authorityId}-${entry.name}-${idx}`
+                            }
+                            showColumnToggle={false}
+                            searchable={inheritedEntries.length > 5}
+                            searchPlaceholder="Filtrar permisos heredados..."
+                          />
                         </div>
                       )}
                     </CardContent>

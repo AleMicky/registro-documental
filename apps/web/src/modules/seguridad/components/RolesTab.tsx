@@ -1,25 +1,20 @@
 import { Pencil, Plus, Shield, Trash2, Users } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ActionIconButton,
   ConfirmDialog,
+  DataTable,
   DataTableCard,
+  DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
   SearchInput,
+  type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api";
 import {
   useCreateRolMutation,
@@ -54,6 +49,105 @@ export function RolesTab() {
   const deleteMutation = useDeleteRolMutation();
 
   const roles = rolesQuery.data ?? [];
+
+  const columns = useMemo<DataTableColumnDef<SeguridadRol>[]>(
+    () => [
+      {
+        accessorKey: "name",
+        meta: {
+          label: "Nombre",
+          cellClassName: "font-mono text-xs font-medium",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Nombre" />
+        ),
+        cell: ({ row }) => row.original.name,
+      },
+      {
+        accessorKey: "description",
+        meta: {
+          label: "Descripción",
+          cellClassName: "text-muted-foreground",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Descripción" />
+        ),
+        cell: ({ row }) => row.original.description || "Sin descripción",
+      },
+      {
+        id: "tipo",
+        accessorFn: (rol) =>
+          rol.isSystem ? "Sistema" : rol.isProtected ? "Protegido" : "Personalizado",
+        meta: { label: "Tipo" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Tipo" />
+        ),
+        cell: ({ row }) => {
+          const rol = row.original;
+          return rol.isSystem ? (
+            <Badge variant="secondary">Sistema</Badge>
+          ) : rol.isProtected ? (
+            <Badge variant="default">Protegido</Badge>
+          ) : (
+            <Badge variant="outline">Personalizado</Badge>
+          );
+        },
+      },
+      {
+        id: "actions",
+        enableSorting: false,
+        enableHiding: false,
+        meta: {
+          label: "Acciones",
+          className: "text-right",
+        },
+        header: "Acciones",
+        cell: ({ row }) => {
+          const rol = row.original;
+          return (
+            <div className="flex items-center justify-end gap-1">
+              <ActionIconButton
+                label="Ver usuarios con este rol"
+                icon={<Users className="size-4" />}
+                onClick={() => setViewingUsersRol(rol)}
+              />
+              <ActionIconButton
+                label={
+                  rol.isSystem
+                    ? "Los roles del sistema no se editan"
+                    : "Editar descripción"
+                }
+                icon={<Pencil className="size-4" />}
+                disabled={rol.isSystem}
+                onClick={() => {
+                  setActionError(null);
+                  setActionSuccess(null);
+                  setEditingRol(rol);
+                  setIsFormOpen(true);
+                }}
+              />
+              <ActionIconButton
+                label={
+                  rol.isProtected
+                    ? "Rol protegido, no puede eliminarse"
+                    : "Eliminar rol"
+                }
+                icon={<Trash2 className="size-4" />}
+                destructive
+                disabled={rol.isProtected || deleteMutation.isPending}
+                onClick={() => {
+                  setActionError(null);
+                  setActionSuccess(null);
+                  setDeletingRol(rol);
+                }}
+              />
+            </div>
+          );
+        },
+      },
+    ],
+    [deleteMutation.isPending],
+  );
 
   return (
     <div className="space-y-4">
@@ -109,84 +203,18 @@ export function RolesTab() {
           rolesQuery.isError ? getApiErrorMessage(rolesQuery.error) : null
         }
       >
-        {roles.length === 0 ? (
-          <EmptyState
-            icon={<Shield className="size-10" />}
-            title="No hay roles para mostrar"
-            description="Crea roles como registro_admin, registro_operador o registro_consulta."
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nombre</TableHead>
-                <TableHead>Descripción</TableHead>
-                <TableHead>Tipo</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {roles.map((rol) => (
-                <TableRow key={rol.id}>
-                  <TableCell className="font-mono text-xs font-medium">
-                    {rol.name}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {rol.description || "Sin descripción"}
-                  </TableCell>
-                  <TableCell>
-                    {rol.isSystem ? (
-                      <Badge variant="secondary">Sistema</Badge>
-                    ) : rol.isProtected ? (
-                      <Badge variant="default">Protegido</Badge>
-                    ) : (
-                      <Badge variant="outline">Personalizado</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <ActionIconButton
-                        label="Ver usuarios con este rol"
-                        icon={<Users className="size-4" />}
-                        onClick={() => setViewingUsersRol(rol)}
-                      />
-                      <ActionIconButton
-                        label={
-                          rol.isSystem
-                            ? "Los roles del sistema no se editan"
-                            : "Editar descripción"
-                        }
-                        icon={<Pencil className="size-4" />}
-                        disabled={rol.isSystem}
-                        onClick={() => {
-                          setActionError(null);
-                          setActionSuccess(null);
-                          setEditingRol(rol);
-                          setIsFormOpen(true);
-                        }}
-                      />
-                      <ActionIconButton
-                        label={
-                          rol.isProtected
-                            ? "Rol protegido, no puede eliminarse"
-                            : "Eliminar rol"
-                        }
-                        icon={<Trash2 className="size-4" />}
-                        destructive
-                        disabled={rol.isProtected || deleteMutation.isPending}
-                        onClick={() => {
-                          setActionError(null);
-                          setActionSuccess(null);
-                          setDeletingRol(rol);
-                        }}
-                      />
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
+        <DataTable
+          columns={columns}
+          data={roles}
+          getRowId={(rol) => rol.id}
+          emptyState={
+            <EmptyState
+              icon={<Shield className="size-10" />}
+              title="No hay roles para mostrar"
+              description="Crea roles como registro_admin, registro_operador o registro_consulta."
+            />
+          }
+        />
       </DataTableCard>
 
       <RoleFormDialog

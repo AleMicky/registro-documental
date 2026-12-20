@@ -309,11 +309,11 @@ export function DocumentosPage() {
               ? getApiErrorMessage(documentosQuery.error)
               : null
           }
-          meta={meta}
-          onPageChange={setPage}
         >
           <DocumentosTable
             items={items}
+            meta={meta}
+            onPageChange={setPage}
             downloadingId={downloadingId}
             isDeleting={deleteMutation.isPending}
             onPreview={handlePreviewDocumento}

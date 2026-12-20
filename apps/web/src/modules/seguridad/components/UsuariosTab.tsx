@@ -8,14 +8,17 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ActionIconButton,
   ConfirmDialog,
+  DataTable,
   DataTableCard,
+  DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
   SearchInput,
+  type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,14 +29,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import {
@@ -101,6 +96,158 @@ export function UsuariosTab({
 
   const items = usuariosQuery.data?.data ?? [];
   const meta = usuariosQuery.data?.meta;
+
+  const columns = useMemo<DataTableColumnDef<SeguridadUsuario>[]>(
+    () => [
+      {
+        accessorKey: "username",
+        meta: {
+          label: "Usuario",
+          cellClassName: "font-mono text-xs font-medium",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Usuario" />
+        ),
+        cell: ({ row }) => {
+          const usuario = row.original;
+          const isSelf = usuario.id === currentUserId;
+          return (
+            <div className="flex items-center gap-1.5">
+              <span>{usuario.username}</span>
+              {isSelf && (
+                <Badge variant="outline" className="text-[10px]">
+                  Tú
+                </Badge>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "fullName",
+        meta: { label: "Nombre completo" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Nombre completo" />
+        ),
+        cell: ({ row }) => row.original.fullName,
+      },
+      {
+        accessorKey: "email",
+        meta: {
+          label: "Correo electrónico",
+          cellClassName: "text-muted-foreground",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Correo electrónico" />
+        ),
+        cell: ({ row }) => row.original.email || "—",
+      },
+      {
+        accessorKey: "enabled",
+        meta: { label: "Estado" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Estado" />
+        ),
+        cell: ({ row }) => {
+          const usuario = row.original;
+          return (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge variant={usuario.enabled ? "default" : "secondary"}>
+                {usuario.enabled ? "Habilitado" : "Deshabilitado"}
+              </Badge>
+              {usuario.requiredActions.includes("CONFIGURE_TOTP") && (
+                <Badge variant="outline" className="text-[10px]">
+                  2FA pendiente
+                </Badge>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "createdAt",
+        meta: {
+          label: "Creado",
+          cellClassName: "text-xs text-muted-foreground",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Creado" />
+        ),
+        cell: ({ row }) =>
+          row.original.createdAt ? formatDate(row.original.createdAt) : "—",
+      },
+      {
+        id: "actions",
+        enableSorting: false,
+        enableHiding: false,
+        meta: {
+          label: "Acciones",
+          className: "text-right",
+        },
+        header: "Acciones",
+        cell: ({ row }) => {
+          const usuario = row.original;
+          const isSelf = usuario.id === currentUserId;
+          return (
+            <div className="flex items-center justify-end gap-1">
+              <ActionIconButton
+                label="Gestionar roles y grupos"
+                icon={<Shield className="size-4" />}
+                onClick={() => {
+                  setActionError(null);
+                  setActionSuccess(null);
+                  setManagingAccess(usuario);
+                }}
+              />
+              <ActionIconButton
+                label="Gestionar doble factor (2FA)"
+                icon={<Smartphone className="size-4" />}
+                onClick={() => {
+                  setActionError(null);
+                  setActionSuccess(null);
+                  setManagingTwoFactor(usuario);
+                }}
+              />
+              <ActionIconButton
+                label="Restablecer contraseña"
+                icon={<KeyRound className="size-4" />}
+                onClick={() => {
+                  setActionError(null);
+                  setActionSuccess(null);
+                  setResettingPassword(usuario);
+                }}
+              />
+              <ActionIconButton
+                label="Editar usuario"
+                icon={<Pencil className="size-4" />}
+                onClick={() => {
+                  setActionError(null);
+                  setActionSuccess(null);
+                  setEditing(usuario);
+                }}
+              />
+              <ActionIconButton
+                label={
+                  isSelf
+                    ? "No puedes eliminar tu propia cuenta"
+                    : "Eliminar usuario"
+                }
+                icon={<Trash2 className="size-4" />}
+                destructive
+                disabled={isSelf || deleteMutation.isPending}
+                onClick={() => {
+                  setActionError(null);
+                  setActionSuccess(null);
+                  setDeleting(usuario);
+                }}
+              />
+            </div>
+          );
+        },
+      },
+    ],
+    [currentUserId, deleteMutation.isPending],
+  );
 
   return (
     <div className="space-y-4">
@@ -179,124 +326,23 @@ export function UsuariosTab({
             ? getApiErrorMessage(usuariosQuery.error)
             : null
         }
-        meta={meta}
-        onPageChange={setPage}
       >
-        {items.length === 0 ? (
-          <EmptyState
-            icon={<Users className="size-10" />}
-            title="No se encontraron usuarios"
-            description="Crea un nuevo usuario o ajusta los criterios de búsqueda."
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Usuario</TableHead>
-                <TableHead>Nombre completo</TableHead>
-                <TableHead>Correo electrónico</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead>Creado</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((usuario) => {
-                const isSelf = usuario.id === currentUserId;
-                return (
-                  <TableRow key={usuario.id}>
-                    <TableCell className="font-mono text-xs font-medium">
-                      <div className="flex items-center gap-1.5">
-                        <span>{usuario.username}</span>
-                        {isSelf && (
-                          <Badge variant="outline" className="text-[10px]">
-                            Tú
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>{usuario.fullName}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {usuario.email || "—"}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge
-                          variant={usuario.enabled ? "default" : "secondary"}
-                        >
-                          {usuario.enabled ? "Habilitado" : "Deshabilitado"}
-                        </Badge>
-                        {usuario.requiredActions.includes("CONFIGURE_TOTP") && (
-                          <Badge variant="outline" className="text-[10px]">
-                            2FA pendiente
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {usuario.createdAt ? formatDate(usuario.createdAt) : "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <ActionIconButton
-                          label="Gestionar roles y grupos"
-                          icon={<Shield className="size-4" />}
-                          onClick={() => {
-                            setActionError(null);
-                            setActionSuccess(null);
-                            setManagingAccess(usuario);
-                          }}
-                        />
-                        <ActionIconButton
-                          label="Gestionar doble factor (2FA)"
-                          icon={<Smartphone className="size-4" />}
-                          onClick={() => {
-                            setActionError(null);
-                            setActionSuccess(null);
-                            setManagingTwoFactor(usuario);
-                          }}
-                        />
-                        <ActionIconButton
-                          label="Restablecer contraseña"
-                          icon={<KeyRound className="size-4" />}
-                          onClick={() => {
-                            setActionError(null);
-                            setActionSuccess(null);
-                            setResettingPassword(usuario);
-                          }}
-                        />
-                        <ActionIconButton
-                          label="Editar usuario"
-                          icon={<Pencil className="size-4" />}
-                          onClick={() => {
-                            setActionError(null);
-                            setActionSuccess(null);
-                            setEditing(usuario);
-                          }}
-                        />
-                        <ActionIconButton
-                          label={
-                            isSelf
-                              ? "No puedes eliminar tu propia cuenta"
-                              : "Eliminar usuario"
-                          }
-                          icon={<Trash2 className="size-4" />}
-                          destructive
-                          disabled={isSelf || deleteMutation.isPending}
-                          onClick={() => {
-                            setActionError(null);
-                            setActionSuccess(null);
-                            setDeleting(usuario);
-                          }}
-                        />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        )}
+        <DataTable
+          columns={columns}
+          data={items}
+          getRowId={(usuario) => usuario.id}
+          enableRowSelection={(row) => row.original.id !== currentUserId}
+          serverPagination={
+            meta ? { meta, onPageChange: setPage } : undefined
+          }
+          emptyState={
+            <EmptyState
+              icon={<Users className="size-10" />}
+              title="No se encontraron usuarios"
+              description="Crea un nuevo usuario o ajusta los criterios de búsqueda."
+            />
+          }
+        />
       </DataTableCard>
 
       <CreateUsuarioDialog

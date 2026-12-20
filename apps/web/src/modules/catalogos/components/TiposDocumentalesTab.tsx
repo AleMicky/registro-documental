@@ -8,15 +8,18 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   ActionIconButton,
   ConfirmDialog,
+  DataTable,
   DataTableCard,
+  DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
   FormField,
+  type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,14 +47,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import {
@@ -271,6 +266,215 @@ export function TiposDocumentalesTab() {
   const items = tiposQuery.data ?? [];
   const alertas = alertasQuery.data;
 
+  type RetencionAlertaItem = NonNullable<typeof alertas>["items"][number];
+
+  const alertaColumns = useMemo<DataTableColumnDef<RetencionAlertaItem>[]>(
+    () => [
+      {
+        id: "documento",
+        accessorFn: (alerta) => `${alerta.codigo ?? ""} ${alerta.titulo}`,
+        meta: {
+          label: "Documento",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-1.5 text-xs font-medium",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Documento" />
+        ),
+        cell: ({ row }) => {
+          const alerta = row.original;
+          return (
+            <>
+              {alerta.codigo ? `${alerta.codigo} · ` : ""}
+              {alerta.titulo}
+            </>
+          );
+        },
+      },
+      {
+        accessorKey: "tipoDocumental",
+        meta: {
+          label: "Tipo",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-1.5 text-xs",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Tipo" />
+        ),
+        cell: ({ row }) =>
+          `${row.original.tipoDocumental} (${row.original.plazoRetencionAnios}a)`,
+      },
+      {
+        accessorKey: "fechaVencimiento",
+        meta: {
+          label: "Vencimiento",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-1.5 text-xs",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Vencimiento" />
+        ),
+        cell: ({ row }) => (
+          <Badge
+            variant={
+              row.original.estadoAlerta === "VENCIDO"
+                ? "destructive"
+                : "secondary"
+            }
+            className="text-[10px]"
+          >
+            {formatDate(row.original.fechaVencimiento)}
+          </Badge>
+        ),
+      },
+      {
+        accessorKey: "disposicionFinal",
+        meta: {
+          label: "Disposición",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-1.5 text-xs text-muted-foreground",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Disposición" />
+        ),
+        cell: ({ row }) =>
+          row.original.disposicionFinal
+            ? DISPOSICION_FINAL_LABELS[row.original.disposicionFinal]
+            : "—",
+      },
+    ],
+    [],
+  );
+
+  const tipoColumns = useMemo<DataTableColumnDef<CatTipoDocumental>[]>(
+    () => [
+      {
+        accessorKey: "codigo",
+        meta: {
+          label: "Código",
+          cellClassName: "font-mono text-xs",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Código" />
+        ),
+        cell: ({ row }) => row.original.codigo,
+      },
+      {
+        id: "nombre",
+        accessorFn: (tipo) => `${tipo.nombre} ${tipo.descripcion ?? ""}`,
+        meta: {
+          label: "Nombre",
+          cellClassName: "whitespace-normal break-words",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Nombre" />
+        ),
+        cell: ({ row }) => {
+          const tipo = row.original;
+          return (
+            <div>
+              <div className="font-medium">{tipo.nombre}</div>
+              {tipo.descripcion && (
+                <div className="text-xs text-muted-foreground">
+                  {tipo.descripcion}
+                </div>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "prefijoCodigo",
+        meta: {
+          label: "Prefijo",
+          cellClassName: "font-mono text-xs",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Prefijo" />
+        ),
+        cell: ({ row }) => row.original.prefijoCodigo ?? "—",
+      },
+      {
+        accessorKey: "plazoRetencionAnios",
+        meta: {
+          label: "Retención",
+          cellClassName: "text-xs",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Retención" />
+        ),
+        cell: ({ row }) =>
+          row.original.plazoRetencionAnios ? (
+            <span className="inline-flex items-center gap-1">
+              <Clock className="size-3.5 text-muted-foreground" />
+              {row.original.plazoRetencionAnios} año(s)
+            </span>
+          ) : (
+            "—"
+          ),
+      },
+      {
+        accessorKey: "disposicionFinal",
+        meta: {
+          label: "Disposición final",
+          cellClassName: "text-xs text-muted-foreground",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Disposición final" />
+        ),
+        cell: ({ row }) =>
+          row.original.disposicionFinal
+            ? DISPOSICION_FINAL_LABELS[row.original.disposicionFinal]
+            : "—",
+      },
+      {
+        accessorKey: "activo",
+        meta: { label: "Estado" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Estado" />
+        ),
+        cell: ({ row }) => (
+          <Badge variant={row.original.activo ? "secondary" : "outline"}>
+            {row.original.activo ? "Activo" : "Inactivo"}
+          </Badge>
+        ),
+      },
+      {
+        id: "actions",
+        enableSorting: false,
+        enableHiding: false,
+        meta: {
+          label: "Acciones",
+          className: "text-right",
+        },
+        header: "Acciones",
+        cell: ({ row }) => {
+          const tipo = row.original;
+          return (
+            <div className="inline-flex items-center gap-1">
+              <ActionIconButton
+                label="Editar tipo documental"
+                icon={<Pencil className="size-4" />}
+                onClick={() => {
+                  setFormError(null);
+                  setEditing(tipo);
+                  setFormOpen(true);
+                }}
+              />
+              <ActionIconButton
+                label="Eliminar tipo documental"
+                icon={<Trash2 className="size-4" />}
+                destructive
+                onClick={() => setDeleting(tipo)}
+              />
+            </div>
+          );
+        },
+      },
+    ],
+    [],
+  );
+
   return (
     <div className="space-y-4">
       {actionError && <ErrorAlert message={actionError} />}
@@ -306,46 +510,14 @@ export function TiposDocumentalesTab() {
             </CardDescription>
           </CardHeader>
           <CardContent className="pt-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="h-8 text-xs">Documento</TableHead>
-                  <TableHead className="h-8 text-xs">Tipo</TableHead>
-                  <TableHead className="h-8 text-xs">Vencimiento</TableHead>
-                  <TableHead className="h-8 text-xs">Disposición</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {alertas.items.slice(0, 10).map((alerta) => (
-                  <TableRow key={alerta.documentoId}>
-                    <TableCell className="py-1.5 text-xs font-medium">
-                      {alerta.codigo ? `${alerta.codigo} · ` : ""}
-                      {alerta.titulo}
-                    </TableCell>
-                    <TableCell className="py-1.5 text-xs">
-                      {alerta.tipoDocumental} ({alerta.plazoRetencionAnios}a)
-                    </TableCell>
-                    <TableCell className="py-1.5 text-xs">
-                      <Badge
-                        variant={
-                          alerta.estadoAlerta === "VENCIDO"
-                            ? "destructive"
-                            : "secondary"
-                        }
-                        className="text-[10px]"
-                      >
-                        {formatDate(alerta.fechaVencimiento)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="py-1.5 text-xs text-muted-foreground">
-                      {alerta.disposicionFinal
-                        ? DISPOSICION_FINAL_LABELS[alerta.disposicionFinal]
-                        : "—"}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              columns={alertaColumns}
+              data={alertas.items}
+              getRowId={(alerta) => alerta.documentoId}
+              showColumnToggle={false}
+              initialPageSize={5}
+              pageSizeOptions={[5, 10, 25]}
+            />
           </CardContent>
         </Card>
       )}
@@ -375,86 +547,20 @@ export function TiposDocumentalesTab() {
           tiposQuery.isError ? getApiErrorMessage(tiposQuery.error) : null
         }
       >
-        {items.length === 0 ? (
-          <EmptyState
-            icon={<FileType className="size-10" />}
-            title="No hay tipos documentales"
-            description="Define tipos documentales con prefijos de numeración y plazos de retención."
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Código</TableHead>
-                <TableHead>Nombre</TableHead>
-                <TableHead>Prefijo</TableHead>
-                <TableHead>Retención</TableHead>
-                <TableHead>Disposición final</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((tipo) => (
-                <TableRow key={tipo.id}>
-                  <TableCell className="font-mono text-xs">
-                    {tipo.codigo}
-                  </TableCell>
-                  <TableCell className="whitespace-normal break-words">
-                    <div className="font-medium">{tipo.nombre}</div>
-                    {tipo.descripcion && (
-                      <div className="text-xs text-muted-foreground">
-                        {tipo.descripcion}
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="font-mono text-xs">
-                    {tipo.prefijoCodigo ?? "—"}
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    {tipo.plazoRetencionAnios ? (
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="size-3.5 text-muted-foreground" />
-                        {tipo.plazoRetencionAnios} año(s)
-                      </span>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {tipo.disposicionFinal
-                      ? DISPOSICION_FINAL_LABELS[tipo.disposicionFinal]
-                      : "—"}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={tipo.activo ? "secondary" : "outline"}>
-                      {tipo.activo ? "Activo" : "Inactivo"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="inline-flex items-center gap-1">
-                      <ActionIconButton
-                        label="Editar tipo documental"
-                        icon={<Pencil className="size-4" />}
-                        onClick={() => {
-                          setFormError(null);
-                          setEditing(tipo);
-                          setFormOpen(true);
-                        }}
-                      />
-                      <ActionIconButton
-                        label="Eliminar tipo documental"
-                        icon={<Trash2 className="size-4" />}
-                        destructive
-                        onClick={() => setDeleting(tipo)}
-                      />
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
+        <DataTable
+          columns={tipoColumns}
+          data={items}
+          getRowId={(tipo) => tipo.id}
+          searchable
+          searchPlaceholder="Buscar por código, nombre o prefijo..."
+          emptyState={
+            <EmptyState
+              icon={<FileType className="size-10" />}
+              title="No hay tipos documentales"
+              description="Define tipos documentales con prefijos de numeración y plazos de retención."
+            />
+          }
+        />
       </DataTableCard>
 
       <Dialog

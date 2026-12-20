@@ -10,7 +10,13 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
-import { ErrorAlert } from "@/components/common";
+import { useMemo } from "react";
+import {
+  DataTable,
+  DataTableColumnHeader,
+  ErrorAlert,
+  type DataTableColumnDef,
+} from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,14 +26,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { api, getApiErrorMessage } from "@/lib/api";
 import { formatBytes, formatDateTime } from "@/lib/format";
 
@@ -88,6 +86,58 @@ export function SistemaTab() {
   });
 
   const data = estadoQuery.data;
+
+  type StorageByAreaRow = RepositorioSistemaEstadoResponse["storageByArea"][number];
+
+  const storageColumns = useMemo<DataTableColumnDef<StorageByAreaRow>[]>(
+    () => [
+      {
+        accessorKey: "area",
+        meta: {
+          label: "Área",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-2 text-xs font-medium",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Área" />
+        ),
+        cell: ({ row }) => row.original.area,
+      },
+      {
+        accessorKey: "documentos",
+        meta: {
+          label: "Documentos",
+          headerClassName: "h-8 text-right text-xs",
+          cellClassName: "py-2 text-right text-xs tabular-nums",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader
+            column={column}
+            title="Documentos"
+            align="right"
+          />
+        ),
+        cell: ({ row }) => row.original.documentos,
+      },
+      {
+        accessorKey: "bytes",
+        meta: {
+          label: "Volumen",
+          headerClassName: "h-8 text-right text-xs",
+          cellClassName: "py-2 text-right font-mono text-xs tabular-nums",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader
+            column={column}
+            title="Volumen"
+            align="right"
+          />
+        ),
+        cell: ({ row }) => formatBytes(row.original.bytes),
+      },
+    ],
+    [],
+  );
 
   return (
     <div className="space-y-4">
@@ -252,40 +302,19 @@ export function SistemaTab() {
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0">
-              {data.storageByArea.length === 0 ? (
-                <p className="text-xs text-muted-foreground">
-                  Sin datos de almacenamiento registrados.
-                </p>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="h-8 text-xs">Área</TableHead>
-                      <TableHead className="h-8 text-right text-xs">
-                        Documentos
-                      </TableHead>
-                      <TableHead className="h-8 text-right text-xs">
-                        Volumen
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {data.storageByArea.map((row) => (
-                      <TableRow key={row.area}>
-                        <TableCell className="py-2 text-xs font-medium">
-                          {row.area}
-                        </TableCell>
-                        <TableCell className="py-2 text-right text-xs">
-                          {row.documentos}
-                        </TableCell>
-                        <TableCell className="py-2 text-right font-mono text-xs">
-                          {formatBytes(row.bytes)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
+              <DataTable
+                columns={storageColumns}
+                data={data.storageByArea}
+                getRowId={(row) => row.area}
+                showColumnToggle={false}
+                searchable={data.storageByArea.length > 5}
+                searchPlaceholder="Filtrar área..."
+                emptyState={
+                  <p className="text-xs text-muted-foreground">
+                    Sin datos de almacenamiento registrados.
+                  </p>
+                }
+              />
             </CardContent>
           </Card>
         </>

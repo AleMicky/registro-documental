@@ -1,8 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Info, Loader2, Plus, Trash2, User, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { ErrorAlert } from "@/components/common";
+import {
+  DataTable,
+  DataTableColumnHeader,
+  ErrorAlert,
+  type DataTableColumnDef,
+} from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,14 +25,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
 import {
@@ -171,29 +168,35 @@ export function SitioMiembrosPanel({
     );
   };
 
-  const handleUpdateGroupRole = (groupId: string, role: AlfrescoSiteRole) => {
-    setFeedbackError(null);
-    setFeedbackSuccess(null);
-    updateGroupRoleMutation.mutate(
-      { siteId: sitio.id, groupId, role },
-      {
-        onSuccess: () => setFeedbackSuccess("Rol del grupo actualizado."),
-        onError: (err) => setFeedbackError(getApiErrorMessage(err)),
-      },
-    );
-  };
+  const handleUpdateGroupRole = useCallback(
+    (groupId: string, role: AlfrescoSiteRole) => {
+      setFeedbackError(null);
+      setFeedbackSuccess(null);
+      updateGroupRoleMutation.mutate(
+        { siteId: sitio.id, groupId, role },
+        {
+          onSuccess: () => setFeedbackSuccess("Rol del grupo actualizado."),
+          onError: (err) => setFeedbackError(getApiErrorMessage(err)),
+        },
+      );
+    },
+    [sitio.id, updateGroupRoleMutation],
+  );
 
-  const handleRemoveGroup = (groupId: string) => {
-    setFeedbackError(null);
-    setFeedbackSuccess(null);
-    removeGroupMutation.mutate(
-      { siteId: sitio.id, groupId },
-      {
-        onSuccess: () => setFeedbackSuccess("Grupo removido del sitio."),
-        onError: (err) => setFeedbackError(getApiErrorMessage(err)),
-      },
-    );
-  };
+  const handleRemoveGroup = useCallback(
+    (groupId: string) => {
+      setFeedbackError(null);
+      setFeedbackSuccess(null);
+      removeGroupMutation.mutate(
+        { siteId: sitio.id, groupId },
+        {
+          onSuccess: () => setFeedbackSuccess("Grupo removido del sitio."),
+          onError: (err) => setFeedbackError(getApiErrorMessage(err)),
+        },
+      );
+    },
+    [removeGroupMutation, sitio.id],
+  );
 
   const handleAddUser = (values: AddSitePersonMemberFormValues) => {
     setFeedbackError(null);
@@ -210,29 +213,231 @@ export function SitioMiembrosPanel({
     );
   };
 
-  const handleUpdateUserRole = (username: string, role: AlfrescoSiteRole) => {
-    setFeedbackError(null);
-    setFeedbackSuccess(null);
-    updateUserRoleMutation.mutate(
-      { siteId: sitio.id, username, role },
-      {
-        onSuccess: () => setFeedbackSuccess("Rol del usuario actualizado."),
-        onError: (err) => setFeedbackError(getApiErrorMessage(err)),
-      },
-    );
-  };
+  const handleUpdateUserRole = useCallback(
+    (username: string, role: AlfrescoSiteRole) => {
+      setFeedbackError(null);
+      setFeedbackSuccess(null);
+      updateUserRoleMutation.mutate(
+        { siteId: sitio.id, username, role },
+        {
+          onSuccess: () => setFeedbackSuccess("Rol del usuario actualizado."),
+          onError: (err) => setFeedbackError(getApiErrorMessage(err)),
+        },
+      );
+    },
+    [sitio.id, updateUserRoleMutation],
+  );
 
-  const handleRemoveUser = (username: string) => {
-    setFeedbackError(null);
-    setFeedbackSuccess(null);
-    removeUserMutation.mutate(
-      { siteId: sitio.id, username },
+  const handleRemoveUser = useCallback(
+    (username: string) => {
+      setFeedbackError(null);
+      setFeedbackSuccess(null);
+      removeUserMutation.mutate(
+        { siteId: sitio.id, username },
+        {
+          onSuccess: () => setFeedbackSuccess("Usuario removido del sitio."),
+          onError: (err) => setFeedbackError(getApiErrorMessage(err)),
+        },
+      );
+    },
+    [removeUserMutation, sitio.id],
+  );
+
+  type GroupMemberItem = (typeof groupMembers)[number];
+  type PersonMemberItem = (typeof personMembers)[number];
+
+  const groupColumns = useMemo<DataTableColumnDef<GroupMemberItem>[]>(
+    () => [
       {
-        onSuccess: () => setFeedbackSuccess("Usuario removido del sitio."),
-        onError: (err) => setFeedbackError(getApiErrorMessage(err)),
+        id: "grupo",
+        accessorFn: (member) => `${member.displayName} ${member.id}`,
+        meta: {
+          label: "Grupo",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-2 whitespace-normal break-words",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Grupo" />
+        ),
+        cell: ({ row }) => {
+          const member = row.original;
+          return (
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-medium">
+                <Users className="size-3.5 shrink-0 text-muted-foreground" />
+                <span>{member.displayName}</span>
+              </div>
+              <div className="pl-5 font-mono text-[10px] text-muted-foreground">
+                {member.id}
+              </div>
+            </div>
+          );
+        },
       },
-    );
-  };
+      {
+        accessorKey: "role",
+        meta: {
+          label: "Rol",
+          headerClassName: "h-8 w-48 text-xs",
+          cellClassName: "py-2",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Rol" />
+        ),
+        cell: ({ row }) => {
+          const member = row.original;
+          return (
+            <Select
+              value={member.role}
+              onValueChange={(value) =>
+                handleUpdateGroupRole(member.id, value as AlfrescoSiteRole)
+              }
+              disabled={isBusy}
+            >
+              <SelectTrigger className="h-8 w-full min-w-[150px] text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SITE_ROLE_OPTIONS.map((role) => (
+                  <SelectItem key={role} value={role}>
+                    {SITE_ROLE_META[role].short}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          );
+        },
+      },
+      {
+        id: "actions",
+        enableSorting: false,
+        enableHiding: false,
+        meta: {
+          label: "Quitar",
+          headerClassName: "h-8 w-12 text-right text-xs",
+          cellClassName: "py-2 text-right",
+        },
+        header: "Quitar",
+        cell: ({ row }) => {
+          const member = row.original;
+          return (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-7 text-destructive hover:text-destructive"
+              onClick={() => handleRemoveGroup(member.id)}
+              disabled={isBusy}
+              aria-label={`Quitar grupo ${member.displayName}`}
+            >
+              <Trash2 className="size-3.5" />
+            </Button>
+          );
+        },
+      },
+    ],
+    [handleRemoveGroup, handleUpdateGroupRole, isBusy],
+  );
+
+  const personColumns = useMemo<DataTableColumnDef<PersonMemberItem>[]>(
+    () => [
+      {
+        id: "usuario",
+        accessorFn: (member) =>
+          `${member.displayName} ${member.id} ${member.email ?? ""}`,
+        meta: {
+          label: "Usuario",
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-2 whitespace-normal break-words",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Usuario" />
+        ),
+        cell: ({ row }) => {
+          const member = row.original;
+          return (
+            <div>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium">
+                <User className="size-3.5 shrink-0 text-muted-foreground" />
+                <span>{member.displayName}</span>
+                {member.enabled === false && (
+                  <Badge variant="outline" className="text-[10px]">
+                    Deshabilitado
+                  </Badge>
+                )}
+              </div>
+              <div className="pl-5 text-[11px] text-muted-foreground">
+                @{member.id}
+                {member.email ? ` · ${member.email}` : ""}
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "role",
+        meta: {
+          label: "Rol",
+          headerClassName: "h-8 w-48 text-xs",
+          cellClassName: "py-2",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Rol" />
+        ),
+        cell: ({ row }) => {
+          const member = row.original;
+          return (
+            <Select
+              value={member.role}
+              onValueChange={(value) =>
+                handleUpdateUserRole(member.id, value as AlfrescoSiteRole)
+              }
+              disabled={isBusy}
+            >
+              <SelectTrigger className="h-8 w-full min-w-[150px] text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SITE_ROLE_OPTIONS.map((role) => (
+                  <SelectItem key={role} value={role}>
+                    {SITE_ROLE_META[role].short}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          );
+        },
+      },
+      {
+        id: "actions",
+        enableSorting: false,
+        enableHiding: false,
+        meta: {
+          label: "Quitar",
+          headerClassName: "h-8 w-12 text-right text-xs",
+          cellClassName: "py-2 text-right",
+        },
+        header: "Quitar",
+        cell: ({ row }) => {
+          const member = row.original;
+          return (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-7 text-destructive hover:text-destructive"
+              onClick={() => handleRemoveUser(member.id)}
+              disabled={isBusy}
+              aria-label={`Quitar usuario ${member.id}`}
+            >
+              <Trash2 className="size-3.5" />
+            </Button>
+          );
+        },
+      },
+    ],
+    [handleRemoveUser, handleUpdateUserRole, isBusy],
+  );
 
   return (
     <Card>
@@ -378,74 +583,19 @@ export function SitioMiembrosPanel({
                 )}
               </form>
 
-              {groupMembers.length === 0 ? (
-                <p className="py-4 text-center text-xs text-muted-foreground">
-                  No hay grupos asignados a este sitio todavía.
-                </p>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="h-8 text-xs">Grupo</TableHead>
-                      <TableHead className="h-8 w-48 text-xs">Rol</TableHead>
-                      <TableHead className="h-8 w-12 text-right text-xs">
-                        Quitar
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {groupMembers.map((member) => (
-                      <TableRow key={member.id}>
-                        <TableCell className="py-2 whitespace-normal break-words">
-                          <div className="flex items-center gap-1.5 text-xs font-medium">
-                            <Users className="size-3.5 shrink-0 text-muted-foreground" />
-                            <span>{member.displayName}</span>
-                          </div>
-                          <div className="pl-5 font-mono text-[10px] text-muted-foreground">
-                            {member.id}
-                          </div>
-                        </TableCell>
-                        <TableCell className="py-2">
-                          <Select
-                            value={member.role}
-                            onValueChange={(value) =>
-                              handleUpdateGroupRole(
-                                member.id,
-                                value as AlfrescoSiteRole,
-                              )
-                            }
-                            disabled={isBusy}
-                          >
-                            <SelectTrigger className="h-8 w-full min-w-[150px] text-xs">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {SITE_ROLE_OPTIONS.map((role) => (
-                                <SelectItem key={role} value={role}>
-                                  {SITE_ROLE_META[role].short}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </TableCell>
-                        <TableCell className="py-2 text-right">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="size-7 text-destructive hover:text-destructive"
-                            onClick={() => handleRemoveGroup(member.id)}
-                            disabled={isBusy}
-                            aria-label={`Quitar grupo ${member.displayName}`}
-                          >
-                            <Trash2 className="size-3.5" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
+              <DataTable
+                columns={groupColumns}
+                data={groupMembers}
+                getRowId={(member) => member.id}
+                showColumnToggle={false}
+                searchable={groupMembers.length > 5}
+                searchPlaceholder="Filtrar grupos..."
+                emptyState={
+                  <p className="py-4 text-center text-xs text-muted-foreground">
+                    No hay grupos asignados a este sitio todavía.
+                  </p>
+                }
+              />
             </TabsContent>
 
             {/* Pestaña Usuarios directos */}
@@ -551,83 +701,19 @@ export function SitioMiembrosPanel({
                 )}
               </form>
 
-              {personMembers.length === 0 ? (
-                <p className="py-4 text-center text-xs text-muted-foreground">
-                  No hay usuarios directos asignados a este sitio.
-                </p>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="h-8 text-xs">Usuario</TableHead>
-                      <TableHead className="h-8 w-48 text-xs">Rol</TableHead>
-                      <TableHead className="h-8 w-12 text-right text-xs">
-                        Quitar
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {personMembers.map((member) => (
-                      <TableRow key={member.id}>
-                        <TableCell className="py-2 whitespace-normal break-words">
-                          <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium">
-                            <User className="size-3.5 shrink-0 text-muted-foreground" />
-                            <span>{member.displayName}</span>
-                            {member.enabled === false && (
-                              <Badge
-                                variant="outline"
-                                className="text-[10px]"
-                              >
-                                Deshabilitado
-                              </Badge>
-                            )}
-                          </div>
-                          <div className="pl-5 text-[11px] text-muted-foreground">
-                            @{member.id}
-                            {member.email ? ` · ${member.email}` : ""}
-                          </div>
-                        </TableCell>
-                        <TableCell className="py-2">
-                          <Select
-                            value={member.role}
-                            onValueChange={(value) =>
-                              handleUpdateUserRole(
-                                member.id,
-                                value as AlfrescoSiteRole,
-                              )
-                            }
-                            disabled={isBusy}
-                          >
-                            <SelectTrigger className="h-8 w-full min-w-[150px] text-xs">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {SITE_ROLE_OPTIONS.map((role) => (
-                                <SelectItem key={role} value={role}>
-                                  {SITE_ROLE_META[role].short}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </TableCell>
-                        <TableCell className="py-2 text-right">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="size-7 text-destructive hover:text-destructive"
-                            onClick={() => handleRemoveUser(member.id)}
-                            disabled={isBusy}
-                            aria-label={`Quitar usuario ${member.id}`}
-                          >
-                            <Trash2 className="size-3.5" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
+              <DataTable
+                columns={personColumns}
+                data={personMembers}
+                getRowId={(member) => member.id}
+                showColumnToggle={false}
+                searchable={personMembers.length > 5}
+                searchPlaceholder="Filtrar usuarios..."
+                emptyState={
+                  <p className="py-4 text-center text-xs text-muted-foreground">
+                    No hay usuarios directos asignados a este sitio.
+                  </p>
+                }
+              />
             </TabsContent>
           </Tabs>
         )}

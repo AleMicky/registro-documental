@@ -10,21 +10,16 @@ import { useMemo, useState } from "react";
 import {
   ActionIconButton,
   ConfirmDialog,
+  DataTable,
   DataTableCard,
+  DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
   SearchInput,
+  type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api";
 import {
   useCreateGrupoMutation,
@@ -66,6 +61,138 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
   const grupos = useMemo(() => gruposQuery.data ?? [], [gruposQuery.data]);
   const flatGrupos = useMemo(() => flattenGrupos(grupos), [grupos]);
 
+  type FlatGrupoItem = (typeof flatGrupos)[number];
+
+  const columns = useMemo<DataTableColumnDef<FlatGrupoItem>[]>(
+    () => [
+      {
+        accessorKey: "name",
+        meta: { label: "Nombre" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Nombre" />
+        ),
+        cell: ({ row }) => {
+          const item = row.original;
+          return (
+            <div
+              className="flex items-center gap-2 font-medium"
+              style={{ paddingLeft: `${item.depth * 20}px` }}
+            >
+              {item.depth > 0 && (
+                <span className="text-xs text-muted-foreground">└</span>
+              )}
+              <span>{item.name}</span>
+              {item.grupo.subGroupCount > 0 && (
+                <Badge variant="secondary" className="text-[10px]">
+                  {item.grupo.subGroupCount} subgrupo(s)
+                </Badge>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "path",
+        meta: {
+          label: "Ruta jerárquica",
+          cellClassName: "font-mono text-xs text-muted-foreground",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Ruta jerárquica" />
+        ),
+        cell: ({ row }) => row.original.path,
+      },
+      {
+        id: "roles",
+        accessorFn: (item) => item.grupo.realmRoles.join(", "),
+        meta: { label: "Roles heredados" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Roles heredados" />
+        ),
+        cell: ({ row }) => {
+          const roles = row.original.grupo.realmRoles;
+          return (
+            <div className="flex flex-wrap gap-1">
+              {roles.length > 0 ? (
+                roles.map((roleName) => (
+                  <Badge
+                    key={roleName}
+                    variant="outline"
+                    className="font-mono text-[11px]"
+                  >
+                    {roleName}
+                  </Badge>
+                ))
+              ) : (
+                <span className="text-xs text-muted-foreground">Sin roles</span>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        id: "actions",
+        enableSorting: false,
+        enableHiding: false,
+        meta: {
+          label: "Acciones",
+          className: "text-right",
+        },
+        header: "Acciones",
+        cell: ({ row }) => {
+          const item = row.original;
+          return (
+            <div className="flex items-center justify-end gap-1">
+              <ActionIconButton
+                label="Gestionar miembros y roles"
+                icon={<Settings2 className="size-4" />}
+                onClick={() => {
+                  setActionError(null);
+                  setActionSuccess(null);
+                  setManagingGrupo(item.grupo);
+                }}
+              />
+              <ActionIconButton
+                label="Crear subgrupo"
+                icon={<FolderPlus className="size-4" />}
+                onClick={() => {
+                  setActionError(null);
+                  setActionSuccess(null);
+                  setEditingGrupo(null);
+                  setDefaultParentId(item.id);
+                  setIsFormOpen(true);
+                }}
+              />
+              <ActionIconButton
+                label="Renombrar grupo"
+                icon={<Pencil className="size-4" />}
+                onClick={() => {
+                  setActionError(null);
+                  setActionSuccess(null);
+                  setEditingGrupo(item.grupo);
+                  setDefaultParentId(null);
+                  setIsFormOpen(true);
+                }}
+              />
+              <ActionIconButton
+                label="Eliminar grupo"
+                icon={<Trash2 className="size-4" />}
+                destructive
+                disabled={deleteMutation.isPending}
+                onClick={() => {
+                  setActionError(null);
+                  setActionSuccess(null);
+                  setDeletingGrupo(item.grupo);
+                }}
+              />
+            </div>
+          );
+        },
+      },
+    ],
+    [deleteMutation.isPending],
+  );
+
   return (
     <div className="space-y-4">
       {actionError && <ErrorAlert message={actionError} />}
@@ -105,114 +232,19 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
           gruposQuery.isError ? getApiErrorMessage(gruposQuery.error) : null
         }
       >
-        {flatGrupos.length === 0 ? (
-          <EmptyState
-            icon={<FolderTree className="size-10" />}
-            title="No hay grupos creados"
-            description="Crea grupos por gerencia o unidad para asignar permisos y miembros de forma centralizada."
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nombre</TableHead>
-                <TableHead>Ruta jerárquica</TableHead>
-                <TableHead>Roles heredados</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {flatGrupos.map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell>
-                    <div
-                      className="flex items-center gap-2 font-medium"
-                      style={{ paddingLeft: `${item.depth * 20}px` }}
-                    >
-                      {item.depth > 0 && (
-                        <span className="text-xs text-muted-foreground">└</span>
-                      )}
-                      <span>{item.name}</span>
-                      {item.grupo.subGroupCount > 0 && (
-                        <Badge variant="secondary" className="text-[10px]">
-                          {item.grupo.subGroupCount} subgrupo(s)
-                        </Badge>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
-                    {item.path}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {item.grupo.realmRoles.length > 0 ? (
-                        item.grupo.realmRoles.map((roleName) => (
-                          <Badge
-                            key={roleName}
-                            variant="outline"
-                            className="font-mono text-[11px]"
-                          >
-                            {roleName}
-                          </Badge>
-                        ))
-                      ) : (
-                        <span className="text-xs text-muted-foreground">
-                          Sin roles
-                        </span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <ActionIconButton
-                        label="Gestionar miembros y roles"
-                        icon={<Settings2 className="size-4" />}
-                        onClick={() => {
-                          setActionError(null);
-                          setActionSuccess(null);
-                          setManagingGrupo(item.grupo);
-                        }}
-                      />
-                      <ActionIconButton
-                        label="Crear subgrupo"
-                        icon={<FolderPlus className="size-4" />}
-                        onClick={() => {
-                          setActionError(null);
-                          setActionSuccess(null);
-                          setEditingGrupo(null);
-                          setDefaultParentId(item.id);
-                          setIsFormOpen(true);
-                        }}
-                      />
-                      <ActionIconButton
-                        label="Renombrar grupo"
-                        icon={<Pencil className="size-4" />}
-                        onClick={() => {
-                          setActionError(null);
-                          setActionSuccess(null);
-                          setEditingGrupo(item.grupo);
-                          setDefaultParentId(null);
-                          setIsFormOpen(true);
-                        }}
-                      />
-                      <ActionIconButton
-                        label="Eliminar grupo"
-                        icon={<Trash2 className="size-4" />}
-                        destructive
-                        disabled={deleteMutation.isPending}
-                        onClick={() => {
-                          setActionError(null);
-                          setActionSuccess(null);
-                          setDeletingGrupo(item.grupo);
-                        }}
-                      />
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
+        <DataTable
+          columns={columns}
+          data={flatGrupos}
+          getRowId={(item) => item.id}
+          initialPageSize={20}
+          emptyState={
+            <EmptyState
+              icon={<FolderTree className="size-10" />}
+              title="No hay grupos creados"
+              description="Crea grupos por gerencia o unidad para asignar permisos y miembros de forma centralizada."
+            />
+          }
+        />
       </DataTableCard>
 
       <GrupoFormDialog

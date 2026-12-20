@@ -92,11 +92,11 @@ export function ExpedientesPage() {
             ? getApiErrorMessage(expedientesQuery.error)
             : null
         }
-        meta={meta}
-        onPageChange={setPage}
       >
         <ExpedientesTable
           items={items}
+          meta={meta}
+          onPageChange={setPage}
           isDeleting={deleteMutation.isPending}
           onEdit={(exp) => {
             setActionError(null);

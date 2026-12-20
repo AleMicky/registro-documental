@@ -8,14 +8,17 @@ import {
   Search,
   ShieldAlert,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
+  DataTable,
   DataTableCard,
+  DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
   PageContainer,
   PageHeader,
+  type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,14 +32,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { useMiAccesoQuery } from "@/modules/seguridad";
@@ -128,6 +123,86 @@ export function AuditoriaPage() {
 
   const items = auditoriaQuery.data?.data ?? [];
   const meta = auditoriaQuery.data?.meta;
+
+  type AuditoriaLogItem = (typeof items)[number];
+
+  const columns = useMemo<DataTableColumnDef<AuditoriaLogItem>[]>(
+    () => [
+      {
+        accessorKey: "createdAt",
+        meta: {
+          label: "Fecha y hora",
+          cellClassName: "text-xs text-muted-foreground",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Fecha y hora" />
+        ),
+        cell: ({ row }) => formatDateTime(row.original.createdAt),
+      },
+      {
+        accessorKey: "usuario",
+        meta: {
+          label: "Usuario",
+          cellClassName: "text-xs font-medium",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Usuario" />
+        ),
+        cell: ({ row }) => row.original.usuario,
+      },
+      {
+        accessorKey: "accion",
+        meta: { label: "Acción" },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Acción" />
+        ),
+        cell: ({ row }) => (
+          <Badge variant="secondary" className="font-mono text-[10px]">
+            {row.original.accion}
+          </Badge>
+        ),
+      },
+      {
+        id: "recurso",
+        accessorFn: (log) =>
+          `${log.recursoTipo} ${log.recursoNombre ?? log.recursoId ?? ""}`,
+        meta: {
+          label: "Recurso",
+          cellClassName: "whitespace-normal break-words",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Recurso" />
+        ),
+        cell: ({ row }) => {
+          const log = row.original;
+          return (
+            <div className="flex items-center gap-1.5">
+              <Badge variant="outline" className="text-[10px]">
+                {log.recursoTipo}
+              </Badge>
+              <span className="text-xs font-medium">
+                {log.recursoNombre ?? log.recursoId ?? "—"}
+              </span>
+            </div>
+          );
+        },
+      },
+      {
+        id: "detalle",
+        accessorFn: (log) => (log.detalle ? JSON.stringify(log.detalle) : ""),
+        enableSorting: false,
+        meta: {
+          label: "Detalle",
+          cellClassName:
+            "max-w-xs whitespace-normal break-all font-mono text-[11px] text-muted-foreground",
+        },
+        header: "Detalle",
+        cell: ({ row }) =>
+          row.original.detalle ? JSON.stringify(row.original.detalle) : "—",
+      },
+    ],
+    [],
+  );
 
   return (
     <PageContainer>
@@ -315,61 +390,22 @@ export function AuditoriaPage() {
               ? getApiErrorMessage(auditoriaQuery.error)
               : null
           }
-          meta={meta}
-          onPageChange={setPage}
         >
-          {items.length === 0 ? (
-            <EmptyState
-              icon={<ClipboardList className="size-10" />}
-              title="Sin eventos registrados"
-              description="Las operaciones sobre documentos, expedientes, seguridad y permisos ACL aparecerán registradas aquí."
-            />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Fecha y hora</TableHead>
-                  <TableHead>Usuario</TableHead>
-                  <TableHead>Acción</TableHead>
-                  <TableHead>Recurso</TableHead>
-                  <TableHead>Detalle</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((log) => (
-                  <TableRow key={log.id}>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {formatDateTime(log.createdAt)}
-                    </TableCell>
-                    <TableCell className="text-xs font-medium">
-                      {log.usuario}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant="secondary"
-                        className="font-mono text-[10px]"
-                      >
-                        {log.accion}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="whitespace-normal break-words">
-                      <div className="flex items-center gap-1.5">
-                        <Badge variant="outline" className="text-[10px]">
-                          {log.recursoTipo}
-                        </Badge>
-                        <span className="text-xs font-medium">
-                          {log.recursoNombre ?? log.recursoId ?? "—"}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="max-w-xs whitespace-normal break-all font-mono text-[11px] text-muted-foreground">
-                      {log.detalle ? JSON.stringify(log.detalle) : "—"}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
+          <DataTable
+            columns={columns}
+            data={items}
+            getRowId={(log) => log.id}
+            serverPagination={
+              meta ? { meta, onPageChange: setPage } : undefined
+            }
+            emptyState={
+              <EmptyState
+                icon={<ClipboardList className="size-10" />}
+                title="Sin eventos registrados"
+                description="Las operaciones sobre documentos, expedientes, seguridad y permisos ACL aparecerán registradas aquí."
+              />
+            }
+          />
         </DataTableCard>
       )}
     </PageContainer>
