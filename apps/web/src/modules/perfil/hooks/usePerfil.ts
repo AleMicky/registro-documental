@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "@/lib/toast";
 import {
   cancelMyTwoFactorSetup,
   getMyProfile,
@@ -24,6 +25,10 @@ export function useRequestMyTwoFactorSetupMutation() {
     mutationFn: requestMyTwoFactorSetup,
     onSuccess: (data) => {
       queryClient.setQueryData(PERFIL_KEYS.me, data);
+      toast.info(
+        "Configuración 2FA iniciada",
+        "Completa la vinculación desde tu cuenta en Keycloak.",
+      );
     },
   });
 }
@@ -34,6 +39,7 @@ export function useCancelMyTwoFactorSetupMutation() {
     mutationFn: cancelMyTwoFactorSetup,
     onSuccess: (data) => {
       queryClient.setQueryData(PERFIL_KEYS.me, data);
+      toast.info("Configuración 2FA cancelada");
     },
   });
 }
@@ -45,6 +51,7 @@ export function useRemoveMyTwoFactorCredentialMutation() {
       removeMyTwoFactorCredential(credentialId),
     onSuccess: (data) => {
       queryClient.setQueryData(PERFIL_KEYS.me, data);
+      toast.success("Dispositivo 2FA eliminado");
     },
   });
 }

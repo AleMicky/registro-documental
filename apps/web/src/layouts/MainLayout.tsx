@@ -7,6 +7,20 @@ import { useUiStore } from "@/store";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
+const ROUTE_TITLES: Record<string, string> = {
+  "/": "Panel principal",
+  "/expedientes": "Expedientes",
+  "/documentos": "Documentos",
+  "/buscar": "Búsqueda global",
+  "/perfil": "Mi perfil",
+  "/repositorio": "Repositorio",
+  "/catalogos": "Catálogos",
+  "/seguridad": "Seguridad",
+  "/auditoria": "Auditoría",
+};
+
+const APP_TITLE_SUFFIX = "Registro Documental — ENDE Corani";
+
 export function MainLayout() {
   const { pathname } = useLocation();
   const sidebarOpen = useUiStore((state) => state.sidebarOpen);
@@ -14,6 +28,12 @@ export function MainLayout() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
+
+    const baseRoute = `/${pathname.split("/").filter(Boolean)[0] ?? ""}`;
+    const pageTitle = ROUTE_TITLES[baseRoute];
+    document.title = pageTitle
+      ? `${pageTitle} · ${APP_TITLE_SUFFIX}`
+      : APP_TITLE_SUFFIX;
   }, [pathname]);
 
   return (

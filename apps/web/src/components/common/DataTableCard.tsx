@@ -33,18 +33,24 @@ export function DataTableCard({
   children,
 }: DataTableCardProps) {
   return (
-    <Card>
-      <CardHeader className="pb-4">
+    <Card className="gap-0 border-border/80 py-0">
+      <CardHeader className="border-b border-border/70 px-5 py-4 sm:px-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div>
+          <div className="space-y-0.5">
             <CardTitle className="text-base">{title}</CardTitle>
-            {description && <CardDescription>{description}</CardDescription>}
+            {description && (
+              <CardDescription className="text-xs">
+                {description}
+              </CardDescription>
+            )}
           </div>
-          {filters}
+          {filters && (
+            <div className="flex flex-wrap items-center gap-2">{filters}</div>
+          )}
         </div>
       </CardHeader>
 
-      <CardContent>
+      <CardContent className="p-5 sm:p-6">
         {isLoading ? (
           <TableSkeleton />
         ) : errorMessage ? (

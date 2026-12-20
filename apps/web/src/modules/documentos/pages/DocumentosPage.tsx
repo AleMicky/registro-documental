@@ -9,10 +9,7 @@ import {
 } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api";
-import {
-  AlfrescoStatusBadge,
-  useAlfrescoFolderPermissions,
-} from "@/modules/alfresco";
+import { useAlfrescoFolderPermissions } from "@/modules/alfresco";
 import { useExpedientesSelectorQuery } from "@/modules/expedientes";
 import { CarpetaSeleccionadaCard } from "../components/CarpetaSeleccionadaCard";
 import {
@@ -167,7 +164,6 @@ export function DocumentosPage() {
       <PageHeader
         title="Documentos"
         description="Explora tus espacios en Alfresco, verifica permisos de carga por carpeta y gestiona fichas documentales."
-        badge={<AlfrescoStatusBadge />}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex rounded-md border bg-muted/40 p-0.5">

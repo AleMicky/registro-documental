@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "@/lib/toast";
 import {
   buscarDocumentos,
   catalogarDocumento,
@@ -58,6 +59,7 @@ export function useCreateDocumentoMutation() {
       await queryClient.invalidateQueries({
         queryKey: ["catalogos", "correlativos"],
       });
+      toast.success("Documento registrado", "El archivo se subió correctamente.");
     },
   });
 }
@@ -75,6 +77,7 @@ export function useUploadDocumentoVersionMutation() {
     }) => uploadDocumentoVersion(id, payload),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: DOCUMENTOS_QUERY_KEY });
+      toast.success("Nueva versión cargada");
     },
   });
 }
@@ -86,6 +89,7 @@ export function useDeleteDocumentoMutation() {
     mutationFn: (id: string) => deleteDocumento(id, false),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: DOCUMENTOS_QUERY_KEY });
+      toast.success("Documento eliminado");
     },
   });
 }
@@ -103,6 +107,7 @@ export function useUpdateDocumentoMutation() {
     }) => updateDocumento(id, payload),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: DOCUMENTOS_QUERY_KEY });
+      toast.success("Ficha documental actualizada");
     },
   });
 }
@@ -118,6 +123,7 @@ export function useCatalogarDocumentoMutation() {
       await queryClient.invalidateQueries({
         queryKey: ["catalogos", "correlativos"],
       });
+      toast.success("Documento catalogado correctamente");
     },
   });
 }
@@ -135,6 +141,7 @@ export function useMoveDocumentoMutation() {
     }) => moverDocumento(id, payload),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: DOCUMENTOS_QUERY_KEY });
+      toast.success("Documento movido correctamente");
     },
   });
 }

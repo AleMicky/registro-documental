@@ -18,6 +18,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { AlfrescoStatusBadge } from "@/modules/alfresco";
 import { useUiStore } from "@/store";
 
 const routeLabels: Record<string, string> = {
@@ -122,6 +123,8 @@ export function AppHeader() {
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        <AlfrescoStatusBadge compact />
+
         <Button
           variant="outline"
           size="sm"

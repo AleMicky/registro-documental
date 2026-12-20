@@ -8,7 +8,6 @@ import {
 } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api";
-import { AlfrescoStatusBadge } from "@/modules/alfresco";
 import { CreateExpedienteDialog } from "../components/CreateExpedienteDialog";
 import { EditExpedienteDialog } from "../components/EditExpedienteDialog";
 import { ExpedientesFilters } from "../components/ExpedientesFilters";
@@ -50,7 +49,6 @@ export function ExpedientesPage() {
       <PageHeader
         title="Expedientes"
         description="Administración de expedientes institucionales sincronizados con Alfresco."
-        badge={<AlfrescoStatusBadge />}
         actions={
           <Button
             onClick={() => {

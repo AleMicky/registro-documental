@@ -40,7 +40,6 @@ import {
 } from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api";
 import { formatBytes } from "@/lib/format";
-import { AlfrescoStatusBadge } from "@/modules/alfresco";
 import {
   useAreasQuery,
   useMetadatosCamposQuery,
@@ -181,7 +180,6 @@ export function BusquedaPage() {
       <PageHeader
         title="Búsqueda Global"
         description="Busca dentro del contenido de documentos (OCR / OpenSearch) combinado con filtros de ficha documental."
-        badge={<AlfrescoStatusBadge />}
       />
 
       {actionError && <ErrorAlert message={actionError} />}

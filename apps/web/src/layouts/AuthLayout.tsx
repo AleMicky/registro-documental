@@ -1,4 +1,5 @@
 import { Moon, Sun } from "lucide-react";
+import { useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useUiStore } from "@/store";
@@ -6,6 +7,10 @@ import { useUiStore } from "@/store";
 export function AuthLayout() {
   const theme = useUiStore((state) => state.theme);
   const toggleTheme = useUiStore((state) => state.toggleTheme);
+
+  useEffect(() => {
+    document.title = "Iniciar sesión · Registro Documental — ENDE Corani";
+  }, []);
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-4 sm:p-6 lg:p-8">

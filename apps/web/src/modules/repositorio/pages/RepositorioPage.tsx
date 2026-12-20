@@ -11,7 +11,6 @@ import { ErrorAlert, PageHeader } from "@/components/common";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
-import { AlfrescoStatusBadge } from "@/modules/alfresco";
 import { useMiAccesoQuery } from "@/modules/seguridad";
 import { CarpetasPermisosTab } from "../components/CarpetasPermisosTab";
 import { PapeleraTab } from "../components/PapeleraTab";
@@ -49,7 +48,6 @@ export function RepositorioPage() {
       <PageHeader
         title="Repositorio Alfresco"
         description="Administración de sitios, miembros, estructura de carpetas, permisos ACL y papelera del repositorio."
-        badge={<AlfrescoStatusBadge />}
       />
 
       {miAccesoQuery.isLoading ? (

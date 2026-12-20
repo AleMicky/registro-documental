@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "@/lib/toast";
 import {
   createExpediente,
   deleteExpediente,
@@ -37,6 +38,10 @@ export function useCreateExpedienteMutation() {
       await queryClient.invalidateQueries({
         queryKey: ["catalogos", "correlativos"],
       });
+      toast.success(
+        "Expediente creado",
+        "La carpeta se sincronizó en Alfresco.",
+      );
     },
   });
 }
@@ -54,6 +59,7 @@ export function useUpdateExpedienteMutation() {
     }) => updateExpediente(id, payload),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: EXPEDIENTES_QUERY_KEY });
+      toast.success("Expediente actualizado");
     },
   });
 }
@@ -65,6 +71,10 @@ export function useDeleteExpedienteMutation() {
     mutationFn: (id: string) => deleteExpediente(id, false),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: EXPEDIENTES_QUERY_KEY });
+      toast.success(
+        "Expediente eliminado",
+        "La carpeta se movió a la papelera de Alfresco.",
+      );
     },
   });
 }
