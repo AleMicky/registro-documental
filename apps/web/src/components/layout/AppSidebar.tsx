@@ -184,9 +184,9 @@ export function AppSidebar() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <Link to="/seguridad">
+                  <Link to="/perfil">
                     <User className="mr-2 size-4" />
-                    <span>Perfil y permisos</span>
+                    <span>Mi perfil y 2FA</span>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />

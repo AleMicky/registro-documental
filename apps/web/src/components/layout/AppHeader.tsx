@@ -18,6 +18,7 @@ const routeLabels: Record<string, string> = {
   expedientes: "Expedientes",
   documentos: "Documentos",
   buscar: "Búsqueda global",
+  perfil: "Mi perfil",
   repositorio: "Repositorio",
   catalogos: "Catálogos",
   seguridad: "Seguridad",

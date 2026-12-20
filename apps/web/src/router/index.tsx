@@ -8,6 +8,7 @@ import { CatalogosPage } from "@/modules/catalogos";
 import { DashboardPage } from "@/modules/dashboard";
 import { DocumentosPage } from "@/modules/documentos";
 import { ExpedientesPage } from "@/modules/expedientes";
+import { PerfilPage } from "@/modules/perfil";
 import { RepositorioPage } from "@/modules/repositorio";
 import { SeguridadPage } from "@/modules/seguridad";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -51,6 +52,10 @@ export const router = createBrowserRouter([
           {
             path: "buscar",
             element: <BusquedaPage />,
+          },
+          {
+            path: "perfil",
+            element: <PerfilPage />,
           },
           {
             path: "repositorio",
