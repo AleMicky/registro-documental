@@ -1,5 +1,4 @@
 import {
-  BookOpen,
   ChevronsUpDown,
   ClipboardList,
   FileSearch,
@@ -13,6 +12,8 @@ import {
   User,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import logoEndeCorani from "@/assets/logo-ende-corani.png";
+import logoEndeCoraniDark from "@/assets/logo-ende-corani-dark.png";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -36,7 +37,7 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { useMiAccesoQuery } from "@/modules/seguridad";
-import { useAuthStore } from "@/store";
+import { useAuthStore, useUiStore } from "@/store";
 
 const gestionItems = [
   { to: "/", label: "Panel principal", icon: LayoutDashboard },
@@ -57,8 +58,10 @@ export function AppSidebar() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
+  const theme = useUiStore((state) => state.theme);
   const miAccesoQuery = useMiAccesoQuery();
   const canManageSecurity = miAccesoQuery.data?.canManageSecurity ?? false;
+  const logoSrc = theme === "dark" ? logoEndeCoraniDark : logoEndeCorani;
 
   const handleLogout = () => {
     void logout().then(() => {
@@ -76,15 +79,24 @@ export function AppSidebar() {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild tooltip="ENDE | Registro Documental">
+            <SidebarMenuButton
+              size="lg"
+              asChild
+              tooltip="ENDE Corani | Registro Documental"
+              className="gap-2.5 py-1.5 group-data-[collapsible=icon]:justify-center"
+            >
               <Link to="/">
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                  <BookOpen className="size-4" />
-                </div>
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">ENDE</span>
+                <img
+                  src={logoSrc}
+                  alt="ENDE Corani"
+                  className="h-9 w-auto shrink-0 select-none object-contain group-data-[collapsible=icon]:size-8"
+                />
+                <div className="grid flex-1 border-l border-sidebar-border pl-2.5 text-left leading-tight group-data-[collapsible=icon]:hidden">
+                  <span className="truncate text-xs font-semibold text-sidebar-foreground">
+                    Registro
+                  </span>
                   <span className="truncate text-xs text-muted-foreground">
-                    Registro Documental
+                    Documental
                   </span>
                 </div>
               </Link>
