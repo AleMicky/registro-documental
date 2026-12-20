@@ -1,6 +1,7 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
-import { useState } from "react";
-import { ErrorAlert } from "@/components/common";
+import { useForm } from "react-hook-form";
+import { ErrorAlert, FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,7 +12,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {
+  type RepoFolderFormValues,
+  repoFolderSchema,
+} from "../schemas/repositorio.schema";
 
 interface FolderFormDialogProps {
   open: boolean;
@@ -55,70 +59,73 @@ function FolderFormBody({
   onClose,
   onSubmit,
 }: FolderFormBodyProps) {
-  const [name, setName] = useState(initialName);
-  const [title, setTitle] = useState(initialTitle);
-  const [description, setDescription] = useState(initialDescription);
-  const [localError, setLocalError] = useState<string | null>(null);
+  const form = useForm<RepoFolderFormValues>({
+    resolver: zodResolver(repoFolderSchema),
+    defaultValues: {
+      name: initialName,
+      title: initialTitle,
+      description: initialDescription,
+    },
+  });
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    setLocalError(null);
-
-    const cleanName = name.trim();
-    if (!cleanName) {
-      setLocalError("El nombre de la carpeta es obligatorio.");
-      return;
-    }
-
+  const handleSubmit = (values: RepoFolderFormValues) => {
     onSubmit({
-      name: cleanName,
-      title: title.trim() || undefined,
-      description: description.trim() || undefined,
+      name: values.name,
+      title: values.title || undefined,
+      description: values.description || undefined,
     });
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {(localError || errorMessage) && (
-        <ErrorAlert message={localError ?? errorMessage ?? ""} />
-      )}
+    <form
+      onSubmit={form.handleSubmit(handleSubmit)}
+      className="space-y-4"
+      noValidate
+    >
+      {errorMessage && <ErrorAlert message={errorMessage} />}
 
-      <div className="space-y-1.5">
-        <Label htmlFor="repo-folder-name">Nombre *</Label>
+      <FormField
+        label="Nombre"
+        htmlFor="repo-folder-name"
+        required
+        error={form.formState.errors.name?.message}
+      >
         <Input
           id="repo-folder-name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
           placeholder="Ej. Contratos 2026"
           maxLength={200}
           disabled={isSubmitting}
-          required
+          {...form.register("name")}
         />
-      </div>
+      </FormField>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="repo-folder-title">Título (opcional)</Label>
+      <FormField
+        label="Título (opcional)"
+        htmlFor="repo-folder-title"
+        error={form.formState.errors.title?.message}
+      >
         <Input
           id="repo-folder-title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
           placeholder="Título descriptivo en Alfresco"
           maxLength={255}
           disabled={isSubmitting}
+          {...form.register("title")}
         />
-      </div>
+      </FormField>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="repo-folder-desc">Descripción (opcional)</Label>
+      <FormField
+        label="Descripción (opcional)"
+        htmlFor="repo-folder-desc"
+        error={form.formState.errors.description?.message}
+      >
         <Input
           id="repo-folder-desc"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
           placeholder="Notas sobre el uso de esta carpeta"
           maxLength={500}
           disabled={isSubmitting}
+          {...form.register("description")}
         />
-      </div>
+      </FormField>
 
       <DialogFooter>
         <Button
@@ -157,7 +164,7 @@ export function FolderFormDialog({
         if (!nextOpen && !isSubmitting) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="w-[95vw] sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
             {mode === "create" ? "Nueva subcarpeta" : "Renombrar carpeta"}

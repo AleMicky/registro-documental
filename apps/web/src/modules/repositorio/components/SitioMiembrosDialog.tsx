@@ -1,5 +1,7 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Plus, Trash2, User, Users } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { ErrorAlert } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,6 +39,12 @@ import {
   useUpdateSitePersonMemberRoleMutation,
 } from "../hooks/useRepositorio";
 import {
+  type AddSiteGroupMemberFormValues,
+  addSiteGroupMemberSchema,
+  type AddSitePersonMemberFormValues,
+  addSitePersonMemberSchema,
+} from "../schemas/repositorio.schema";
+import {
   type AlfrescoSiteRole,
   type RepositorioAutoridadesResponse,
   type RepositorioSitio,
@@ -61,14 +69,24 @@ export function SitioMiembrosDialog({
   autoridades,
   onClose,
 }: SitioMiembrosDialogProps) {
-  const [selectedGroupId, setSelectedGroupId] = useState("");
-  const [selectedGroupRole, setSelectedGroupRole] =
-    useState<AlfrescoSiteRole>("SiteCollaborator");
-  const [selectedUsername, setSelectedUsername] = useState("");
-  const [selectedUserRole, setSelectedUserRole] =
-    useState<AlfrescoSiteRole>("SiteCollaborator");
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [feedbackSuccess, setFeedbackSuccess] = useState<string | null>(null);
+
+  const groupForm = useForm<AddSiteGroupMemberFormValues>({
+    resolver: zodResolver(addSiteGroupMemberSchema),
+    defaultValues: {
+      groupId: "",
+      role: "SiteCollaborator",
+    },
+  });
+
+  const userForm = useForm<AddSitePersonMemberFormValues>({
+    resolver: zodResolver(addSitePersonMemberSchema),
+    defaultValues: {
+      username: "",
+      role: "SiteCollaborator",
+    },
+  });
 
   const detalleQuery = useSitioDetalleQuery(sitio?.id ?? null);
 
@@ -109,15 +127,15 @@ export function SitioMiembrosDialog({
     updateUserRoleMutation.isPending ||
     removeUserMutation.isPending;
 
-  const handleAddGroup = () => {
-    if (!sitio || !selectedGroupId) return;
+  const handleAddGroup = (values: AddSiteGroupMemberFormValues) => {
+    if (!sitio) return;
     setFeedbackError(null);
     setFeedbackSuccess(null);
     addGroupMutation.mutate(
-      { siteId: sitio.id, groupId: selectedGroupId, role: selectedGroupRole },
+      { siteId: sitio.id, groupId: values.groupId, role: values.role },
       {
         onSuccess: () => {
-          setSelectedGroupId("");
+          groupForm.reset({ groupId: "", role: values.role });
           setFeedbackSuccess("Grupo agregado al sitio correctamente.");
         },
         onError: (err) => setFeedbackError(getApiErrorMessage(err)),
@@ -153,15 +171,15 @@ export function SitioMiembrosDialog({
     );
   };
 
-  const handleAddUser = () => {
-    if (!sitio || !selectedUsername) return;
+  const handleAddUser = (values: AddSitePersonMemberFormValues) => {
+    if (!sitio) return;
     setFeedbackError(null);
     setFeedbackSuccess(null);
     addUserMutation.mutate(
-      { siteId: sitio.id, username: selectedUsername, role: selectedUserRole },
+      { siteId: sitio.id, username: values.username, role: values.role },
       {
         onSuccess: () => {
-          setSelectedUsername("");
+          userForm.reset({ username: "", role: values.role });
           setFeedbackSuccess("Usuario agregado al sitio correctamente.");
         },
         onError: (err) => setFeedbackError(getApiErrorMessage(err)),
@@ -204,11 +222,13 @@ export function SitioMiembrosDialog({
         if (!nextOpen && !isBusy) {
           setFeedbackError(null);
           setFeedbackSuccess(null);
+          groupForm.reset({ groupId: "", role: "SiteCollaborator" });
+          userForm.reset({ username: "", role: "SiteCollaborator" });
           onClose();
         }
       }}
     >
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="w-[95vw] sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>Miembros del sitio: {sitio?.title}</DialogTitle>
           <DialogDescription>
@@ -245,58 +265,87 @@ export function SitioMiembrosDialog({
             </TabsList>
 
             <TabsContent value="grupos" className="space-y-4">
-              <div className="flex flex-col gap-2 rounded-lg border bg-muted/30 p-3 sm:flex-row sm:items-center">
-                <Select
-                  value={selectedGroupId}
-                  onValueChange={setSelectedGroupId}
-                  disabled={isBusy || availableGroups.length === 0}
-                >
-                  <SelectTrigger className="flex-1">
-                    <SelectValue
-                      placeholder={
-                        availableGroups.length === 0
-                          ? "No hay más grupos disponibles"
-                          : "Seleccionar grupo..."
-                      }
+              <form
+                onSubmit={groupForm.handleSubmit(handleAddGroup)}
+                className="space-y-1.5 rounded-lg border bg-muted/30 p-3"
+                noValidate
+              >
+                <div className="grid gap-2 md:grid-cols-12 md:items-center">
+                  <div className="md:col-span-6">
+                    <Controller
+                      control={groupForm.control}
+                      name="groupId"
+                      render={({ field }) => (
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          disabled={isBusy || availableGroups.length === 0}
+                        >
+                          <SelectTrigger className="w-full min-w-0">
+                            <SelectValue
+                              placeholder={
+                                availableGroups.length === 0
+                                  ? "No hay más grupos disponibles"
+                                  : "Seleccionar grupo..."
+                              }
+                            />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {availableGroups.map((group) => (
+                              <SelectItem key={group.id} value={group.id}>
+                                {group.displayName} ({group.id})
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
                     />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableGroups.map((group) => (
-                      <SelectItem key={group.id} value={group.id}>
-                        {group.displayName} ({group.id})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  </div>
 
-                <Select
-                  value={selectedGroupRole}
-                  onValueChange={(v) =>
-                    setSelectedGroupRole(v as AlfrescoSiteRole)
-                  }
-                  disabled={isBusy}
-                >
-                  <SelectTrigger className="sm:w-64">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SITE_ROLE_OPTIONS.map((role) => (
-                      <SelectItem key={role} value={role}>
-                        {SITE_ROLE_LABELS[role]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  <div className="md:col-span-4">
+                    <Controller
+                      control={groupForm.control}
+                      name="role"
+                      render={({ field }) => (
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          disabled={isBusy}
+                        >
+                          <SelectTrigger className="w-full min-w-0">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {SITE_ROLE_OPTIONS.map((role) => (
+                              <SelectItem key={role} value={role}>
+                                {SITE_ROLE_LABELS[role]}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </div>
 
-                <Button
-                  type="button"
-                  onClick={handleAddGroup}
-                  disabled={!selectedGroupId || isBusy}
-                >
-                  <Plus className="mr-1.5 size-4" />
-                  Agregar
-                </Button>
-              </div>
+                  <div className="md:col-span-2">
+                    <Button
+                      type="submit"
+                      className="w-full"
+                      disabled={isBusy || availableGroups.length === 0}
+                    >
+                      <Plus className="mr-1.5 size-4" />
+                      Agregar
+                    </Button>
+                  </div>
+                </div>
+                {(groupForm.formState.errors.groupId?.message ||
+                  groupForm.formState.errors.role?.message) && (
+                  <p className="text-xs text-destructive">
+                    {groupForm.formState.errors.groupId?.message ??
+                      groupForm.formState.errors.role?.message}
+                  </p>
+                )}
+              </form>
 
               {groupMembers.length === 0 ? (
                 <p className="py-6 text-center text-sm text-muted-foreground">
@@ -315,10 +364,10 @@ export function SitioMiembrosDialog({
                   <TableBody>
                     {groupMembers.map((member) => (
                       <TableRow key={member.id}>
-                        <TableCell className="font-medium">
+                        <TableCell className="whitespace-normal break-words font-medium">
                           {member.displayName}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="whitespace-normal break-all">
                           <code className="text-xs text-muted-foreground">
                             {member.id}
                           </code>
@@ -334,7 +383,7 @@ export function SitioMiembrosDialog({
                             }
                             disabled={isBusy}
                           >
-                            <SelectTrigger className="h-8 w-60">
+                            <SelectTrigger className="h-8 w-full min-w-[230px]">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -367,58 +416,87 @@ export function SitioMiembrosDialog({
             </TabsContent>
 
             <TabsContent value="usuarios" className="space-y-4">
-              <div className="flex flex-col gap-2 rounded-lg border bg-muted/30 p-3 sm:flex-row sm:items-center">
-                <Select
-                  value={selectedUsername}
-                  onValueChange={setSelectedUsername}
-                  disabled={isBusy || availableUsers.length === 0}
-                >
-                  <SelectTrigger className="flex-1">
-                    <SelectValue
-                      placeholder={
-                        availableUsers.length === 0
-                          ? "No hay más usuarios disponibles"
-                          : "Seleccionar usuario..."
-                      }
+              <form
+                onSubmit={userForm.handleSubmit(handleAddUser)}
+                className="space-y-1.5 rounded-lg border bg-muted/30 p-3"
+                noValidate
+              >
+                <div className="grid gap-2 md:grid-cols-12 md:items-center">
+                  <div className="md:col-span-6">
+                    <Controller
+                      control={userForm.control}
+                      name="username"
+                      render={({ field }) => (
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          disabled={isBusy || availableUsers.length === 0}
+                        >
+                          <SelectTrigger className="w-full min-w-0">
+                            <SelectValue
+                              placeholder={
+                                availableUsers.length === 0
+                                  ? "No hay más usuarios disponibles"
+                                  : "Seleccionar usuario..."
+                              }
+                            />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {availableUsers.map((user) => (
+                              <SelectItem key={user.id} value={user.id}>
+                                {user.displayName || user.id} (@{user.id})
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
                     />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableUsers.map((user) => (
-                      <SelectItem key={user.id} value={user.id}>
-                        {user.displayName || user.id} (@{user.id})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  </div>
 
-                <Select
-                  value={selectedUserRole}
-                  onValueChange={(v) =>
-                    setSelectedUserRole(v as AlfrescoSiteRole)
-                  }
-                  disabled={isBusy}
-                >
-                  <SelectTrigger className="sm:w-64">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SITE_ROLE_OPTIONS.map((role) => (
-                      <SelectItem key={role} value={role}>
-                        {SITE_ROLE_LABELS[role]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  <div className="md:col-span-4">
+                    <Controller
+                      control={userForm.control}
+                      name="role"
+                      render={({ field }) => (
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          disabled={isBusy}
+                        >
+                          <SelectTrigger className="w-full min-w-0">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {SITE_ROLE_OPTIONS.map((role) => (
+                              <SelectItem key={role} value={role}>
+                                {SITE_ROLE_LABELS[role]}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </div>
 
-                <Button
-                  type="button"
-                  onClick={handleAddUser}
-                  disabled={!selectedUsername || isBusy}
-                >
-                  <Plus className="mr-1.5 size-4" />
-                  Agregar
-                </Button>
-              </div>
+                  <div className="md:col-span-2">
+                    <Button
+                      type="submit"
+                      className="w-full"
+                      disabled={isBusy || availableUsers.length === 0}
+                    >
+                      <Plus className="mr-1.5 size-4" />
+                      Agregar
+                    </Button>
+                  </div>
+                </div>
+                {(userForm.formState.errors.username?.message ||
+                  userForm.formState.errors.role?.message) && (
+                  <p className="text-xs text-destructive">
+                    {userForm.formState.errors.username?.message ??
+                      userForm.formState.errors.role?.message}
+                  </p>
+                )}
+              </form>
 
               {personMembers.length === 0 ? (
                 <p className="py-6 text-center text-sm text-muted-foreground">
@@ -437,18 +515,21 @@ export function SitioMiembrosDialog({
                   <TableBody>
                     {personMembers.map((member) => (
                       <TableRow key={member.id}>
-                        <TableCell>
+                        <TableCell className="whitespace-normal break-words">
                           <div className="font-medium">{member.displayName}</div>
                           <div className="text-xs text-muted-foreground">
                             @{member.id}
                             {member.enabled === false && (
-                              <Badge variant="outline" className="ml-2 text-[10px]">
+                              <Badge
+                                variant="outline"
+                                className="ml-2 text-[10px]"
+                              >
                                 Deshabilitado
                               </Badge>
                             )}
                           </div>
                         </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
+                        <TableCell className="whitespace-normal break-all text-sm text-muted-foreground">
                           {member.email ?? "—"}
                         </TableCell>
                         <TableCell>
@@ -462,7 +543,7 @@ export function SitioMiembrosDialog({
                             }
                             disabled={isBusy}
                           >
-                            <SelectTrigger className="h-8 w-60">
+                            <SelectTrigger className="h-8 w-full min-w-[230px]">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

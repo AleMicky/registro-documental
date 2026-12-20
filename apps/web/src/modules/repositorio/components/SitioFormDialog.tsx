@@ -1,6 +1,8 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
-import { ErrorAlert } from "@/components/common";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { ErrorAlert, FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,7 +13,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -19,6 +20,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  type CreateSitioFormValues,
+  createSitioSchema,
+  type UpdateSitioFormValues,
+  updateSitioSchema,
+} from "../schemas/repositorio.schema";
 import type {
   AlfrescoSiteVisibility,
   CreateSitioPayload,
@@ -47,157 +54,151 @@ function slugify(value: string): string {
     .slice(0, 60);
 }
 
-interface SitioFormBodyProps {
-  sitio: RepositorioSitio | null;
-  isSubmitting: boolean;
-  errorMessage: string | null;
-  onClose: () => void;
-  onCreate: (payload: CreateSitioPayload) => void;
-  onUpdate: (siteId: string, payload: UpdateSitioPayload) => void;
-}
-
-function SitioFormBody({
-  sitio,
+function CreateSitioForm({
   isSubmitting,
   errorMessage,
   onClose,
   onCreate,
-  onUpdate,
-}: SitioFormBodyProps) {
-  const isEditing = Boolean(sitio);
-  const [title, setTitle] = useState(sitio?.title ?? "");
-  const [siteId, setSiteId] = useState(sitio?.id ?? "");
-  const [idManuallyEdited, setIdManuallyEdited] = useState(isEditing);
-  const [description, setDescription] = useState(sitio?.description ?? "");
-  const [visibility, setVisibility] = useState<AlfrescoSiteVisibility>(
-    (sitio?.visibility as AlfrescoSiteVisibility) || "PRIVATE",
-  );
-  const [localError, setLocalError] = useState<string | null>(null);
+}: {
+  isSubmitting: boolean;
+  errorMessage: string | null;
+  onClose: () => void;
+  onCreate: (payload: CreateSitioPayload) => void;
+}) {
+  const [idManuallyEdited, setIdManuallyEdited] = useState(false);
 
-  const handleTitleChange = (nextTitle: string) => {
-    setTitle(nextTitle);
-    if (!isEditing && !idManuallyEdited) {
-      setSiteId(slugify(nextTitle));
-    }
-  };
+  const form = useForm<CreateSitioFormValues>({
+    resolver: zodResolver(createSitioSchema),
+    defaultValues: {
+      title: "",
+      id: "",
+      visibility: "PRIVATE",
+      description: "",
+    },
+  });
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    setLocalError(null);
+  const watchedId = useWatch({ control: form.control, name: "id" });
 
-    const cleanTitle = title.trim();
-    const cleanId = siteId.trim();
-
-    if (!cleanTitle) {
-      setLocalError("El nombre del sitio es obligatorio.");
-      return;
-    }
-
-    if (!isEditing && cleanId && !/^[a-zA-Z0-9-]+$/.test(cleanId)) {
-      setLocalError(
-        "El identificador (slug) solo puede contener letras, números y guiones.",
-      );
-      return;
-    }
-
-    if (isEditing && sitio) {
-      onUpdate(sitio.id, {
-        title: cleanTitle,
-        description: description.trim(),
-        visibility,
-      });
-    } else {
-      onCreate({
-        id: cleanId || undefined,
-        title: cleanTitle,
-        description: description.trim() || undefined,
-        visibility,
-      });
-    }
+  const handleSubmit = (values: CreateSitioFormValues) => {
+    onCreate({
+      id: values.id || undefined,
+      title: values.title,
+      description: values.description || undefined,
+      visibility: values.visibility,
+    });
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {(localError || errorMessage) && (
-        <ErrorAlert message={localError ?? errorMessage ?? ""} />
-      )}
+    <form
+      onSubmit={form.handleSubmit(handleSubmit)}
+      className="space-y-4"
+      noValidate
+    >
+      {errorMessage && <ErrorAlert message={errorMessage} />}
 
-      <div className="space-y-1.5">
-        <Label htmlFor="sitio-title">Nombre del sitio *</Label>
-        <Input
-          id="sitio-title"
-          value={title}
-          onChange={(e) => handleTitleChange(e.target.value)}
-          placeholder="Ej. Gerencia Legal"
-          maxLength={150}
-          disabled={isSubmitting}
-          required
-        />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="sitio-id">
-          Identificador corto (ID / URL){" "}
-          {isEditing && (
-            <span className="text-xs text-muted-foreground">(inmutable)</span>
+      <FormField
+        label="Nombre del sitio"
+        htmlFor="create-sitio-title"
+        required
+        error={form.formState.errors.title?.message}
+      >
+        <Controller
+          control={form.control}
+          name="title"
+          render={({ field }) => (
+            <Input
+              id="create-sitio-title"
+              placeholder="Ej. Gerencia Legal"
+              maxLength={150}
+              disabled={isSubmitting}
+              value={field.value}
+              onBlur={field.onBlur}
+              onChange={(e) => {
+                field.onChange(e.target.value);
+                if (!idManuallyEdited) {
+                  form.setValue("id", slugify(e.target.value), {
+                    shouldValidate: form.formState.isSubmitted,
+                  });
+                }
+              }}
+            />
           )}
-        </Label>
-        <Input
-          id="sitio-id"
-          value={siteId}
-          onChange={(e) => {
-            setSiteId(e.target.value);
-            setIdManuallyEdited(true);
-          }}
-          placeholder="gerencia-legal"
-          maxLength={64}
-          disabled={isEditing || isSubmitting}
         />
-        {!isEditing && (
-          <p className="text-xs text-muted-foreground">
-            Se usará en la ruta del repositorio (
-            <code>/Sites/{siteId || "mi-sitio"}</code>).
-          </p>
-        )}
-      </div>
+      </FormField>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="sitio-visibility">Visibilidad *</Label>
-        <Select
-          value={visibility}
-          onValueChange={(value) =>
-            setVisibility(value as AlfrescoSiteVisibility)
-          }
-          disabled={isSubmitting}
-        >
-          <SelectTrigger id="sitio-visibility">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="PRIVATE">
-              Privado (solo miembros y grupos asignados)
-            </SelectItem>
-            <SelectItem value="MODERATED">
-              Moderado (visible, ingreso requiere aprobación)
-            </SelectItem>
-            <SelectItem value="PUBLIC">
-              Público (visible para todos los usuarios)
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <FormField
+        label="Identificador corto (ID / URL)"
+        htmlFor="create-sitio-id"
+        hint={`Se usará en la ruta del repositorio (/Sites/${watchedId || "mi-sitio"}).`}
+        error={form.formState.errors.id?.message}
+      >
+        <Controller
+          control={form.control}
+          name="id"
+          render={({ field }) => (
+            <Input
+              id="create-sitio-id"
+              placeholder="gerencia-legal"
+              maxLength={64}
+              disabled={isSubmitting}
+              value={field.value}
+              onBlur={field.onBlur}
+              onChange={(e) => {
+                setIdManuallyEdited(true);
+                field.onChange(e.target.value);
+              }}
+            />
+          )}
+        />
+      </FormField>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="sitio-description">Descripción</Label>
+      <FormField
+        label="Visibilidad"
+        htmlFor="create-sitio-visibility"
+        required
+        error={form.formState.errors.visibility?.message}
+      >
+        <Controller
+          control={form.control}
+          name="visibility"
+          render={({ field }) => (
+            <Select
+              value={field.value}
+              onValueChange={field.onChange}
+              disabled={isSubmitting}
+            >
+              <SelectTrigger id="create-sitio-visibility" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="PRIVATE">
+                  Privado (solo miembros y grupos asignados)
+                </SelectItem>
+                <SelectItem value="MODERATED">
+                  Moderado (visible, ingreso requiere aprobación)
+                </SelectItem>
+                <SelectItem value="PUBLIC">
+                  Público (visible para todos los usuarios)
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+        />
+      </FormField>
+
+      <FormField
+        label="Descripción"
+        htmlFor="create-sitio-description"
+        error={form.formState.errors.description?.message}
+      >
         <Input
-          id="sitio-description"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
+          id="create-sitio-description"
           placeholder="Descripción breve del alcance documental"
           maxLength={500}
           disabled={isSubmitting}
+          {...form.register("description")}
         />
-      </div>
+      </FormField>
 
       <DialogFooter>
         <Button
@@ -210,7 +211,140 @@ function SitioFormBody({
         </Button>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
-          {isEditing ? "Guardar cambios" : "Crear sitio"}
+          Crear sitio
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+function UpdateSitioForm({
+  sitio,
+  isSubmitting,
+  errorMessage,
+  onClose,
+  onUpdate,
+}: {
+  sitio: RepositorioSitio;
+  isSubmitting: boolean;
+  errorMessage: string | null;
+  onClose: () => void;
+  onUpdate: (siteId: string, payload: UpdateSitioPayload) => void;
+}) {
+  const normalizedVisibility: AlfrescoSiteVisibility =
+    sitio.visibility === "PUBLIC" ||
+    sitio.visibility === "MODERATED" ||
+    sitio.visibility === "PRIVATE"
+      ? sitio.visibility
+      : "PRIVATE";
+
+  const form = useForm<UpdateSitioFormValues>({
+    resolver: zodResolver(updateSitioSchema),
+    defaultValues: {
+      title: sitio.title,
+      visibility: normalizedVisibility,
+      description: sitio.description ?? "",
+    },
+  });
+
+  const handleSubmit = (values: UpdateSitioFormValues) => {
+    onUpdate(sitio.id, {
+      title: values.title,
+      description: values.description,
+      visibility: values.visibility,
+    });
+  };
+
+  return (
+    <form
+      onSubmit={form.handleSubmit(handleSubmit)}
+      className="space-y-4"
+      noValidate
+    >
+      {errorMessage && <ErrorAlert message={errorMessage} />}
+
+      <FormField
+        label="Nombre del sitio"
+        htmlFor="edit-sitio-title"
+        required
+        error={form.formState.errors.title?.message}
+      >
+        <Input
+          id="edit-sitio-title"
+          placeholder="Ej. Gerencia Legal"
+          maxLength={150}
+          disabled={isSubmitting}
+          {...form.register("title")}
+        />
+      </FormField>
+
+      <FormField
+        label="Identificador corto (inmutable)"
+        htmlFor="edit-sitio-id"
+      >
+        <Input id="edit-sitio-id" value={sitio.id} disabled />
+      </FormField>
+
+      <FormField
+        label="Visibilidad"
+        htmlFor="edit-sitio-visibility"
+        required
+        error={form.formState.errors.visibility?.message}
+      >
+        <Controller
+          control={form.control}
+          name="visibility"
+          render={({ field }) => (
+            <Select
+              value={field.value}
+              onValueChange={field.onChange}
+              disabled={isSubmitting}
+            >
+              <SelectTrigger id="edit-sitio-visibility" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="PRIVATE">
+                  Privado (solo miembros y grupos asignados)
+                </SelectItem>
+                <SelectItem value="MODERATED">
+                  Moderado (visible, ingreso requiere aprobación)
+                </SelectItem>
+                <SelectItem value="PUBLIC">
+                  Público (visible para todos los usuarios)
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+        />
+      </FormField>
+
+      <FormField
+        label="Descripción"
+        htmlFor="edit-sitio-description"
+        error={form.formState.errors.description?.message}
+      >
+        <Input
+          id="edit-sitio-description"
+          placeholder="Descripción breve del alcance documental"
+          maxLength={500}
+          disabled={isSubmitting}
+          {...form.register("description")}
+        />
+      </FormField>
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+          disabled={isSubmitting}
+        >
+          Cancelar
+        </Button>
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
+          Guardar cambios
         </Button>
       </DialogFooter>
     </form>
@@ -235,7 +369,7 @@ export function SitioFormDialog({
         if (!nextOpen && !isSubmitting) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="w-[95vw] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {isEditing ? "Editar sitio de Alfresco" : "Nuevo sitio en Alfresco"}
@@ -247,17 +381,25 @@ export function SitioFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {open && (
-          <SitioFormBody
-            key={sitio?.id ?? "new-site"}
-            sitio={sitio}
-            isSubmitting={isSubmitting}
-            errorMessage={errorMessage}
-            onClose={onClose}
-            onCreate={onCreate}
-            onUpdate={onUpdate}
-          />
-        )}
+        {open &&
+          (sitio ? (
+            <UpdateSitioForm
+              key={sitio.id}
+              sitio={sitio}
+              isSubmitting={isSubmitting}
+              errorMessage={errorMessage}
+              onClose={onClose}
+              onUpdate={onUpdate}
+            />
+          ) : (
+            <CreateSitioForm
+              key="new-site"
+              isSubmitting={isSubmitting}
+              errorMessage={errorMessage}
+              onClose={onClose}
+              onCreate={onCreate}
+            />
+          ))}
       </DialogContent>
     </Dialog>
   );

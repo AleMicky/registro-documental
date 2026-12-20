@@ -1,3 +1,4 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertTriangle,
   Building2,
@@ -16,6 +17,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { ConfirmDialog, EmptyState, ErrorAlert } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -54,6 +56,11 @@ import {
   useUpdateNodePermissionsMutation,
   useUpdateRepoFolderMutation,
 } from "../hooks/useRepositorio";
+import {
+  type AddNodePermissionRuleFormValues,
+  addNodePermissionRuleSchema,
+  updateNodePermissionsSchema,
+} from "../schemas/repositorio.schema";
 import {
   type AlfrescoNodeRole,
   NODE_ROLE_LABELS,
@@ -237,13 +244,20 @@ export function CarpetasPermisosTab({
 
   const [draft, setDraft] = useState<PermissionsDraft | null>(null);
 
-  const [authorityKind, setAuthorityKind] = useState<"group" | "user">("group");
-  const [selectedAuthorityId, setSelectedAuthorityId] = useState("");
-  const [selectedRole, setSelectedRole] =
-    useState<AlfrescoNodeRole>("Collaborator");
-  const [selectedAccess, setSelectedAccess] = useState<"ALLOWED" | "DENIED">(
-    "ALLOWED",
-  );
+  const ruleForm = useForm<AddNodePermissionRuleFormValues>({
+    resolver: zodResolver(addNodePermissionRuleSchema),
+    defaultValues: {
+      authorityKind: "group",
+      authorityId: "",
+      name: "Collaborator",
+      accessStatus: "ALLOWED",
+    },
+  });
+
+  const watchedAuthorityKind = useWatch({
+    control: ruleForm.control,
+    name: "authorityKind",
+  });
 
   const [folderDialogMode, setFolderDialogMode] = useState<
     "create" | "edit" | null
@@ -316,19 +330,21 @@ export function CarpetasPermisosTab({
     return map;
   }, [autoridades]);
 
-  const handleAddLocalPermission = () => {
-    if (!selectedAuthorityId) return;
+  const handleAddLocalPermission = (values: AddNodePermissionRuleFormValues) => {
     setFeedbackError(null);
     setFeedbackSuccess(null);
 
     const exists = localEntries.some(
       (item) =>
-        item.authorityId === selectedAuthorityId &&
-        item.name === selectedRole &&
-        item.accessStatus === selectedAccess,
+        item.authorityId === values.authorityId &&
+        item.name === values.name &&
+        item.accessStatus === values.accessStatus,
     );
     if (exists) {
-      setFeedbackError("Esa regla de permiso ya existe en la lista local.");
+      ruleForm.setError("authorityId", {
+        type: "manual",
+        message: "Esa regla de permiso ya existe en la lista local.",
+      });
       return;
     }
 
@@ -337,13 +353,18 @@ export function CarpetasPermisosTab({
       locallySet: [
         ...current.locallySet,
         {
-          authorityId: selectedAuthorityId,
-          name: selectedRole,
-          accessStatus: selectedAccess,
+          authorityId: values.authorityId,
+          name: values.name,
+          accessStatus: values.accessStatus,
         },
       ],
     }));
-    setSelectedAuthorityId("");
+    ruleForm.reset({
+      authorityKind: values.authorityKind,
+      authorityId: "",
+      name: values.name,
+      accessStatus: values.accessStatus,
+    });
   };
 
   const handleRemoveLocalPermission = (index: number) => {
@@ -358,13 +379,23 @@ export function CarpetasPermisosTab({
     setFeedbackError(null);
     setFeedbackSuccess(null);
 
+    const parsed = updateNodePermissionsSchema.safeParse({
+      isInheritanceEnabled: inheritanceEnabled,
+      locallySet: localEntries,
+    });
+
+    if (!parsed.success) {
+      setFeedbackError(
+        parsed.error.issues[0]?.message ??
+          "Revise las reglas de permisos antes de guardar.",
+      );
+      return;
+    }
+
     updatePermissionsMutation.mutate(
       {
         nodeId: selectedFolder.nodeId,
-        payload: {
-          isInheritanceEnabled: inheritanceEnabled,
-          locallySet: localEntries,
-        },
+        payload: parsed.data,
       },
       {
         onSuccess: () => {
@@ -605,104 +636,145 @@ export function CarpetasPermisosTab({
                         </Button>
                       </div>
 
-                      <div className="grid gap-2 rounded-lg border bg-muted/20 p-3 sm:grid-cols-12">
-                        <div className="sm:col-span-2">
-                          <Select
-                            value={authorityKind}
-                            onValueChange={(v) => {
-                              setAuthorityKind(v as "group" | "user");
-                              setSelectedAuthorityId("");
-                            }}
-                          >
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="group">Grupo</SelectItem>
-                              <SelectItem value="user">Usuario</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
+                      <form
+                        onSubmit={ruleForm.handleSubmit(
+                          handleAddLocalPermission,
+                        )}
+                        className="space-y-1.5 rounded-lg border bg-muted/20 p-3"
+                        noValidate
+                      >
+                        <div className="grid gap-2 sm:grid-cols-12">
+                          <div className="sm:col-span-2">
+                            <Controller
+                              control={ruleForm.control}
+                              name="authorityKind"
+                              render={({ field }) => (
+                                <Select
+                                  value={field.value}
+                                  onValueChange={(v) => {
+                                    field.onChange(v);
+                                    ruleForm.setValue("authorityId", "");
+                                    ruleForm.clearErrors("authorityId");
+                                  }}
+                                >
+                                  <SelectTrigger className="w-full min-w-0">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="group">Grupo</SelectItem>
+                                    <SelectItem value="user">Usuario</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              )}
+                            />
+                          </div>
 
-                        <div className="sm:col-span-4">
-                          <Select
-                            value={selectedAuthorityId}
-                            onValueChange={setSelectedAuthorityId}
-                          >
-                            <SelectTrigger>
-                              <SelectValue
-                                placeholder={
-                                  authorityKind === "group"
-                                    ? "Seleccionar grupo..."
-                                    : "Seleccionar usuario..."
-                                }
-                              />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {authorityKind === "group"
-                                ? (autoridades?.groups ?? []).map((g) => (
-                                    <SelectItem key={g.id} value={g.id}>
-                                      {g.displayName} ({g.id})
+                          <div className="sm:col-span-4">
+                            <Controller
+                              control={ruleForm.control}
+                              name="authorityId"
+                              render={({ field }) => (
+                                <Select
+                                  value={field.value}
+                                  onValueChange={field.onChange}
+                                >
+                                  <SelectTrigger className="w-full min-w-0">
+                                    <SelectValue
+                                      placeholder={
+                                        watchedAuthorityKind === "group"
+                                          ? "Seleccionar grupo..."
+                                          : "Seleccionar usuario..."
+                                      }
+                                    />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {watchedAuthorityKind === "group"
+                                      ? (autoridades?.groups ?? []).map((g) => (
+                                          <SelectItem key={g.id} value={g.id}>
+                                            {g.displayName} ({g.id})
+                                          </SelectItem>
+                                        ))
+                                      : (autoridades?.users ?? []).map((u) => (
+                                          <SelectItem key={u.id} value={u.id}>
+                                            {u.displayName || u.id} (@{u.id})
+                                          </SelectItem>
+                                        ))}
+                                  </SelectContent>
+                                </Select>
+                              )}
+                            />
+                          </div>
+
+                          <div className="sm:col-span-3">
+                            <Controller
+                              control={ruleForm.control}
+                              name="name"
+                              render={({ field }) => (
+                                <Select
+                                  value={field.value}
+                                  onValueChange={field.onChange}
+                                >
+                                  <SelectTrigger className="w-full min-w-0">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {NODE_ROLE_OPTIONS.map((role) => (
+                                      <SelectItem key={role} value={role}>
+                                        {NODE_ROLE_LABELS[role]}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              )}
+                            />
+                          </div>
+
+                          <div className="sm:col-span-2">
+                            <Controller
+                              control={ruleForm.control}
+                              name="accessStatus"
+                              render={({ field }) => (
+                                <Select
+                                  value={field.value}
+                                  onValueChange={field.onChange}
+                                >
+                                  <SelectTrigger className="w-full min-w-0">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="ALLOWED">
+                                      Permitir
                                     </SelectItem>
-                                  ))
-                                : (autoridades?.users ?? []).map((u) => (
-                                    <SelectItem key={u.id} value={u.id}>
-                                      {u.displayName || u.id} (@{u.id})
+                                    <SelectItem value="DENIED">
+                                      Denegar
                                     </SelectItem>
-                                  ))}
-                            </SelectContent>
-                          </Select>
+                                  </SelectContent>
+                                </Select>
+                              )}
+                            />
+                          </div>
+
+                          <div className="sm:col-span-1">
+                            <Button
+                              type="submit"
+                              className="w-full"
+                              aria-label="Agregar regla local"
+                            >
+                              <Plus className="size-4" />
+                            </Button>
+                          </div>
                         </div>
 
-                        <div className="sm:col-span-3">
-                          <Select
-                            value={selectedRole}
-                            onValueChange={(v) =>
-                              setSelectedRole(v as AlfrescoNodeRole)
-                            }
-                          >
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {NODE_ROLE_OPTIONS.map((role) => (
-                                <SelectItem key={role} value={role}>
-                                  {NODE_ROLE_LABELS[role]}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        <div className="sm:col-span-2">
-                          <Select
-                            value={selectedAccess}
-                            onValueChange={(v) =>
-                              setSelectedAccess(v as "ALLOWED" | "DENIED")
-                            }
-                          >
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="ALLOWED">Permitir</SelectItem>
-                              <SelectItem value="DENIED">Denegar</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        <div className="sm:col-span-1">
-                          <Button
-                            type="button"
-                            className="w-full"
-                            onClick={handleAddLocalPermission}
-                            disabled={!selectedAuthorityId}
-                            aria-label="Agregar regla local"
-                          >
-                            <Plus className="size-4" />
-                          </Button>
-                        </div>
-                      </div>
+                        {(ruleForm.formState.errors.authorityId?.message ||
+                          ruleForm.formState.errors.name?.message ||
+                          ruleForm.formState.errors.accessStatus?.message) && (
+                          <p className="text-xs text-destructive">
+                            {ruleForm.formState.errors.authorityId?.message ??
+                              ruleForm.formState.errors.name?.message ??
+                              ruleForm.formState.errors.accessStatus?.message}
+                          </p>
+                        )}
+                      </form>
 
                       {localEntries.length === 0 ? (
                         <p className="py-3 text-center text-xs text-muted-foreground">
