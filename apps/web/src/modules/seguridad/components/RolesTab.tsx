@@ -12,7 +12,6 @@ import {
   ActionIconButton,
   ConfirmDialog,
   DataTable,
-  DataTableCard,
   DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
@@ -21,6 +20,7 @@ import {
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { getApiErrorMessage } from "@/lib/api";
@@ -69,17 +69,17 @@ export function RolesTab() {
         cell: ({ row }) => {
           const rol = row.original;
           return (
-            <div className="flex items-center gap-2.5 py-0.5">
+            <div className="flex items-center gap-2">
               <div
                 className={
                   rol.isSystem
-                    ? "flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+                    ? "flex size-6 shrink-0 items-center justify-center rounded bg-muted text-muted-foreground"
                     : rol.isProtected
-                      ? "flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"
-                      : "flex size-7 shrink-0 items-center justify-center rounded-md bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
+                      ? "flex size-6 shrink-0 items-center justify-center rounded bg-primary/10 text-primary"
+                      : "flex size-6 shrink-0 items-center justify-center rounded bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
                 }
               >
-                <Shield className="size-3.5" />
+                <Shield className="size-3" />
               </div>
               <span className="font-mono text-xs font-medium text-foreground">
                 {rol.name}
@@ -92,7 +92,7 @@ export function RolesTab() {
         accessorKey: "description",
         meta: {
           label: "Descripción",
-          cellClassName: "text-sm text-muted-foreground",
+          cellClassName: "text-xs text-muted-foreground",
         },
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Descripción" />
@@ -101,7 +101,7 @@ export function RolesTab() {
           row.original.description ? (
             <span>{row.original.description}</span>
           ) : (
-            <span className="text-xs italic text-muted-foreground/70">
+            <span className="italic text-muted-foreground/60">
               Sin descripción
             </span>
           ),
@@ -123,21 +123,21 @@ export function RolesTab() {
           return rol.isSystem ? (
             <Badge
               variant="outline"
-              className="border-border bg-muted/60 font-medium text-muted-foreground"
+              className="h-5 border-border bg-muted/60 px-1.5 text-[11px] font-medium text-muted-foreground"
             >
               Sistema
             </Badge>
           ) : rol.isProtected ? (
             <Badge
               variant="outline"
-              className="border-primary/30 bg-primary/10 font-medium text-primary"
+              className="h-5 border-primary/30 bg-primary/10 px-1.5 text-[11px] font-medium text-primary"
             >
               Protegido
             </Badge>
           ) : (
             <Badge
               variant="outline"
-              className="border-emerald-500/30 bg-emerald-500/10 font-medium text-emerald-700 dark:text-emerald-400"
+              className="h-5 border-emerald-500/30 bg-emerald-500/10 px-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
             >
               Personalizado
             </Badge>
@@ -156,10 +156,10 @@ export function RolesTab() {
         cell: ({ row }) => {
           const rol = row.original;
           return (
-            <div className="flex items-center justify-end gap-1">
+            <div className="flex items-center justify-end gap-0.5 [&_button]:size-7">
               <ActionIconButton
                 label="Ver usuarios con este rol"
-                icon={<Users className="size-4" />}
+                icon={<Users className="size-3.5" />}
                 onClick={() => setViewingUsersRol(rol)}
               />
               <ActionIconButton
@@ -168,7 +168,7 @@ export function RolesTab() {
                     ? "Los roles del sistema no se editan"
                     : "Editar descripción"
                 }
-                icon={<Pencil className="size-4" />}
+                icon={<Pencil className="size-3.5" />}
                 disabled={rol.isSystem}
                 onClick={() => {
                   setActionError(null);
@@ -183,7 +183,7 @@ export function RolesTab() {
                     ? "Rol protegido, no puede eliminarse"
                     : "Eliminar rol"
                 }
-                icon={<Trash2 className="size-4" />}
+                icon={<Trash2 className="size-3.5" />}
                 destructive
                 disabled={rol.isProtected || deleteMutation.isPending}
                 onClick={() => {
@@ -201,34 +201,54 @@ export function RolesTab() {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {actionError && <ErrorAlert message={actionError} />}
       {actionSuccess && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-800 dark:text-emerald-300">
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-300">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span>{actionSuccess}</span>
           </div>
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="size-6 shrink-0 text-emerald-700 hover:bg-emerald-500/15 hover:text-emerald-900 dark:text-emerald-300"
+            className="size-5 shrink-0 text-emerald-700 hover:bg-emerald-500/15 hover:text-emerald-900 dark:text-emerald-300"
             onClick={() => setActionSuccess(null)}
             aria-label="Cerrar notificación"
           >
-            <X className="size-3.5" />
+            <X className="size-3" />
           </Button>
         </div>
       )}
 
-      <DataTableCard
-        title="Roles del realm"
-        description={`${roles.length} rol(es) disponible(s)`}
-        filters={
+      <Card className="gap-0 border-border/80 py-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3.5 py-2.5">
+          <div className="flex flex-1 flex-wrap items-center gap-2">
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Buscar rol por nombre..."
+              className="w-full sm:w-64 [&_input]:h-8 [&_input]:text-xs [&_svg]:top-2 [&_svg]:size-3.5"
+            />
+            <div className="flex h-8 items-center gap-2 rounded-md border border-border/80 bg-muted/30 px-2.5">
+              <Switch
+                id="roles-include-system"
+                checked={includeSystem}
+                onCheckedChange={setIncludeSystem}
+              />
+              <Label
+                htmlFor="roles-include-system"
+                className="cursor-pointer text-xs font-medium text-muted-foreground"
+              >
+                Roles del sistema
+              </Label>
+            </div>
+          </div>
+
           <Button
             size="sm"
-            className="h-9"
+            className="h-8 text-xs"
             onClick={() => {
               setActionError(null);
               setActionSuccess(null);
@@ -236,51 +256,32 @@ export function RolesTab() {
               setIsFormOpen(true);
             }}
           >
-            <Plus className="mr-1.5 size-4" />
+            <Plus className="mr-1.5 size-3.5" />
             Nuevo rol
           </Button>
-        }
-        isLoading={rolesQuery.isLoading}
-        errorMessage={
-          rolesQuery.isError ? getApiErrorMessage(rolesQuery.error) : null
-        }
-      >
-        <DataTable
-          columns={columns}
-          data={roles}
-          getRowId={(rol) => rol.id}
-          toolbarLeft={
-            <>
-              <SearchInput
-                value={search}
-                onChange={setSearch}
-                placeholder="Buscar rol por nombre..."
-                className="w-full sm:w-72"
+        </div>
+
+        <CardContent className="p-3">
+          <DataTable
+            columns={columns}
+            data={roles}
+            getRowId={(rol) => rol.id}
+            isLoading={rolesQuery.isLoading}
+            errorMessage={
+              rolesQuery.isError ? getApiErrorMessage(rolesQuery.error) : null
+            }
+            showColumnToggle={false}
+            tableClassName="[&_th]:h-8 [&_td]:py-1.5"
+            emptyState={
+              <EmptyState
+                icon={<Shield className="size-8" />}
+                title="No hay roles para mostrar"
+                description="Crea roles como registro_admin, registro_operador o registro_consulta."
               />
-              <div className="flex h-9 items-center gap-2 rounded-md border border-border/80 bg-muted/30 px-3">
-                <Switch
-                  id="roles-include-system"
-                  checked={includeSystem}
-                  onCheckedChange={setIncludeSystem}
-                />
-                <Label
-                  htmlFor="roles-include-system"
-                  className="cursor-pointer text-xs font-medium text-muted-foreground"
-                >
-                  Mostrar roles del sistema
-                </Label>
-              </div>
-            </>
-          }
-          emptyState={
-            <EmptyState
-              icon={<Shield className="size-10" />}
-              title="No hay roles para mostrar"
-              description="Crea roles como registro_admin, registro_operador o registro_consulta."
-            />
-          }
-        />
-      </DataTableCard>
+            }
+          />
+        </CardContent>
+      </Card>
 
       <RoleFormDialog
         open={isFormOpen}

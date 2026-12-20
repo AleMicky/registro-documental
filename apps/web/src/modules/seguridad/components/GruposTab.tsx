@@ -15,7 +15,6 @@ import {
   ActionIconButton,
   ConfirmDialog,
   DataTable,
-  DataTableCard,
   DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
@@ -24,6 +23,7 @@ import {
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { getApiErrorMessage } from "@/lib/api";
 import {
   useCreateGrupoMutation,
@@ -79,24 +79,24 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
           const item = row.original;
           return (
             <div
-              className="flex items-center gap-2 py-0.5 font-medium"
-              style={{ paddingLeft: `${item.depth * 20}px` }}
+              className="flex items-center gap-2 font-medium"
+              style={{ paddingLeft: `${item.depth * 18}px` }}
             >
               {item.depth > 0 ? (
-                <CornerDownRight className="size-3.5 shrink-0 text-muted-foreground/70" />
+                <CornerDownRight className="size-3 shrink-0 text-muted-foreground/70" />
               ) : null}
-              <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-amber-500/12 text-amber-600 dark:text-amber-400">
-                <Folder className="size-3.5" />
+              <div className="flex size-6 shrink-0 items-center justify-center rounded bg-amber-500/12 text-amber-600 dark:text-amber-400">
+                <Folder className="size-3" />
               </div>
-              <span className="text-sm font-medium text-foreground">
+              <span className="text-xs font-medium text-foreground">
                 {item.name}
               </span>
               {item.grupo.subGroupCount > 0 && (
                 <Badge
                   variant="secondary"
-                  className="text-[10px] font-medium tabular-nums"
+                  className="h-4 px-1.5 text-[10px] font-medium tabular-nums"
                 >
-                  {item.grupo.subGroupCount} subgrupo(s)
+                  {item.grupo.subGroupCount} sub
                 </Badge>
               )}
             </div>
@@ -131,13 +131,13 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
                   <Badge
                     key={roleName}
                     variant="outline"
-                    className="border-primary/25 bg-primary/8 font-mono text-[11px] text-primary"
+                    className="h-5 border-primary/25 bg-primary/8 px-1.5 font-mono text-[10px] text-primary"
                   >
                     {roleName}
                   </Badge>
                 ))
               ) : (
-                <span className="text-xs italic text-muted-foreground/70">
+                <span className="text-xs italic text-muted-foreground/60">
                   Sin roles
                 </span>
               )}
@@ -157,10 +157,10 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
         cell: ({ row }) => {
           const item = row.original;
           return (
-            <div className="flex items-center justify-end gap-1">
+            <div className="flex items-center justify-end gap-0.5 [&_button]:size-7">
               <ActionIconButton
                 label="Gestionar miembros y roles"
-                icon={<Settings2 className="size-4" />}
+                icon={<Settings2 className="size-3.5" />}
                 onClick={() => {
                   setActionError(null);
                   setActionSuccess(null);
@@ -169,7 +169,7 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
               />
               <ActionIconButton
                 label="Crear subgrupo"
-                icon={<FolderPlus className="size-4" />}
+                icon={<FolderPlus className="size-3.5" />}
                 onClick={() => {
                   setActionError(null);
                   setActionSuccess(null);
@@ -180,7 +180,7 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
               />
               <ActionIconButton
                 label="Renombrar grupo"
-                icon={<Pencil className="size-4" />}
+                icon={<Pencil className="size-3.5" />}
                 onClick={() => {
                   setActionError(null);
                   setActionSuccess(null);
@@ -191,7 +191,7 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
               />
               <ActionIconButton
                 label="Eliminar grupo"
-                icon={<Trash2 className="size-4" />}
+                icon={<Trash2 className="size-3.5" />}
                 destructive
                 disabled={deleteMutation.isPending}
                 onClick={() => {
@@ -209,34 +209,38 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {actionError && <ErrorAlert message={actionError} />}
       {actionSuccess && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-800 dark:text-emerald-300">
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-300">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span>{actionSuccess}</span>
           </div>
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="size-6 shrink-0 text-emerald-700 hover:bg-emerald-500/15 hover:text-emerald-900 dark:text-emerald-300"
+            className="size-5 shrink-0 text-emerald-700 hover:bg-emerald-500/15 hover:text-emerald-900 dark:text-emerald-300"
             onClick={() => setActionSuccess(null)}
             aria-label="Cerrar notificación"
           >
-            <X className="size-3.5" />
+            <X className="size-3" />
           </Button>
         </div>
       )}
 
-      <DataTableCard
-        title="Grupos organizacionales"
-        description={`${flatGrupos.length} grupo(s) y subgrupo(s) registrados en Keycloak`}
-        filters={
+      <Card className="gap-0 border-border/80 py-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3.5 py-2.5">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Buscar grupo por nombre..."
+            className="w-full sm:w-64 [&_input]:h-8 [&_input]:text-xs [&_svg]:top-2 [&_svg]:size-3.5"
+          />
           <Button
             size="sm"
-            className="h-9"
+            className="h-8 text-xs"
             onClick={() => {
               setActionError(null);
               setActionSuccess(null);
@@ -245,37 +249,33 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
               setIsFormOpen(true);
             }}
           >
-            <Plus className="mr-1.5 size-4" />
+            <Plus className="mr-1.5 size-3.5" />
             Nuevo grupo
           </Button>
-        }
-        isLoading={gruposQuery.isLoading}
-        errorMessage={
-          gruposQuery.isError ? getApiErrorMessage(gruposQuery.error) : null
-        }
-      >
-        <DataTable
-          columns={columns}
-          data={flatGrupos}
-          getRowId={(item) => item.id}
-          initialPageSize={20}
-          toolbarLeft={
-            <SearchInput
-              value={search}
-              onChange={setSearch}
-              placeholder="Buscar grupo por nombre..."
-              className="w-full sm:w-72"
-            />
-          }
-          emptyState={
-            <EmptyState
-              icon={<FolderTree className="size-10" />}
-              title="No hay grupos creados"
-              description="Crea grupos por gerencia o unidad para asignar permisos y miembros de forma centralizada."
-            />
-          }
-        />
-      </DataTableCard>
+        </div>
+
+        <CardContent className="p-3">
+          <DataTable
+            columns={columns}
+            data={flatGrupos}
+            getRowId={(item) => item.id}
+            initialPageSize={20}
+            isLoading={gruposQuery.isLoading}
+            errorMessage={
+              gruposQuery.isError ? getApiErrorMessage(gruposQuery.error) : null
+            }
+            showColumnToggle={false}
+            tableClassName="[&_th]:h-8 [&_td]:py-1.5"
+            emptyState={
+              <EmptyState
+                icon={<FolderTree className="size-8" />}
+                title="No hay grupos creados"
+                description="Crea grupos por gerencia o unidad para asignar permisos y miembros de forma centralizada."
+              />
+            }
+          />
+        </CardContent>
+      </Card>
 
       <GrupoFormDialog
         open={isFormOpen}

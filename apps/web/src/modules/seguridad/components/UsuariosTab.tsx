@@ -2,7 +2,6 @@ import {
   CheckCircle2,
   Download,
   KeyRound,
-  Mail,
   MoreHorizontal,
   Pencil,
   Shield,
@@ -17,7 +16,6 @@ import {
   ActionIconButton,
   ConfirmDialog,
   DataTable,
-  DataTableCard,
   DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
@@ -27,6 +25,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -135,29 +134,27 @@ export function UsuariosTab({
           const displayName = usuario.fullName?.trim() || usuario.username;
 
           return (
-            <div className="flex items-center gap-3 py-0.5">
-              <Avatar className="size-8 border border-border/70">
-                <AvatarFallback className="bg-primary/10 text-[11px] font-semibold text-primary">
+            <div className="flex items-center gap-2.5">
+              <Avatar size="sm" className="border border-border/70">
+                <AvatarFallback className="bg-primary/10 text-[10px] font-semibold text-primary">
                   {getUserInitials(usuario.fullName, usuario.username)}
                 </AvatarFallback>
               </Avatar>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="truncate text-sm font-medium text-foreground">
-                    {displayName}
-                  </span>
-                  {isSelf && (
-                    <Badge
-                      variant="outline"
-                      className="h-4 border-primary/30 bg-primary/8 px-1.5 text-[10px] font-medium text-primary"
-                    >
-                      Tú
-                    </Badge>
-                  )}
-                </div>
-                <span className="block truncate font-mono text-xs text-muted-foreground">
+              <div className="flex min-w-0 items-baseline gap-1.5">
+                <span className="truncate text-xs font-medium text-foreground">
+                  {displayName}
+                </span>
+                <span className="truncate font-mono text-[11px] text-muted-foreground">
                   @{usuario.username}
                 </span>
+                {isSelf && (
+                  <Badge
+                    variant="outline"
+                    className="h-4 border-primary/30 bg-primary/8 px-1 text-[10px] font-medium text-primary"
+                  >
+                    Tú
+                  </Badge>
+                )}
               </div>
             </div>
           );
@@ -166,22 +163,17 @@ export function UsuariosTab({
       {
         accessorKey: "email",
         meta: {
-          label: "Correo electrónico",
-          cellClassName: "text-sm text-muted-foreground",
+          label: "Correo",
+          cellClassName: "text-xs text-muted-foreground",
         },
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Correo electrónico" />
+          <DataTableColumnHeader column={column} title="Correo" />
         ),
         cell: ({ row }) =>
           row.original.email ? (
-            <div className="flex items-center gap-1.5 text-muted-foreground">
-              <Mail className="size-3.5 shrink-0 opacity-60" />
-              <span className="truncate">{row.original.email}</span>
-            </div>
+            <span className="truncate">{row.original.email}</span>
           ) : (
-            <span className="text-xs italic text-muted-foreground/70">
-              Sin correo
-            </span>
+            <span className="italic text-muted-foreground/60">—</span>
           ),
       },
       {
@@ -195,11 +187,11 @@ export function UsuariosTab({
           const needsTwoFactor =
             usuario.requiredActions.includes("CONFIGURE_TOTP");
           return (
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
               {usuario.enabled ? (
                 <Badge
                   variant="outline"
-                  className="gap-1.5 border-emerald-500/30 bg-emerald-500/10 font-medium text-emerald-700 dark:text-emerald-400"
+                  className="h-5 gap-1 border-emerald-500/30 bg-emerald-500/10 px-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
                 >
                   <span className="size-1.5 rounded-full bg-emerald-500" />
                   Habilitado
@@ -207,7 +199,7 @@ export function UsuariosTab({
               ) : (
                 <Badge
                   variant="outline"
-                  className="gap-1.5 border-border bg-muted/60 font-medium text-muted-foreground"
+                  className="h-5 gap-1 border-border bg-muted/60 px-1.5 text-[11px] font-medium text-muted-foreground"
                 >
                   <span className="size-1.5 rounded-full bg-muted-foreground/60" />
                   Deshabilitado
@@ -216,7 +208,7 @@ export function UsuariosTab({
               {needsTwoFactor && (
                 <Badge
                   variant="outline"
-                  className="border-amber-500/35 bg-amber-500/10 text-[10px] font-medium text-amber-700 dark:text-amber-400"
+                  className="h-5 border-amber-500/35 bg-amber-500/10 px-1.5 text-[10px] font-medium text-amber-700 dark:text-amber-400"
                 >
                   2FA pendiente
                 </Badge>
@@ -251,10 +243,10 @@ export function UsuariosTab({
           const isSelf = usuario.id === currentUserId;
 
           return (
-            <div className="flex items-center justify-end gap-1">
+            <div className="flex items-center justify-end gap-0.5 [&_button]:size-7">
               <ActionIconButton
                 label="Gestionar roles y grupos"
-                icon={<Shield className="size-4" />}
+                icon={<Shield className="size-3.5" />}
                 onClick={() => {
                   setActionError(null);
                   setActionSuccess(null);
@@ -263,7 +255,7 @@ export function UsuariosTab({
               />
               <ActionIconButton
                 label="Editar usuario"
-                icon={<Pencil className="size-4" />}
+                icon={<Pencil className="size-3.5" />}
                 onClick={() => {
                   setActionError(null);
                   setActionSuccess(null);
@@ -276,13 +268,13 @@ export function UsuariosTab({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="size-8"
+                    className="size-7"
                     aria-label="Más acciones"
                   >
-                    <MoreHorizontal className="size-4" />
+                    <MoreHorizontal className="size-3.5" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuContent align="end" className="w-48">
                   <DropdownMenuItem
                     onClick={() => {
                       setActionError(null);
@@ -290,7 +282,7 @@ export function UsuariosTab({
                       setManagingAccess(usuario);
                     }}
                   >
-                    <Shield className="size-4" />
+                    <Shield className="size-3.5" />
                     Roles y grupos
                   </DropdownMenuItem>
                   <DropdownMenuItem
@@ -300,7 +292,7 @@ export function UsuariosTab({
                       setManagingTwoFactor(usuario);
                     }}
                   >
-                    <Smartphone className="size-4" />
+                    <Smartphone className="size-3.5" />
                     Doble factor (2FA)
                   </DropdownMenuItem>
                   <DropdownMenuItem
@@ -310,7 +302,7 @@ export function UsuariosTab({
                       setResettingPassword(usuario);
                     }}
                   >
-                    <KeyRound className="size-4" />
+                    <KeyRound className="size-3.5" />
                     Restablecer contraseña
                   </DropdownMenuItem>
                   <DropdownMenuItem
@@ -320,7 +312,7 @@ export function UsuariosTab({
                       setEditing(usuario);
                     }}
                   >
-                    <Pencil className="size-4" />
+                    <Pencil className="size-3.5" />
                     Editar perfil
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
@@ -333,7 +325,7 @@ export function UsuariosTab({
                       setDeleting(usuario);
                     }}
                   >
-                    <Trash2 className="size-4" />
+                    <Trash2 className="size-3.5" />
                     {isSelf ? "Tu propia cuenta" : "Eliminar usuario"}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -349,131 +341,128 @@ export function UsuariosTab({
   const hasActiveFilters = Boolean(search.trim()) || statusFilter !== "ALL";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {actionError && <ErrorAlert message={actionError} />}
       {actionSuccess && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-800 dark:text-emerald-300">
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-300">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span>{actionSuccess}</span>
           </div>
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="size-6 shrink-0 text-emerald-700 hover:bg-emerald-500/15 hover:text-emerald-900 dark:text-emerald-300"
+            className="size-5 shrink-0 text-emerald-700 hover:bg-emerald-500/15 hover:text-emerald-900 dark:text-emerald-300"
             onClick={() => setActionSuccess(null)}
             aria-label="Cerrar notificación"
           >
-            <X className="size-3.5" />
+            <X className="size-3" />
           </Button>
         </div>
       )}
 
-      <DataTableCard
-        title="Directorio de usuarios"
-        description={
-          meta
-            ? `${meta.total} cuenta(s) registrada(s) en Keycloak`
-            : "Consultando usuarios..."
-        }
-        filters={
-          <div className="flex flex-wrap items-center gap-2">
+      <Card className="gap-0 border-border/80 py-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3.5 py-2.5">
+          <div className="flex flex-1 flex-wrap items-center gap-2">
+            <SearchInput
+              value={search}
+              onChange={(value) => {
+                setSearch(value);
+                setPage(1);
+              }}
+              placeholder="Buscar usuario, nombre o correo..."
+              className="w-full sm:w-64 [&_input]:h-8 [&_input]:text-xs [&_svg]:top-2 [&_svg]:size-3.5"
+            />
+            <Select
+              value={statusFilter}
+              onValueChange={(value) => {
+                setStatusFilter(value);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="h-8 w-full text-xs sm:w-38">
+                <SelectValue placeholder="Estado" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">Todos los estados</SelectItem>
+                <SelectItem value="ENABLED">Habilitados</SelectItem>
+                <SelectItem value="DISABLED">Deshabilitados</SelectItem>
+              </SelectContent>
+            </Select>
+            {hasActiveFilters && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-8 px-2 text-xs text-muted-foreground"
+                onClick={() => {
+                  setSearch("");
+                  setStatusFilter("ALL");
+                  setPage(1);
+                }}
+              >
+                <X className="mr-1 size-3" />
+                Limpiar
+              </Button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5">
             <Button
               variant="outline"
               size="sm"
-              className="h-9"
+              className="h-8 text-xs"
               onClick={() => {
                 setActionError(null);
                 setActionSuccess(null);
                 setIsImportOpen(true);
               }}
             >
-              <Download className="mr-1.5 size-4" />
-              Importar de Alfresco
+              <Download className="mr-1.5 size-3.5" />
+              Importar Alfresco
             </Button>
             <Button
               size="sm"
-              className="h-9"
+              className="h-8 text-xs"
               onClick={() => {
                 setActionError(null);
                 setActionSuccess(null);
                 setIsCreateOpen(true);
               }}
             >
-              <UserPlus className="mr-1.5 size-4" />
+              <UserPlus className="mr-1.5 size-3.5" />
               Nuevo usuario
             </Button>
           </div>
-        }
-        isLoading={usuariosQuery.isLoading}
-        errorMessage={
-          usuariosQuery.isError
-            ? getApiErrorMessage(usuariosQuery.error)
-            : null
-        }
-      >
-        <DataTable
-          columns={columns}
-          data={items}
-          getRowId={(usuario) => usuario.id}
-          toolbarLeft={
-            <>
-              <SearchInput
-                value={search}
-                onChange={(value) => {
-                  setSearch(value);
-                  setPage(1);
-                }}
-                placeholder="Buscar por usuario, nombre o correo..."
-                className="w-full sm:w-72"
+        </div>
+
+        <CardContent className="p-3">
+          <DataTable
+            columns={columns}
+            data={items}
+            getRowId={(usuario) => usuario.id}
+            isLoading={usuariosQuery.isLoading}
+            errorMessage={
+              usuariosQuery.isError
+                ? getApiErrorMessage(usuariosQuery.error)
+                : null
+            }
+            showColumnToggle={false}
+            tableClassName="[&_th]:h-8 [&_td]:py-1.5"
+            serverPagination={
+              meta ? { meta, onPageChange: setPage } : undefined
+            }
+            emptyState={
+              <EmptyState
+                icon={<Users className="size-8" />}
+                title="No se encontraron usuarios"
+                description="Crea un nuevo usuario o ajusta los criterios de búsqueda."
               />
-              <Select
-                value={statusFilter}
-                onValueChange={(value) => {
-                  setStatusFilter(value);
-                  setPage(1);
-                }}
-              >
-                <SelectTrigger className="h-9 w-full sm:w-44">
-                  <SelectValue placeholder="Estado" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">Todos los estados</SelectItem>
-                  <SelectItem value="ENABLED">Solo habilitados</SelectItem>
-                  <SelectItem value="DISABLED">Solo deshabilitados</SelectItem>
-                </SelectContent>
-              </Select>
-              {hasActiveFilters && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-9 px-2.5 text-xs text-muted-foreground"
-                  onClick={() => {
-                    setSearch("");
-                    setStatusFilter("ALL");
-                    setPage(1);
-                  }}
-                >
-                  <X className="mr-1 size-3.5" />
-                  Limpiar filtros
-                </Button>
-              )}
-            </>
-          }
-          serverPagination={
-            meta ? { meta, onPageChange: setPage } : undefined
-          }
-          emptyState={
-            <EmptyState
-              icon={<Users className="size-10" />}
-              title="No se encontraron usuarios"
-              description="Crea un nuevo usuario o ajusta los criterios de búsqueda."
-            />
-          }
-        />
-      </DataTableCard>
+            }
+          />
+        </CardContent>
+      </Card>
 
       <CreateUsuarioDialog
         open={isCreateOpen}
