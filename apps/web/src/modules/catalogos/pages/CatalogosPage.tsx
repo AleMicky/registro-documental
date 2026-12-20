@@ -1,96 +1,308 @@
+import { useQueryClient } from "@tanstack/react-query";
 import {
+  AlertTriangle,
   Building2,
+  CheckCircle2,
   FileType,
   FolderKanban,
   Hash,
-  Loader2,
+  RefreshCw,
   ShieldAlert,
   SlidersHorizontal,
 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { ErrorAlert, PageContainer, PageHeader } from "@/components/common";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { useMiAccesoQuery } from "@/modules/seguridad";
 import { AreasTab } from "../components/AreasTab";
 import { CorrelativosTab } from "../components/CorrelativosTab";
 import { MetadatosTab } from "../components/MetadatosTab";
 import { PlantillasTab } from "../components/PlantillasTab";
 import { TiposDocumentalesTab } from "../components/TiposDocumentalesTab";
+import {
+  useAreasQuery,
+  useCorrelativosSeriesQuery,
+  useMetadatosCamposQuery,
+  usePlantillasQuery,
+  useRetencionAlertasQuery,
+  useTiposDocumentalesQuery,
+} from "../hooks/useCatalogos";
+
+type CatalogoTabValue =
+  | "areas"
+  | "tipos"
+  | "metadatos"
+  | "correlativos"
+  | "plantillas";
+
+const VALID_TABS: readonly CatalogoTabValue[] = [
+  "areas",
+  "tipos",
+  "metadatos",
+  "correlativos",
+  "plantillas",
+];
+
+function parseTabParam(raw: string | null): CatalogoTabValue {
+  if (raw && (VALID_TABS as readonly string[]).includes(raw)) {
+    return raw as CatalogoTabValue;
+  }
+  return "areas";
+}
 
 export function CatalogosPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const queryClient = useQueryClient();
+
+  const activeTab = parseTabParam(searchParams.get("tab"));
+
+  const handleTabChange = (next: string) => {
+    const tab = parseTabParam(next);
+    setSearchParams(
+      (prev) => {
+        const updated = new URLSearchParams(prev);
+        if (tab === "areas") {
+          updated.delete("tab");
+        } else {
+          updated.set("tab", tab);
+        }
+        return updated;
+      },
+      { replace: true },
+    );
+  };
+
   const miAccesoQuery = useMiAccesoQuery();
   const canManageSecurity = miAccesoQuery.data?.canManageSecurity ?? false;
 
+  const areasQuery = useAreasQuery(false, canManageSecurity);
+  const tiposQuery = useTiposDocumentalesQuery(false, canManageSecurity);
+  const alertasQuery = useRetencionAlertasQuery(canManageSecurity);
+  const metadatosQuery = useMetadatosCamposQuery({}, canManageSecurity);
+  const correlativosQuery = useCorrelativosSeriesQuery(canManageSecurity);
+  const plantillasQuery = usePlantillasQuery(false, canManageSecurity);
+
+  const counts = useMemo(() => {
+    const alertas = alertasQuery.data;
+    const totalVencidos = alertas?.totalVencidos ?? 0;
+    const totalProximos = alertas?.totalProximos ?? 0;
+    return {
+      areas: areasQuery.data?.length,
+      tipos: tiposQuery.data?.length,
+      metadatos: metadatosQuery.data?.length,
+      correlativos: correlativosQuery.data?.length,
+      plantillas: plantillasQuery.data?.length,
+      totalVencidos,
+      totalProximos,
+      totalAlertas: totalVencidos + totalProximos,
+    };
+  }, [
+    areasQuery.data?.length,
+    tiposQuery.data?.length,
+    metadatosQuery.data?.length,
+    correlativosQuery.data?.length,
+    plantillasQuery.data?.length,
+    alertasQuery.data,
+  ]);
+
+  const handleRefreshAll = async () => {
+    setIsRefreshing(true);
+    try {
+      await queryClient.invalidateQueries({ queryKey: ["catalogos"] });
+    } finally {
+      setTimeout(() => setIsRefreshing(false), 350);
+    }
+  };
+
+  const requiredAdminRoles = miAccesoQuery.data?.requiredAdminRoles?.length
+    ? miAccesoQuery.data.requiredAdminRoles
+    : ["registro_admin"];
+
   return (
-    <PageContainer>
+    <PageContainer className="space-y-3">
       <PageHeader
         title="Catálogos y Retención"
-        description="Administración de áreas/gerencias, tipos documentales con políticas de retención, metadatos dinámicos y plantillas de carpetas."
+        description="Áreas, tipos documentales, retención, metadatos dinámicos, correlativos y plantillas ACL."
+        badge={
+          canManageSecurity && !alertasQuery.isLoading ? (
+            counts.totalAlertas > 0 ? (
+              <button
+                type="button"
+                onClick={() => handleTabChange("tipos")}
+                className={cn(
+                  "inline-flex h-5.5 cursor-pointer items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition-colors",
+                  counts.totalVencidos > 0
+                    ? "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/15"
+                    : "border-amber-500/40 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-400",
+                )}
+              >
+                <AlertTriangle className="size-3" />
+                <span className="tabular-nums">
+                  {counts.totalAlertas} alerta(s)
+                </span>
+              </button>
+            ) : (
+              <Badge
+                variant="outline"
+                className="h-5.5 gap-1 border-emerald-500/30 bg-emerald-500/10 px-2 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
+              >
+                <CheckCircle2 className="size-3" />
+                Retención al día
+              </Badge>
+            )
+          ) : undefined
+        }
+        actions={
+          canManageSecurity ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 text-xs"
+              onClick={handleRefreshAll}
+              disabled={isRefreshing}
+            >
+              <RefreshCw
+                className={cn("size-3.5", isRefreshing && "animate-spin")}
+              />
+              Actualizar
+            </Button>
+          ) : undefined
+        }
       />
 
       {miAccesoQuery.isLoading ? (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" />
-          Verificando permisos de administración...
+        <div className="space-y-3">
+          <Skeleton className="h-9 w-full max-w-2xl rounded-lg" />
+          <Skeleton className="h-72 w-full rounded-xl" />
         </div>
       ) : miAccesoQuery.isError ? (
         <ErrorAlert message={getApiErrorMessage(miAccesoQuery.error)} />
       ) : !canManageSecurity ? (
-        <Card>
-          <CardContent className="flex items-start gap-3 py-6">
-            <ShieldAlert className="mt-0.5 size-5 shrink-0 text-amber-500" />
+        <Card className="gap-0 border-border/80 py-0">
+          <CardContent className="flex items-start gap-3 p-4">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/12 text-amber-600 dark:text-amber-400">
+              <ShieldAlert className="size-4" />
+            </div>
             <div className="space-y-1">
-              <p className="text-sm font-medium">Acceso restringido</p>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm font-semibold text-foreground">
+                Acceso restringido
+              </p>
+              <p className="text-xs text-muted-foreground">
                 Solo cuentas administradoras pueden modificar los catálogos
                 institucionales y políticas de retención.
               </p>
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <span className="text-[11px] text-muted-foreground">
+                  Roles requeridos:
+                </span>
+                {requiredAdminRoles.map((role) => (
+                  <Badge
+                    key={role}
+                    variant="outline"
+                    className="h-5 font-mono text-[10px] font-medium"
+                  >
+                    {role}
+                  </Badge>
+                ))}
+              </div>
             </div>
           </CardContent>
         </Card>
       ) : (
-        <Tabs defaultValue="areas" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="areas">
-              <Building2 className="size-4" />
-              Áreas / Gerencias
-            </TabsTrigger>
-            <TabsTrigger value="tipos">
-              <FileType className="size-4" />
-              Tipos y Retención
-            </TabsTrigger>
-            <TabsTrigger value="metadatos">
-              <SlidersHorizontal className="size-4" />
-              Metadatos
-            </TabsTrigger>
-            <TabsTrigger value="correlativos">
-              <Hash className="size-4" />
-              Correlativos
-            </TabsTrigger>
-            <TabsTrigger value="plantillas">
-              <FolderKanban className="size-4" />
-              Plantillas de Carpetas
-            </TabsTrigger>
-          </TabsList>
+        <Tabs
+          value={activeTab}
+          onValueChange={handleTabChange}
+          className="space-y-3"
+        >
+          <div className="overflow-x-auto pb-0.5">
+            <TabsList className="h-9 gap-0.5 rounded-lg bg-muted/70 p-0.5">
+              <TabsTrigger value="areas" className="gap-1.5 px-3 text-xs">
+                <Building2 className="size-3.5" />
+                <span>Áreas</span>
+                {typeof counts.areas === "number" && (
+                  <span className="rounded-full bg-background/80 px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+                    {counts.areas}
+                  </span>
+                )}
+              </TabsTrigger>
 
-          <TabsContent value="areas">
+              <TabsTrigger value="tipos" className="gap-1.5 px-3 text-xs">
+                <FileType className="size-3.5" />
+                <span>Tipos y Retención</span>
+                {typeof counts.tipos === "number" && (
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 text-[10px] font-medium tabular-nums",
+                      counts.totalVencidos > 0
+                        ? "bg-destructive/15 text-destructive"
+                        : counts.totalProximos > 0
+                          ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                          : "bg-background/80 text-muted-foreground",
+                    )}
+                  >
+                    {counts.tipos}
+                  </span>
+                )}
+              </TabsTrigger>
+
+              <TabsTrigger value="metadatos" className="gap-1.5 px-3 text-xs">
+                <SlidersHorizontal className="size-3.5" />
+                <span>Metadatos</span>
+                {typeof counts.metadatos === "number" && (
+                  <span className="rounded-full bg-background/80 px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+                    {counts.metadatos}
+                  </span>
+                )}
+              </TabsTrigger>
+
+              <TabsTrigger value="correlativos" className="gap-1.5 px-3 text-xs">
+                <Hash className="size-3.5" />
+                <span>Correlativos</span>
+                {typeof counts.correlativos === "number" && (
+                  <span className="rounded-full bg-background/80 px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+                    {counts.correlativos}
+                  </span>
+                )}
+              </TabsTrigger>
+
+              <TabsTrigger value="plantillas" className="gap-1.5 px-3 text-xs">
+                <FolderKanban className="size-3.5" />
+                <span>Plantillas ACL</span>
+                {typeof counts.plantillas === "number" && (
+                  <span className="rounded-full bg-background/80 px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+                    {counts.plantillas}
+                  </span>
+                )}
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          <TabsContent value="areas" className="mt-0">
             <AreasTab />
           </TabsContent>
 
-          <TabsContent value="tipos">
+          <TabsContent value="tipos" className="mt-0">
             <TiposDocumentalesTab />
           </TabsContent>
 
-          <TabsContent value="metadatos">
+          <TabsContent value="metadatos" className="mt-0">
             <MetadatosTab />
           </TabsContent>
 
-          <TabsContent value="correlativos">
+          <TabsContent value="correlativos" className="mt-0">
             <CorrelativosTab />
           </TabsContent>
 
-          <TabsContent value="plantillas">
+          <TabsContent value="plantillas" className="mt-0">
             <PlantillasTab />
           </TabsContent>
         </Tabs>

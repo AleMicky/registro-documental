@@ -1,23 +1,31 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  AlignLeft,
+  Calendar,
+  DollarSign,
   Globe,
+  Hash,
+  List,
   Loader2,
   Pencil,
   Plus,
+  Power,
   SlidersHorizontal,
+  ToggleLeft,
   Trash2,
+  Type,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   ActionIconButton,
   ConfirmDialog,
   DataTable,
-  DataTableCard,
   DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
   FormField,
+  SearchInput,
   type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
@@ -38,8 +46,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { getApiErrorMessage } from "@/lib/api";
+import { toast } from "@/lib/toast";
 import {
   useCreateMetadatoCampoMutation,
   useDeleteMetadatoCampoMutation,
@@ -56,10 +69,31 @@ import {
   type CatTipoDocumental,
   METADATO_TIPO_DATO_LABELS,
   METADATO_TIPOS_DATO,
+  type MetadatoTipoDato,
 } from "../types/catalogos.types";
+import {
+  type ActiveStatusFilter,
+  CatalogStatusBadge,
+  COMPACT_SEARCH_CLASS,
+  COMPACT_TABLE_CLASS,
+  CompactCatalogCard,
+  FormSection,
+  StatusFilterPills,
+  SwitchCard,
+} from "./CatalogosUi";
 
 const GLOBAL_VALUE = "__GLOBAL__";
 const FILTER_ALL = "__ALL__";
+
+const TIPO_DATO_ICONS: Record<MetadatoTipoDato, typeof Type> = {
+  TEXTO: Type,
+  TEXTAREA: AlignLeft,
+  NUMERO: Hash,
+  MONEDA: DollarSign,
+  FECHA: Calendar,
+  BOOLEANO: ToggleLeft,
+  SELECCION: List,
+};
 
 function slugifyClave(text: string): string {
   return text
@@ -121,6 +155,16 @@ function MetadatoCampoFormBody({
   });
 
   const tipoDato = useWatch({ control: form.control, name: "tipoDato" });
+  const watchedOpcionesTexto = useWatch({
+    control: form.control,
+    name: "opcionesTexto",
+  });
+  const parsedOpciones = useMemo(
+    () =>
+      tipoDato === "SELECCION" ? parseOpciones(watchedOpcionesTexto ?? "") : [],
+    [tipoDato, watchedOpcionesTexto],
+  );
+
   const etiquetaRegister = form.register("etiqueta");
   const claveRegister = form.register("clave");
 
@@ -132,138 +176,143 @@ function MetadatoCampoFormBody({
     >
       {errorMessage && <ErrorAlert message={errorMessage} />}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField
-          label="Ámbito de aplicación"
-          error={form.formState.errors.tipoDocumentalId?.message}
-        >
-          <Controller
-            control={form.control}
-            name="tipoDocumentalId"
-            render={({ field }) => (
-              <Select
-                value={field.value}
-                onValueChange={field.onChange}
-                disabled={isSubmitting}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Seleccionar ámbito" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={GLOBAL_VALUE}>
-                    Global (todos los documentos)
-                  </SelectItem>
-                  {tipos.map((tipo) => (
-                    <SelectItem key={tipo.id} value={tipo.id}>
-                      {tipo.nombre} ({tipo.codigo})
+      <FormSection title="Definición del campo">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FormField
+            label="Ámbito"
+            error={form.formState.errors.tipoDocumentalId?.message}
+          >
+            <Controller
+              control={form.control}
+              name="tipoDocumentalId"
+              render={({ field }) => (
+                <Select
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  disabled={isSubmitting}
+                >
+                  <SelectTrigger className="h-9 w-full">
+                    <SelectValue placeholder="Seleccionar ámbito" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={GLOBAL_VALUE}>
+                      Global (todos los documentos)
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </FormField>
+                    {tipos.map((tipo) => (
+                      <SelectItem key={tipo.id} value={tipo.id}>
+                        {tipo.nombre} ({tipo.codigo})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </FormField>
 
-        <FormField
-          label="Tipo de dato"
-          required
-          error={form.formState.errors.tipoDato?.message}
-        >
-          <Controller
-            control={form.control}
-            name="tipoDato"
-            render={({ field }) => (
-              <Select
-                value={field.value}
-                onValueChange={field.onChange}
-                disabled={isSubmitting}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {METADATO_TIPOS_DATO.map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {METADATO_TIPO_DATO_LABELS[t]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </FormField>
+          <FormField
+            label="Tipo de dato"
+            required
+            error={form.formState.errors.tipoDato?.message}
+          >
+            <Controller
+              control={form.control}
+              name="tipoDato"
+              render={({ field }) => (
+                <Select
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  disabled={isSubmitting}
+                >
+                  <SelectTrigger className="h-9 w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {METADATO_TIPOS_DATO.map((t) => (
+                      <SelectItem key={t} value={t}>
+                        {METADATO_TIPO_DATO_LABELS[t]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </FormField>
 
-        <FormField
-          label="Etiqueta visible"
-          htmlFor="meta-etiqueta"
-          required
-          error={form.formState.errors.etiqueta?.message}
-        >
-          <Input
-            id="meta-etiqueta"
-            placeholder="Ej. N° de Contrato"
-            disabled={isSubmitting}
-            {...etiquetaRegister}
-            onChange={(e) => {
-              etiquetaRegister.onChange(e);
-              if (!isEditing && !claveTouched) {
-                form.setValue("clave", slugifyClave(e.target.value), {
-                  shouldValidate: false,
-                });
-              }
-            }}
-          />
-        </FormField>
+          <FormField
+            label="Etiqueta visible"
+            htmlFor="meta-etiqueta"
+            required
+            error={form.formState.errors.etiqueta?.message}
+          >
+            <Input
+              id="meta-etiqueta"
+              placeholder="Ej. N° de Contrato"
+              className="h-9"
+              disabled={isSubmitting}
+              {...etiquetaRegister}
+              onChange={(e) => {
+                etiquetaRegister.onChange(e);
+                if (!isEditing && !claveTouched) {
+                  form.setValue("clave", slugifyClave(e.target.value), {
+                    shouldValidate: false,
+                  });
+                }
+              }}
+            />
+          </FormField>
 
-        <FormField
-          label="Clave interna (snake_case)"
-          htmlFor="meta-clave"
-          required
-          error={form.formState.errors.clave?.message}
-        >
-          <Input
-            id="meta-clave"
-            placeholder="Ej. numero_contrato"
-            className="font-mono text-xs"
-            disabled={isEditing || isSubmitting}
-            {...claveRegister}
-            onChange={(e) => {
-              setClaveTouched(true);
-              claveRegister.onChange(e);
-            }}
-          />
-        </FormField>
+          <FormField
+            label="Clave interna (snake_case)"
+            htmlFor="meta-clave"
+            required
+            error={form.formState.errors.clave?.message}
+          >
+            <Input
+              id="meta-clave"
+              placeholder="Ej. numero_contrato"
+              className="h-9 font-mono text-xs"
+              disabled={isEditing || isSubmitting}
+              {...claveRegister}
+              onChange={(e) => {
+                setClaveTouched(true);
+                claveRegister.onChange(e);
+              }}
+            />
+          </FormField>
 
-        <FormField
-          label="Ayuda / Placeholder (opcional)"
-          htmlFor="meta-desc"
-          error={form.formState.errors.descripcion?.message}
-        >
-          <Input
-            id="meta-desc"
-            placeholder="Texto guía que verá el usuario"
-            disabled={isSubmitting}
-            {...form.register("descripcion")}
-          />
-        </FormField>
+          <FormField
+            label="Ayuda / Placeholder"
+            htmlFor="meta-desc"
+            error={form.formState.errors.descripcion?.message}
+          >
+            <Input
+              id="meta-desc"
+              placeholder="Texto guía opcional"
+              className="h-9"
+              disabled={isSubmitting}
+              {...form.register("descripcion")}
+            />
+          </FormField>
 
-        <FormField
-          label="Orden de visualización"
-          htmlFor="meta-orden"
-          error={form.formState.errors.orden?.message}
-        >
-          <Input
-            id="meta-orden"
-            type="number"
-            min={0}
-            max={9999}
-            disabled={isSubmitting}
-            {...form.register("orden")}
-          />
-        </FormField>
+          <FormField
+            label="Orden"
+            htmlFor="meta-orden"
+            error={form.formState.errors.orden?.message}
+          >
+            <Input
+              id="meta-orden"
+              type="number"
+              min={0}
+              max={9999}
+              className="h-9"
+              disabled={isSubmitting}
+              {...form.register("orden")}
+            />
+          </FormField>
+        </div>
 
         {tipoDato === "SELECCION" && (
-          <div className="sm:col-span-2">
+          <div className="space-y-2">
             <FormField
               label="Opciones permitidas (una por línea o separadas por coma)"
               htmlFor="meta-opciones"
@@ -275,87 +324,107 @@ function MetadatoCampoFormBody({
                 rows={3}
                 disabled={isSubmitting}
                 placeholder={"Directorio\nGerencia General\nGerencia Legal"}
-                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex w-full rounded-md border border-input bg-transparent px-3 py-1.5 text-xs shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                 {...form.register("opcionesTexto")}
               />
             </FormField>
+
+            {parsedOpciones.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1 rounded-md border border-border/70 bg-muted/25 p-2">
+                <span className="mr-1 text-[10px] font-medium text-muted-foreground">
+                  {parsedOpciones.length} op.:
+                </span>
+                {parsedOpciones.map((opt) => (
+                  <Badge
+                    key={opt}
+                    variant="secondary"
+                    className="h-5 px-1.5 text-[10px] font-normal"
+                  >
+                    {opt}
+                  </Badge>
+                ))}
+              </div>
+            )}
           </div>
         )}
+      </FormSection>
 
-        <div className="grid gap-2.5 sm:col-span-2 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex items-center justify-between rounded-md border px-3 py-2">
-            <span className="text-xs font-medium">Obligatorio</span>
-            <Controller
-              control={form.control}
-              name="obligatorio"
-              render={({ field }) => (
-                <Switch
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                  disabled={isSubmitting}
-                />
-              )}
-            />
-          </div>
+      <FormSection title="Reglas y visibilidad">
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Controller
+            control={form.control}
+            name="obligatorio"
+            render={({ field }) => (
+              <SwitchCard
+                id="meta-obligatorio"
+                title="Obligatorio"
+                description="Requerido al subir o editar."
+                checked={field.value}
+                onCheckedChange={field.onChange}
+                disabled={isSubmitting}
+              />
+            )}
+          />
 
-          <div className="flex items-center justify-between rounded-md border px-3 py-2">
-            <span className="text-xs font-medium">Filtrable en búsqueda</span>
-            <Controller
-              control={form.control}
-              name="filtrable"
-              render={({ field }) => (
-                <Switch
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                  disabled={isSubmitting}
-                />
-              )}
-            />
-          </div>
+          <Controller
+            control={form.control}
+            name="filtrable"
+            render={({ field }) => (
+              <SwitchCard
+                id="meta-filtrable"
+                title="Filtrable en búsqueda"
+                description="Disponible en búsqueda avanzada."
+                checked={field.value}
+                onCheckedChange={field.onChange}
+                disabled={isSubmitting}
+              />
+            )}
+          />
 
-          <div className="flex items-center justify-between rounded-md border px-3 py-2">
-            <span className="text-xs font-medium">Visible en tabla</span>
-            <Controller
-              control={form.control}
-              name="visibleEnTabla"
-              render={({ field }) => (
-                <Switch
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                  disabled={isSubmitting}
-                />
-              )}
-            />
-          </div>
+          <Controller
+            control={form.control}
+            name="visibleEnTabla"
+            render={({ field }) => (
+              <SwitchCard
+                id="meta-tabla"
+                title="Visible en tabla"
+                description="Se muestra en listados."
+                checked={field.value}
+                onCheckedChange={field.onChange}
+                disabled={isSubmitting}
+              />
+            )}
+          />
 
-          <div className="flex items-center justify-between rounded-md border px-3 py-2">
-            <span className="text-xs font-medium">Activo</span>
-            <Controller
-              control={form.control}
-              name="activo"
-              render={({ field }) => (
-                <Switch
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                  disabled={isSubmitting}
-                />
-              )}
-            />
-          </div>
+          <Controller
+            control={form.control}
+            name="activo"
+            render={({ field }) => (
+              <SwitchCard
+                id="meta-activo"
+                title="Metadato activo"
+                description="Habilitado para captura."
+                checked={field.value}
+                onCheckedChange={field.onChange}
+                disabled={isSubmitting}
+              />
+            )}
+          />
         </div>
-      </div>
+      </FormSection>
 
       <DialogFooter>
         <Button
           type="button"
           variant="outline"
+          size="sm"
           onClick={onClose}
           disabled={isSubmitting}
         >
           Cancelar
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
+        <Button type="submit" size="sm" disabled={isSubmitting}>
+          {isSubmitting && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
           {isEditing ? "Guardar cambios" : "Crear metadato"}
         </Button>
       </DialogFooter>
@@ -364,10 +433,13 @@ function MetadatoCampoFormBody({
 }
 
 export function MetadatosTab() {
+  const [search, setSearch] = useState("");
   const [scopeFilter, setScopeFilter] = useState<string>(FILTER_ALL);
+  const [statusFilter, setStatusFilter] = useState<ActiveStatusFilter>("ALL");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<CatMetadatoCampo | null>(null);
   const [deleting, setDeleting] = useState<CatMetadatoCampo | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
   const tiposQuery = useTiposDocumentalesQuery(false);
@@ -377,26 +449,72 @@ export function MetadatosTab() {
   const updateMutation = useUpdateMetadatoCampoMutation();
   const deleteMutation = useDeleteMetadatoCampoMutation();
 
-  const tipos = tiposQuery.data ?? [];
-  const allCampos = camposQuery.data ?? [];
+  const tipos = useMemo(() => tiposQuery.data ?? [], [tiposQuery.data]);
+  const allCampos = useMemo(() => camposQuery.data ?? [], [camposQuery.data]);
 
-  const filteredCampos = allCampos.filter((campo) => {
-    if (scopeFilter === FILTER_ALL) return true;
-    if (scopeFilter === GLOBAL_VALUE) return campo.tipoDocumentalId === null;
-    return campo.tipoDocumentalId === scopeFilter;
-  });
+  const scopedCampos = useMemo(() => {
+    return allCampos.filter((campo) => {
+      if (scopeFilter === FILTER_ALL) return true;
+      if (scopeFilter === GLOBAL_VALUE) return campo.tipoDocumentalId === null;
+      return campo.tipoDocumentalId === scopeFilter;
+    });
+  }, [allCampos, scopeFilter]);
 
-  const handleOpenCreate = () => {
+  const activeCount = useMemo(
+    () => scopedCampos.filter((c) => c.activo).length,
+    [scopedCampos],
+  );
+  const inactiveCount = scopedCampos.length - activeCount;
+
+  const filteredCampos = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return scopedCampos.filter((campo) => {
+      if (statusFilter === "ACTIVE" && !campo.activo) return false;
+      if (statusFilter === "INACTIVE" && campo.activo) return false;
+      if (!q) return true;
+      return (
+        campo.etiqueta.toLowerCase().includes(q) ||
+        campo.clave.toLowerCase().includes(q) ||
+        (campo.tipoDocumental?.nombre ?? "global").toLowerCase().includes(q) ||
+        (campo.descripcion ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [scopedCampos, search, statusFilter]);
+
+  const handleOpenCreate = useCallback(() => {
     setEditing(null);
     setFormError(null);
     setDialogOpen(true);
-  };
+  }, []);
 
-  const handleOpenEdit = (campo: CatMetadatoCampo) => {
+  const handleOpenEdit = useCallback((campo: CatMetadatoCampo) => {
     setEditing(campo);
     setFormError(null);
     setDialogOpen(true);
-  };
+  }, []);
+
+  const handleToggleActive = useCallback(
+    (campo: CatMetadatoCampo) => {
+      setTogglingId(campo.id);
+      const nextActive = !campo.activo;
+      updateMutation.mutate(
+        { id: campo.id, payload: { activo: nextActive } },
+        {
+          onSuccess: () => {
+            toast.success(
+              nextActive ? "Metadato activado" : "Metadato desactivado",
+              campo.etiqueta,
+            );
+          },
+          onError: (err) => {
+            toast.error("No se pudo actualizar", getApiErrorMessage(err));
+          },
+          onSettled: () => setTogglingId(null),
+        },
+      );
+    },
+    [updateMutation],
+  );
 
   const handleSubmit = (values: MetadatoCampoFormValues) => {
     setFormError(null);
@@ -426,7 +544,10 @@ export function MetadatosTab() {
           },
         },
         {
-          onSuccess: () => setDialogOpen(false),
+          onSuccess: () => {
+            setDialogOpen(false);
+            toast.success("Metadato actualizado", values.etiqueta);
+          },
           onError: (err) => setFormError(getApiErrorMessage(err)),
         },
       );
@@ -446,7 +567,10 @@ export function MetadatosTab() {
           activo: values.activo,
         },
         {
-          onSuccess: () => setDialogOpen(false),
+          onSuccess: () => {
+            setDialogOpen(false);
+            toast.success("Metadato creado", values.etiqueta);
+          },
           onError: (err) => setFormError(getApiErrorMessage(err)),
         },
       );
@@ -455,8 +579,16 @@ export function MetadatosTab() {
 
   const handleDelete = () => {
     if (!deleting) return;
+    const targetLabel = deleting.etiqueta;
     deleteMutation.mutate(deleting.id, {
-      onSuccess: () => setDeleting(null),
+      onSuccess: () => {
+        toast.success("Metadato eliminado", targetLabel);
+        setDeleting(null);
+      },
+      onError: (err) => {
+        toast.error("Error al eliminar metadato", getApiErrorMessage(err));
+        setDeleting(null);
+      },
     });
   };
 
@@ -468,13 +600,49 @@ export function MetadatosTab() {
         accessorKey: "orden",
         meta: {
           label: "Orden",
-          headerClassName: "w-16",
-          cellClassName: "font-mono text-xs text-muted-foreground",
+          headerClassName: "w-14",
+          cellClassName: "font-mono text-[11px] text-muted-foreground tabular-nums",
         },
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Orden" />
+          <DataTableColumnHeader column={column} title="#" />
         ),
         cell: ({ row }) => row.original.orden,
+      },
+      {
+        id: "campo",
+        accessorFn: (campo) => `${campo.etiqueta} ${campo.clave}`,
+        meta: {
+          label: "Campo",
+          cellClassName: "whitespace-normal break-words",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Campo" />
+        ),
+        cell: ({ row }) => {
+          const campo = row.original;
+          const Icon = TIPO_DATO_ICONS[campo.tipoDato];
+          return (
+            <div className="flex items-center gap-2">
+              <div
+                className={
+                  campo.activo
+                    ? "flex size-6 shrink-0 items-center justify-center rounded bg-violet-500/12 text-violet-600 dark:text-violet-400"
+                    : "flex size-6 shrink-0 items-center justify-center rounded bg-muted text-muted-foreground"
+                }
+              >
+                <Icon className="size-3" />
+              </div>
+              <div className="min-w-0">
+                <span className="font-medium text-foreground">
+                  {campo.etiqueta}
+                </span>
+                <code className="ml-1.5 rounded bg-muted/70 px-1 py-0.2 font-mono text-[10px] text-muted-foreground">
+                  {campo.clave}
+                </code>
+              </div>
+            </div>
+          );
+        },
       },
       {
         id: "ambito",
@@ -486,32 +654,22 @@ export function MetadatosTab() {
         cell: ({ row }) => {
           const campo = row.original;
           return campo.tipoDocumental ? (
-            <Badge variant="secondary" className="text-xs">
+            <Badge
+              variant="outline"
+              className="h-5 border-primary/25 bg-primary/8 px-1.5 text-[10px] font-medium text-primary"
+            >
               {campo.tipoDocumental.nombre}
             </Badge>
           ) : (
-            <Badge variant="outline" className="gap-1 text-xs">
-              <Globe className="size-3" />
+            <Badge
+              variant="outline"
+              className="h-5 gap-1 px-1.5 text-[10px] font-medium"
+            >
+              <Globe className="size-2.5 text-muted-foreground" />
               Global
             </Badge>
           );
         },
-      },
-      {
-        id: "campo",
-        accessorFn: (campo) => `${campo.etiqueta} ${campo.clave}`,
-        meta: { label: "Campo" },
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Campo" />
-        ),
-        cell: ({ row }) => (
-          <div>
-            <div className="font-medium">{row.original.etiqueta}</div>
-            <div className="font-mono text-xs text-muted-foreground">
-              {row.original.clave}
-            </div>
-          </div>
-        ),
       },
       {
         accessorKey: "tipoDato",
@@ -522,14 +680,22 @@ export function MetadatosTab() {
         cell: ({ row }) => {
           const campo = row.original;
           return (
-            <div>
-              <div className="text-xs font-medium">
-                {METADATO_TIPO_DATO_LABELS[campo.tipoDato]}
-              </div>
+            <div className="flex items-center gap-1.5">
+              <span>{METADATO_TIPO_DATO_LABELS[campo.tipoDato]}</span>
               {campo.tipoDato === "SELECCION" && campo.opciones.length > 0 && (
-                <div className="max-w-48 truncate text-[11px] text-muted-foreground">
-                  {campo.opciones.join(", ")}
-                </div>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      className="inline-flex cursor-help items-center rounded bg-muted px-1 py-0.2 text-[10px] font-medium text-muted-foreground hover:text-foreground"
+                    >
+                      {campo.opciones.length} op.
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs">
+                    <p className="text-[11px]">{campo.opciones.join(" · ")}</p>
+                  </TooltipContent>
+                </Tooltip>
               )}
             </div>
           );
@@ -549,21 +715,33 @@ export function MetadatosTab() {
         header: "Reglas",
         cell: ({ row }) => {
           const campo = row.original;
+          if (!campo.obligatorio && !campo.filtrable && !campo.visibleEnTabla) {
+            return <span className="text-muted-foreground/50">—</span>;
+          }
           return (
             <div className="flex flex-wrap gap-1">
               {campo.obligatorio && (
-                <Badge variant="destructive" className="text-[10px]">
-                  Obligatorio
+                <Badge
+                  variant="outline"
+                  className="h-4.5 border-destructive/30 bg-destructive/10 px-1.5 text-[10px] font-medium text-destructive"
+                >
+                  Req.
                 </Badge>
               )}
               {campo.filtrable && (
-                <Badge variant="outline" className="text-[10px]">
-                  Filtrable
+                <Badge
+                  variant="outline"
+                  className="h-4.5 border-sky-500/30 bg-sky-500/10 px-1.5 text-[10px] font-medium text-sky-700 dark:text-sky-400"
+                >
+                  Filtro
                 </Badge>
               )}
               {campo.visibleEnTabla && (
-                <Badge variant="secondary" className="text-[10px]">
-                  En tabla
+                <Badge
+                  variant="secondary"
+                  className="h-4.5 px-1.5 text-[10px] font-medium"
+                >
+                  Tabla
                 </Badge>
               )}
             </div>
@@ -576,11 +754,7 @@ export function MetadatosTab() {
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Estado" />
         ),
-        cell: ({ row }) => (
-          <Badge variant={row.original.activo ? "default" : "secondary"}>
-            {row.original.activo ? "Activo" : "Inactivo"}
-          </Badge>
-        ),
+        cell: ({ row }) => <CatalogStatusBadge active={row.original.activo} />,
       },
       {
         id: "actions",
@@ -594,16 +768,24 @@ export function MetadatosTab() {
         header: "Acciones",
         cell: ({ row }) => {
           const campo = row.original;
+          const isToggling = togglingId === campo.id;
           return (
-            <div className="flex justify-end gap-1">
+            <div className="flex items-center justify-end gap-0.5 [&_button]:size-7">
+              <ActionIconButton
+                label={campo.activo ? "Desactivar metadato" : "Activar metadato"}
+                icon={<Power className="size-3.5" />}
+                loading={isToggling}
+                disabled={Boolean(togglingId) && !isToggling}
+                onClick={() => handleToggleActive(campo)}
+              />
               <ActionIconButton
                 label="Editar metadato"
-                icon={<Pencil className="size-4" />}
+                icon={<Pencil className="size-3.5" />}
                 onClick={() => handleOpenEdit(campo)}
               />
               <ActionIconButton
                 label="Eliminar metadato"
-                icon={<Trash2 className="size-4" />}
+                icon={<Trash2 className="size-3.5" />}
                 destructive
                 onClick={() => setDeleting(campo)}
               />
@@ -612,66 +794,111 @@ export function MetadatosTab() {
         },
       },
     ],
-    [],
+    [handleOpenEdit, handleToggleActive, togglingId],
   );
 
-  return (
-    <div className="space-y-4">
-      {camposQuery.isError && (
-        <ErrorAlert message={getApiErrorMessage(camposQuery.error)} />
-      )}
-      {deleteMutation.isError && (
-        <ErrorAlert message={getApiErrorMessage(deleteMutation.error)} />
-      )}
+  const hasFilters =
+    search.trim().length > 0 ||
+    scopeFilter !== FILTER_ALL ||
+    statusFilter !== "ALL";
 
-      <DataTableCard
-        title={`Campos de metadatos (${filteredCampos.length})`}
-        description="Define campos adicionales globales o específicos por tipo documental. Se validan y muestran automáticamente al subir, editar o buscar documentos."
-        filters={
-          <div className="flex flex-wrap items-center gap-2">
-            <Select value={scopeFilter} onValueChange={setScopeFilter}>
-              <SelectTrigger className="h-9 w-56">
-                <SelectValue placeholder="Filtrar por ámbito" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={FILTER_ALL}>Todos los ámbitos</SelectItem>
-                <SelectItem value={GLOBAL_VALUE}>Solo globales</SelectItem>
-                {tipos.map((tipo) => (
-                  <SelectItem key={tipo.id} value={tipo.id}>
-                    {tipo.nombre} ({tipo.codigo})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button size="sm" onClick={handleOpenCreate}>
-              <Plus className="mr-1.5 size-4" />
+  return (
+    <div className="space-y-3">
+      <CompactCatalogCard
+        toolbar={
+          <>
+            <div className="flex flex-1 flex-wrap items-center gap-2">
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder="Buscar etiqueta, clave o ámbito..."
+                className={COMPACT_SEARCH_CLASS}
+              />
+              <Select value={scopeFilter} onValueChange={setScopeFilter}>
+                <SelectTrigger className="h-8 w-44 text-xs">
+                  <SelectValue placeholder="Ámbito" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={FILTER_ALL}>Todos los ámbitos</SelectItem>
+                  <SelectItem value={GLOBAL_VALUE}>Solo globales</SelectItem>
+                  {tipos.map((tipo) => (
+                    <SelectItem key={tipo.id} value={tipo.id}>
+                      {tipo.nombre} ({tipo.codigo})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <StatusFilterPills
+                value={statusFilter}
+                onChange={setStatusFilter}
+                totalCount={scopedCampos.length}
+                activeCount={activeCount}
+                inactiveCount={inactiveCount}
+              />
+            </div>
+            <Button
+              size="sm"
+              className="h-8 gap-1.5 text-xs"
+              onClick={handleOpenCreate}
+            >
+              <Plus className="size-3.5" />
               Nuevo metadato
             </Button>
-          </div>
+          </>
         }
-        isLoading={camposQuery.isLoading}
       >
         <DataTable
           columns={columns}
           data={filteredCampos}
           getRowId={(campo) => campo.id}
-          searchable
-          searchPlaceholder="Buscar por etiqueta, clave o ámbito..."
+          isLoading={camposQuery.isLoading}
+          errorMessage={
+            camposQuery.isError ? getApiErrorMessage(camposQuery.error) : null
+          }
+          initialSorting={[{ id: "orden", desc: false }]}
+          showColumnToggle={false}
+          tableClassName={COMPACT_TABLE_CLASS}
           emptyState={
-            <EmptyState
-              icon={<SlidersHorizontal className="size-10" />}
-              title="Sin campos de metadatos en este ámbito"
-              description="Crea campos personalizados como N° de Contrato, Contratista, Monto o Fecha de vencimiento."
-              action={
-                <Button size="sm" onClick={handleOpenCreate}>
-                  <Plus className="mr-1.5 size-4" />
-                  Crear primer metadato
-                </Button>
-              }
-            />
+            hasFilters && allCampos.length > 0 ? (
+              <EmptyState
+                icon={<SlidersHorizontal className="size-6" />}
+                title="Sin metadatos coincidentes"
+                description="Ajusta la búsqueda, el ámbito o el estado seleccionado."
+                action={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs"
+                    onClick={() => {
+                      setSearch("");
+                      setScopeFilter(FILTER_ALL);
+                      setStatusFilter("ALL");
+                    }}
+                  >
+                    Limpiar filtros
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={<SlidersHorizontal className="size-6" />}
+                title="Sin campos de metadatos configurados"
+                description="Crea campos personalizados como N° de Contrato, Contratista o Monto."
+                action={
+                  <Button
+                    size="sm"
+                    className="h-8 text-xs"
+                    onClick={handleOpenCreate}
+                  >
+                    <Plus className="mr-1.5 size-3.5" />
+                    Crear primer metadato
+                  </Button>
+                }
+              />
+            )
           }
         />
-      </DataTableCard>
+      </CompactCatalogCard>
 
       <Dialog
         open={dialogOpen}
@@ -679,7 +906,7 @@ export function MetadatosTab() {
           if (!nextOpen && !isSubmitting) setDialogOpen(false);
         }}
       >
-        <DialogContent className="w-[95vw] sm:max-w-3xl">
+        <DialogContent className="w-[95vw] sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>
               {editing
@@ -687,20 +914,22 @@ export function MetadatosTab() {
                 : "Nuevo campo de metadato"}
             </DialogTitle>
             <DialogDescription>
-              Los campos activos aparecerán automáticamente en los formularios
-              de documentos y en los filtros de búsqueda.
+              Los campos activos aparecerán automáticamente en formularios y
+              filtros de búsqueda.
             </DialogDescription>
           </DialogHeader>
 
-          <MetadatoCampoFormBody
-            key={editing?.id ?? "new-meta"}
-            campo={editing}
-            tipos={tipos}
-            isSubmitting={isSubmitting}
-            errorMessage={formError}
-            onClose={() => setDialogOpen(false)}
-            onSubmit={handleSubmit}
-          />
+          {dialogOpen && (
+            <MetadatoCampoFormBody
+              key={editing?.id ?? "new-meta"}
+              campo={editing}
+              tipos={tipos}
+              isSubmitting={isSubmitting}
+              errorMessage={formError}
+              onClose={() => setDialogOpen(false)}
+              onSubmit={handleSubmit}
+            />
+          )}
         </DialogContent>
       </Dialog>
 
@@ -710,7 +939,7 @@ export function MetadatosTab() {
         title="Eliminar campo de metadato"
         description={
           deleting
-            ? `¿Seguro que deseas eliminar la definición "${deleting.etiqueta}" (${deleting.clave})? Los valores ya guardados en documentos históricos se conservarán.`
+            ? `¿Seguro que deseas eliminar "${deleting.etiqueta}" (${deleting.clave})? Los valores ya guardados se conservarán.`
             : ""
         }
         confirmLabel="Eliminar"

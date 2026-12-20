@@ -1,35 +1,34 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertTriangle,
+  Archive,
+  ChevronDown,
+  ChevronUp,
   Clock,
   FileType,
   Loader2,
   Pencil,
   Plus,
+  Power,
+  ShieldCheck,
   Trash2,
 } from "lucide-react";
-import { useMemo, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useCallback, useMemo, useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   ActionIconButton,
   ConfirmDialog,
   DataTable,
-  DataTableCard,
   DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
   FormField,
+  SearchInput,
   type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -46,9 +45,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { getApiErrorMessage } from "@/lib/api";
 import { formatDate } from "@/lib/format";
+import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 import {
   useCreateTipoDocumentalMutation,
   useDeleteTipoDocumentalMutation,
@@ -65,6 +65,64 @@ import {
   DISPOSICION_FINAL_LABELS,
   type DisposicionFinal,
 } from "../types/catalogos.types";
+import {
+  type ActiveStatusFilter,
+  CatalogStatusBadge,
+  COMPACT_SEARCH_CLASS,
+  COMPACT_TABLE_CLASS,
+  CompactCatalogCard,
+  FormSection,
+  StatusFilterPills,
+  SwitchCard,
+} from "./CatalogosUi";
+
+type RetentionFilter = "ALL" | "WITH_RETENTION" | "NO_RETENTION";
+
+const CURRENT_YEAR = new Date().getFullYear();
+
+function DisposicionBadge({
+  disposicion,
+}: {
+  disposicion: DisposicionFinal | null;
+}) {
+  if (!disposicion) {
+    return <span className="text-muted-foreground/50">—</span>;
+  }
+
+  if (disposicion === "CONSERVAR") {
+    return (
+      <Badge
+        variant="outline"
+        className="h-5 gap-1 border-emerald-500/30 bg-emerald-500/10 px-1.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400"
+      >
+        <ShieldCheck className="size-3 shrink-0" />
+        Conservar
+      </Badge>
+    );
+  }
+
+  if (disposicion === "ARCHIVAR") {
+    return (
+      <Badge
+        variant="outline"
+        className="h-5 gap-1 border-sky-500/30 bg-sky-500/10 px-1.5 text-[10px] font-medium text-sky-700 dark:text-sky-400"
+      >
+        <Archive className="size-3 shrink-0" />
+        Archivar
+      </Badge>
+    );
+  }
+
+  return (
+    <Badge
+      variant="outline"
+      className="h-5 gap-1 border-destructive/30 bg-destructive/10 px-1.5 text-[10px] font-medium text-destructive"
+    >
+      <Trash2 className="size-3 shrink-0" />
+      Eliminar
+    </Badge>
+  );
+}
 
 function TipoFormBody({
   tipo,
@@ -97,6 +155,23 @@ function TipoFormBody({
     },
   });
 
+  const watchedPrefijo = useWatch({
+    control: form.control,
+    name: "prefijoCodigo",
+  });
+  const watchedPlazo = useWatch({
+    control: form.control,
+    name: "plazoRetencionAnios",
+  });
+  const watchedDisposicion = useWatch({
+    control: form.control,
+    name: "disposicionFinal",
+  });
+
+  const sampleCode = watchedPrefijo?.trim()
+    ? `${watchedPrefijo.trim().toUpperCase()}-${CURRENT_YEAR}-0001`
+    : null;
+
   return (
     <form
       onSubmit={form.handleSubmit(onSubmit)}
@@ -105,143 +180,171 @@ function TipoFormBody({
     >
       {errorMessage && <ErrorAlert message={errorMessage} />}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField
-          label="Código"
-          htmlFor="tipo-codigo"
-          required
-          error={form.formState.errors.codigo?.message}
-        >
-          <Input
-            id="tipo-codigo"
-            placeholder="CONTRATO"
-            disabled={isEditing || isSubmitting}
-            {...form.register("codigo")}
-          />
-        </FormField>
-
-        <FormField
-          label="Prefijo para correlativo"
-          htmlFor="tipo-prefijo"
-          hint="Ej. CON generará CON-2026-0001"
-          error={form.formState.errors.prefijoCodigo?.message}
-        >
-          <Input
-            id="tipo-prefijo"
-            placeholder="CON"
-            disabled={isSubmitting}
-            {...form.register("prefijoCodigo")}
-          />
-        </FormField>
-
-        <div className="sm:col-span-2">
+      <FormSection title="Identificación y prefijo">
+        <div className="grid gap-3 sm:grid-cols-2">
           <FormField
-            label="Nombre del tipo documental"
-            htmlFor="tipo-nombre"
+            label="Código"
+            htmlFor="tipo-codigo"
             required
-            error={form.formState.errors.nombre?.message}
+            error={form.formState.errors.codigo?.message}
           >
             <Input
-              id="tipo-nombre"
-              placeholder="Contrato"
-              disabled={isSubmitting}
-              {...form.register("nombre")}
+              id="tipo-codigo"
+              placeholder="CONTRATO"
+              className="h-9 font-mono text-xs uppercase"
+              disabled={isEditing || isSubmitting}
+              {...form.register("codigo")}
             />
           </FormField>
-        </div>
 
-        <FormField
-          label="Plazo de retención (años)"
-          htmlFor="tipo-retencion"
-          hint="Dejar vacío si no aplica vencimiento"
-          error={form.formState.errors.plazoRetencionAnios?.message}
-        >
-          <Input
-            id="tipo-retencion"
-            type="number"
-            min={1}
-            max={100}
-            placeholder="Ej. 10"
-            disabled={isSubmitting}
-            {...form.register("plazoRetencionAnios")}
-          />
-        </FormField>
-
-        <FormField
-          label="Disposición final"
-          error={form.formState.errors.disposicionFinal?.message}
-        >
-          <Controller
-            control={form.control}
-            name="disposicionFinal"
-            render={({ field }) => (
-              <Select
-                value={field.value}
-                onValueChange={field.onChange}
-                disabled={isSubmitting}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="NONE">Sin definir</SelectItem>
-                  <SelectItem value="CONSERVAR">
-                    Conservar permanentemente
-                  </SelectItem>
-                  <SelectItem value="ARCHIVAR">
-                    Transferir a archivo histórico
-                  </SelectItem>
-                  <SelectItem value="ELIMINAR">
-                    Eliminar al vencimiento
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </FormField>
-
-        <div className="sm:col-span-2">
           <FormField
-            label="Descripción"
-            htmlFor="tipo-desc"
-            error={form.formState.errors.descripcion?.message}
+            label="Prefijo correlativo"
+            htmlFor="tipo-prefijo"
+            hint={sampleCode ? `Ej. ${sampleCode}` : "Ej. CON"}
+            error={form.formState.errors.prefijoCodigo?.message}
           >
             <Input
-              id="tipo-desc"
-              placeholder="Alcance de este tipo documental"
+              id="tipo-prefijo"
+              placeholder="CON"
+              className="h-9 font-mono text-xs uppercase"
               disabled={isSubmitting}
-              {...form.register("descripcion")}
+              {...form.register("prefijoCodigo")}
+            />
+          </FormField>
+
+          <div className="sm:col-span-2">
+            <FormField
+              label="Nombre del tipo documental"
+              htmlFor="tipo-nombre"
+              required
+              error={form.formState.errors.nombre?.message}
+            >
+              <Input
+                id="tipo-nombre"
+                placeholder="Contrato"
+                className="h-9"
+                disabled={isSubmitting}
+                {...form.register("nombre")}
+              />
+            </FormField>
+          </div>
+
+          <div className="sm:col-span-2">
+            <FormField
+              label="Descripción"
+              htmlFor="tipo-desc"
+              error={form.formState.errors.descripcion?.message}
+            >
+              <Input
+                id="tipo-desc"
+                placeholder="Alcance de este tipo documental"
+                className="h-9"
+                disabled={isSubmitting}
+                {...form.register("descripcion")}
+              />
+            </FormField>
+          </div>
+        </div>
+      </FormSection>
+
+      <FormSection title="Política de retención">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FormField
+            label="Plazo (años)"
+            htmlFor="tipo-retencion"
+            hint="Vacío si no aplica vencimiento"
+            error={form.formState.errors.plazoRetencionAnios?.message}
+          >
+            <Input
+              id="tipo-retencion"
+              type="number"
+              min={1}
+              max={100}
+              placeholder="Ej. 10"
+              className="h-9"
+              disabled={isSubmitting}
+              {...form.register("plazoRetencionAnios")}
+            />
+          </FormField>
+
+          <FormField
+            label="Disposición final"
+            error={form.formState.errors.disposicionFinal?.message}
+          >
+            <Controller
+              control={form.control}
+              name="disposicionFinal"
+              render={({ field }) => (
+                <Select
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  disabled={isSubmitting}
+                >
+                  <SelectTrigger className="h-9 w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="NONE">Sin definir</SelectItem>
+                    <SelectItem value="CONSERVAR">
+                      Conservar permanentemente
+                    </SelectItem>
+                    <SelectItem value="ARCHIVAR">
+                      Transferir a archivo histórico
+                    </SelectItem>
+                    <SelectItem value="ELIMINAR">
+                      Eliminar al vencimiento
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
             />
           </FormField>
         </div>
 
-        <div className="flex items-center justify-between rounded-md border px-3 py-2 sm:col-span-2">
-          <span className="text-sm font-medium">Tipo documental activo</span>
-          <Controller
-            control={form.control}
-            name="activo"
-            render={({ field }) => (
-              <Switch
-                checked={field.value}
-                onCheckedChange={field.onChange}
-                disabled={isSubmitting}
-              />
-            )}
-          />
-        </div>
-      </div>
+        {(watchedPlazo || watchedDisposicion !== "NONE") && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/70 bg-muted/35 px-2.5 py-1.5 text-xs">
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+              <Clock className="size-3.5 text-primary" />
+              {watchedPlazo
+                ? `Vigencia de ${watchedPlazo} año(s)`
+                : "Sin plazo fijo"}
+            </span>
+            <DisposicionBadge
+              disposicion={
+                watchedDisposicion === "NONE" ? null : watchedDisposicion
+              }
+            />
+          </div>
+        )}
+
+        <Controller
+          control={form.control}
+          name="activo"
+          render={({ field }) => (
+            <SwitchCard
+              id="tipo-activo"
+              title="Tipo documental activo"
+              description="Visible en formularios y búsqueda."
+              checked={field.value}
+              onCheckedChange={field.onChange}
+              disabled={isSubmitting}
+            />
+          )}
+        />
+      </FormSection>
 
       <DialogFooter>
         <Button
           type="button"
           variant="outline"
+          size="sm"
           onClick={onClose}
           disabled={isSubmitting}
         >
           Cancelar
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
+        <Button type="submit" size="sm" disabled={isSubmitting}>
+          {isSubmitting && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
           {isEditing ? "Guardar cambios" : "Crear tipo"}
         </Button>
       </DialogFooter>
@@ -250,12 +353,16 @@ function TipoFormBody({
 }
 
 export function TiposDocumentalesTab() {
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<ActiveStatusFilter>("ALL");
+  const [retentionFilter, setRetentionFilter] =
+    useState<RetentionFilter>("ALL");
+  const [alertsExpanded, setAlertsExpanded] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<CatTipoDocumental | null>(null);
   const [deleting, setDeleting] = useState<CatTipoDocumental | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
   const tiposQuery = useTiposDocumentalesQuery(false);
   const alertasQuery = useRetencionAlertasQuery();
@@ -263,8 +370,70 @@ export function TiposDocumentalesTab() {
   const updateMutation = useUpdateTipoDocumentalMutation();
   const deleteMutation = useDeleteTipoDocumentalMutation();
 
-  const items = tiposQuery.data ?? [];
+  const items = useMemo(() => tiposQuery.data ?? [], [tiposQuery.data]);
   const alertas = alertasQuery.data;
+
+  const activeCount = useMemo(
+    () => items.filter((t) => t.activo).length,
+    [items],
+  );
+  const inactiveCount = items.length - activeCount;
+
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return items.filter((tipo) => {
+      if (statusFilter === "ACTIVE" && !tipo.activo) return false;
+      if (statusFilter === "INACTIVE" && tipo.activo) return false;
+      if (
+        retentionFilter === "WITH_RETENTION" &&
+        tipo.plazoRetencionAnios === null
+      ) {
+        return false;
+      }
+      if (
+        retentionFilter === "NO_RETENTION" &&
+        tipo.plazoRetencionAnios !== null
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        tipo.nombre.toLowerCase().includes(q) ||
+        tipo.codigo.toLowerCase().includes(q) ||
+        (tipo.prefijoCodigo ?? "").toLowerCase().includes(q) ||
+        (tipo.descripcion ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [items, search, statusFilter, retentionFilter]);
+
+  const handleOpenCreate = useCallback(() => {
+    setFormError(null);
+    setEditing(null);
+    setFormOpen(true);
+  }, []);
+
+  const handleToggleActive = useCallback(
+    (tipo: CatTipoDocumental) => {
+      setTogglingId(tipo.id);
+      const nextActive = !tipo.activo;
+      updateMutation.mutate(
+        { id: tipo.id, payload: { activo: nextActive } },
+        {
+          onSuccess: () => {
+            toast.success(
+              nextActive ? "Tipo activado" : "Tipo desactivado",
+              tipo.nombre,
+            );
+          },
+          onError: (err) => {
+            toast.error("No se pudo actualizar", getApiErrorMessage(err));
+          },
+          onSettled: () => setTogglingId(null),
+        },
+      );
+    },
+    [updateMutation],
+  );
 
   type RetencionAlertaItem = NonNullable<typeof alertas>["items"][number];
 
@@ -273,74 +442,80 @@ export function TiposDocumentalesTab() {
       {
         id: "documento",
         accessorFn: (alerta) => `${alerta.codigo ?? ""} ${alerta.titulo}`,
-        meta: {
-          label: "Documento",
-          headerClassName: "h-8 text-xs",
-          cellClassName: "py-1.5 text-xs font-medium",
-        },
+        meta: { label: "Documento" },
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Documento" />
         ),
         cell: ({ row }) => {
           const alerta = row.original;
           return (
-            <>
-              {alerta.codigo ? `${alerta.codigo} · ` : ""}
-              {alerta.titulo}
-            </>
+            <div className="min-w-0">
+              <span className="font-medium text-foreground">{alerta.titulo}</span>
+              {alerta.codigo && (
+                <code className="ml-1.5 font-mono text-[10px] text-muted-foreground">
+                  {alerta.codigo}
+                </code>
+              )}
+            </div>
           );
         },
       },
       {
         accessorKey: "tipoDocumental",
-        meta: {
-          label: "Tipo",
-          headerClassName: "h-8 text-xs",
-          cellClassName: "py-1.5 text-xs",
-        },
+        meta: { label: "Tipo" },
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Tipo" />
         ),
-        cell: ({ row }) =>
-          `${row.original.tipoDocumental} (${row.original.plazoRetencionAnios}a)`,
+        cell: ({ row }) => (
+          <span>
+            {row.original.tipoDocumental} ({row.original.plazoRetencionAnios}a)
+          </span>
+        ),
       },
       {
         accessorKey: "fechaVencimiento",
-        meta: {
-          label: "Vencimiento",
-          headerClassName: "h-8 text-xs",
-          cellClassName: "py-1.5 text-xs",
-        },
+        meta: { label: "Vencimiento" },
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Vencimiento" />
         ),
-        cell: ({ row }) => (
-          <Badge
-            variant={
-              row.original.estadoAlerta === "VENCIDO"
-                ? "destructive"
-                : "secondary"
-            }
-            className="text-[10px]"
-          >
-            {formatDate(row.original.fechaVencimiento)}
-          </Badge>
-        ),
+        cell: ({ row }) => {
+          const alerta = row.original;
+          const isVencido = alerta.estadoAlerta === "VENCIDO";
+          const daysAbs = Math.abs(alerta.diasRestantes);
+          return (
+            <div className="flex items-center gap-1.5">
+              <Badge
+                variant="outline"
+                className={cn(
+                  "h-5 px-1.5 text-[10px] font-medium tabular-nums",
+                  isVencido
+                    ? "border-destructive/40 bg-destructive/10 text-destructive"
+                    : "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+                )}
+              >
+                {formatDate(alerta.fechaVencimiento)}
+              </Badge>
+              <span
+                className={cn(
+                  "text-[11px] tabular-nums",
+                  isVencido ? "text-destructive" : "text-muted-foreground",
+                )}
+              >
+                {isVencido ? `-${daysAbs}d` : `${daysAbs}d`}
+              </span>
+            </div>
+          );
+        },
       },
       {
         accessorKey: "disposicionFinal",
-        meta: {
-          label: "Disposición",
-          headerClassName: "h-8 text-xs",
-          cellClassName: "py-1.5 text-xs text-muted-foreground",
-        },
+        meta: { label: "Disposición" },
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Disposición" />
         ),
-        cell: ({ row }) =>
-          row.original.disposicionFinal
-            ? DISPOSICION_FINAL_LABELS[row.original.disposicionFinal]
-            : "—",
+        cell: ({ row }) => (
+          <DisposicionBadge disposicion={row.original.disposicionFinal} />
+        ),
       },
     ],
     [],
@@ -349,83 +524,99 @@ export function TiposDocumentalesTab() {
   const tipoColumns = useMemo<DataTableColumnDef<CatTipoDocumental>[]>(
     () => [
       {
-        accessorKey: "codigo",
-        meta: {
-          label: "Código",
-          cellClassName: "font-mono text-xs",
-        },
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Código" />
-        ),
-        cell: ({ row }) => row.original.codigo,
-      },
-      {
         id: "nombre",
-        accessorFn: (tipo) => `${tipo.nombre} ${tipo.descripcion ?? ""}`,
+        accessorFn: (tipo) =>
+          `${tipo.nombre} ${tipo.codigo} ${tipo.prefijoCodigo ?? ""} ${tipo.descripcion ?? ""}`,
         meta: {
-          label: "Nombre",
+          label: "Tipo documental",
           cellClassName: "whitespace-normal break-words",
         },
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Nombre" />
+          <DataTableColumnHeader column={column} title="Tipo documental" />
         ),
         cell: ({ row }) => {
           const tipo = row.original;
           return (
-            <div>
-              <div className="font-medium">{tipo.nombre}</div>
-              {tipo.descripcion && (
-                <div className="text-xs text-muted-foreground">
-                  {tipo.descripcion}
+            <div className="flex items-center gap-2">
+              <div
+                className={
+                  tipo.activo
+                    ? "flex size-6 shrink-0 items-center justify-center rounded bg-sky-500/12 text-sky-600 dark:text-sky-400"
+                    : "flex size-6 shrink-0 items-center justify-center rounded bg-muted text-muted-foreground"
+                }
+              >
+                <FileType className="size-3" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-medium text-foreground">
+                    {tipo.nombre}
+                  </span>
+                  <code className="rounded bg-muted/70 px-1 py-0.2 font-mono text-[10px] text-muted-foreground">
+                    {tipo.codigo}
+                  </code>
                 </div>
-              )}
+                {tipo.descripcion && (
+                  <p className="line-clamp-1 text-[11px] text-muted-foreground">
+                    {tipo.descripcion}
+                  </p>
+                )}
+              </div>
             </div>
           );
         },
       },
       {
         accessorKey: "prefijoCodigo",
-        meta: {
-          label: "Prefijo",
-          cellClassName: "font-mono text-xs",
-        },
+        meta: { label: "Prefijo" },
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Prefijo" />
         ),
-        cell: ({ row }) => row.original.prefijoCodigo ?? "—",
+        cell: ({ row }) =>
+          row.original.prefijoCodigo ? (
+            <Badge
+              variant="outline"
+              className="h-5 font-mono text-[10px] font-medium"
+            >
+              {row.original.prefijoCodigo}
+            </Badge>
+          ) : (
+            <span className="text-muted-foreground/50">—</span>
+          ),
       },
       {
         accessorKey: "plazoRetencionAnios",
-        meta: {
-          label: "Retención",
-          cellClassName: "text-xs",
-        },
+        meta: { label: "Retención" },
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Retención" />
         ),
         cell: ({ row }) =>
           row.original.plazoRetencionAnios ? (
-            <span className="inline-flex items-center gap-1">
-              <Clock className="size-3.5 text-muted-foreground" />
+            <span className="inline-flex items-center gap-1 font-medium tabular-nums">
+              <Clock className="size-3 text-muted-foreground" />
               {row.original.plazoRetencionAnios} año(s)
             </span>
           ) : (
-            "—"
+            <span className="text-muted-foreground/50">—</span>
           ),
       },
       {
         accessorKey: "disposicionFinal",
-        meta: {
-          label: "Disposición final",
-          cellClassName: "text-xs text-muted-foreground",
-        },
+        meta: { label: "Disposición" },
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Disposición final" />
+          <DataTableColumnHeader column={column} title="Disposición" />
         ),
-        cell: ({ row }) =>
-          row.original.disposicionFinal
-            ? DISPOSICION_FINAL_LABELS[row.original.disposicionFinal]
-            : "—",
+        cell: ({ row }) => (
+          <span
+            title={
+              row.original.disposicionFinal
+                ? DISPOSICION_FINAL_LABELS[row.original.disposicionFinal]
+                : undefined
+            }
+          >
+            <DisposicionBadge disposicion={row.original.disposicionFinal} />
+          </span>
+        ),
       },
       {
         accessorKey: "activo",
@@ -433,11 +624,7 @@ export function TiposDocumentalesTab() {
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Estado" />
         ),
-        cell: ({ row }) => (
-          <Badge variant={row.original.activo ? "secondary" : "outline"}>
-            {row.original.activo ? "Activo" : "Inactivo"}
-          </Badge>
-        ),
+        cell: ({ row }) => <CatalogStatusBadge active={row.original.activo} />,
       },
       {
         id: "actions",
@@ -445,16 +632,25 @@ export function TiposDocumentalesTab() {
         enableHiding: false,
         meta: {
           label: "Acciones",
-          className: "text-right",
+          headerClassName: "w-24 text-right",
+          cellClassName: "text-right",
         },
         header: "Acciones",
         cell: ({ row }) => {
           const tipo = row.original;
+          const isToggling = togglingId === tipo.id;
           return (
-            <div className="inline-flex items-center gap-1">
+            <div className="flex items-center justify-end gap-0.5 [&_button]:size-7">
+              <ActionIconButton
+                label={tipo.activo ? "Desactivar tipo" : "Activar tipo"}
+                icon={<Power className="size-3.5" />}
+                loading={isToggling}
+                disabled={Boolean(togglingId) && !isToggling}
+                onClick={() => handleToggleActive(tipo)}
+              />
               <ActionIconButton
                 label="Editar tipo documental"
-                icon={<Pencil className="size-4" />}
+                icon={<Pencil className="size-3.5" />}
                 onClick={() => {
                   setFormError(null);
                   setEditing(tipo);
@@ -463,7 +659,7 @@ export function TiposDocumentalesTab() {
               />
               <ActionIconButton
                 label="Eliminar tipo documental"
-                icon={<Trash2 className="size-4" />}
+                icon={<Trash2 className="size-3.5" />}
                 destructive
                 onClick={() => setDeleting(tipo)}
               />
@@ -472,96 +668,188 @@ export function TiposDocumentalesTab() {
         },
       },
     ],
-    [],
+    [handleToggleActive, togglingId],
   );
 
-  return (
-    <div className="space-y-4">
-      {actionError && <ErrorAlert message={actionError} />}
-      {actionSuccess && (
-        <div className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-700 dark:text-emerald-400">
-          {actionSuccess}
-        </div>
-      )}
+  const hasAlerts =
+    Boolean(alertas) &&
+    ((alertas?.totalVencidos ?? 0) > 0 || (alertas?.totalProximos ?? 0) > 0);
+  const hasFilters =
+    search.trim().length > 0 ||
+    statusFilter !== "ALL" ||
+    retentionFilter !== "ALL";
 
-      {/* Alertas de retención documental */}
-      {alertas && (alertas.totalVencidos > 0 || alertas.totalProximos > 0) && (
-        <Card className="border-amber-500/40">
-          <CardHeader className="pb-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="size-4 text-amber-600" />
-                <CardTitle className="text-sm">
-                  Alertas de retención documental
-                </CardTitle>
-              </div>
-              <div className="flex gap-1.5">
-                <Badge variant="destructive" className="text-xs">
+  return (
+    <div className="space-y-3">
+      {hasAlerts && alertas && (
+        <Card
+          className={cn(
+            "gap-0 overflow-hidden py-0",
+            alertas.totalVencidos > 0
+              ? "border-destructive/35 bg-destructive/[0.02]"
+              : "border-amber-500/40 bg-amber-500/[0.02]",
+          )}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+            <div className="flex items-center gap-2 text-xs">
+              <AlertTriangle
+                className={cn(
+                  "size-3.5 shrink-0",
+                  alertas.totalVencidos > 0
+                    ? "text-destructive"
+                    : "text-amber-600 dark:text-amber-400",
+                )}
+              />
+              <span className="font-medium text-foreground">
+                Alertas de retención
+              </span>
+              {alertas.totalVencidos > 0 && (
+                <Badge
+                  variant="outline"
+                  className="h-5 border-destructive/35 bg-destructive/10 px-1.5 text-[10px] font-medium text-destructive tabular-nums"
+                >
                   {alertas.totalVencidos} vencido(s)
                 </Badge>
-                <Badge variant="secondary" className="text-xs">
-                  {alertas.totalProximos} próximo(s) (&le; 90 días)
+              )}
+              {alertas.totalProximos > 0 && (
+                <Badge
+                  variant="outline"
+                  className="h-5 border-amber-500/35 bg-amber-500/10 px-1.5 text-[10px] font-medium text-amber-700 tabular-nums dark:text-amber-400"
+                >
+                  {alertas.totalProximos} próximo(s) (&le; 90d)
                 </Badge>
-              </div>
+              )}
             </div>
-            <CardDescription className="text-xs">
-              Documentos activos cuyo plazo de retención ha vencido o está por
-              cumplirse.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="pt-0">
-            <DataTable
-              columns={alertaColumns}
-              data={alertas.items}
-              getRowId={(alerta) => alerta.documentoId}
-              showColumnToggle={false}
-              initialPageSize={5}
-              pageSizeOptions={[5, 10, 25]}
-            />
-          </CardContent>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-6 gap-1 px-2 text-[11px] text-muted-foreground"
+              onClick={() => setAlertsExpanded((v) => !v)}
+            >
+              {alertsExpanded ? (
+                <>
+                  Ocultar
+                  <ChevronUp className="size-3" />
+                </>
+              ) : (
+                <>
+                  Ver ({alertas.items.length})
+                  <ChevronDown className="size-3" />
+                </>
+              )}
+            </Button>
+          </div>
+
+          {alertsExpanded && (
+            <CardContent className="border-t border-border/60 p-2.5">
+              <DataTable
+                columns={alertaColumns}
+                data={alertas.items}
+                getRowId={(alerta) => alerta.documentoId}
+                showColumnToggle={false}
+                tableClassName={COMPACT_TABLE_CLASS}
+                initialPageSize={5}
+                pageSizeOptions={[5, 10, 25]}
+              />
+            </CardContent>
+          )}
         </Card>
       )}
 
-      <DataTableCard
-        title="Tipos Documentales y Políticas de Retención"
-        description={`${items.length} tipo(s) configurados`}
-        filters={
-          <div className="flex justify-end">
+      <CompactCatalogCard
+        toolbar={
+          <>
+            <div className="flex flex-1 flex-wrap items-center gap-2">
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder="Buscar código, nombre o prefijo..."
+                className={COMPACT_SEARCH_CLASS}
+              />
+              <Select
+                value={retentionFilter}
+                onValueChange={(v) => setRetentionFilter(v as RetentionFilter)}
+              >
+                <SelectTrigger className="h-8 w-36 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">Toda retención</SelectItem>
+                  <SelectItem value="WITH_RETENTION">Con plazo</SelectItem>
+                  <SelectItem value="NO_RETENTION">Sin plazo</SelectItem>
+                </SelectContent>
+              </Select>
+              <StatusFilterPills
+                value={statusFilter}
+                onChange={setStatusFilter}
+                totalCount={items.length}
+                activeCount={activeCount}
+                inactiveCount={inactiveCount}
+              />
+            </div>
             <Button
               size="sm"
-              onClick={() => {
-                setActionError(null);
-                setActionSuccess(null);
-                setFormError(null);
-                setEditing(null);
-                setFormOpen(true);
-              }}
+              className="h-8 gap-1.5 text-xs"
+              onClick={handleOpenCreate}
             >
-              <Plus className="mr-1.5 size-4" />
-              Nuevo tipo documental
+              <Plus className="size-3.5" />
+              Nuevo tipo
             </Button>
-          </div>
-        }
-        isLoading={tiposQuery.isLoading}
-        errorMessage={
-          tiposQuery.isError ? getApiErrorMessage(tiposQuery.error) : null
+          </>
         }
       >
         <DataTable
           columns={tipoColumns}
-          data={items}
+          data={filteredItems}
           getRowId={(tipo) => tipo.id}
-          searchable
-          searchPlaceholder="Buscar por código, nombre o prefijo..."
+          isLoading={tiposQuery.isLoading}
+          errorMessage={
+            tiposQuery.isError ? getApiErrorMessage(tiposQuery.error) : null
+          }
+          showColumnToggle={false}
+          tableClassName={COMPACT_TABLE_CLASS}
           emptyState={
-            <EmptyState
-              icon={<FileType className="size-10" />}
-              title="No hay tipos documentales"
-              description="Define tipos documentales con prefijos de numeración y plazos de retención."
-            />
+            hasFilters && items.length > 0 ? (
+              <EmptyState
+                icon={<FileType className="size-6" />}
+                title="Sin tipos documentales coincidentes"
+                description="Ajusta la búsqueda o los filtros activos."
+                action={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs"
+                    onClick={() => {
+                      setSearch("");
+                      setStatusFilter("ALL");
+                      setRetentionFilter("ALL");
+                    }}
+                  >
+                    Limpiar filtros
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={<FileType className="size-6" />}
+                title="No hay tipos documentales"
+                description="Define tipos con prefijos de numeración y plazos de retención."
+                action={
+                  <Button
+                    size="sm"
+                    className="h-8 text-xs"
+                    onClick={handleOpenCreate}
+                  >
+                    <Plus className="mr-1.5 size-3.5" />
+                    Crear primer tipo
+                  </Button>
+                }
+              />
+            )
           }
         />
-      </DataTableCard>
+      </CompactCatalogCard>
 
       <Dialog
         open={formOpen}
@@ -571,10 +859,10 @@ export function TiposDocumentalesTab() {
           }
         }}
       >
-        <DialogContent className="w-[95vw] sm:max-w-2xl">
+        <DialogContent className="w-[95vw] sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>
-              {editing ? "Editar tipo documental" : "Nuevo tipo documental"}
+              {editing ? `Editar tipo: ${editing.nombre}` : "Nuevo tipo documental"}
             </DialogTitle>
             <DialogDescription>
               Configura prefijo correlativo y política de retención documental.
@@ -606,7 +894,9 @@ export function TiposDocumentalesTab() {
                       id: editing.id,
                       payload: {
                         nombre: values.nombre,
-                        prefijoCodigo: values.prefijoCodigo,
+                        prefijoCodigo: values.prefijoCodigo
+                          ? values.prefijoCodigo.toUpperCase()
+                          : "",
                         descripcion: values.descripcion,
                         plazoRetencionAnios: plazo,
                         disposicionFinal: disposicion,
@@ -616,7 +906,7 @@ export function TiposDocumentalesTab() {
                     {
                       onSuccess: () => {
                         setFormOpen(false);
-                        setActionSuccess("Tipo documental actualizado.");
+                        toast.success("Tipo actualizado", values.nombre);
                       },
                       onError: (err) => setFormError(getApiErrorMessage(err)),
                     },
@@ -624,9 +914,11 @@ export function TiposDocumentalesTab() {
                 } else {
                   createMutation.mutate(
                     {
-                      codigo: values.codigo,
+                      codigo: values.codigo.toUpperCase(),
                       nombre: values.nombre,
-                      prefijoCodigo: values.prefijoCodigo || undefined,
+                      prefijoCodigo: values.prefijoCodigo
+                        ? values.prefijoCodigo.toUpperCase()
+                        : undefined,
                       descripcion: values.descripcion || undefined,
                       plazoRetencionAnios: plazo,
                       disposicionFinal: disposicion,
@@ -635,7 +927,7 @@ export function TiposDocumentalesTab() {
                     {
                       onSuccess: () => {
                         setFormOpen(false);
-                        setActionSuccess("Tipo documental creado.");
+                        toast.success("Tipo creado", values.nombre);
                       },
                       onError: (err) => setFormError(getApiErrorMessage(err)),
                     },
@@ -660,13 +952,14 @@ export function TiposDocumentalesTab() {
         onCancel={() => setDeleting(null)}
         onConfirm={() => {
           if (!deleting) return;
+          const targetName = deleting.nombre;
           deleteMutation.mutate(deleting.id, {
             onSuccess: () => {
-              setActionSuccess(`Tipo "${deleting.nombre}" eliminado.`);
+              toast.success("Tipo eliminado", targetName);
               setDeleting(null);
             },
             onError: (err) => {
-              setActionError(getApiErrorMessage(err));
+              toast.error("Error al eliminar tipo", getApiErrorMessage(err));
               setDeleting(null);
             },
           });
