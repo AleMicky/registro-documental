@@ -1,6 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardList, Loader2, RotateCcw, Search, ShieldAlert } from "lucide-react";
+import {
+  ClipboardList,
+  Download,
+  Loader2,
+  RotateCcw,
+  Search,
+  ShieldAlert,
+} from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
@@ -13,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -38,6 +46,7 @@ import {
   auditoriaFilterSchema,
 } from "../schemas/auditoria.schema";
 import {
+  exportAuditoriaCsv,
   listAuditoria,
   type ListAuditoriaParams,
 } from "../services/auditoria.service";
@@ -46,7 +55,11 @@ const ALL_VALUE = "ALL";
 
 export function AuditoriaPage() {
   const [page, setPage] = useState(1);
-  const [filters, setFilters] = useState<Omit<ListAuditoriaParams, "page" | "limit">>({});
+  const [filters, setFilters] = useState<
+    Omit<ListAuditoriaParams, "page" | "limit">
+  >({});
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const miAccesoQuery = useMiAccesoQuery();
   const canManageSecurity = miAccesoQuery.data?.canManageSecurity ?? false;
@@ -57,6 +70,8 @@ export function AuditoriaPage() {
       usuario: "",
       recursoTipo: ALL_VALUE,
       accion: ALL_VALUE,
+      desde: "",
+      hasta: "",
     },
   });
 
@@ -74,18 +89,40 @@ export function AuditoriaPage() {
 
   const handleFilterSubmit = (values: AuditoriaFilterFormValues) => {
     setPage(1);
+    setExportError(null);
     setFilters({
       usuario: values.usuario || undefined,
       recursoTipo:
         values.recursoTipo !== ALL_VALUE ? values.recursoTipo : undefined,
       accion: values.accion !== ALL_VALUE ? values.accion : undefined,
+      desde: values.desde ? `${values.desde}T00:00:00.000Z` : undefined,
+      hasta: values.hasta ? `${values.hasta}T23:59:59.999Z` : undefined,
     });
   };
 
   const handleReset = () => {
-    form.reset({ usuario: "", recursoTipo: ALL_VALUE, accion: ALL_VALUE });
+    form.reset({
+      usuario: "",
+      recursoTipo: ALL_VALUE,
+      accion: ALL_VALUE,
+      desde: "",
+      hasta: "",
+    });
     setPage(1);
     setFilters({});
+    setExportError(null);
+  };
+
+  const handleExportCsv = async () => {
+    setIsExporting(true);
+    setExportError(null);
+    try {
+      await exportAuditoriaCsv(filters);
+    } catch (error) {
+      setExportError(getApiErrorMessage(error));
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const items = auditoriaQuery.data?.data ?? [];
@@ -95,8 +132,27 @@ export function AuditoriaPage() {
     <section className="space-y-6">
       <PageHeader
         title="Auditoría Institucional"
-        description="Bitácora de trazabilidad sobre documentos, expedientes, sitios y cambios de permisos ACL."
+        description="Bitácora de trazabilidad sobre documentos, expedientes, seguridad, catálogos, sitios y permisos ACL."
+        actions={
+          canManageSecurity ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void handleExportCsv()}
+              disabled={isExporting}
+            >
+              {isExporting ? (
+                <Loader2 className="mr-1.5 size-4 animate-spin" />
+              ) : (
+                <Download className="mr-1.5 size-4" />
+              )}
+              Exportar CSV
+            </Button>
+          ) : undefined
+        }
       />
+
+      {exportError && <ErrorAlert message={exportError} />}
 
       {miAccesoQuery.isLoading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -129,76 +185,127 @@ export function AuditoriaPage() {
           filters={
             <form
               onSubmit={form.handleSubmit(handleFilterSubmit)}
-              className="grid gap-2 sm:grid-cols-12"
+              className="space-y-2.5"
               noValidate
             >
-              <div className="sm:col-span-4">
-                <Input
-                  placeholder="Filtrar por usuario..."
-                  {...form.register("usuario")}
-                />
-              </div>
+              <div className="grid gap-2 sm:grid-cols-12">
+                <div className="sm:col-span-4">
+                  <Label className="mb-1 block text-xs text-muted-foreground">
+                    Usuario
+                  </Label>
+                  <Input
+                    placeholder="Buscar por username..."
+                    {...form.register("usuario")}
+                  />
+                </div>
 
-              <div className="sm:col-span-3">
-                <Controller
-                  control={form.control}
-                  name="recursoTipo"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={ALL_VALUE}>Todos los recursos</SelectItem>
-                        {AUDITORIA_RECURSO_TIPOS.map((tipo) => (
-                          <SelectItem key={tipo} value={tipo}>
-                            {tipo}
+                <div className="sm:col-span-4">
+                  <Label className="mb-1 block text-xs text-muted-foreground">
+                    Recurso
+                  </Label>
+                  <Controller
+                    control={form.control}
+                    name="recursoTipo"
+                    render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={ALL_VALUE}>
+                            Todos los recursos
                           </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </div>
+                          {AUDITORIA_RECURSO_TIPOS.map((tipo) => (
+                            <SelectItem key={tipo} value={tipo}>
+                              {tipo}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </div>
 
-              <div className="sm:col-span-3">
-                <Controller
-                  control={form.control}
-                  name="accion"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={ALL_VALUE}>Todas las acciones</SelectItem>
-                        {AUDITORIA_ACCIONES.map((acc) => (
-                          <SelectItem key={acc} value={acc}>
-                            {acc}
+                <div className="sm:col-span-4">
+                  <Label className="mb-1 block text-xs text-muted-foreground">
+                    Acción
+                  </Label>
+                  <Controller
+                    control={form.control}
+                    name="accion"
+                    render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={ALL_VALUE}>
+                            Todas las acciones
                           </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
+                          {AUDITORIA_ACCIONES.map((acc) => (
+                            <SelectItem key={acc} value={acc}>
+                              {acc}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </div>
               </div>
 
-              <div className="flex gap-1.5 sm:col-span-2">
-                <Button type="submit" size="sm" className="h-9 flex-1">
-                  <Search className="mr-1 size-3.5" />
-                  Filtrar
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-9 px-2.5"
-                  onClick={handleReset}
-                  aria-label="Limpiar filtros"
-                >
-                  <RotateCcw className="size-3.5" />
-                </Button>
+              <div className="grid gap-2 sm:grid-cols-12 sm:items-end">
+                <div className="sm:col-span-4">
+                  <Label
+                    htmlFor="aud-desde"
+                    className="mb-1 block text-xs text-muted-foreground"
+                  >
+                    Desde
+                  </Label>
+                  <Input
+                    id="aud-desde"
+                    type="date"
+                    {...form.register("desde")}
+                  />
+                </div>
+
+                <div className="sm:col-span-4">
+                  <Label
+                    htmlFor="aud-hasta"
+                    className="mb-1 block text-xs text-muted-foreground"
+                  >
+                    Hasta
+                  </Label>
+                  <Input
+                    id="aud-hasta"
+                    type="date"
+                    {...form.register("hasta")}
+                  />
+                </div>
+
+                <div className="flex gap-2 sm:col-span-4">
+                  <Button type="submit" size="sm" className="h-9 flex-1">
+                    <Search className="mr-1.5 size-3.5" />
+                    Filtrar
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-9 px-3"
+                    onClick={handleReset}
+                  >
+                    <RotateCcw className="mr-1.5 size-3.5" />
+                    Limpiar
+                  </Button>
+                </div>
               </div>
+
+              {form.formState.errors.hasta?.message && (
+                <p className="text-xs text-destructive">
+                  {form.formState.errors.hasta.message}
+                </p>
+              )}
             </form>
           }
           isLoading={auditoriaQuery.isLoading}
@@ -214,7 +321,7 @@ export function AuditoriaPage() {
             <EmptyState
               icon={<ClipboardList className="size-10" />}
               title="Sin eventos registrados"
-              description="Las operaciones sobre documentos, expedientes y permisos ACL aparecerán registradas aquí."
+              description="Las operaciones sobre documentos, expedientes, seguridad y permisos ACL aparecerán registradas aquí."
             />
           ) : (
             <Table>
@@ -237,7 +344,10 @@ export function AuditoriaPage() {
                       {log.usuario}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary" className="font-mono text-[10px]">
+                      <Badge
+                        variant="secondary"
+                        className="font-mono text-[10px]"
+                      >
                         {log.accion}
                       </Badge>
                     </TableCell>

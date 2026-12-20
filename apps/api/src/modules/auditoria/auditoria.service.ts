@@ -91,4 +91,65 @@ export class AuditoriaService {
       return [];
     }
   }
+
+  async exportCsv(query: ListAuditoriaQueryDto): Promise<string> {
+    const qb = this.auditoriaRepo
+      .createQueryBuilder('log')
+      .orderBy('log.createdAt', 'DESC')
+      .take(10_000);
+
+    if (query.usuario?.trim()) {
+      qb.andWhere('log.usuario ILIKE :usuario', {
+        usuario: `%${query.usuario.trim()}%`,
+      });
+    }
+    if (query.accion?.trim()) {
+      qb.andWhere('log.accion = :accion', { accion: query.accion.trim() });
+    }
+    if (query.recursoTipo?.trim()) {
+      qb.andWhere('log.recursoTipo = :recursoTipo', {
+        recursoTipo: query.recursoTipo.trim(),
+      });
+    }
+    if (query.desde) {
+      qb.andWhere('log.createdAt >= :desde', { desde: query.desde });
+    }
+    if (query.hasta) {
+      qb.andWhere('log.createdAt <= :hasta', { hasta: query.hasta });
+    }
+
+    const rows = await qb.getMany();
+    const escapeCsv = (value: string): string => {
+      const safe = value.replaceAll('"', '""');
+      return /[",\r\n]/.test(safe) ? `"${safe}"` : safe;
+    };
+
+    const header = [
+      'Fecha',
+      'Usuario',
+      'Accion',
+      'Recurso',
+      'RecursoID',
+      'RecursoNombre',
+      'Detalle',
+    ].join(',');
+
+    const lines = rows.map((row) =>
+      [
+        row.createdAt instanceof Date
+          ? row.createdAt.toISOString()
+          : String(row.createdAt),
+        row.usuario,
+        row.accion,
+        row.recursoTipo,
+        row.recursoId ?? '',
+        row.recursoNombre ?? '',
+        row.detalle ? JSON.stringify(row.detalle) : '',
+      ]
+        .map((field) => escapeCsv(String(field)))
+        .join(','),
+    );
+
+    return `\uFEFF${[header, ...lines].join('\r\n')}`;
+  }
 }

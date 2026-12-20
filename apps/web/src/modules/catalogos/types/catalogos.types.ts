@@ -1,0 +1,91 @@
+export type DisposicionFinal = "CONSERVAR" | "ARCHIVAR" | "ELIMINAR";
+
+export interface CatArea {
+  id: string;
+  codigo: string;
+  nombre: string;
+  sigla: string | null;
+  descripcion: string | null;
+  activo: boolean;
+  orden: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CatTipoDocumental {
+  id: string;
+  codigo: string;
+  nombre: string;
+  prefijoCodigo: string | null;
+  descripcion: string | null;
+  plazoRetencionAnios: number | null;
+  disposicionFinal: DisposicionFinal | null;
+  activo: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PlantillaCarpetaPermission {
+  authorityId: string;
+  name: string;
+  accessStatus: "ALLOWED" | "DENIED";
+}
+
+export interface PlantillaCarpetaNodo {
+  name: string;
+  title?: string;
+  description?: string;
+  breakInheritance?: boolean;
+  permissions?: PlantillaCarpetaPermission[];
+  children?: PlantillaCarpetaNodo[];
+}
+
+export interface CatPlantillaCarpeta {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+  estructura: PlantillaCarpetaNodo[];
+  activo: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RetencionAlertaItem {
+  documentoId: string;
+  codigo: string | null;
+  titulo: string;
+  area: string | null;
+  tipoDocumental: string;
+  createdAt: string;
+  fechaVencimiento: string;
+  diasRestantes: number;
+  estadoAlerta: "VENCIDO" | "PROXIMO";
+  plazoRetencionAnios: number;
+  disposicionFinal: DisposicionFinal | null;
+}
+
+export interface RetencionAlertasResponse {
+  totalVencidos: number;
+  totalProximos: number;
+  items: RetencionAlertaItem[];
+}
+
+export interface ApplyPlantillaResult {
+  plantillaId: string;
+  plantillaNombre: string;
+  targetFolderId: string;
+  createdCount: number;
+  skippedExistingCount: number;
+  aclAppliedCount: number;
+  folders: Array<{
+    name: string;
+    nodeId: string;
+    status: "created" | "existing";
+  }>;
+}
+
+export const DISPOSICION_FINAL_LABELS: Record<DisposicionFinal, string> = {
+  CONSERVAR: "Conservar permanentemente",
+  ARCHIVAR: "Transferir a archivo histórico",
+  ELIMINAR: "Eliminar al vencimiento",
+};

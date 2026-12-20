@@ -6,6 +6,7 @@ import { AlfrescoModule } from './integrations/alfresco';
 import { KeycloakAdminModule } from './integrations/keycloak';
 import { AuditoriaModule } from './modules/auditoria';
 import { AuthModule } from './modules/auth';
+import { CatalogosModule } from './modules/catalogos';
 import { DashboardModule } from './modules/dashboard';
 import { DocumentosModule } from './modules/documentos';
 import { ExpedientesModule } from './modules/expedientes';
@@ -32,6 +33,7 @@ import { SeguridadModule } from './modules/seguridad';
     DocumentosModule,
     SeguridadModule,
     RepositorioModule,
+    CatalogosModule,
     AuditoriaModule,
     DashboardModule,
   ],

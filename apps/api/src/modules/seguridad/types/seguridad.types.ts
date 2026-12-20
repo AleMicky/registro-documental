@@ -98,3 +98,52 @@ export interface ImportAlfrescoUsersResult {
   groupsCreatedCount: number;
   items: ImportAlfrescoUserItemResult[];
 }
+
+export interface ReconciliacionUserIssue {
+  keycloakUserId: string;
+  username: string;
+  fullName: string;
+  email: string;
+  keycloakEnabled: boolean;
+  alfrescoEnabled: boolean | null;
+  issueType: 'missing_in_alfresco' | 'status_mismatch';
+}
+
+export interface ReconciliacionGroupIssue {
+  keycloakGroupId: string;
+  name: string;
+  path: string;
+  alfrescoGroupId: string;
+  parentAlfrescoGroupId?: string;
+  issueType: 'missing_in_alfresco';
+}
+
+export interface ReconciliacionPreviewResponse {
+  summary: {
+    keycloakUsers: number;
+    alfrescoUsers: number;
+    keycloakGroups: number;
+    alfrescoGroups: number;
+    usersMissingInAlfresco: number;
+    usersStatusMismatch: number;
+    groupsMissingInAlfresco: number;
+    isInSync: boolean;
+  };
+  userIssues: ReconciliacionUserIssue[];
+  groupIssues: ReconciliacionGroupIssue[];
+}
+
+export interface ReconciliacionItemResult {
+  kind: 'user' | 'group' | 'membership';
+  identifier: string;
+  status: 'repaired' | 'failed';
+  detail?: string;
+}
+
+export interface ReconciliacionEjecutarResult {
+  repairedUsers: number;
+  repairedGroups: number;
+  repairedMemberships: number;
+  failedCount: number;
+  items: ReconciliacionItemResult[];
+}

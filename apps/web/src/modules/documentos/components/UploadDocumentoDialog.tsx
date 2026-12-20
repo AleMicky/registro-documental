@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FolderOpen, Loader2 } from "lucide-react";
+import { FolderOpen, Loader2, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +20,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  sugerirCodigoDocumental,
+  useAreasQuery,
+  useTiposDocumentalesQuery,
+} from "@/modules/catalogos";
 import type { Expediente } from "@/modules/expedientes";
 import {
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
@@ -55,6 +60,12 @@ export function UploadDocumentoDialog({
 }: UploadDocumentoDialogProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [isSuggestingCode, setIsSuggestingCode] = useState(false);
+
+  const areasQuery = useAreasQuery(true, open);
+  const tiposQuery = useTiposDocumentalesQuery(true, open);
+  const catalogAreas = areasQuery.data ?? [];
+  const catalogTipos = tiposQuery.data ?? [];
 
   const form = useForm<UploadDocumentoFormValues>({
     resolver: zodResolver(uploadDocumentoSchema),
@@ -68,6 +79,22 @@ export function UploadDocumentoDialog({
       descripcion: "",
     },
   });
+
+  const selectedTipo = useWatch({
+    control: form.control,
+    name: "tipoDocumental",
+  });
+
+  const handleSuggestCode = async () => {
+    if (!selectedTipo || selectedTipo === "NONE") return;
+    setIsSuggestingCode(true);
+    try {
+      const res = await sugerirCodigoDocumental(selectedTipo);
+      form.setValue("codigo", res.codigoSugerido);
+    } finally {
+      setIsSuggestingCode(false);
+    }
+  };
 
   useEffect(() => {
     if (open) {
@@ -124,7 +151,7 @@ export function UploadDocumentoDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="w-[95vw] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Subir documento</DialogTitle>
           <DialogDescription>
@@ -187,11 +214,39 @@ export function UploadDocumentoDialog({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <FormField label="Área" htmlFor="doc-area">
-              <Input
-                id="doc-area"
-                placeholder="Ej. Gerencia Legal"
-                {...form.register("area")}
-              />
+              {catalogAreas.length > 0 ? (
+                <Controller
+                  control={form.control}
+                  name="area"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value || "NONE"}
+                      onValueChange={(val) =>
+                        field.onChange(val === "NONE" ? "" : val)
+                      }
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Seleccionar área" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="NONE">Sin especificar</SelectItem>
+                        {catalogAreas.map((area) => (
+                          <SelectItem key={area.id} value={area.nombre}>
+                            {area.nombre}
+                            {area.sigla ? ` (${area.sigla})` : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              ) : (
+                <Input
+                  id="doc-area"
+                  placeholder="Ej. Gerencia Legal"
+                  {...form.register("area")}
+                />
+              )}
             </FormField>
 
             <FormField label="Confidencialidad">
@@ -203,7 +258,7 @@ export function UploadDocumentoDialog({
                     value={field.value ?? "NONE"}
                     onValueChange={field.onChange}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue placeholder="Seleccionar nivel" />
                     </SelectTrigger>
                     <SelectContent>
@@ -230,16 +285,22 @@ export function UploadDocumentoDialog({
                     value={field.value ?? "NONE"}
                     onValueChange={field.onChange}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue placeholder="Seleccionar tipo" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="NONE">Sin especificar</SelectItem>
-                      {TIPOS_DOCUMENTALES.map((tipo) => (
-                        <SelectItem key={tipo} value={tipo}>
-                          {tipo}
-                        </SelectItem>
-                      ))}
+                      {catalogTipos.length > 0
+                        ? catalogTipos.map((tipo) => (
+                            <SelectItem key={tipo.id} value={tipo.codigo}>
+                              {tipo.nombre}
+                            </SelectItem>
+                          ))
+                        : TIPOS_DOCUMENTALES.map((tipo) => (
+                            <SelectItem key={tipo} value={tipo}>
+                              {tipo}
+                            </SelectItem>
+                          ))}
                     </SelectContent>
                   </Select>
                 )}
@@ -247,11 +308,33 @@ export function UploadDocumentoDialog({
             </FormField>
 
             <FormField label="Código (opcional)" htmlFor="doc-codigo">
-              <Input
-                id="doc-codigo"
-                placeholder="RES-2026-045"
-                {...form.register("codigo")}
-              />
+              <div className="flex gap-1.5">
+                <Input
+                  id="doc-codigo"
+                  placeholder="RES-2026-0001"
+                  {...form.register("codigo")}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-9 shrink-0 px-2.5 text-xs"
+                  disabled={
+                    !selectedTipo ||
+                    selectedTipo === "NONE" ||
+                    isSuggestingCode ||
+                    isSubmitting
+                  }
+                  onClick={() => void handleSuggestCode()}
+                  title="Sugerir código correlativo según el tipo documental"
+                >
+                  {isSuggestingCode ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="size-3.5" />
+                  )}
+                </Button>
+              </div>
             </FormField>
           </div>
 

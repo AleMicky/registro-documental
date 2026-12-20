@@ -1,0 +1,169 @@
+import { api } from "@/lib/api";
+import type {
+  ApplyPlantillaResult,
+  CatArea,
+  CatPlantillaCarpeta,
+  CatTipoDocumental,
+  DisposicionFinal,
+  PlantillaCarpetaNodo,
+  RetencionAlertasResponse,
+} from "../types/catalogos.types";
+
+export async function listAreas(soloActivos = false): Promise<CatArea[]> {
+  const { data } = await api.get<CatArea[]>("/catalogos/areas", {
+    params: { soloActivos },
+  });
+  return data;
+}
+
+export async function createArea(payload: {
+  codigo: string;
+  nombre: string;
+  sigla?: string;
+  descripcion?: string;
+  orden?: number;
+  activo?: boolean;
+}): Promise<CatArea> {
+  const { data } = await api.post<CatArea>("/catalogos/areas", payload);
+  return data;
+}
+
+export async function updateArea(
+  id: string,
+  payload: {
+    nombre?: string;
+    sigla?: string;
+    descripcion?: string;
+    orden?: number;
+    activo?: boolean;
+  },
+): Promise<CatArea> {
+  const { data } = await api.patch<CatArea>(`/catalogos/areas/${id}`, payload);
+  return data;
+}
+
+export async function deleteArea(id: string): Promise<void> {
+  await api.delete(`/catalogos/areas/${id}`);
+}
+
+export async function listTiposDocumentales(
+  soloActivos = false,
+): Promise<CatTipoDocumental[]> {
+  const { data } = await api.get<CatTipoDocumental[]>(
+    "/catalogos/tipos-documentales",
+    { params: { soloActivos } },
+  );
+  return data;
+}
+
+export async function sugerirCodigoDocumental(
+  tipoCodigo: string,
+): Promise<{ codigoSugerido: string; prefijo: string; anio: number }> {
+  const { data } = await api.get<{
+    codigoSugerido: string;
+    prefijo: string;
+    anio: number;
+  }>(
+    `/catalogos/tipos-documentales/${encodeURIComponent(tipoCodigo)}/sugerir-codigo`,
+  );
+  return data;
+}
+
+export async function createTipoDocumental(payload: {
+  codigo: string;
+  nombre: string;
+  prefijoCodigo?: string;
+  descripcion?: string;
+  plazoRetencionAnios?: number | null;
+  disposicionFinal?: DisposicionFinal | null;
+  activo?: boolean;
+}): Promise<CatTipoDocumental> {
+  const { data } = await api.post<CatTipoDocumental>(
+    "/catalogos/tipos-documentales",
+    payload,
+  );
+  return data;
+}
+
+export async function updateTipoDocumental(
+  id: string,
+  payload: {
+    nombre?: string;
+    prefijoCodigo?: string;
+    descripcion?: string;
+    plazoRetencionAnios?: number | null;
+    disposicionFinal?: DisposicionFinal | null;
+    activo?: boolean;
+  },
+): Promise<CatTipoDocumental> {
+  const { data } = await api.patch<CatTipoDocumental>(
+    `/catalogos/tipos-documentales/${id}`,
+    payload,
+  );
+  return data;
+}
+
+export async function deleteTipoDocumental(id: string): Promise<void> {
+  await api.delete(`/catalogos/tipos-documentales/${id}`);
+}
+
+export async function getRetencionAlertas(): Promise<RetencionAlertasResponse> {
+  const { data } = await api.get<RetencionAlertasResponse>(
+    "/catalogos/retencion/alertas",
+  );
+  return data;
+}
+
+export async function listPlantillas(
+  soloActivos = false,
+): Promise<CatPlantillaCarpeta[]> {
+  const { data } = await api.get<CatPlantillaCarpeta[]>(
+    "/catalogos/plantillas",
+    { params: { soloActivos } },
+  );
+  return data;
+}
+
+export async function createPlantilla(payload: {
+  nombre: string;
+  descripcion?: string;
+  estructura: PlantillaCarpetaNodo[];
+  activo?: boolean;
+}): Promise<CatPlantillaCarpeta> {
+  const { data } = await api.post<CatPlantillaCarpeta>(
+    "/catalogos/plantillas",
+    payload,
+  );
+  return data;
+}
+
+export async function updatePlantilla(
+  id: string,
+  payload: {
+    nombre?: string;
+    descripcion?: string;
+    estructura?: PlantillaCarpetaNodo[];
+    activo?: boolean;
+  },
+): Promise<CatPlantillaCarpeta> {
+  const { data } = await api.patch<CatPlantillaCarpeta>(
+    `/catalogos/plantillas/${id}`,
+    payload,
+  );
+  return data;
+}
+
+export async function deletePlantilla(id: string): Promise<void> {
+  await api.delete(`/catalogos/plantillas/${id}`);
+}
+
+export async function applyPlantilla(
+  id: string,
+  targetFolderId: string,
+): Promise<ApplyPlantillaResult> {
+  const { data } = await api.post<ApplyPlantillaResult>(
+    `/catalogos/plantillas/${id}/aplicar`,
+    { targetFolderId },
+  );
+  return data;
+}

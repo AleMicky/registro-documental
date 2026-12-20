@@ -4,6 +4,7 @@ import { MainLayout } from "@/layouts/MainLayout";
 import { AuditoriaPage } from "@/modules/auditoria";
 import { LoginPage } from "@/modules/auth";
 import { BusquedaPage } from "@/modules/busqueda";
+import { CatalogosPage } from "@/modules/catalogos";
 import { DashboardPage } from "@/modules/dashboard";
 import { DocumentosPage } from "@/modules/documentos";
 import { ExpedientesPage } from "@/modules/expedientes";
@@ -54,6 +55,10 @@ export const router = createBrowserRouter([
           {
             path: "repositorio",
             element: <RepositorioPage />,
+          },
+          {
+            path: "catalogos",
+            element: <CatalogosPage />,
           },
           {
             path: "seguridad",

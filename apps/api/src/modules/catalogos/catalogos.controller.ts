@@ -1,0 +1,210 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  CurrentUser,
+  KeycloakJwtGuard,
+  type AuthenticatedUser,
+} from '../auth';
+import { SeguridadAdminGuard } from '../seguridad';
+import {
+  CatalogosService,
+  type ApplyPlantillaResult,
+  type RetencionAlertasResponse,
+} from './catalogos.service';
+import {
+  ApplyPlantillaDto,
+  CreateAreaDto,
+  CreatePlantillaDto,
+  CreateTipoDocumentalDto,
+  ListCatalogoQueryDto,
+  UpdateAreaDto,
+  UpdatePlantillaDto,
+  UpdateTipoDocumentalDto,
+} from './dto/catalogos.dto';
+import type { CatArea } from './entities/cat-area.entity';
+import type { CatPlantillaCarpeta } from './entities/cat-plantilla-carpeta.entity';
+import type { CatTipoDocumental } from './entities/cat-tipo-documental.entity';
+
+@ApiTags('Catálogos, Retención y Plantillas')
+@ApiBearerAuth()
+@UseGuards(KeycloakJwtGuard)
+@Controller('catalogos')
+export class CatalogosController {
+  constructor(private readonly catalogosService: CatalogosService) {}
+
+  // ==================== ÁREAS ====================
+
+  @Get('areas')
+  @ApiOperation({ summary: 'Listar catálogo de áreas / gerencias' })
+  listAreas(@Query() query: ListCatalogoQueryDto): Promise<CatArea[]> {
+    return this.catalogosService.listAreas(query.soloActivos ?? false);
+  }
+
+  @Post('areas')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({ summary: 'Crear una nueva área / gerencia en el catálogo' })
+  createArea(
+    @Body() dto: CreateAreaDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CatArea> {
+    return this.catalogosService.createArea(dto, user.username);
+  }
+
+  @Patch('areas/:id')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({ summary: 'Actualizar un área del catálogo' })
+  updateArea(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateAreaDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CatArea> {
+    return this.catalogosService.updateArea(id, dto, user.username);
+  }
+
+  @Delete('areas/:id')
+  @UseGuards(SeguridadAdminGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Eliminar un área del catálogo' })
+  deleteArea(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<void> {
+    return this.catalogosService.deleteArea(id, user.username);
+  }
+
+  // ==================== TIPOS DOCUMENTALES ====================
+
+  @Get('tipos-documentales')
+  @ApiOperation({ summary: 'Listar catálogo de tipos documentales y retención' })
+  listTiposDocumentales(
+    @Query() query: ListCatalogoQueryDto,
+  ): Promise<CatTipoDocumental[]> {
+    return this.catalogosService.listTiposDocumentales(
+      query.soloActivos ?? false,
+    );
+  }
+
+  @Get('tipos-documentales/:codigo/sugerir-codigo')
+  @ApiOperation({
+    summary:
+      'Sugerir siguiente código documental correlativo según prefijo del tipo documental',
+  })
+  sugerirCodigo(
+    @Param('codigo') codigo: string,
+  ): Promise<{ codigoSugerido: string; prefijo: string; anio: number }> {
+    return this.catalogosService.sugerirCodigo(codigo);
+  }
+
+  @Post('tipos-documentales')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({ summary: 'Crear tipo documental con política de retención' })
+  createTipoDocumental(
+    @Body() dto: CreateTipoDocumentalDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CatTipoDocumental> {
+    return this.catalogosService.createTipoDocumental(dto, user.username);
+  }
+
+  @Patch('tipos-documentales/:id')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({ summary: 'Actualizar tipo documental y retención' })
+  updateTipoDocumental(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateTipoDocumentalDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CatTipoDocumental> {
+    return this.catalogosService.updateTipoDocumental(id, dto, user.username);
+  }
+
+  @Delete('tipos-documentales/:id')
+  @UseGuards(SeguridadAdminGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Eliminar tipo documental del catálogo' })
+  deleteTipoDocumental(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<void> {
+    return this.catalogosService.deleteTipoDocumental(id, user.username);
+  }
+
+  // ==================== ALERTAS DE RETENCIÓN ====================
+
+  @Get('retencion/alertas')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({
+    summary:
+      'Listar documentos vencidos o próximos a vencer según la política de retención de su tipo documental',
+  })
+  getRetencionAlertas(): Promise<RetencionAlertasResponse> {
+    return this.catalogosService.getRetencionAlertas(90);
+  }
+
+  // ==================== PLANTILLAS DE CARPETAS ====================
+
+  @Get('plantillas')
+  @ApiOperation({ summary: 'Listar plantillas de estructura de carpetas y ACL' })
+  listPlantillas(
+    @Query() query: ListCatalogoQueryDto,
+  ): Promise<CatPlantillaCarpeta[]> {
+    return this.catalogosService.listPlantillas(query.soloActivos ?? false);
+  }
+
+  @Post('plantillas')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({ summary: 'Crear una nueva plantilla de carpetas y ACL' })
+  createPlantilla(
+    @Body() dto: CreatePlantillaDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CatPlantillaCarpeta> {
+    return this.catalogosService.createPlantilla(dto, user.username);
+  }
+
+  @Patch('plantillas/:id')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({ summary: 'Actualizar una plantilla de carpetas y ACL' })
+  updatePlantilla(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdatePlantillaDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CatPlantillaCarpeta> {
+    return this.catalogosService.updatePlantilla(id, dto, user.username);
+  }
+
+  @Delete('plantillas/:id')
+  @UseGuards(SeguridadAdminGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Eliminar una plantilla de carpetas' })
+  deletePlantilla(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<void> {
+    return this.catalogosService.deletePlantilla(id, user.username);
+  }
+
+  @Post('plantillas/:id/aplicar')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({
+    summary:
+      'Aplicar recursivamente una plantilla de subcarpetas y permisos ACL sobre una carpeta de Alfresco',
+  })
+  applyPlantilla(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ApplyPlantillaDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ApplyPlantillaResult> {
+    return this.catalogosService.applyPlantilla(id, dto, user.username);
+  }
+}

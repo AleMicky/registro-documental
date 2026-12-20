@@ -19,6 +19,8 @@ export interface ListAuditoriaParams {
   usuario?: string;
   accion?: string;
   recursoTipo?: string;
+  desde?: string;
+  hasta?: string;
 }
 
 export async function listAuditoria(
@@ -29,4 +31,23 @@ export async function listAuditoria(
     { params },
   );
   return data;
+}
+
+export async function exportAuditoriaCsv(
+  params: Omit<ListAuditoriaParams, "page" | "limit"> = {},
+): Promise<void> {
+  const response = await api.get<Blob>("/auditoria/exportar", {
+    params,
+    responseType: "blob",
+  });
+
+  const dateStamp = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+  const blobUrl = URL.createObjectURL(response.data);
+  const link = document.createElement("a");
+  link.href = blobUrl;
+  link.download = `auditoria-${dateStamp}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(blobUrl);
 }

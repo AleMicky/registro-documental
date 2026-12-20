@@ -1,4 +1,5 @@
 import {
+  Activity,
   Building2,
   FolderLock,
   Loader2,
@@ -14,6 +15,7 @@ import { AlfrescoStatusBadge } from "@/modules/alfresco";
 import { useMiAccesoQuery } from "@/modules/seguridad";
 import { CarpetasPermisosTab } from "../components/CarpetasPermisosTab";
 import { PapeleraTab } from "../components/PapeleraTab";
+import { SistemaTab } from "../components/SistemaTab";
 import { SitiosTab } from "../components/SitiosTab";
 import { useAutoridadesQuery } from "../hooks/useRepositorio";
 import type { RepositorioSitio } from "../types/repositorio.types";
@@ -97,6 +99,10 @@ export function RepositorioPage() {
               <Trash2 className="size-4" />
               Papelera
             </TabsTrigger>
+            <TabsTrigger value="sistema">
+              <Activity className="size-4" />
+              Estado del Sistema
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="sitios">
@@ -115,6 +121,10 @@ export function RepositorioPage() {
 
           <TabsContent value="papelera">
             <PapeleraTab />
+          </TabsContent>
+
+          <TabsContent value="sistema">
+            <SistemaTab />
           </TabsContent>
         </Tabs>
       )}

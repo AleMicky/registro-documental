@@ -46,6 +46,7 @@ import {
 import { RepositorioService } from './repositorio.service';
 import type {
   RepositorioAutoridadesResponse,
+  RepositorioSistemaEstadoResponse,
   RepositorioSitioDetalle,
 } from './types/repositorio.types';
 
@@ -281,5 +282,16 @@ export class RepositorioController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<void> {
     return this.repositorioService.purgeDeletedNode(nodeId, user.username);
+  }
+
+  // ==================== MONITOR DEL SISTEMA ====================
+
+  @Get('sistema/estado')
+  @ApiOperation({
+    summary:
+      'Consultar estado en vivo de PostgreSQL, Keycloak, Alfresco, OpenSearch y métricas de almacenamiento',
+  })
+  getSistemaEstado(): Promise<RepositorioSistemaEstadoResponse> {
+    return this.repositorioService.getSistemaEstado();
   }
 }

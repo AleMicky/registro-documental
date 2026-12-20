@@ -64,3 +64,38 @@ CREATE INDEX IF NOT EXISTS idx_auditoria_logs_created_at ON auditoria_logs (crea
 CREATE INDEX IF NOT EXISTS idx_auditoria_logs_usuario ON auditoria_logs (usuario);
 CREATE INDEX IF NOT EXISTS idx_auditoria_logs_accion ON auditoria_logs (accion);
 CREATE INDEX IF NOT EXISTS idx_auditoria_logs_recurso_tipo ON auditoria_logs (recurso_tipo);
+
+CREATE TABLE IF NOT EXISTS cat_areas (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  codigo VARCHAR(40) NOT NULL UNIQUE,
+  nombre VARCHAR(120) NOT NULL UNIQUE,
+  sigla VARCHAR(20) NULL,
+  descripcion TEXT NULL,
+  activo BOOLEAN NOT NULL DEFAULT TRUE,
+  orden INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS cat_tipos_documentales (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  codigo VARCHAR(40) NOT NULL UNIQUE,
+  nombre VARCHAR(100) NOT NULL UNIQUE,
+  prefijo_codigo VARCHAR(20) NULL,
+  descripcion TEXT NULL,
+  plazo_retencion_anios INT NULL,
+  disposicion_final VARCHAR(30) NULL,
+  activo BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS cat_plantillas_carpetas (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  nombre VARCHAR(120) NOT NULL UNIQUE,
+  descripcion TEXT NULL,
+  estructura JSONB NOT NULL DEFAULT '[]'::jsonb,
+  activo BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

@@ -1,4 +1,4 @@
-import { FolderTree, Loader2, Shield, Users } from "lucide-react";
+import { FolderTree, Loader2, RefreshCw, Shield, Users } from "lucide-react";
 import { ErrorAlert, PageHeader } from "@/components/common";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
@@ -6,6 +6,7 @@ import { useAuthStore } from "@/store";
 import { GruposTab } from "../components/GruposTab";
 import { KeycloakStatusBadge } from "../components/KeycloakStatusBadge";
 import { MiAccesoCard } from "../components/MiAccesoCard";
+import { ReconciliacionTab } from "../components/ReconciliacionTab";
 import { RolesTab } from "../components/RolesTab";
 import { UsuariosTab } from "../components/UsuariosTab";
 import {
@@ -59,6 +60,10 @@ export function SeguridadPage() {
               <FolderTree className="size-4" />
               Grupos
             </TabsTrigger>
+            <TabsTrigger value="reconciliacion">
+              <RefreshCw className="size-4" />
+              Sincronización
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="usuarios">
@@ -75,6 +80,10 @@ export function SeguridadPage() {
 
           <TabsContent value="grupos">
             <GruposTab availableRoles={availableRoles} />
+          </TabsContent>
+
+          <TabsContent value="reconciliacion">
+            <ReconciliacionTab />
           </TabsContent>
         </Tabs>
       )}

@@ -7,6 +7,7 @@ import {
   FolderOpen,
   HardDrive,
   LayoutDashboard,
+  Library,
   LogOut,
   ShieldCheck,
   User,
@@ -46,6 +47,7 @@ const gestionItems = [
 
 const administracionItems = [
   { to: "/repositorio", label: "Repositorio", icon: HardDrive },
+  { to: "/catalogos", label: "Catálogos", icon: Library },
   { to: "/seguridad", label: "Seguridad", icon: ShieldCheck },
   { to: "/auditoria", label: "Auditoría", icon: ClipboardList },
 ];

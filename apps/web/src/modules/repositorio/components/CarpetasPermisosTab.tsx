@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   Folder,
+  FolderKanban,
   FolderLock,
   FolderOpen,
   FolderPlus,
@@ -23,7 +24,12 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { ConfirmDialog, EmptyState, ErrorAlert } from "@/components/common";
+import {
+  ConfirmDialog,
+  EmptyState,
+  ErrorAlert,
+  FormField,
+} from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +39,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -52,6 +66,12 @@ import {
 } from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import {
+  type ApplyPlantillaFormValues,
+  applyPlantillaFormSchema,
+  useApplyPlantillaMutation,
+  usePlantillasQuery,
+} from "@/modules/catalogos";
 import {
   useCreateRepoFolderMutation,
   useDeleteRepoFolderMutation,
@@ -360,11 +380,21 @@ export function CarpetasPermisosTab({
   >(null);
   const [folderFormError, setFolderFormError] = useState<string | null>(null);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [applyPlantillaOpen, setApplyPlantillaOpen] = useState(false);
+  const [applyPlantillaError, setApplyPlantillaError] = useState<string | null>(
+    null,
+  );
 
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [feedbackSuccess, setFeedbackSuccess] = useState<string | null>(null);
 
   const sitiosQuery = useSitiosQuery();
+  const plantillasQuery = usePlantillasQuery(true, applyPlantillaOpen);
+  const applyPlantillaMutation = useApplyPlantillaMutation();
+  const applyForm = useForm<ApplyPlantillaFormValues>({
+    resolver: zodResolver(applyPlantillaFormSchema),
+    defaultValues: { plantillaId: "" },
+  });
   const permissionsQuery = useNodePermissionsQuery(
     selectedFolder?.nodeId ?? null,
   );
@@ -639,6 +669,19 @@ export function CarpetasPermisosTab({
                   >
                     <FolderPlus className="mr-1.5 size-3.5" />
                     Subcarpeta
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs"
+                    onClick={() => {
+                      setApplyPlantillaError(null);
+                      applyForm.reset({ plantillaId: "" });
+                      setApplyPlantillaOpen(true);
+                    }}
+                  >
+                    <FolderKanban className="mr-1.5 size-3.5" />
+                    Aplicar plantilla
                   </Button>
                   {selectedFolder.canRenameOrDelete && (
                     <>
@@ -1256,6 +1299,111 @@ export function CarpetasPermisosTab({
           );
         }}
       />
+
+      <Dialog
+        open={applyPlantillaOpen}
+        onOpenChange={(next) => {
+          if (!next && !applyPlantillaMutation.isPending) {
+            setApplyPlantillaOpen(false);
+          }
+        }}
+      >
+        <DialogContent className="w-[95vw] sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Aplicar plantilla de carpetas</DialogTitle>
+            <DialogDescription>
+              Crea automáticamente las subcarpetas (y restricciones de herencia)
+              definidas en la plantilla dentro de{" "}
+              <strong>{selectedFolder?.label}</strong>.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form
+            onSubmit={applyForm.handleSubmit((values) => {
+              if (!selectedFolder) return;
+              setApplyPlantillaError(null);
+              applyPlantillaMutation.mutate(
+                {
+                  id: values.plantillaId,
+                  targetFolderId: selectedFolder.nodeId,
+                },
+                {
+                  onSuccess: (res) => {
+                    setApplyPlantillaOpen(false);
+                    setFeedbackSuccess(
+                      `Plantilla "${res.plantillaNombre}" aplicada: ${res.createdCount} carpeta(s) creada(s), ${res.skippedExistingCount} ya existente(s).`,
+                    );
+                  },
+                  onError: (err) =>
+                    setApplyPlantillaError(getApiErrorMessage(err)),
+                },
+              );
+            })}
+            className="space-y-4"
+            noValidate
+          >
+            {applyPlantillaError && <ErrorAlert message={applyPlantillaError} />}
+
+            <FormField
+              label="Plantilla disponible"
+              required
+              error={applyForm.formState.errors.plantillaId?.message}
+            >
+              <Controller
+                control={applyForm.control}
+                name="plantillaId"
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    disabled={
+                      plantillasQuery.isLoading ||
+                      applyPlantillaMutation.isPending
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue
+                        placeholder={
+                          plantillasQuery.isLoading
+                            ? "Cargando plantillas..."
+                            : "Seleccionar plantilla..."
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(plantillasQuery.data ?? []).map((pl) => (
+                        <SelectItem key={pl.id} value={pl.id}>
+                          {pl.nombre} ({pl.estructura.length} subcarpetas)
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </FormField>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setApplyPlantillaOpen(false)}
+                disabled={applyPlantillaMutation.isPending}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={applyPlantillaMutation.isPending}
+              >
+                {applyPlantillaMutation.isPending && (
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                )}
+                Aplicar plantilla
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

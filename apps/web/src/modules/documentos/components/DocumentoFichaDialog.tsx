@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
-import { Controller, useForm } from "react-hook-form";
+import { Loader2, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { ErrorAlert, FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +20,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  sugerirCodigoDocumental,
+  useAreasQuery,
+  useTiposDocumentalesQuery,
+} from "@/modules/catalogos";
 import type { Expediente } from "@/modules/expedientes";
 import {
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
@@ -76,6 +82,12 @@ function FichaFormBody({
     ? target.documento.titulo
     : target.item.nombreArchivo.replace(/\.[^.]+$/, "");
 
+  const [isSuggestingCode, setIsSuggestingCode] = useState(false);
+  const areasQuery = useAreasQuery(true);
+  const tiposQuery = useTiposDocumentalesQuery(true);
+  const catalogAreas = areasQuery.data ?? [];
+  const catalogTipos = tiposQuery.data ?? [];
+
   const form = useForm<DocumentoFichaFormValues>({
     resolver: zodResolver(documentoFichaSchema),
     defaultValues: {
@@ -89,6 +101,26 @@ function FichaFormBody({
       descripcion: doc?.descripcion ?? "",
     },
   });
+
+  const selectedTipo = useWatch({
+    control: form.control,
+    name: "tipoDocumental",
+  });
+  const currentAreaValue = useWatch({
+    control: form.control,
+    name: "area",
+  });
+
+  const handleSuggestCode = async () => {
+    if (!selectedTipo || selectedTipo === NONE_VALUE) return;
+    setIsSuggestingCode(true);
+    try {
+      const res = await sugerirCodigoDocumental(selectedTipo);
+      form.setValue("codigo", res.codigoSugerido);
+    } finally {
+      setIsSuggestingCode(false);
+    }
+  };
 
   const handleSubmit = (values: DocumentoFichaFormValues) => {
     const tipoDocumental =
@@ -158,12 +190,34 @@ function FichaFormBody({
             htmlFor="ficha-codigo"
             error={form.formState.errors.codigo?.message}
           >
-            <Input
-              id="ficha-codigo"
-              placeholder="Ej. RES-2026-045"
-              disabled={isSubmitting}
-              {...form.register("codigo")}
-            />
+            <div className="flex gap-1.5">
+              <Input
+                id="ficha-codigo"
+                placeholder="Ej. RES-2026-0001"
+                disabled={isSubmitting}
+                {...form.register("codigo")}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 shrink-0 px-2.5 text-xs"
+                disabled={
+                  !selectedTipo ||
+                  selectedTipo === NONE_VALUE ||
+                  isSuggestingCode ||
+                  isSubmitting
+                }
+                onClick={() => void handleSuggestCode()}
+                title="Sugerir código correlativo"
+              >
+                {isSuggestingCode ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="size-3.5" />
+                )}
+              </Button>
+            </div>
           </FormField>
         )}
 
@@ -172,12 +226,50 @@ function FichaFormBody({
           htmlFor="ficha-area"
           error={form.formState.errors.area?.message}
         >
-          <Input
-            id="ficha-area"
-            placeholder="Ej. Gerencia Legal"
-            disabled={isSubmitting}
-            {...form.register("area")}
-          />
+          {catalogAreas.length > 0 ? (
+            <Controller
+              control={form.control}
+              name="area"
+              render={({ field }) => {
+                const hasHistoricArea =
+                  Boolean(currentAreaValue) &&
+                  !catalogAreas.some((a) => a.nombre === currentAreaValue);
+                return (
+                  <Select
+                    value={field.value || NONE_VALUE}
+                    onValueChange={(v) =>
+                      field.onChange(v === NONE_VALUE ? "" : v)
+                    }
+                    disabled={isSubmitting}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Seleccionar área" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NONE_VALUE}>Sin especificar</SelectItem>
+                      {hasHistoricArea && (
+                        <SelectItem value={currentAreaValue}>
+                          {currentAreaValue} (histórico)
+                        </SelectItem>
+                      )}
+                      {catalogAreas.map((area) => (
+                        <SelectItem key={area.id} value={area.nombre}>
+                          {area.nombre}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                );
+              }}
+            />
+          ) : (
+            <Input
+              id="ficha-area"
+              placeholder="Ej. Gerencia Legal"
+              disabled={isSubmitting}
+              {...form.register("area")}
+            />
+          )}
         </FormField>
 
         <FormField
@@ -198,11 +290,17 @@ function FichaFormBody({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={NONE_VALUE}>Sin especificar</SelectItem>
-                  {TIPOS_DOCUMENTALES.map((tipo) => (
-                    <SelectItem key={tipo} value={tipo}>
-                      {tipo}
-                    </SelectItem>
-                  ))}
+                  {catalogTipos.length > 0
+                    ? catalogTipos.map((tipo) => (
+                        <SelectItem key={tipo.id} value={tipo.codigo}>
+                          {tipo.nombre}
+                        </SelectItem>
+                      ))
+                    : TIPOS_DOCUMENTALES.map((tipo) => (
+                        <SelectItem key={tipo} value={tipo}>
+                          {tipo}
+                        </SelectItem>
+                      ))}
                 </SelectContent>
               </Select>
             )}
