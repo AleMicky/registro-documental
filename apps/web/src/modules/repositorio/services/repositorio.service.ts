@@ -12,6 +12,7 @@ import type {
   RepositorioSitio,
   RepositorioSitioDetalle,
   RepositorioSitioList,
+  RepositorioSistemaEstadoResponse,
   UpdateNodePermissionsPayload,
   UpdateSitioPayload,
 } from "../types/repositorio.types";
@@ -232,4 +233,13 @@ export async function restoreDeletedNode(
 
 export async function purgeDeletedNode(nodeId: string): Promise<void> {
   await api.delete(`/repositorio/papelera/${encodeURIComponent(nodeId)}`);
+}
+
+// ==================== ESTADO DEL SISTEMA ====================
+
+export async function getSistemaEstado(): Promise<RepositorioSistemaEstadoResponse> {
+  const { data } = await api.get<RepositorioSistemaEstadoResponse>(
+    "/repositorio/sistema/estado",
+  );
+  return data;
 }

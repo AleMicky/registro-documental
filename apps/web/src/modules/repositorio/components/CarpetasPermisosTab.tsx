@@ -2,8 +2,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertTriangle,
   Building2,
+  Check,
   ChevronDown,
   ChevronRight,
+  Copy,
   Folder,
   FolderKanban,
   FolderLock,
@@ -25,12 +27,14 @@ import {
 import { useCallback, useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import {
+  ActionIconButton,
   ConfirmDialog,
   DataTable,
   DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
   FormField,
+  SearchInput,
   type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
@@ -58,8 +62,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { getApiErrorMessage } from "@/lib/api";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import {
   type ApplyPlantillaFormValues,
@@ -108,27 +119,32 @@ interface PermissionsDraft {
 
 const NODE_ROLE_META: Record<
   AlfrescoNodeRole,
-  { short: string; help: string }
+  { short: string; help: string; dotClass: string }
 > = {
   Coordinator: {
     short: "Coordinador",
     help: "Control total: ver, subir, editar, borrar y cambiar permisos.",
+    dotClass: "bg-primary",
   },
   Collaborator: {
     short: "Colaborador",
     help: "Puede ver, subir y editar cualquier archivo de la carpeta.",
+    dotClass: "bg-emerald-500",
   },
   Contributor: {
     short: "Contribuidor",
     help: "Puede ver y subir archivos nuevos (solo edita los suyos).",
+    dotClass: "bg-sky-500",
   },
   Editor: {
     short: "Editor",
     help: "Puede ver y editar archivos existentes, sin crear nuevos.",
+    dotClass: "bg-amber-500",
   },
   Consumer: {
     short: "Lector",
     help: "Solo lectura y descarga de documentos.",
+    dotClass: "bg-muted-foreground/60",
   },
 };
 
@@ -155,16 +171,27 @@ function formatRoleShort(role: string): string {
   return EXTRA_ROLE_LABELS[role] ?? role;
 }
 
+function getRoleDotClass(role: string): string {
+  if (role in NODE_ROLE_META) {
+    return NODE_ROLE_META[role as AlfrescoNodeRole].dotClass;
+  }
+  return "bg-muted-foreground/60";
+}
+
 function formatAuthorityReadable(
   authorityId: string,
-  authorityMap: Map<string, { label: string; sub?: string; kind: "group" | "user" }>,
+  authorityMap: Map<
+    string,
+    { label: string; sub?: string; kind: "group" | "user" }
+  >,
 ): { label: string; sub?: string; kind: "group" | "user" } {
   const known = authorityMap.get(authorityId);
   if (known) return known;
 
-  const siteMatch = /^GROUP_site_(.+)_(SiteManager|SiteCollaborator|SiteContributor|SiteConsumer)$/.exec(
-    authorityId,
-  );
+  const siteMatch =
+    /^GROUP_site_(.+)_(SiteManager|SiteCollaborator|SiteContributor|SiteConsumer)$/.exec(
+      authorityId,
+    );
   if (siteMatch) {
     const [, siteSlug, siteRole] = siteMatch;
     return {
@@ -205,7 +232,6 @@ interface AdminFolderNodeProps {
   nodeId: string;
   name: string;
   label: string;
-  depth: number;
   canRenameOrDelete: boolean;
   icon?: "site" | "root" | "folder";
   selectedNodeId: string | null;
@@ -216,7 +242,6 @@ function AdminFolderTreeNode({
   nodeId,
   name,
   label,
-  depth,
   canRenameOrDelete,
   icon = "folder",
   selectedNodeId,
@@ -229,7 +254,14 @@ function AdminFolderTreeNode({
 
   const renderIcon = () => {
     if (icon === "site") {
-      return <Building2 className="size-3.5 shrink-0 text-primary" />;
+      return (
+        <Building2
+          className={cn(
+            "size-3.5 shrink-0",
+            isSelected ? "text-primary" : "text-primary/80",
+          )}
+        />
+      );
     }
     if (icon === "root") {
       return <HardDrive className="size-3.5 shrink-0 text-muted-foreground" />;
@@ -245,12 +277,11 @@ function AdminFolderTreeNode({
     <div>
       <div
         className={cn(
-          "flex items-center gap-1 rounded-md py-1 pr-2 text-xs transition-colors",
+          "flex items-center gap-1 rounded-md px-1.5 py-1.5 text-xs transition-colors",
           isSelected
             ? "bg-primary/10 font-medium text-primary"
             : "text-foreground hover:bg-muted/70",
         )}
-        style={{ paddingLeft: `${depth * 12 + 6}px` }}
       >
         <button
           type="button"
@@ -290,19 +321,13 @@ function AdminFolderTreeNode({
       </div>
 
       {expanded && (
-        <div>
+        <div className="ml-3.5 border-l border-border/60 pl-2">
           {childrenQuery.isError ? (
-            <p
-              className="py-1 text-[11px] text-destructive"
-              style={{ paddingLeft: `${(depth + 1) * 12 + 24}px` }}
-            >
+            <p className="py-1 pl-2 text-[11px] text-destructive">
               {getApiErrorMessage(childrenQuery.error)}
             </p>
           ) : subfolders.length === 0 && !childrenQuery.isLoading ? (
-            <p
-              className="py-0.5 text-[11px] text-muted-foreground"
-              style={{ paddingLeft: `${(depth + 1) * 12 + 24}px` }}
-            >
+            <p className="py-1 pl-2 text-[11px] italic text-muted-foreground/75">
               Sin subcarpetas
             </p>
           ) : (
@@ -312,7 +337,6 @@ function AdminFolderTreeNode({
                 nodeId={child.id}
                 name={child.name}
                 label={child.name}
-                depth={depth + 1}
                 canRenameOrDelete={true}
                 selectedNodeId={selectedNodeId}
                 onSelect={onSelect}
@@ -329,6 +353,8 @@ export function CarpetasPermisosTab({
   autoridades,
   initialFolder = null,
 }: CarpetasPermisosTabProps) {
+  const [treeSearch, setTreeSearch] = useState("");
+  const [copiedPath, setCopiedPath] = useState(false);
   const [manualSelection, setManualSelection] = useState<{
     sourceInitialId: string | null;
     folder: SelectedRepoFolder | null;
@@ -381,7 +407,6 @@ export function CarpetasPermisosTab({
   );
 
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
-  const [feedbackSuccess, setFeedbackSuccess] = useState<string | null>(null);
 
   const sitiosQuery = useSitiosQuery();
   const plantillasQuery = usePlantillasQuery(true, applyPlantillaOpen);
@@ -436,13 +461,17 @@ export function CarpetasPermisosTab({
     });
   };
 
-  const sitiosWithDocLib = useMemo(
-    () =>
-      (sitiosQuery.data?.items ?? []).filter((s) =>
-        Boolean(s.documentLibraryId),
-      ),
-    [sitiosQuery.data?.items],
-  );
+  const sitiosWithDocLib = useMemo(() => {
+    const query = treeSearch.trim().toLowerCase();
+    return (sitiosQuery.data?.items ?? []).filter((s) => {
+      if (!s.documentLibraryId) return false;
+      if (!query) return true;
+      return (
+        s.title.toLowerCase().includes(query) ||
+        s.id.toLowerCase().includes(query)
+      );
+    });
+  }, [sitiosQuery.data?.items, treeSearch]);
 
   const authorityMap = useMemo(() => {
     const map = new Map<
@@ -462,9 +491,19 @@ export function CarpetasPermisosTab({
     return map;
   }, [autoridades]);
 
+  const handleCopyPath = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedPath(true);
+      toast.success("Ruta copiada al portapapeles", value);
+      setTimeout(() => setCopiedPath(false), 1800);
+    } catch {
+      toast.error("No se pudo copiar la ruta");
+    }
+  };
+
   const handleAddLocalPermission = (values: AddNodePermissionRuleFormValues) => {
     setFeedbackError(null);
-    setFeedbackSuccess(null);
 
     const exists = localEntries.some(
       (item) =>
@@ -549,20 +588,31 @@ export function CarpetasPermisosTab({
             authorityMap,
           );
           return (
-            <div>
-              <div className="flex items-center gap-1.5 text-xs font-medium">
-                {info.kind === "group" ? (
-                  <Users className="size-3.5 shrink-0 text-muted-foreground" />
-                ) : (
-                  <User className="size-3.5 shrink-0 text-muted-foreground" />
+            <div className="flex items-center gap-2.5">
+              <div
+                className={cn(
+                  "flex size-7 shrink-0 items-center justify-center rounded-md",
+                  info.kind === "group"
+                    ? "bg-primary/10 text-primary"
+                    : "bg-muted text-muted-foreground",
                 )}
-                <span>{info.label}</span>
+              >
+                {info.kind === "group" ? (
+                  <Users className="size-3.5" />
+                ) : (
+                  <User className="size-3.5" />
+                )}
               </div>
-              {info.sub && (
-                <div className="pl-5 font-mono text-[10px] text-muted-foreground">
-                  {info.sub}
+              <div className="min-w-0">
+                <div className="truncate text-xs font-medium text-foreground">
+                  {info.label}
                 </div>
-              )}
+                {info.sub && (
+                  <div className="truncate font-mono text-[10px] text-muted-foreground">
+                    {info.sub}
+                  </div>
+                )}
+              </div>
             </div>
           );
         },
@@ -578,7 +628,16 @@ export function CarpetasPermisosTab({
           <DataTableColumnHeader column={column} title="Permiso" />
         ),
         cell: ({ row }) => (
-          <Badge variant="outline" className="text-[11px]">
+          <Badge
+            variant="outline"
+            className="h-5 gap-1.5 px-2 text-[11px] font-medium"
+          >
+            <span
+              className={cn(
+                "size-1.5 rounded-full",
+                getRoleDotClass(row.original.name),
+              )}
+            />
             {formatRoleShort(row.original.name)}
           </Badge>
         ),
@@ -593,18 +652,24 @@ export function CarpetasPermisosTab({
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Acceso" />
         ),
-        cell: ({ row }) => (
-          <Badge
-            variant={
-              row.original.accessStatus === "ALLOWED"
-                ? "secondary"
-                : "destructive"
-            }
-            className="text-[10px]"
-          >
-            {row.original.accessStatus === "ALLOWED" ? "Permitir" : "Denegar"}
-          </Badge>
-        ),
+        cell: ({ row }) =>
+          row.original.accessStatus === "ALLOWED" ? (
+            <Badge
+              variant="outline"
+              className="h-5 gap-1 border-emerald-500/30 bg-emerald-500/10 px-2 text-[10px] font-medium text-emerald-700 dark:text-emerald-400"
+            >
+              <span className="size-1.5 rounded-full bg-emerald-500" />
+              Permitir
+            </Badge>
+          ) : (
+            <Badge
+              variant="outline"
+              className="h-5 gap-1 border-destructive/35 bg-destructive/10 px-2 text-[10px] font-medium text-destructive"
+            >
+              <span className="size-1.5 rounded-full bg-destructive" />
+              Denegar
+            </Badge>
+          ),
       },
       {
         id: "actions",
@@ -617,16 +682,12 @@ export function CarpetasPermisosTab({
         },
         header: "Quitar",
         cell: ({ row }) => (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-7 text-destructive hover:text-destructive"
+          <ActionIconButton
+            label="Quitar regla"
+            icon={<Trash2 className="size-3.5" />}
+            destructive
             onClick={() => handleRemoveLocalPermission(row.index)}
-            aria-label="Quitar regla"
-          >
-            <Trash2 className="size-3.5" />
-          </Button>
+          />
         ),
       },
     ],
@@ -646,7 +707,7 @@ export function CarpetasPermisosTab({
         meta: {
           label: "Origen (Grupo / Usuario)",
           headerClassName: "h-8 text-xs",
-          cellClassName: "py-1.5 whitespace-normal break-words",
+          cellClassName: "py-2 whitespace-normal break-words",
         },
         header: ({ column }) => (
           <DataTableColumnHeader
@@ -660,13 +721,22 @@ export function CarpetasPermisosTab({
             authorityMap,
           );
           return (
-            <div>
-              <div className="text-xs font-medium">{info.label}</div>
-              {info.sub && (
-                <div className="font-mono text-[10px] text-muted-foreground">
-                  {info.sub}
-                </div>
+            <div className="flex items-center gap-2">
+              {info.kind === "group" ? (
+                <Users className="size-3.5 shrink-0 text-muted-foreground" />
+              ) : (
+                <User className="size-3.5 shrink-0 text-muted-foreground" />
               )}
+              <div className="min-w-0">
+                <div className="truncate text-xs font-medium text-foreground">
+                  {info.label}
+                </div>
+                {info.sub && (
+                  <div className="truncate font-mono text-[10px] text-muted-foreground">
+                    {info.sub}
+                  </div>
+                )}
+              </div>
             </div>
           );
         },
@@ -676,25 +746,29 @@ export function CarpetasPermisosTab({
         meta: {
           label: "Permiso",
           headerClassName: "h-8 text-xs",
-          cellClassName: "py-1.5 text-xs",
+          cellClassName: "py-2 text-xs",
         },
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Permiso" />
         ),
-        cell: ({ row }) => formatRoleShort(row.original.name),
+        cell: ({ row }) => (
+          <Badge variant="outline" className="h-5 px-2 text-[11px] font-normal">
+            {formatRoleShort(row.original.name)}
+          </Badge>
+        ),
       },
       {
         accessorKey: "accessStatus",
         meta: {
           label: "Acceso",
           headerClassName: "h-8 text-xs",
-          cellClassName: "py-1.5",
+          cellClassName: "py-2",
         },
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Acceso" />
         ),
         cell: ({ row }) => (
-          <Badge variant="outline" className="text-[10px]">
+          <Badge variant="outline" className="h-5 px-2 text-[10px]">
             {row.original.accessStatus === "ALLOWED" ? "Permitir" : "Denegar"}
           </Badge>
         ),
@@ -706,7 +780,6 @@ export function CarpetasPermisosTab({
   const handleSavePermissions = () => {
     if (!selectedFolder) return;
     setFeedbackError(null);
-    setFeedbackSuccess(null);
 
     const parsed = updateNodePermissionsSchema.safeParse({
       isInheritanceEnabled: inheritanceEnabled,
@@ -729,73 +802,99 @@ export function CarpetasPermisosTab({
       {
         onSuccess: () => {
           setDraft(null);
-          setFeedbackSuccess("Permisos guardados correctamente en Alfresco.");
+          toast.success(
+            "Permisos ACL guardados",
+            `Se actualizaron las reglas de "${selectedFolder.label}" en Alfresco.`,
+          );
         },
         onError: (err) => setFeedbackError(getApiErrorMessage(err)),
       },
     );
   };
 
+  const folderDisplayPath =
+    permissionsQuery.data?.path ?? selectedFolder?.nodeId ?? "";
+
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[290px_minmax(0,1fr)]">
-      {/* Columna izquierda: Árbol compacto */}
-      <Card className="overflow-hidden">
-        <CardHeader className="border-b px-3 py-3">
-          <CardTitle className="text-sm">1. Elige una carpeta</CardTitle>
-          <CardDescription className="text-xs">
-            Expande un sitio o la raíz para ver sus subcarpetas.
-          </CardDescription>
+    <div className="grid items-start gap-4 lg:grid-cols-[290px_minmax(0,1fr)] xl:grid-cols-[315px_minmax(0,1fr)]">
+      {/* Columna izquierda: Explorador de carpetas */}
+      <Card className="gap-0 overflow-hidden border-border/80 py-0">
+        <CardHeader className="gap-2.5 border-b border-border/70 px-3.5 py-3.5">
+          <div>
+            <CardTitle className="text-sm font-semibold">
+              Explorador de carpetas
+            </CardTitle>
+            <CardDescription className="mt-0.5 text-xs">
+              Expande un sitio o la raíz para gestionar estructura y ACL.
+            </CardDescription>
+          </div>
+          <SearchInput
+            value={treeSearch}
+            onChange={setTreeSearch}
+            placeholder="Filtrar sitios..."
+          />
         </CardHeader>
-        <CardContent className="max-h-[580px] space-y-0.5 overflow-y-auto p-2">
+
+        <CardContent className="max-h-[600px] space-y-1 overflow-y-auto p-2.5">
           {sitiosQuery.isLoading ? (
-            <div className="flex items-center gap-2 px-2 py-4 text-xs text-muted-foreground">
-              <Loader2 className="size-3.5 animate-spin" />
-              Cargando sitios...
+            <div className="space-y-2 p-1">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <Skeleton className="size-4 rounded" />
+                  <Skeleton className="h-4 flex-1 rounded" />
+                </div>
+              ))}
             </div>
           ) : sitiosQuery.isError ? (
             <ErrorAlert message={getApiErrorMessage(sitiosQuery.error)} />
           ) : (
             <>
-              <div className="px-2 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Sitios
+              <div className="flex items-center justify-between px-1.5 pb-1 pt-0.5">
+                <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+                  Sitios
+                </span>
+                <span className="text-[10px] text-muted-foreground tabular-nums">
+                  {sitiosWithDocLib.length}
+                </span>
               </div>
+
               {sitiosWithDocLib.length === 0 ? (
-                <p className="px-2 py-2 text-xs text-muted-foreground">
-                  No hay sitios creados.
+                <p className="px-2 py-3 text-center text-xs text-muted-foreground">
+                  {treeSearch.trim()
+                    ? "Sin sitios coincidentes."
+                    : "No hay sitios creados."}
                 </p>
               ) : (
-                sitiosWithDocLib.map((site) => (
-                  <AdminFolderTreeNode
-                    key={site.id}
-                    nodeId={site.documentLibraryId!}
-                    name="documentLibrary"
-                    label={site.title}
-                    depth={0}
-                    canRenameOrDelete={false}
-                    icon="site"
-                    selectedNodeId={selectedFolder?.nodeId ?? null}
-                    onSelect={(folder) => {
-                      setFeedbackSuccess(null);
-                      setFeedbackError(null);
-                      selectFolder(folder);
-                    }}
-                  />
-                ))
+                <div className="space-y-0.5">
+                  {sitiosWithDocLib.map((site) => (
+                    <AdminFolderTreeNode
+                      key={site.id}
+                      nodeId={site.documentLibraryId!}
+                      name="documentLibrary"
+                      label={site.title}
+                      canRenameOrDelete={false}
+                      icon="site"
+                      selectedNodeId={selectedFolder?.nodeId ?? null}
+                      onSelect={(folder) => {
+                        setFeedbackError(null);
+                        selectFolder(folder);
+                      }}
+                    />
+                  ))}
+                </div>
               )}
 
-              <div className="mt-2 border-t px-2 pb-1 pt-2.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="mt-2.5 border-t border-border/70 px-1.5 pb-1 pt-2.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                 Repositorio raíz
               </div>
               <AdminFolderTreeNode
                 nodeId="root"
                 name="Company Home"
                 label="Company Home"
-                depth={0}
                 canRenameOrDelete={false}
                 icon="root"
                 selectedNodeId={selectedFolder?.nodeId ?? null}
                 onSelect={(folder) => {
-                  setFeedbackSuccess(null);
                   setFeedbackError(null);
                   selectFolder(folder);
                 }}
@@ -805,97 +904,167 @@ export function CarpetasPermisosTab({
         </CardContent>
       </Card>
 
-      {/* Columna derecha: Panel compacto y guiado */}
+      {/* Columna derecha: Gestión de carpeta y ACL */}
       <div className="min-w-0 space-y-3">
         {!selectedFolder ? (
-          <Card>
-            <CardContent className="py-10">
+          <Card className="gap-0 border-border/80 py-0">
+            <CardContent className="p-6">
               <EmptyState
-                icon={<FolderLock className="size-9" />}
-                title="Selecciona una carpeta a la izquierda"
-                description="Al elegir un sitio o subcarpeta podrás crear subcarpetas, decidir si hereda permisos del padre y asignar acceso a grupos o usuarios."
+                icon={<FolderLock />}
+                title="Selecciona una carpeta en el explorador"
+                description="Al elegir un sitio o subcarpeta podrás crear subcarpetas, aplicar plantillas, configurar herencia y asignar reglas ACL a grupos o usuarios."
               />
             </CardContent>
           </Card>
         ) : (
           <>
             {feedbackError && <ErrorAlert message={feedbackError} />}
-            {feedbackSuccess && (
-              <div className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400">
-                {feedbackSuccess}
+
+            {/* Barra de cambios pendientes sticky */}
+            {isDirty && (
+              <div className="sticky top-2 z-10 flex flex-col gap-2.5 rounded-xl border border-amber-500/50 bg-amber-50/95 px-4 py-3 shadow-md backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between dark:bg-amber-950/90">
+                <div className="flex items-center gap-2.5 text-xs font-medium text-amber-900 dark:text-amber-100">
+                  <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                    <AlertTriangle className="size-4" />
+                  </div>
+                  <span>
+                    Tienes cambios de permisos sin guardar. Aplícalos para
+                    persistirlos en Alfresco.
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-8 gap-1.5 bg-background text-xs"
+                    onClick={() => {
+                      setDraft(null);
+                      setFeedbackError(null);
+                    }}
+                    disabled={updatePermissionsMutation.isPending}
+                  >
+                    <RotateCcw className="size-3.5" />
+                    Descartar
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="h-8 gap-1.5 text-xs"
+                    onClick={handleSavePermissions}
+                    disabled={updatePermissionsMutation.isPending}
+                  >
+                    {updatePermissionsMutation.isPending ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Save className="size-3.5" />
+                    )}
+                    Guardar cambios
+                  </Button>
+                </div>
               </div>
             )}
 
-            {/* Barra superior de carpeta seleccionada */}
-            <Card>
-              <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <FolderOpen className="size-4 shrink-0 text-amber-500" />
-                    <h3 className="truncate text-sm font-semibold">
-                      {permissionsQuery.data?.name ?? selectedFolder.label}
-                    </h3>
-                    <Badge
-                      variant={inheritanceEnabled ? "secondary" : "destructive"}
-                      className="shrink-0 text-[10px]"
-                    >
-                      {inheritanceEnabled
-                        ? "Hereda del padre"
-                        : "Acceso restringido"}
-                    </Badge>
+            {/* Header de carpeta seleccionada */}
+            <Card className="gap-0 border-border/80 py-0">
+              <CardContent className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-400">
+                    <FolderOpen className="size-5" />
                   </div>
-                  <p className="truncate font-mono text-[11px] text-muted-foreground">
-                    {permissionsQuery.data?.path ?? selectedFolder.nodeId}
-                  </p>
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="truncate text-base font-semibold tracking-tight text-foreground">
+                        {permissionsQuery.data?.name ?? selectedFolder.label}
+                      </h3>
+                      {inheritanceEnabled ? (
+                        <Badge
+                          variant="outline"
+                          className="h-5 shrink-0 gap-1 border-emerald-500/30 bg-emerald-500/10 px-2 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
+                        >
+                          <LockOpen className="size-2.5" />
+                          Hereda del padre
+                        </Badge>
+                      ) : (
+                        <Badge
+                          variant="outline"
+                          className="h-5 shrink-0 gap-1 border-destructive/35 bg-destructive/10 px-2 text-[11px] font-medium text-destructive"
+                        >
+                          <Lock className="size-2.5" />
+                          Acceso restringido
+                        </Badge>
+                      )}
+                    </div>
+
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyPath(folderDisplayPath)}
+                          className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border/70 bg-muted/50 px-2 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground"
+                        >
+                          <span className="truncate">{folderDisplayPath}</span>
+                          {copiedPath ? (
+                            <Check className="size-3 shrink-0 text-emerald-600" />
+                          ) : (
+                            <Copy className="size-3 shrink-0 opacity-70" />
+                          )}
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">
+                        Copiar ruta / ID del nodo
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                   <Button
                     size="sm"
-                    variant="outline"
-                    className="h-8 text-xs"
+                    variant="secondary"
+                    className="h-8 gap-1.5 text-xs"
                     onClick={() => {
                       setFolderFormError(null);
                       setFolderDialogMode("create");
                     }}
                   >
-                    <FolderPlus className="mr-1.5 size-3.5" />
+                    <FolderPlus className="size-3.5" />
                     Subcarpeta
                   </Button>
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-8 text-xs"
+                    className="h-8 gap-1.5 text-xs"
                     onClick={() => {
                       setApplyPlantillaError(null);
                       applyForm.reset({ plantillaId: "" });
                       setApplyPlantillaOpen(true);
                     }}
                   >
-                    <FolderKanban className="mr-1.5 size-3.5" />
-                    Aplicar plantilla
+                    <FolderKanban className="size-3.5" />
+                    Plantilla
                   </Button>
                   {selectedFolder.canRenameOrDelete && (
                     <>
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-8 text-xs"
+                        className="h-8 gap-1.5 text-xs"
                         onClick={() => {
                           setFolderFormError(null);
                           setFolderDialogMode("edit");
                         }}
                       >
-                        <Pencil className="mr-1.5 size-3.5" />
+                        <Pencil className="size-3.5" />
                         Renombrar
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-8 text-xs text-destructive hover:text-destructive"
+                        className="h-8 gap-1.5 text-xs text-destructive hover:border-destructive/40 hover:bg-destructive/8 hover:text-destructive"
                         onClick={() => setConfirmDeleteOpen(true)}
                       >
-                        <Trash2 className="mr-1.5 size-3.5" />
+                        <Trash2 className="size-3.5" />
                         Eliminar
                       </Button>
                     </>
@@ -904,89 +1073,60 @@ export function CarpetasPermisosTab({
               </CardContent>
             </Card>
 
-            {/* Barra de cambios pendientes (visible apenas haya cambios) */}
-            {isDirty && (
-              <div className="flex flex-col gap-2 rounded-lg border border-amber-500/50 bg-amber-500/10 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-2 text-xs font-medium text-amber-900 dark:text-amber-200">
-                  <AlertTriangle className="size-4 shrink-0" />
-                  <span>
-                    Tienes cambios sin guardar. Haz clic en{" "}
-                    <strong>Guardar cambios</strong> para aplicarlos en
-                    Alfresco.
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="h-7 text-xs"
-                    onClick={() => {
-                      setDraft(null);
-                      setFeedbackError(null);
-                    }}
-                    disabled={updatePermissionsMutation.isPending}
-                  >
-                    <RotateCcw className="mr-1 size-3" />
-                    Descartar
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="h-7 text-xs"
-                    onClick={handleSavePermissions}
-                    disabled={updatePermissionsMutation.isPending}
-                  >
-                    {updatePermissionsMutation.isPending ? (
-                      <Loader2 className="mr-1.5 size-3 animate-spin" />
-                    ) : (
-                      <Save className="mr-1.5 size-3" />
-                    )}
-                    Guardar cambios
-                  </Button>
-                </div>
-              </div>
-            )}
-
             {permissionsQuery.isLoading ? (
-              <Card>
-                <CardContent className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
-                  <Loader2 className="size-4 animate-spin" />
-                  Consultando permisos en Alfresco...
-                </CardContent>
-              </Card>
+              <div className="space-y-3">
+                <Skeleton className="h-20 w-full rounded-xl" />
+                <Skeleton className="h-64 w-full rounded-xl" />
+                <Skeleton className="h-32 w-full rounded-xl" />
+              </div>
             ) : permissionsQuery.isError ? (
               <ErrorAlert
                 message={getApiErrorMessage(permissionsQuery.error)}
               />
             ) : (
               <>
-                {/* Paso 2: Herencia */}
-                <Card>
-                  <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-start gap-2.5">
-                      {inheritanceEnabled ? (
-                        <LockOpen className="mt-0.5 size-4 shrink-0 text-emerald-600" />
-                      ) : (
-                        <Lock className="mt-0.5 size-4 shrink-0 text-destructive" />
-                      )}
+                {/* Herencia de permisos */}
+                <Card className="gap-0 overflow-hidden border-border/80 py-0">
+                  <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                    <div className="flex items-start gap-3">
+                      <div
+                        className={cn(
+                          "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg",
+                          inheritanceEnabled
+                            ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
+                            : "bg-destructive/10 text-destructive",
+                        )}
+                      >
+                        {inheritanceEnabled ? (
+                          <LockOpen className="size-4" />
+                        ) : (
+                          <Lock className="size-4" />
+                        )}
+                      </div>
                       <div className="space-y-0.5">
                         <Label
                           htmlFor="acl-inheritance-switch"
-                          className="cursor-pointer text-sm font-medium"
+                          className="cursor-pointer text-sm font-semibold text-foreground"
                         >
-                          2. Herencia de permisos del padre
+                          Herencia de permisos del padre
                         </Label>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs leading-relaxed text-muted-foreground">
                           {inheritanceEnabled
-                            ? "Activada: los grupos y usuarios del sitio o carpeta superior también pueden entrar aquí."
-                            : "Desactivada (carpeta privada): solo pueden entrar los grupos o usuarios listados abajo."}
+                            ? "Activada: los grupos y usuarios del sitio o carpeta superior también pueden acceder aquí."
+                            : "Desactivada (carpeta privada): solo pueden acceder los grupos o usuarios con regla específica abajo."}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 self-end sm:self-center">
-                      <span className="text-xs text-muted-foreground">
+                    <div className="flex shrink-0 items-center gap-2.5 self-end sm:self-center">
+                      <span
+                        className={cn(
+                          "text-xs font-medium",
+                          inheritanceEnabled
+                            ? "text-emerald-700 dark:text-emerald-400"
+                            : "text-destructive",
+                        )}
+                      >
                         {inheritanceEnabled ? "Heredar" : "Restringida"}
                       </span>
                       <Switch
@@ -1003,54 +1143,61 @@ export function CarpetasPermisosTab({
                   </CardContent>
 
                   {!inheritanceEnabled && localEntries.length === 0 && (
-                    <div className="border-t bg-amber-500/10 px-4 py-2 text-xs text-amber-800 dark:text-amber-300">
-                      Sin herencia y sin permisos locales, únicamente los
-                      administradores tendrán acceso. Agrega al menos un grupo o
-                      usuario abajo.
+                    <div className="flex items-center gap-2 border-t border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 sm:px-5 dark:text-amber-300">
+                      <AlertTriangle className="size-3.5 shrink-0" />
+                      <span>
+                        Sin herencia y sin permisos locales, únicamente los
+                        administradores tendrán acceso. Agrega al menos un grupo
+                        o usuario abajo.
+                      </span>
                     </div>
                   )}
                 </Card>
 
-                {/* Paso 3: Permisos locales */}
-                <Card>
-                  <CardHeader className="px-4 pb-3 pt-4">
+                {/* Permisos específicos (Locales) */}
+                <Card className="gap-0 border-border/80 py-0">
+                  <CardHeader className="gap-1 border-b border-border/70 px-4 py-3.5 sm:px-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <CardTitle className="text-sm">
-                          3. Permisos específicos de esta carpeta (
-                          {localEntries.length})
+                      <div className="flex items-center gap-2">
+                        <CardTitle className="text-sm font-semibold">
+                          Permisos específicos de esta carpeta
                         </CardTitle>
-                        <CardDescription className="text-xs">
-                          Agrega permisos extra o restringe el acceso a grupos y
-                          usuarios puntuales.
-                        </CardDescription>
+                        <Badge
+                          variant="secondary"
+                          className="h-5 rounded-full px-2 text-[10px] font-medium tabular-nums"
+                        >
+                          {localEntries.length}
+                        </Badge>
                       </div>
                     </div>
+                    <CardDescription className="text-xs">
+                      Otorga acceso adicional o restringe explícitamente a
+                      grupos y usuarios puntuales.
+                    </CardDescription>
                   </CardHeader>
 
-                  <CardContent className="space-y-4 px-4 pb-4 pt-0">
-                    {/* Formulario compacto de 2 filas bien proporcionadas */}
+                  <CardContent className="space-y-4 p-4 sm:p-5">
                     <form
                       onSubmit={ruleForm.handleSubmit(handleAddLocalPermission)}
-                      className="space-y-3 rounded-lg border bg-muted/25 p-3"
+                      className="space-y-3 rounded-lg border border-border/75 bg-muted/25 p-3.5"
                       noValidate
                     >
                       <div className="grid gap-3 sm:grid-cols-12">
-                        <div className="space-y-1 sm:col-span-4">
-                          <Label className="text-xs text-muted-foreground">
+                        <div className="space-y-1.5 sm:col-span-4">
+                          <Label className="text-xs font-medium text-muted-foreground">
                             Asignar a
                           </Label>
                           <Controller
                             control={ruleForm.control}
                             name="authorityKind"
                             render={({ field }) => (
-                              <div className="grid grid-cols-2 rounded-md border bg-background p-0.5">
+                              <div className="grid h-9 grid-cols-2 rounded-lg border border-border/80 bg-muted/60 p-0.5">
                                 <button
                                   type="button"
                                   className={cn(
-                                    "flex items-center justify-center gap-1 rounded px-2 py-1.5 text-xs font-medium transition-colors",
+                                    "flex items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium transition-all",
                                     field.value === "group"
-                                      ? "bg-primary text-primary-foreground"
+                                      ? "bg-background text-foreground shadow-2xs"
                                       : "text-muted-foreground hover:text-foreground",
                                   )}
                                   onClick={() => {
@@ -1065,9 +1212,9 @@ export function CarpetasPermisosTab({
                                 <button
                                   type="button"
                                   className={cn(
-                                    "flex items-center justify-center gap-1 rounded px-2 py-1.5 text-xs font-medium transition-colors",
+                                    "flex items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium transition-all",
                                     field.value === "user"
-                                      ? "bg-primary text-primary-foreground"
+                                      ? "bg-background text-foreground shadow-2xs"
                                       : "text-muted-foreground hover:text-foreground",
                                   )}
                                   onClick={() => {
@@ -1084,8 +1231,8 @@ export function CarpetasPermisosTab({
                           />
                         </div>
 
-                        <div className="space-y-1 sm:col-span-8">
-                          <Label className="text-xs text-muted-foreground">
+                        <div className="space-y-1.5 sm:col-span-8">
+                          <Label className="text-xs font-medium text-muted-foreground">
                             {watchedAuthorityKind === "group"
                               ? "Grupo organizacional"
                               : "Usuario de Alfresco"}
@@ -1098,7 +1245,7 @@ export function CarpetasPermisosTab({
                                 value={field.value}
                                 onValueChange={field.onChange}
                               >
-                                <SelectTrigger className="h-9 w-full min-w-0">
+                                <SelectTrigger className="h-9 w-full min-w-0 bg-background">
                                   <SelectValue
                                     placeholder={
                                       watchedAuthorityKind === "group"
@@ -1127,8 +1274,8 @@ export function CarpetasPermisosTab({
                       </div>
 
                       <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
-                        <div className="space-y-1 sm:col-span-5">
-                          <Label className="text-xs text-muted-foreground">
+                        <div className="space-y-1.5 sm:col-span-5">
+                          <Label className="text-xs font-medium text-muted-foreground">
                             Nivel de permiso
                           </Label>
                           <Controller
@@ -1139,13 +1286,21 @@ export function CarpetasPermisosTab({
                                 value={field.value}
                                 onValueChange={field.onChange}
                               >
-                                <SelectTrigger className="h-9 w-full min-w-0">
+                                <SelectTrigger className="h-9 w-full min-w-0 bg-background">
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                   {NODE_ROLE_OPTIONS.map((role) => (
                                     <SelectItem key={role} value={role}>
-                                      {NODE_ROLE_META[role].short}
+                                      <span className="inline-flex items-center gap-2">
+                                        <span
+                                          className={cn(
+                                            "size-1.5 rounded-full",
+                                            NODE_ROLE_META[role].dotClass,
+                                          )}
+                                        />
+                                        {NODE_ROLE_META[role].short}
+                                      </span>
                                     </SelectItem>
                                   ))}
                                 </SelectContent>
@@ -1154,8 +1309,8 @@ export function CarpetasPermisosTab({
                           />
                         </div>
 
-                        <div className="space-y-1 sm:col-span-4">
-                          <Label className="text-xs text-muted-foreground">
+                        <div className="space-y-1.5 sm:col-span-4">
+                          <Label className="text-xs font-medium text-muted-foreground">
                             Acción
                           </Label>
                           <Controller
@@ -1166,15 +1321,21 @@ export function CarpetasPermisosTab({
                                 value={field.value}
                                 onValueChange={field.onChange}
                               >
-                                <SelectTrigger className="h-9 w-full min-w-0">
+                                <SelectTrigger className="h-9 w-full min-w-0 bg-background">
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value="ALLOWED">
-                                    Permitir acceso
+                                    <span className="inline-flex items-center gap-2">
+                                      <span className="size-1.5 rounded-full bg-emerald-500" />
+                                      Permitir acceso
+                                    </span>
                                   </SelectItem>
                                   <SelectItem value="DENIED">
-                                    Denegar acceso
+                                    <span className="inline-flex items-center gap-2">
+                                      <span className="size-1.5 rounded-full bg-destructive" />
+                                      Denegar acceso
+                                    </span>
                                   </SelectItem>
                                 </SelectContent>
                               </Select>
@@ -1183,17 +1344,21 @@ export function CarpetasPermisosTab({
                         </div>
 
                         <div className="sm:col-span-3">
-                          <Button type="submit" size="sm" className="h-9 w-full">
-                            <Plus className="mr-1.5 size-4" />
+                          <Button
+                            type="submit"
+                            size="sm"
+                            className="h-9 w-full gap-1.5"
+                          >
+                            <Plus className="size-3.5" />
                             Agregar regla
                           </Button>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                        <Info className="size-3.5 shrink-0" />
+                      <div className="flex items-start gap-2 rounded-md bg-background/70 px-2.5 py-1.5 text-[11px] text-muted-foreground">
+                        <Info className="mt-0.5 size-3.5 shrink-0 text-primary/70" />
                         <span>
-                          <strong>
+                          <strong className="font-medium text-foreground">
                             {NODE_ROLE_META[watchedRole]?.short ?? watchedRole}:
                           </strong>{" "}
                           {NODE_ROLE_META[watchedRole]?.help}
@@ -1211,7 +1376,6 @@ export function CarpetasPermisosTab({
                       )}
                     </form>
 
-                    {/* Tabla compacta de permisos locales */}
                     <DataTable
                       columns={localPermissionColumns}
                       data={localEntries}
@@ -1222,45 +1386,58 @@ export function CarpetasPermisosTab({
                       searchable={localEntries.length > 5}
                       searchPlaceholder="Filtrar reglas locales..."
                       emptyState={
-                        <p className="py-2 text-center text-xs text-muted-foreground">
-                          Sin reglas locales. Esta carpeta usa únicamente los
-                          permisos heredados.
-                        </p>
+                        <div className="rounded-lg border border-dashed border-border/80 bg-muted/15 px-4 py-6 text-center">
+                          <p className="text-xs font-medium text-foreground">
+                            Sin reglas específicas
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            Esta carpeta usa únicamente los permisos heredados
+                            del sitio o carpeta superior.
+                          </p>
+                        </div>
                       }
                     />
                   </CardContent>
                 </Card>
 
-                {/* Permisos heredados (bloque compacto colapsable) */}
-                <Card>
+                {/* Permisos heredados (colapsable) */}
+                <Card className="gap-0 overflow-hidden border-border/80 py-0">
                   <button
                     type="button"
-                    className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-muted/40"
+                    className="flex w-full items-center justify-between gap-2 px-4 py-3.5 text-left transition-colors hover:bg-muted/40 sm:px-5"
                     onClick={() => setShowInherited((prev) => !prev)}
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {showInherited ? (
                         <ChevronDown className="size-4 text-muted-foreground" />
                       ) : (
                         <ChevronRight className="size-4 text-muted-foreground" />
                       )}
-                      <span className="text-xs font-semibold">
-                        Permisos heredados del sitio o padre (
-                        {inheritedEntries.length})
+                      <span className="text-xs font-semibold text-foreground">
+                        Permisos heredados del sitio o padre
                       </span>
+                      <Badge
+                        variant="secondary"
+                        className="h-5 rounded-full px-1.5 text-[10px] font-medium tabular-nums"
+                      >
+                        {inheritedEntries.length}
+                      </Badge>
                       {!inheritanceEnabled && (
-                        <Badge variant="outline" className="text-[10px]">
-                          Inactivos
+                        <Badge
+                          variant="outline"
+                          className="h-5 border-amber-500/35 bg-amber-500/10 px-1.5 text-[10px] font-medium text-amber-700 dark:text-amber-400"
+                        >
+                          Inactivos (herencia desactivada)
                         </Badge>
                       )}
                     </div>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="shrink-0 text-[11px] text-muted-foreground">
                       Solo lectura
                     </span>
                   </button>
 
                   {showInherited && (
-                    <CardContent className="border-t px-4 py-3">
+                    <CardContent className="border-t border-border/70 p-4 sm:px-5">
                       {inheritedEntries.length === 0 ? (
                         <p className="text-xs text-muted-foreground">
                           Esta carpeta no hereda permisos externos.
@@ -1268,7 +1445,8 @@ export function CarpetasPermisosTab({
                       ) : (
                         <div
                           className={cn(
-                            !inheritanceEnabled && "opacity-50 line-through",
+                            "transition-opacity",
+                            !inheritanceEnabled && "opacity-55",
                           )}
                         >
                           <DataTable
@@ -1317,8 +1495,9 @@ export function CarpetasPermisosTab({
               {
                 onSuccess: (created) => {
                   setFolderDialogMode(null);
-                  setFeedbackSuccess(
-                    `Subcarpeta "${created.name}" creada correctamente.`,
+                  toast.success(
+                    "Subcarpeta creada",
+                    `"${created.name}" fue creada dentro de ${selectedFolder.label}.`,
                   );
                 },
                 onError: (err) => setFolderFormError(getApiErrorMessage(err)),
@@ -1338,7 +1517,10 @@ export function CarpetasPermisosTab({
                     name: updated.name,
                     label: updated.name,
                   });
-                  setFeedbackSuccess(`Carpeta renombrada a "${updated.name}".`);
+                  toast.success(
+                    "Carpeta renombrada",
+                    `Nuevo nombre: "${updated.name}".`,
+                  );
                 },
                 onError: (err) => setFolderFormError(getApiErrorMessage(err)),
               },
@@ -1365,8 +1547,9 @@ export function CarpetasPermisosTab({
             {
               onSuccess: () => {
                 setConfirmDeleteOpen(false);
-                setFeedbackSuccess(
-                  `Carpeta "${selectedFolder.name}" enviada a la papelera.`,
+                toast.success(
+                  "Carpeta enviada a la papelera",
+                  `"${selectedFolder.name}" puede restaurarse desde la pestaña Papelera.`,
                 );
                 selectFolder(null);
               },
@@ -1409,8 +1592,9 @@ export function CarpetasPermisosTab({
                 {
                   onSuccess: (res) => {
                     setApplyPlantillaOpen(false);
-                    setFeedbackSuccess(
-                      `Plantilla "${res.plantillaNombre}" aplicada: ${res.createdCount} carpeta(s) creada(s), ${res.skippedExistingCount} ya existente(s).`,
+                    toast.success(
+                      `Plantilla "${res.plantillaNombre}" aplicada`,
+                      `${res.createdCount} carpeta(s) creada(s), ${res.skippedExistingCount} ya existente(s).`,
                     );
                   },
                   onError: (err) =>

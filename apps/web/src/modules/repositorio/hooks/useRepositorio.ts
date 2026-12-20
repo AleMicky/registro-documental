@@ -7,6 +7,7 @@ import {
   deleteRepoFolder,
   deleteSitio,
   getNodePermissions,
+  getSistemaEstado,
   getSitioDetalle,
   listAutoridades,
   listPapelera,
@@ -39,6 +40,7 @@ export const repositorioKeys = {
   autoridades: ["repositorio", "autoridades"] as const,
   papelera: (skipCount: number, maxItems: number) =>
     ["repositorio", "papelera", skipCount, maxItems] as const,
+  sistemaEstado: ["repositorio", "sistema-estado"] as const,
 };
 
 export function useSitiosQuery(search?: string, enabled = true) {
@@ -353,5 +355,14 @@ export function usePurgeDeletedNodeMutation() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["repositorio", "papelera"] });
     },
+  });
+}
+
+export function useSistemaEstadoQuery(enabled = true) {
+  return useQuery({
+    queryKey: repositorioKeys.sistemaEstado,
+    queryFn: getSistemaEstado,
+    enabled,
+    staleTime: 30_000,
   });
 }

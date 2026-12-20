@@ -1,12 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
 import {
-  Activity,
   AlertTriangle,
   CheckCircle2,
+  Clock,
   Database,
   HardDrive,
-  Loader2,
   RefreshCw,
+  Search,
+  Server,
+  ShieldCheck,
   Trash2,
   XCircle,
 } from "lucide-react";
@@ -26,68 +27,103 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { api, getApiErrorMessage } from "@/lib/api";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { getApiErrorMessage } from "@/lib/api";
 import { formatBytes, formatDateTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { useSistemaEstadoQuery } from "../hooks/useRepositorio";
+import type {
+  RepositorioSistemaEstadoResponse,
+  SistemaServiceHealth,
+} from "../types/repositorio.types";
 
-interface SistemaServiceHealth {
-  name: string;
-  status: "up" | "down" | "degraded";
-  latencyMs: number;
-  message: string;
-}
+const SERVICE_ICONS: Record<string, typeof Server> = {
+  postgres: Database,
+  keycloak: ShieldCheck,
+  alfresco: HardDrive,
+  opensearch: Search,
+};
 
-interface RepositorioSistemaEstadoResponse {
-  checkedAt: string;
-  services: {
-    postgres: SistemaServiceHealth;
-    keycloak: SistemaServiceHealth;
-    alfresco: SistemaServiceHealth;
-    opensearch: SistemaServiceHealth;
-  };
-  metrics: {
-    databaseSizeBytes: number;
-    totalSitios: number;
-    totalExpedientes: number;
-    totalDocumentos: number;
-    totalBytesDocumentos: number;
-    papeleraCount: number;
-    papeleraBytes: number;
-    retencionVencidos: number;
-    retencionProximos: number;
-  };
-  storageByArea: Array<{
-    area: string;
-    documentos: number;
-    bytes: number;
-  }>;
-}
-
-async function fetchSistemaEstado(): Promise<RepositorioSistemaEstadoResponse> {
-  const { data } = await api.get<RepositorioSistemaEstadoResponse>(
-    "/repositorio/sistema/estado",
-  );
-  return data;
-}
-
-function StatusIcon({ status }: { status: "up" | "down" | "degraded" }) {
+function ServiceStatusBadge({
+  status,
+}: {
+  status: SistemaServiceHealth["status"];
+}) {
   if (status === "up") {
-    return <CheckCircle2 className="size-4 text-emerald-600" />;
+    return (
+      <Badge
+        variant="outline"
+        className="h-5 gap-1.5 border-emerald-500/30 bg-emerald-500/10 px-2 text-[10px] font-medium text-emerald-700 dark:text-emerald-400"
+      >
+        <span className="size-1.5 rounded-full bg-emerald-500" />
+        Operativo
+      </Badge>
+    );
   }
   if (status === "degraded") {
-    return <AlertTriangle className="size-4 text-amber-600" />;
+    return (
+      <Badge
+        variant="outline"
+        className="h-5 gap-1.5 border-amber-500/35 bg-amber-500/10 px-2 text-[10px] font-medium text-amber-700 dark:text-amber-400"
+      >
+        <span className="size-1.5 rounded-full bg-amber-500" />
+        Degradado
+      </Badge>
+    );
   }
-  return <XCircle className="size-4 text-destructive" />;
+  return (
+    <Badge
+      variant="outline"
+      className="h-5 gap-1.5 border-destructive/35 bg-destructive/10 px-2 text-[10px] font-medium text-destructive"
+    >
+      <span className="size-1.5 rounded-full bg-destructive" />
+      Fuera de línea
+    </Badge>
+  );
+}
+
+function getLatencyColor(latencyMs: number, status: SistemaServiceHealth["status"]) {
+  if (status === "down") return "text-destructive";
+  if (latencyMs >= 500) return "text-destructive";
+  if (latencyMs >= 150) return "text-amber-600 dark:text-amber-400";
+  return "text-emerald-700 dark:text-emerald-400";
 }
 
 export function SistemaTab() {
-  const estadoQuery = useQuery({
-    queryKey: ["repositorio", "sistema-estado"],
-    queryFn: fetchSistemaEstado,
-  });
-
+  const estadoQuery = useSistemaEstadoQuery();
   const data = estadoQuery.data;
 
-  type StorageByAreaRow = RepositorioSistemaEstadoResponse["storageByArea"][number];
+  const serviceEntries = useMemo(() => {
+    if (!data) return [];
+    return Object.entries(data.services) as Array<
+      [keyof RepositorioSistemaEstadoResponse["services"], SistemaServiceHealth]
+    >;
+  }, [data]);
+
+  const healthSummary = useMemo(() => {
+    if (serviceEntries.length === 0) return null;
+    const total = serviceEntries.length;
+    const up = serviceEntries.filter(([, s]) => s.status === "up").length;
+    const down = serviceEntries.filter(([, s]) => s.status === "down").length;
+    const degraded = total - up - down;
+    const overall: "up" | "degraded" | "down" =
+      down > 0 ? "down" : degraded > 0 ? "degraded" : "up";
+    return { total, up, down, degraded, overall };
+  }, [serviceEntries]);
+
+  const totalStorageBytes = useMemo(
+    () =>
+      (data?.storageByArea ?? []).reduce((acc, row) => acc + row.bytes, 0),
+    [data?.storageByArea],
+  );
+
+  type StorageByAreaRow =
+    RepositorioSistemaEstadoResponse["storageByArea"][number];
 
   const storageColumns = useMemo<DataTableColumnDef<StorageByAreaRow>[]>(
     () => [
@@ -96,7 +132,7 @@ export function SistemaTab() {
         meta: {
           label: "Área",
           headerClassName: "h-8 text-xs",
-          cellClassName: "py-2 text-xs font-medium",
+          cellClassName: "py-2.5 text-xs font-medium text-foreground",
         },
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Área" />
@@ -104,11 +140,42 @@ export function SistemaTab() {
         cell: ({ row }) => row.original.area,
       },
       {
+        id: "share",
+        accessorFn: (row) => row.bytes,
+        meta: {
+          label: "Distribución",
+          headerClassName: "h-8 w-52 text-xs",
+          cellClassName: "py-2.5",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Distribución" />
+        ),
+        cell: ({ row }) => {
+          const pct =
+            totalStorageBytes > 0
+              ? Math.round((row.original.bytes / totalStorageBytes) * 100)
+              : 0;
+          return (
+            <div className="flex items-center gap-2.5">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary/80 transition-all duration-300"
+                  style={{ width: `${Math.max(pct, row.original.bytes > 0 ? 3 : 0)}%` }}
+                />
+              </div>
+              <span className="w-9 text-right text-[11px] text-muted-foreground tabular-nums">
+                {pct}%
+              </span>
+            </div>
+          );
+        },
+      },
+      {
         accessorKey: "documentos",
         meta: {
           label: "Documentos",
           headerClassName: "h-8 text-right text-xs",
-          cellClassName: "py-2 text-right text-xs tabular-nums",
+          cellClassName: "py-2.5 text-right text-xs tabular-nums",
         },
         header: ({ column }) => (
           <DataTableColumnHeader
@@ -117,14 +184,15 @@ export function SistemaTab() {
             align="right"
           />
         ),
-        cell: ({ row }) => row.original.documentos,
+        cell: ({ row }) => row.original.documentos.toLocaleString("es-BO"),
       },
       {
         accessorKey: "bytes",
         meta: {
           label: "Volumen",
           headerClassName: "h-8 text-right text-xs",
-          cellClassName: "py-2 text-right font-mono text-xs tabular-nums",
+          cellClassName:
+            "py-2.5 text-right font-mono text-xs font-medium tabular-nums",
         },
         header: ({ column }) => (
           <DataTableColumnHeader
@@ -136,8 +204,10 @@ export function SistemaTab() {
         cell: ({ row }) => formatBytes(row.original.bytes),
       },
     ],
-    [],
+    [totalStorageBytes],
   );
+
+  const hasExpiredRetention = (data?.metrics.retencionVencidos ?? 0) > 0;
 
   return (
     <div className="space-y-4">
@@ -145,163 +215,271 @@ export function SistemaTab() {
         <ErrorAlert message={getApiErrorMessage(estadoQuery.error)} />
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Activity className="size-4" />
-          {data
-            ? `Última comprobación: ${formatDateTime(data.checkedAt)}`
-            : "Consultando servicios..."}
-        </div>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => void estadoQuery.refetch()}
-          disabled={estadoQuery.isFetching}
-        >
-          {estadoQuery.isFetching ? (
-            <Loader2 className="mr-1.5 size-4 animate-spin" />
-          ) : (
-            <RefreshCw className="mr-1.5 size-4" />
-          )}
-          Actualizar estado
-        </Button>
-      </div>
+      {/* Banner de resumen de salud y actualización */}
+      <Card className="gap-0 border-border/80 py-0">
+        <CardContent className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="flex items-center gap-3">
+            {healthSummary ? (
+              <div
+                className={cn(
+                  "flex size-9 shrink-0 items-center justify-center rounded-lg",
+                  healthSummary.overall === "up" &&
+                    "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
+                  healthSummary.overall === "degraded" &&
+                    "bg-amber-500/12 text-amber-600 dark:text-amber-400",
+                  healthSummary.overall === "down" &&
+                    "bg-destructive/12 text-destructive",
+                )}
+              >
+                {healthSummary.overall === "up" ? (
+                  <CheckCircle2 className="size-4.5" />
+                ) : healthSummary.overall === "degraded" ? (
+                  <AlertTriangle className="size-4.5" />
+                ) : (
+                  <XCircle className="size-4.5" />
+                )}
+              </div>
+            ) : (
+              <Skeleton className="size-9 rounded-lg" />
+            )}
+
+            <div className="space-y-0.5">
+              {healthSummary ? (
+                <p className="text-sm font-semibold text-foreground">
+                  {healthSummary.overall === "up"
+                    ? `Todos los servicios operativos (${healthSummary.up}/${healthSummary.total})`
+                    : healthSummary.overall === "down"
+                      ? `Alerta: ${healthSummary.down} servicio(s) fuera de línea`
+                      : `Atención: ${healthSummary.degraded} servicio(s) degradado(s)`}
+                </p>
+              ) : (
+                <Skeleton className="h-4 w-56" />
+              )}
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Clock className="size-3" />
+                <span>
+                  {data
+                    ? `Última comprobación: ${formatDateTime(data.checkedAt)}`
+                    : "Consultando conectividad con los servicios..."}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 gap-1.5 self-start text-xs sm:self-center"
+            onClick={() => void estadoQuery.refetch()}
+            disabled={estadoQuery.isFetching}
+          >
+            <RefreshCw
+              className={cn(
+                "size-3.5",
+                estadoQuery.isFetching && "animate-spin",
+              )}
+            />
+            Actualizar estado
+          </Button>
+        </CardContent>
+      </Card>
 
       {estadoQuery.isLoading ? (
-        <Card>
-          <CardContent className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-            Verificando conectividad con PostgreSQL, Keycloak, Alfresco y
-            OpenSearch...
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-28 w-full rounded-xl" />
+            ))}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-28 w-full rounded-xl" />
+            ))}
+          </div>
+          <Skeleton className="h-56 w-full rounded-xl" />
+        </div>
       ) : data ? (
         <>
           {/* Estado de servicios */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {Object.values(data.services).map((svc) => (
-              <Card key={svc.name}>
-                <CardHeader className="pb-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <CardTitle className="text-xs font-semibold">
-                      {svc.name}
-                    </CardTitle>
-                    <StatusIcon status={svc.status} />
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <Badge
-                      variant={
-                        svc.status === "up"
-                          ? "secondary"
-                          : svc.status === "degraded"
-                            ? "outline"
-                            : "destructive"
-                      }
-                      className="text-[10px]"
-                    >
-                      {svc.status === "up"
-                        ? "Operativo"
-                        : svc.status === "degraded"
-                          ? "Degradado"
-                          : "Fuera de línea"}
-                    </Badge>
-                    <span className="font-mono text-[11px] text-muted-foreground">
-                      {svc.latencyMs} ms
-                    </span>
-                  </div>
-                  <p className="line-clamp-2 text-xs text-muted-foreground">
-                    {svc.message}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
+          <div className="space-y-2">
+            <h2 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              Conectividad de servicios
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {serviceEntries.map(([key, svc]) => {
+                const Icon = SERVICE_ICONS[key] ?? Server;
+                return (
+                  <Card key={svc.name} className="gap-0 border-border/80 py-0">
+                    <CardContent className="space-y-3 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <div
+                            className={cn(
+                              "flex size-8 shrink-0 items-center justify-center rounded-lg",
+                              svc.status === "up" &&
+                                "bg-primary/10 text-primary",
+                              svc.status === "degraded" &&
+                                "bg-amber-500/12 text-amber-600 dark:text-amber-400",
+                              svc.status === "down" &&
+                                "bg-destructive/12 text-destructive",
+                            )}
+                          >
+                            <Icon className="size-4" />
+                          </div>
+                          <div>
+                            <p className="text-xs font-semibold text-foreground">
+                              {svc.name}
+                            </p>
+                            <p
+                              className={cn(
+                                "font-mono text-[11px] font-medium tabular-nums",
+                                getLatencyColor(svc.latencyMs, svc.status),
+                              )}
+                            >
+                              {svc.latencyMs} ms
+                            </p>
+                          </div>
+                        </div>
+                        <ServiceStatusBadge status={svc.status} />
+                      </div>
+
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <p className="line-clamp-2 cursor-default text-xs leading-relaxed text-muted-foreground">
+                            {svc.message}
+                          </p>
+                        </TooltipTrigger>
+                        <TooltipContent
+                          side="bottom"
+                          className="max-w-xs text-xs"
+                        >
+                          {svc.message}
+                        </TooltipContent>
+                      </Tooltip>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
           </div>
 
           {/* Métricas operativas */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between pb-1">
-                <CardTitle className="text-xs font-medium text-muted-foreground">
-                  Volumen documental
-                </CardTitle>
-                <HardDrive className="size-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-xl font-bold">
-                  {formatBytes(data.metrics.totalBytesDocumentos)}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {data.metrics.totalDocumentos} doc(s) ·{" "}
-                  {data.metrics.totalSitios} sitio(s)
-                </p>
-              </CardContent>
-            </Card>
+          <div className="space-y-2">
+            <h2 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              Métricas operativas
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Card className="gap-0 border-border/80 py-0">
+                <CardContent className="space-y-2 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      Volumen documental
+                    </span>
+                    <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <HardDrive className="size-4" />
+                    </div>
+                  </div>
+                  <div className="text-2xl font-bold tracking-tight tabular-nums">
+                    {formatBytes(data.metrics.totalBytesDocumentos)}
+                  </div>
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {data.metrics.totalDocumentos.toLocaleString("es-BO")}{" "}
+                    doc(s) · {data.metrics.totalSitios} sitio(s)
+                  </p>
+                </CardContent>
+              </Card>
 
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between pb-1">
-                <CardTitle className="text-xs font-medium text-muted-foreground">
-                  Base de datos App
-                </CardTitle>
-                <Database className="size-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-xl font-bold">
-                  {formatBytes(data.metrics.databaseSizeBytes)}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {data.metrics.totalExpedientes} expediente(s)
-                </p>
-              </CardContent>
-            </Card>
+              <Card className="gap-0 border-border/80 py-0">
+                <CardContent className="space-y-2 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      Base de datos App
+                    </span>
+                    <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
+                      <Database className="size-4" />
+                    </div>
+                  </div>
+                  <div className="text-2xl font-bold tracking-tight tabular-nums">
+                    {formatBytes(data.metrics.databaseSizeBytes)}
+                  </div>
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {data.metrics.totalExpedientes.toLocaleString("es-BO")}{" "}
+                    expediente(s) registrados
+                  </p>
+                </CardContent>
+              </Card>
 
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between pb-1">
-                <CardTitle className="text-xs font-medium text-muted-foreground">
-                  Papelera Alfresco
-                </CardTitle>
-                <Trash2 className="size-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-xl font-bold">
-                  {data.metrics.papeleraCount} elemento(s)
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {formatBytes(data.metrics.papeleraBytes)} recuperables
-                </p>
-              </CardContent>
-            </Card>
+              <Card className="gap-0 border-border/80 py-0">
+                <CardContent className="space-y-2 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      Papelera Alfresco
+                    </span>
+                    <div className="flex size-8 items-center justify-center rounded-lg bg-amber-500/12 text-amber-600 dark:text-amber-400">
+                      <Trash2 className="size-4" />
+                    </div>
+                  </div>
+                  <div className="text-2xl font-bold tracking-tight tabular-nums">
+                    {data.metrics.papeleraCount.toLocaleString("es-BO")}
+                  </div>
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {formatBytes(data.metrics.papeleraBytes)} recuperables
+                  </p>
+                </CardContent>
+              </Card>
 
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between pb-1">
-                <CardTitle className="text-xs font-medium text-muted-foreground">
-                  Alertas de retención
-                </CardTitle>
-                <AlertTriangle className="size-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-xl font-bold">
-                  {data.metrics.retencionVencidos} vencido(s)
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {data.metrics.retencionProximos} próximo(s) (&le; 90 días)
-                </p>
-              </CardContent>
-            </Card>
+              <Card
+                className={cn(
+                  "gap-0 py-0",
+                  hasExpiredRetention
+                    ? "border-destructive/40 bg-destructive/[0.03]"
+                    : "border-border/80",
+                )}
+              >
+                <CardContent className="space-y-2 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      Alertas de retención
+                    </span>
+                    <div
+                      className={cn(
+                        "flex size-8 items-center justify-center rounded-lg",
+                        hasExpiredRetention
+                          ? "bg-destructive/12 text-destructive"
+                          : "bg-muted text-muted-foreground",
+                      )}
+                    >
+                      <AlertTriangle className="size-4" />
+                    </div>
+                  </div>
+                  <div
+                    className={cn(
+                      "text-2xl font-bold tracking-tight tabular-nums",
+                      hasExpiredRetention && "text-destructive",
+                    )}
+                  >
+                    {data.metrics.retencionVencidos} vencido(s)
+                  </div>
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {data.metrics.retencionProximos} próximo(s) (&le; 90 días)
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
           </div>
 
           {/* Almacenamiento por área */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm">
+          <Card className="gap-0 border-border/80 py-0">
+            <CardHeader className="gap-0.5 border-b border-border/70 px-4 py-3.5 sm:px-5">
+              <CardTitle className="text-sm font-semibold">
                 Uso de almacenamiento por área
               </CardTitle>
               <CardDescription className="text-xs">
-                Top áreas ordenadas por volumen almacenado en Alfresco
+                Distribución del espacio ocupado en Alfresco por unidad
+                organizacional
               </CardDescription>
             </CardHeader>
-            <CardContent className="pt-0">
+            <CardContent className="p-4 sm:p-5">
               <DataTable
                 columns={storageColumns}
                 data={data.storageByArea}
@@ -310,7 +488,7 @@ export function SistemaTab() {
                 searchable={data.storageByArea.length > 5}
                 searchPlaceholder="Filtrar área..."
                 emptyState={
-                  <p className="text-xs text-muted-foreground">
+                  <p className="py-4 text-center text-xs text-muted-foreground">
                     Sin datos de almacenamiento registrados.
                   </p>
                 }
