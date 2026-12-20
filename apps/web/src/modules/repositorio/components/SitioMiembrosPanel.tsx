@@ -1,17 +1,18 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Plus, Trash2, User, Users } from "lucide-react";
+import { Info, Loader2, Plus, Trash2, User, Users } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { ErrorAlert } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -44,18 +45,38 @@ import {
   type AddSitePersonMemberFormValues,
   addSitePersonMemberSchema,
 } from "../schemas/repositorio.schema";
-import {
-  type AlfrescoSiteRole,
-  type RepositorioAutoridadesResponse,
-  type RepositorioSitio,
-  SITE_ROLE_LABELS,
+import type {
+  AlfrescoSiteRole,
+  RepositorioAutoridadesResponse,
+  RepositorioSitio,
 } from "../types/repositorio.types";
 
-interface SitioMiembrosDialogProps {
-  sitio: RepositorioSitio | null;
+interface SitioMiembrosPanelProps {
+  sitio: RepositorioSitio;
   autoridades: RepositorioAutoridadesResponse | undefined;
-  onClose: () => void;
 }
+
+const SITE_ROLE_META: Record<
+  AlfrescoSiteRole,
+  { short: string; help: string }
+> = {
+  SiteManager: {
+    short: "Administrador",
+    help: "Control total del sitio: miembros, carpetas, permisos y borrado de cualquier archivo.",
+  },
+  SiteCollaborator: {
+    short: "Colaborador",
+    help: "Puede ver, subir y editar cualquier documento del sitio (no borra archivos ajenos).",
+  },
+  SiteContributor: {
+    short: "Contribuidor",
+    help: "Puede ver documentos y subir nuevos archivos (solo edita o borra los suyos).",
+  },
+  SiteConsumer: {
+    short: "Lector",
+    help: "Solo consulta y descarga de documentos del sitio.",
+  },
+};
 
 const SITE_ROLE_OPTIONS: AlfrescoSiteRole[] = [
   "SiteManager",
@@ -64,11 +85,10 @@ const SITE_ROLE_OPTIONS: AlfrescoSiteRole[] = [
   "SiteConsumer",
 ];
 
-export function SitioMiembrosDialog({
+export function SitioMiembrosPanel({
   sitio,
   autoridades,
-  onClose,
-}: SitioMiembrosDialogProps) {
+}: SitioMiembrosPanelProps) {
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [feedbackSuccess, setFeedbackSuccess] = useState<string | null>(null);
 
@@ -88,7 +108,16 @@ export function SitioMiembrosDialog({
     },
   });
 
-  const detalleQuery = useSitioDetalleQuery(sitio?.id ?? null);
+  const watchedGroupRole = useWatch({
+    control: groupForm.control,
+    name: "role",
+  });
+  const watchedUserRole = useWatch({
+    control: userForm.control,
+    name: "role",
+  });
+
+  const detalleQuery = useSitioDetalleQuery(sitio.id);
 
   const addGroupMutation = useAddSiteGroupMemberMutation();
   const updateGroupRoleMutation = useUpdateSiteGroupMemberRoleMutation();
@@ -128,7 +157,6 @@ export function SitioMiembrosDialog({
     removeUserMutation.isPending;
 
   const handleAddGroup = (values: AddSiteGroupMemberFormValues) => {
-    if (!sitio) return;
     setFeedbackError(null);
     setFeedbackSuccess(null);
     addGroupMutation.mutate(
@@ -144,35 +172,30 @@ export function SitioMiembrosDialog({
   };
 
   const handleUpdateGroupRole = (groupId: string, role: AlfrescoSiteRole) => {
-    if (!sitio) return;
     setFeedbackError(null);
     setFeedbackSuccess(null);
     updateGroupRoleMutation.mutate(
       { siteId: sitio.id, groupId, role },
       {
-        onSuccess: () =>
-          setFeedbackSuccess("Rol del grupo actualizado correctamente."),
+        onSuccess: () => setFeedbackSuccess("Rol del grupo actualizado."),
         onError: (err) => setFeedbackError(getApiErrorMessage(err)),
       },
     );
   };
 
   const handleRemoveGroup = (groupId: string) => {
-    if (!sitio) return;
     setFeedbackError(null);
     setFeedbackSuccess(null);
     removeGroupMutation.mutate(
       { siteId: sitio.id, groupId },
       {
-        onSuccess: () =>
-          setFeedbackSuccess("Grupo removido del sitio correctamente."),
+        onSuccess: () => setFeedbackSuccess("Grupo removido del sitio."),
         onError: (err) => setFeedbackError(getApiErrorMessage(err)),
       },
     );
   };
 
   const handleAddUser = (values: AddSitePersonMemberFormValues) => {
-    if (!sitio) return;
     setFeedbackError(null);
     setFeedbackSuccess(null);
     addUserMutation.mutate(
@@ -188,90 +211,81 @@ export function SitioMiembrosDialog({
   };
 
   const handleUpdateUserRole = (username: string, role: AlfrescoSiteRole) => {
-    if (!sitio) return;
     setFeedbackError(null);
     setFeedbackSuccess(null);
     updateUserRoleMutation.mutate(
       { siteId: sitio.id, username, role },
       {
-        onSuccess: () =>
-          setFeedbackSuccess("Rol del usuario actualizado correctamente."),
+        onSuccess: () => setFeedbackSuccess("Rol del usuario actualizado."),
         onError: (err) => setFeedbackError(getApiErrorMessage(err)),
       },
     );
   };
 
   const handleRemoveUser = (username: string) => {
-    if (!sitio) return;
     setFeedbackError(null);
     setFeedbackSuccess(null);
     removeUserMutation.mutate(
       { siteId: sitio.id, username },
       {
-        onSuccess: () =>
-          setFeedbackSuccess("Usuario removido del sitio correctamente."),
+        onSuccess: () => setFeedbackSuccess("Usuario removido del sitio."),
         onError: (err) => setFeedbackError(getApiErrorMessage(err)),
       },
     );
   };
 
   return (
-    <Dialog
-      open={Boolean(sitio)}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen && !isBusy) {
-          setFeedbackError(null);
-          setFeedbackSuccess(null);
-          groupForm.reset({ groupId: "", role: "SiteCollaborator" });
-          userForm.reset({ username: "", role: "SiteCollaborator" });
-          onClose();
-        }
-      }}
-    >
-      <DialogContent className="w-[95vw] sm:max-w-5xl">
-        <DialogHeader>
-          <DialogTitle>Miembros del sitio: {sitio?.title}</DialogTitle>
-          <DialogDescription>
-            Asigna permisos a grupos organizacionales (recomendado) o a usuarios
-            específicos sobre <code>{sitio?.id}</code>.
-          </DialogDescription>
-        </DialogHeader>
+    <Card>
+      <CardHeader className="px-4 pb-3 pt-4">
+        <CardTitle className="text-sm">
+          2. Miembros y acceso al sitio
+        </CardTitle>
+        <CardDescription className="text-xs">
+          Recomendado: asigna grupos organizacionales para controlar el acceso
+          por área de forma centralizada.
+        </CardDescription>
+      </CardHeader>
 
+      <CardContent className="space-y-4 px-4 pb-4 pt-0">
         {feedbackError && <ErrorAlert message={feedbackError} />}
         {feedbackSuccess && (
-          <div className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400">
+          <div className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400">
             {feedbackSuccess}
           </div>
         )}
 
         {detalleQuery.isLoading ? (
-          <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 py-6 text-xs text-muted-foreground">
             <Loader2 className="size-4 animate-spin" />
             Cargando miembros del sitio...
           </div>
         ) : detalleQuery.isError ? (
           <ErrorAlert message={getApiErrorMessage(detalleQuery.error)} />
         ) : (
-          <Tabs defaultValue="grupos" className="space-y-4">
-            <TabsList>
-              <TabsTrigger value="grupos">
-                <Users className="size-4" />
+          <Tabs defaultValue="grupos" className="space-y-3">
+            <TabsList className="h-8">
+              <TabsTrigger value="grupos" className="text-xs">
+                <Users className="size-3.5" />
                 Grupos ({groupMembers.length})
               </TabsTrigger>
-              <TabsTrigger value="usuarios">
-                <User className="size-4" />
+              <TabsTrigger value="usuarios" className="text-xs">
+                <User className="size-3.5" />
                 Usuarios directos ({personMembers.length})
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="grupos" className="space-y-4">
+            {/* Pestaña Grupos */}
+            <TabsContent value="grupos" className="space-y-3">
               <form
                 onSubmit={groupForm.handleSubmit(handleAddGroup)}
-                className="space-y-1.5 rounded-lg border bg-muted/30 p-3"
+                className="space-y-2.5 rounded-lg border bg-muted/25 p-3"
                 noValidate
               >
-                <div className="grid gap-2 md:grid-cols-12 md:items-center">
-                  <div className="md:col-span-6">
+                <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
+                  <div className="space-y-1 sm:col-span-6">
+                    <Label className="text-xs text-muted-foreground">
+                      Grupo organizacional
+                    </Label>
                     <Controller
                       control={groupForm.control}
                       name="groupId"
@@ -281,12 +295,12 @@ export function SitioMiembrosDialog({
                           onValueChange={field.onChange}
                           disabled={isBusy || availableGroups.length === 0}
                         >
-                          <SelectTrigger className="w-full min-w-0">
+                          <SelectTrigger className="h-9 w-full min-w-0">
                             <SelectValue
                               placeholder={
                                 availableGroups.length === 0
-                                  ? "No hay más grupos disponibles"
-                                  : "Seleccionar grupo..."
+                                  ? "Todos los grupos ya están asignados"
+                                  : "Elegir grupo..."
                               }
                             />
                           </SelectTrigger>
@@ -302,7 +316,10 @@ export function SitioMiembrosDialog({
                     />
                   </div>
 
-                  <div className="md:col-span-4">
+                  <div className="space-y-1 sm:col-span-3">
+                    <Label className="text-xs text-muted-foreground">
+                      Rol en el sitio
+                    </Label>
                     <Controller
                       control={groupForm.control}
                       name="role"
@@ -312,13 +329,13 @@ export function SitioMiembrosDialog({
                           onValueChange={field.onChange}
                           disabled={isBusy}
                         >
-                          <SelectTrigger className="w-full min-w-0">
+                          <SelectTrigger className="h-9 w-full min-w-0">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             {SITE_ROLE_OPTIONS.map((role) => (
                               <SelectItem key={role} value={role}>
-                                {SITE_ROLE_LABELS[role]}
+                                {SITE_ROLE_META[role].short}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -327,17 +344,31 @@ export function SitioMiembrosDialog({
                     />
                   </div>
 
-                  <div className="md:col-span-2">
+                  <div className="sm:col-span-3">
                     <Button
                       type="submit"
-                      className="w-full"
+                      size="sm"
+                      className="h-9 w-full"
                       disabled={isBusy || availableGroups.length === 0}
                     >
                       <Plus className="mr-1.5 size-4" />
-                      Agregar
+                      Agregar grupo
                     </Button>
                   </div>
                 </div>
+
+                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <Info className="size-3.5 shrink-0" />
+                  <span>
+                    <strong>
+                      {SITE_ROLE_META[watchedGroupRole]?.short ??
+                        watchedGroupRole}
+                      :
+                    </strong>{" "}
+                    {SITE_ROLE_META[watchedGroupRole]?.help}
+                  </span>
+                </div>
+
                 {(groupForm.formState.errors.groupId?.message ||
                   groupForm.formState.errors.role?.message) && (
                   <p className="text-xs text-destructive">
@@ -348,31 +379,33 @@ export function SitioMiembrosDialog({
               </form>
 
               {groupMembers.length === 0 ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">
+                <p className="py-4 text-center text-xs text-muted-foreground">
                   No hay grupos asignados a este sitio todavía.
                 </p>
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Grupo</TableHead>
-                      <TableHead>ID en Alfresco</TableHead>
-                      <TableHead>Rol en el sitio</TableHead>
-                      <TableHead className="w-16 text-right">Quitar</TableHead>
+                      <TableHead className="h-8 text-xs">Grupo</TableHead>
+                      <TableHead className="h-8 w-48 text-xs">Rol</TableHead>
+                      <TableHead className="h-8 w-12 text-right text-xs">
+                        Quitar
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {groupMembers.map((member) => (
                       <TableRow key={member.id}>
-                        <TableCell className="whitespace-normal break-words font-medium">
-                          {member.displayName}
-                        </TableCell>
-                        <TableCell className="whitespace-normal break-all">
-                          <code className="text-xs text-muted-foreground">
+                        <TableCell className="py-2 whitespace-normal break-words">
+                          <div className="flex items-center gap-1.5 text-xs font-medium">
+                            <Users className="size-3.5 shrink-0 text-muted-foreground" />
+                            <span>{member.displayName}</span>
+                          </div>
+                          <div className="pl-5 font-mono text-[10px] text-muted-foreground">
                             {member.id}
-                          </code>
+                          </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="py-2">
                           <Select
                             value={member.role}
                             onValueChange={(value) =>
@@ -383,29 +416,29 @@ export function SitioMiembrosDialog({
                             }
                             disabled={isBusy}
                           >
-                            <SelectTrigger className="h-8 w-full min-w-[230px]">
+                            <SelectTrigger className="h-8 w-full min-w-[150px] text-xs">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
                               {SITE_ROLE_OPTIONS.map((role) => (
                                 <SelectItem key={role} value={role}>
-                                  {SITE_ROLE_LABELS[role]}
+                                  {SITE_ROLE_META[role].short}
                                 </SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="py-2 text-right">
                           <Button
                             type="button"
                             variant="ghost"
                             size="icon"
-                            className="text-destructive hover:text-destructive"
+                            className="size-7 text-destructive hover:text-destructive"
                             onClick={() => handleRemoveGroup(member.id)}
                             disabled={isBusy}
                             aria-label={`Quitar grupo ${member.displayName}`}
                           >
-                            <Trash2 className="size-4" />
+                            <Trash2 className="size-3.5" />
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -415,14 +448,18 @@ export function SitioMiembrosDialog({
               )}
             </TabsContent>
 
-            <TabsContent value="usuarios" className="space-y-4">
+            {/* Pestaña Usuarios directos */}
+            <TabsContent value="usuarios" className="space-y-3">
               <form
                 onSubmit={userForm.handleSubmit(handleAddUser)}
-                className="space-y-1.5 rounded-lg border bg-muted/30 p-3"
+                className="space-y-2.5 rounded-lg border bg-muted/25 p-3"
                 noValidate
               >
-                <div className="grid gap-2 md:grid-cols-12 md:items-center">
-                  <div className="md:col-span-6">
+                <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
+                  <div className="space-y-1 sm:col-span-6">
+                    <Label className="text-xs text-muted-foreground">
+                      Usuario de Alfresco
+                    </Label>
                     <Controller
                       control={userForm.control}
                       name="username"
@@ -432,12 +469,12 @@ export function SitioMiembrosDialog({
                           onValueChange={field.onChange}
                           disabled={isBusy || availableUsers.length === 0}
                         >
-                          <SelectTrigger className="w-full min-w-0">
+                          <SelectTrigger className="h-9 w-full min-w-0">
                             <SelectValue
                               placeholder={
                                 availableUsers.length === 0
-                                  ? "No hay más usuarios disponibles"
-                                  : "Seleccionar usuario..."
+                                  ? "Todos los usuarios ya están asignados"
+                                  : "Elegir usuario..."
                               }
                             />
                           </SelectTrigger>
@@ -453,7 +490,10 @@ export function SitioMiembrosDialog({
                     />
                   </div>
 
-                  <div className="md:col-span-4">
+                  <div className="space-y-1 sm:col-span-3">
+                    <Label className="text-xs text-muted-foreground">
+                      Rol en el sitio
+                    </Label>
                     <Controller
                       control={userForm.control}
                       name="role"
@@ -463,13 +503,13 @@ export function SitioMiembrosDialog({
                           onValueChange={field.onChange}
                           disabled={isBusy}
                         >
-                          <SelectTrigger className="w-full min-w-0">
+                          <SelectTrigger className="h-9 w-full min-w-0">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             {SITE_ROLE_OPTIONS.map((role) => (
                               <SelectItem key={role} value={role}>
-                                {SITE_ROLE_LABELS[role]}
+                                {SITE_ROLE_META[role].short}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -478,17 +518,30 @@ export function SitioMiembrosDialog({
                     />
                   </div>
 
-                  <div className="md:col-span-2">
+                  <div className="sm:col-span-3">
                     <Button
                       type="submit"
-                      className="w-full"
+                      size="sm"
+                      className="h-9 w-full"
                       disabled={isBusy || availableUsers.length === 0}
                     >
                       <Plus className="mr-1.5 size-4" />
-                      Agregar
+                      Agregar usuario
                     </Button>
                   </div>
                 </div>
+
+                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <Info className="size-3.5 shrink-0" />
+                  <span>
+                    <strong>
+                      {SITE_ROLE_META[watchedUserRole]?.short ?? watchedUserRole}
+                      :
+                    </strong>{" "}
+                    {SITE_ROLE_META[watchedUserRole]?.help}
+                  </span>
+                </div>
+
                 {(userForm.formState.errors.username?.message ||
                   userForm.formState.errors.role?.message) && (
                   <p className="text-xs text-destructive">
@@ -499,40 +552,42 @@ export function SitioMiembrosDialog({
               </form>
 
               {personMembers.length === 0 ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">
+                <p className="py-4 text-center text-xs text-muted-foreground">
                   No hay usuarios directos asignados a este sitio.
                 </p>
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Usuario</TableHead>
-                      <TableHead>Correo</TableHead>
-                      <TableHead>Rol en el sitio</TableHead>
-                      <TableHead className="w-16 text-right">Quitar</TableHead>
+                      <TableHead className="h-8 text-xs">Usuario</TableHead>
+                      <TableHead className="h-8 w-48 text-xs">Rol</TableHead>
+                      <TableHead className="h-8 w-12 text-right text-xs">
+                        Quitar
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {personMembers.map((member) => (
                       <TableRow key={member.id}>
-                        <TableCell className="whitespace-normal break-words">
-                          <div className="font-medium">{member.displayName}</div>
-                          <div className="text-xs text-muted-foreground">
-                            @{member.id}
+                        <TableCell className="py-2 whitespace-normal break-words">
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium">
+                            <User className="size-3.5 shrink-0 text-muted-foreground" />
+                            <span>{member.displayName}</span>
                             {member.enabled === false && (
                               <Badge
                                 variant="outline"
-                                className="ml-2 text-[10px]"
+                                className="text-[10px]"
                               >
                                 Deshabilitado
                               </Badge>
                             )}
                           </div>
+                          <div className="pl-5 text-[11px] text-muted-foreground">
+                            @{member.id}
+                            {member.email ? ` · ${member.email}` : ""}
+                          </div>
                         </TableCell>
-                        <TableCell className="whitespace-normal break-all text-sm text-muted-foreground">
-                          {member.email ?? "—"}
-                        </TableCell>
-                        <TableCell>
+                        <TableCell className="py-2">
                           <Select
                             value={member.role}
                             onValueChange={(value) =>
@@ -543,29 +598,29 @@ export function SitioMiembrosDialog({
                             }
                             disabled={isBusy}
                           >
-                            <SelectTrigger className="h-8 w-full min-w-[230px]">
+                            <SelectTrigger className="h-8 w-full min-w-[150px] text-xs">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
                               {SITE_ROLE_OPTIONS.map((role) => (
                                 <SelectItem key={role} value={role}>
-                                  {SITE_ROLE_LABELS[role]}
+                                  {SITE_ROLE_META[role].short}
                                 </SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="py-2 text-right">
                           <Button
                             type="button"
                             variant="ghost"
                             size="icon"
-                            className="text-destructive hover:text-destructive"
+                            className="size-7 text-destructive hover:text-destructive"
                             onClick={() => handleRemoveUser(member.id)}
                             disabled={isBusy}
                             aria-label={`Quitar usuario ${member.id}`}
                           >
-                            <Trash2 className="size-4" />
+                            <Trash2 className="size-3.5" />
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -576,7 +631,7 @@ export function SitioMiembrosDialog({
             </TabsContent>
           </Tabs>
         )}
-      </DialogContent>
-    </Dialog>
+      </CardContent>
+    </Card>
   );
 }
