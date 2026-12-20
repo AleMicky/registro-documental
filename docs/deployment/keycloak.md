@@ -62,38 +62,97 @@ Uso en controladores de NestJS:
 
 ## 4. Configurar el Service Account para el módulo de Seguridad (Usuarios, Roles y Grupos)
 
-El módulo **Seguridad** (`/api/v1/seguridad/*` y `/seguridad` en el frontend) utiliza la **Keycloak Admin REST API** mediante un **Service Account** (`grant_type=client_credentials`) para crear y administrar usuarios, roles y grupos sin salir de la aplicación.
+El módulo **Seguridad** (`/api/v1/seguridad/*` y `/seguridad` en el frontend) utiliza la **Keycloak Admin REST API** mediante un **Service Account** (`grant_type=client_credentials`) para crear y administrar usuarios, roles y grupos desde la aplicación.
 
-### Paso 1: Crear el cliente administrativo (o reutilizar un cliente confidencial)
-En la consola de Keycloak, dentro de su realm (`ende-andina` o `ende-andina-dev`), vaya a **Clients -> Create client**:
-- **Client type**: `OpenID Connect`
-- **Client ID**: `registro-documental-admin` *(debe coincidir con `KEYCLOAK_ADMIN_CLIENT_ID`)*
-- **Name**: `Registro Documental - Administración`
+### Variables a configurar en `apps/api/.env`
 
-### Paso 2: Capability config
-- **Client authentication**: **`On`** *(obligatorio para `client_credentials`)*
-- **Service accounts roles**: **`On`** *(obligatorio)*
-- **Standard flow** y **Direct access grants**: `Off`
+| Variable | Ejemplo | Para qué sirve / de dónde se obtiene |
+| --- | --- | --- |
+| `KEYCLOAK_ADMIN_CLIENT_ID` | `registro-documental-admin` | **Client ID** del cliente confidencial creado en el Paso 1. |
+| `KEYCLOAK_ADMIN_CLIENT_SECRET` | `CAMBIAR_ADMIN_SECRET` | **Client secret** copiado desde la pestaña **Credentials** en el Paso 3. |
+| `KEYCLOAK_ADMIN_TIMEOUT_MS` | `15000` | Tiempo máximo de espera (en milisegundos) para llamadas HTTP hacia Keycloak Admin API (`15000` = 15 segundos). |
+| `SEGURIDAD_ADMIN_ROLES` | `registro_admin` | Rol o roles (separados por coma, ej. `registro_admin,super_admin`) que habilitan el acceso al módulo de Seguridad en el sistema. |
 
-Guarde los cambios con **Save**.
+---
 
-### Paso 3: Copiar el Client Secret
-1. Abra la pestaña **Credentials** del cliente `registro-documental-admin`.
-2. Copie el **Client secret** y configúrelo en `KEYCLOAK_ADMIN_CLIENT_SECRET` dentro de `apps/api/.env`.
+### Paso 1: Crear el cliente administrativo (`KEYCLOAK_ADMIN_CLIENT_ID`)
+1. Ingrese a la consola de administración de Keycloak y seleccione su realm (ej. `ende-andina-dev` o `ende-andina`).
+2. En el menú izquierdo vaya a **Clients** y haga clic en **Create client**.
+3. En **General Settings**, complete:
+   - **Client type**: `OpenID Connect`
+   - **Client ID**: `registro-documental-admin` *(valor que irá en `KEYCLOAK_ADMIN_CLIENT_ID`)*
+   - **Name**: `Registro Documental - Administración`
+   - **Description**: `Service Account para gestión de usuarios, roles y grupos desde Registro Documental`
+4. Haga clic en **Next**.
+
+### Paso 2: Habilitar Client Authentication y Service Account
+En la pantalla **Capability config**:
+1. **Client authentication**: **`On`** *(obligatorio para obtener Client Secret y usar `client_credentials`)*.
+2. **Authorization**: `Off`.
+3. En **Authentication flow**:
+   - **Service accounts roles**: **Activado (`On`)** *(obligatorio)*.
+   - **Standard flow**: desactivado (`Off`).
+   - **Direct access grants**: desactivado (`Off`).
+4. Haga clic en **Next** y luego en **Save** *(no es necesario configurar Redirect URIs ni Web Origins porque es comunicación servidor a servidor)*.
+
+### Paso 3: Obtener el secreto (`KEYCLOAK_ADMIN_CLIENT_SECRET`)
+1. Dentro del cliente `registro-documental-admin`, abra la pestaña **Credentials**.
+2. En **Client Authenticator**, verifique que esté en `Client Id and Secret`.
+3. Copie el valor del campo **Client Secret** *(puede usar el botón de copiar)*.
+4. Ese valor irá en `KEYCLOAK_ADMIN_CLIENT_SECRET` dentro de `apps/api/.env`.
 
 ### Paso 4: Asignar permisos de `realm-management` al Service Account
-1. Abra la pestaña **Service accounts roles** del cliente `registro-documental-admin`.
-2. Haga clic en **Assign role** y cambie el filtro superior a **Filter by clients**.
-3. Busque y asigne estos roles del cliente `realm-management`:
-   - `manage-users` *(crear, editar, eliminar usuarios, restablecer contraseñas y gestionar grupos/miembros)*
-   - `view-users` y `query-users` *(listar y buscar usuarios)*
-   - `query-groups` *(listar y buscar grupos)*
-   - `manage-realm` *(crear, editar y eliminar realm roles)*
+Sin este paso, Keycloak responderá `403 Forbidden` al intentar listar o crear usuarios, roles o grupos.
 
-### Paso 5: Asignar el rol de administrador al usuario inicial
-1. En Keycloak vaya a **Realm roles -> Create role** y cree el rol `registro_admin` (o el valor definido en `SEGURIDAD_ADMIN_ROLES`).
-2. Vaya a **Users**, seleccione su usuario administrador, abra **Role mapping -> Assign role** y asígnele `registro_admin`.
-3. Cierre sesión e inicie sesión nuevamente en `apps/web` para refrescar el JWT con el nuevo rol.
+1. Dentro del cliente `registro-documental-admin`, abra la pestaña **Service accounts roles**.
+2. Haga clic en **Assign role**.
+3. En el menú desplegable superior de la ventana modal, cambie el filtro de **Filter by realm roles** a **Filter by clients**.
+4. Busque `realm-management` y marque los siguientes roles:
+   - `manage-users` *(crear, editar, eliminar usuarios, restablecer contraseñas y gestionar grupos y miembros)*
+   - `view-users` *(consultar detalles de usuarios)*
+   - `query-users` *(buscar y paginar usuarios)*
+   - `query-groups` *(listar y buscar grupos y subgrupos)*
+   - `manage-realm` *(crear, editar y eliminar realm roles)*
+   - `view-realm` *(opcional/recomendado para lectura de metadatos del realm)*
+5. Haga clic en **Assign**.
+
+### Paso 5: Crear y asignar el rol de acceso (`SEGURIDAD_ADMIN_ROLES`)
+1. En el menú izquierdo de Keycloak vaya a **Realm roles** -> **Create role**.
+2. Cree el rol con **Role name**: `registro_admin` *(debe coincidir con `SEGURIDAD_ADMIN_ROLES`)* y haga clic en **Save**.
+3. Vaya a **Users**, seleccione su usuario administrador y abra la pestaña **Role mapping**.
+4. Haga clic en **Assign role** -> **Filter by realm roles** -> marque `registro_admin` -> **Assign**.
+5. Si ya había iniciado sesión en `apps/web`, **cierre sesión y vuelva a iniciar sesión** para que el nuevo JWT incluya el rol `registro_admin`.
+
+### Paso 6: Configurar `apps/api/.env` y reiniciar la API
+Agregue (o actualice) el siguiente bloque en `apps/api/.env`:
+
+```env
+# Service Account para administración de usuarios, roles y grupos (Módulo Seguridad)
+KEYCLOAK_ADMIN_CLIENT_ID=registro-documental-admin
+KEYCLOAK_ADMIN_CLIENT_SECRET=PEGA_AQUI_EL_SECRET_DEL_PASO_3
+KEYCLOAK_ADMIN_TIMEOUT_MS=15000
+SEGURIDAD_ADMIN_ROLES=registro_admin
+```
+
+Reinicie el servidor de la API (`bun run dev:api`) para aplicar las variables.
+
+### Paso 7: Prueba rápida con `curl` (opcional)
+Puede validar que el Service Account obtiene token y tiene permisos de lectura antes de abrir el frontend:
+
+```bash
+# 1. Obtener access token del Service Account
+TOKEN=$(curl -s -X POST "http://10.245.30.240/realms/ende-andina-dev/protocol/openid-connect/token" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=client_credentials" \
+  -d "client_id=registro-documental-admin" \
+  -d "client_secret=PEGA_AQUI_EL_SECRET_DEL_PASO_3" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
+
+# 2. Probar acceso a Keycloak Admin REST API (debe devolver un número)
+curl -s -H "Authorization: Bearer $TOKEN" \
+  "http://10.245.30.240/admin/realms/ende-andina-dev/users/count"
+```
+
+Si el segundo comando devuelve un número (ej. `15`), la integración del Service Account está lista. Si devuelve `403`, revise el **Paso 4**.
 
 ---
 

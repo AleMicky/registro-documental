@@ -1,5 +1,7 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Shield, UserMinus, UserPlus, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { ActionIconButton, ErrorAlert, SearchInput } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +23,12 @@ import {
   useSyncGrupoRolesMutation,
   useUsuariosQuery,
 } from "../hooks/useSeguridad";
+import {
+  type AddGrupoMiembrosFormValues,
+  addGrupoMiembrosSchema,
+  type SyncGrupoRolesFormValues,
+  syncGrupoRolesSchema,
+} from "../schemas/seguridad.schema";
 import type { SeguridadGrupo, SeguridadRol } from "../types/seguridad.types";
 
 interface GrupoDetailDialogProps {
@@ -28,6 +36,14 @@ interface GrupoDetailDialogProps {
   availableRoles: SeguridadRol[];
   onClose: () => void;
 }
+
+const DEFAULT_MEMBERS_VALUES: AddGrupoMiembrosFormValues = {
+  userIds: [],
+};
+
+const DEFAULT_ROLES_VALUES: SyncGrupoRolesFormValues = {
+  roles: [],
+};
 
 export function GrupoDetailDialog({
   grupo,
@@ -39,11 +55,28 @@ export function GrupoDetailDialog({
   const addMembersMutation = useAddGrupoMiembrosMutation();
   const removeMemberMutation = useRemoveGrupoMiembroMutation();
 
-  const [draftRoles, setDraftRoles] = useState<string[] | null>(null);
   const [userSearch, setUserSearch] = useState("");
-  const [selectedNewUserIds, setSelectedNewUserIds] = useState<string[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const membersForm = useForm<AddGrupoMiembrosFormValues>({
+    resolver: zodResolver(addGrupoMiembrosSchema),
+    defaultValues: DEFAULT_MEMBERS_VALUES,
+  });
+
+  const rolesForm = useForm<SyncGrupoRolesFormValues>({
+    resolver: zodResolver(syncGrupoRolesSchema),
+    defaultValues: DEFAULT_ROLES_VALUES,
+  });
+
+  const selectedNewUserIds = useWatch({
+    control: membersForm.control,
+    name: "userIds",
+  });
+  const selectedRoles = useWatch({
+    control: rolesForm.control,
+    name: "roles",
+  });
 
   const candidateUsersQuery = useUsuariosQuery(
     {
@@ -54,11 +87,23 @@ export function GrupoDetailDialog({
     Boolean(grupo),
   );
 
-  const serverRoles = useMemo(
-    () => detailQuery.data?.roles.map((r) => r.name) ?? [],
-    [detailQuery.data?.roles],
-  );
-  const selectedRoles = draftRoles ?? serverRoles;
+  useEffect(() => {
+    if (!grupo) {
+      membersForm.reset(DEFAULT_MEMBERS_VALUES);
+      rolesForm.reset(DEFAULT_ROLES_VALUES);
+      return;
+    }
+
+    membersForm.reset(DEFAULT_MEMBERS_VALUES);
+  }, [grupo, membersForm, rolesForm]);
+
+  useEffect(() => {
+    if (grupo && detailQuery.data) {
+      rolesForm.reset({
+        roles: detailQuery.data.roles.map((r) => r.name),
+      });
+    }
+  }, [grupo, detailQuery.data, rolesForm]);
 
   const memberIds = useMemo(
     () => new Set((detailQuery.data?.members ?? []).map((m) => m.id)),
@@ -74,41 +119,23 @@ export function GrupoDetailDialog({
   );
 
   const handleClose = () => {
-    setDraftRoles(null);
+    membersForm.reset(DEFAULT_MEMBERS_VALUES);
+    rolesForm.reset(DEFAULT_ROLES_VALUES);
     setErrorMessage(null);
     setSuccessMessage(null);
-    setSelectedNewUserIds([]);
     setUserSearch("");
     onClose();
   };
 
-  const toggleRole = (roleName: string) => {
-    setSuccessMessage(null);
-    const current = draftRoles ?? serverRoles;
-    setDraftRoles(
-      current.includes(roleName)
-        ? current.filter((item) => item !== roleName)
-        : [...current, roleName],
-    );
-  };
-
-  const toggleCandidateUser = (userId: string) => {
-    setSelectedNewUserIds((prev) =>
-      prev.includes(userId)
-        ? prev.filter((item) => item !== userId)
-        : [...prev, userId],
-    );
-  };
-
-  const handleAddMembers = () => {
-    if (!grupo || selectedNewUserIds.length === 0) return;
+  const handleAddMembers = (values: AddGrupoMiembrosFormValues) => {
+    if (!grupo) return;
     setErrorMessage(null);
     setSuccessMessage(null);
     addMembersMutation.mutate(
-      { id: grupo.id, userIds: selectedNewUserIds },
+      { id: grupo.id, userIds: values.userIds },
       {
         onSuccess: () => {
-          setSelectedNewUserIds([]);
+          membersForm.reset(DEFAULT_MEMBERS_VALUES);
           setSuccessMessage("Miembro(s) agregados al grupo.");
         },
         onError: (error) => setErrorMessage(getApiErrorMessage(error)),
@@ -131,15 +158,15 @@ export function GrupoDetailDialog({
     );
   };
 
-  const handleSaveRoles = () => {
+  const handleSaveRoles = (values: SyncGrupoRolesFormValues) => {
     if (!grupo) return;
     setErrorMessage(null);
     setSuccessMessage(null);
     syncRolesMutation.mutate(
-      { id: grupo.id, roles: selectedRoles },
+      { id: grupo.id, roles: values.roles },
       {
         onSuccess: () => {
-          setDraftRoles(null);
+          rolesForm.reset(values);
           setSuccessMessage("Roles heredados del grupo actualizados.");
         },
         onError: (error) => setErrorMessage(getApiErrorMessage(error)),
@@ -226,19 +253,22 @@ export function GrupoDetailDialog({
                 )}
               </div>
 
-              <div className="space-y-2 border-t pt-3">
+              <form
+                onSubmit={membersForm.handleSubmit(handleAddMembers)}
+                className="space-y-2 border-t pt-3"
+                noValidate
+              >
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-xs font-medium text-muted-foreground">
                     Agregar usuarios al grupo
                   </p>
                   <Button
-                    type="button"
+                    type="submit"
                     size="sm"
                     disabled={
-                      selectedNewUserIds.length === 0 ||
-                      addMembersMutation.isPending
+                      addMembersMutation.isPending ||
+                      availableUsersToAdd.length === 0
                     }
-                    onClick={handleAddMembers}
                   >
                     {addMembersMutation.isPending ? (
                       <Loader2 className="mr-1.5 size-3.5 animate-spin" />
@@ -255,97 +285,152 @@ export function GrupoDetailDialog({
                   placeholder="Buscar usuarios disponibles..."
                 />
 
-                <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-md border p-2.5">
-                  {candidateUsersQuery.isLoading ? (
-                    <p className="text-xs text-muted-foreground">
-                      Buscando usuarios...
-                    </p>
-                  ) : availableUsersToAdd.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">
-                      No hay más usuarios disponibles para agregar.
-                    </p>
-                  ) : (
-                    availableUsersToAdd.map((user) => (
-                      <label
-                        key={user.id}
-                        className="flex cursor-pointer items-center justify-between gap-2 rounded-sm p-1 hover:bg-muted/50"
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          <Checkbox
-                            checked={selectedNewUserIds.includes(user.id)}
-                            onCheckedChange={() => toggleCandidateUser(user.id)}
-                          />
-                          <div className="min-w-0">
-                            <p className="truncate text-xs font-medium">
-                              {user.fullName}
+                <Controller
+                  control={membersForm.control}
+                  name="userIds"
+                  render={({ field, fieldState }) => {
+                    const toggleCandidateUser = (userId: string) => {
+                      setSuccessMessage(null);
+                      const next = field.value.includes(userId)
+                        ? field.value.filter((item) => item !== userId)
+                        : [...field.value, userId];
+                      field.onChange(next);
+                    };
+
+                    return (
+                      <div className="space-y-1.5">
+                        <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-md border p-2.5">
+                          {candidateUsersQuery.isLoading ? (
+                            <p className="text-xs text-muted-foreground">
+                              Buscando usuarios...
                             </p>
-                            <p className="truncate font-mono text-[11px] text-muted-foreground">
-                              {user.username}
+                          ) : availableUsersToAdd.length === 0 ? (
+                            <p className="text-xs text-muted-foreground">
+                              No hay más usuarios disponibles para agregar.
                             </p>
-                          </div>
+                          ) : (
+                            availableUsersToAdd.map((user) => (
+                              <label
+                                key={user.id}
+                                className="flex cursor-pointer items-center justify-between gap-2 rounded-sm p-1 hover:bg-muted/50"
+                              >
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <Checkbox
+                                    checked={field.value.includes(user.id)}
+                                    onCheckedChange={() =>
+                                      toggleCandidateUser(user.id)
+                                    }
+                                  />
+                                  <div className="min-w-0">
+                                    <p className="truncate text-xs font-medium">
+                                      {user.fullName}
+                                    </p>
+                                    <p className="truncate font-mono text-[11px] text-muted-foreground">
+                                      {user.username}
+                                    </p>
+                                  </div>
+                                </div>
+                                <Badge
+                                  variant={
+                                    user.enabled ? "outline" : "secondary"
+                                  }
+                                  className="text-[10px]"
+                                >
+                                  {user.enabled ? "Activo" : "Inactivo"}
+                                </Badge>
+                              </label>
+                            ))
+                          )}
                         </div>
-                        <Badge
-                          variant={user.enabled ? "outline" : "secondary"}
-                          className="text-[10px]"
-                        >
-                          {user.enabled ? "Activo" : "Inactivo"}
-                        </Badge>
-                      </label>
-                    ))
-                  )}
-                </div>
-              </div>
+                        {fieldState.error?.message && (
+                          <p className="text-xs text-destructive">
+                            {fieldState.error.message}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  }}
+                />
+              </form>
             </TabsContent>
 
-            <TabsContent value="roles" className="space-y-3 pt-3">
-              <p className="text-xs text-muted-foreground">
-                Todos los miembros de este grupo (y sus subgrupos) heredan
-                automáticamente los roles seleccionados.
-              </p>
+            <TabsContent value="roles" className="pt-3">
+              <form
+                onSubmit={rolesForm.handleSubmit(handleSaveRoles)}
+                className="space-y-3"
+                noValidate
+              >
+                <p className="text-xs text-muted-foreground">
+                  Todos los miembros de este grupo (y sus subgrupos) heredan
+                  automáticamente los roles seleccionados.
+                </p>
 
-              <div className="max-h-60 space-y-2 overflow-y-auto rounded-md border p-3">
-                {availableRoles.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">
-                    No hay roles registrados en Keycloak.
-                  </p>
-                ) : (
-                  availableRoles.map((role) => (
-                    <label
-                      key={role.id}
-                      className="flex cursor-pointer items-start gap-2.5 rounded-sm p-1 hover:bg-muted/50"
-                    >
-                      <Checkbox
-                        checked={selectedRoles.includes(role.name)}
-                        onCheckedChange={() => toggleRole(role.name)}
-                        className="mt-0.5"
-                      />
-                      <span className="leading-tight">
-                        <span className="block font-mono text-xs font-medium">
-                          {role.name}
-                        </span>
-                        {role.description && (
-                          <span className="block text-xs text-muted-foreground">
-                            {role.description}
-                          </span>
+                <Controller
+                  control={rolesForm.control}
+                  name="roles"
+                  render={({ field, fieldState }) => {
+                    const toggleRole = (roleName: string) => {
+                      setSuccessMessage(null);
+                      const next = field.value.includes(roleName)
+                        ? field.value.filter((item) => item !== roleName)
+                        : [...field.value, roleName];
+                      field.onChange(next);
+                    };
+
+                    return (
+                      <div className="space-y-1.5">
+                        <div className="max-h-60 space-y-2 overflow-y-auto rounded-md border p-3">
+                          {availableRoles.length === 0 ? (
+                            <p className="text-xs text-muted-foreground">
+                              No hay roles registrados en Keycloak.
+                            </p>
+                          ) : (
+                            availableRoles.map((role) => (
+                              <label
+                                key={role.id}
+                                className="flex cursor-pointer items-start gap-2.5 rounded-sm p-1 hover:bg-muted/50"
+                              >
+                                <Checkbox
+                                  checked={field.value.includes(role.name)}
+                                  onCheckedChange={() => toggleRole(role.name)}
+                                  className="mt-0.5"
+                                />
+                                <span className="leading-tight">
+                                  <span className="block font-mono text-xs font-medium">
+                                    {role.name}
+                                  </span>
+                                  {role.description && (
+                                    <span className="block text-xs text-muted-foreground">
+                                      {role.description}
+                                    </span>
+                                  )}
+                                </span>
+                              </label>
+                            ))
+                          )}
+                        </div>
+                        {fieldState.error?.message && (
+                          <p className="text-xs text-destructive">
+                            {fieldState.error.message}
+                          </p>
                         )}
-                      </span>
-                    </label>
-                  ))
-                )}
-              </div>
+                      </div>
+                    );
+                  }}
+                />
 
-              <div className="flex justify-end">
-                <Button
-                  type="button"
-                  disabled={syncRolesMutation.isPending}
-                  onClick={handleSaveRoles}
-                >
-                  {syncRolesMutation.isPending && (
-                    <Loader2 className="mr-2 size-4 animate-spin" />
-                  )}
-                  Guardar roles del grupo
-                </Button>
-              </div>
+                <div className="flex justify-end">
+                  <Button
+                    type="submit"
+                    disabled={syncRolesMutation.isPending}
+                  >
+                    {syncRolesMutation.isPending && (
+                      <Loader2 className="mr-2 size-4 animate-spin" />
+                    )}
+                    Guardar roles del grupo
+                  </Button>
+                </div>
+              </form>
             </TabsContent>
           </Tabs>
         )}

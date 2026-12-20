@@ -63,9 +63,9 @@ export function EditUsuarioDialog({
   const handleSubmit = (values: UpdateUsuarioFormValues) => {
     if (!usuario) return;
     onSubmit(usuario.id, {
-      firstName: values.firstName.trim(),
-      lastName: values.lastName.trim(),
-      email: values.email.trim(),
+      firstName: values.firstName,
+      lastName: values.lastName,
+      email: values.email || undefined,
       enabled: isSelf ? usuario.enabled : values.enabled,
     });
   };
