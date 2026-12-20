@@ -27,15 +27,13 @@ import { getApiErrorMessage } from "@/lib/api";
 import {
   useAlfrescoImportPreviewQuery,
   useImportarUsuariosAlfrescoMutation,
-} from "../hooks/useSeguridad";
+} from "../hooks/useAlfrescoSync";
 import {
   type ImportAlfrescoUsersFormValues,
   importAlfrescoUsersSchema,
-} from "../schemas/seguridad.schema";
-import type {
-  ImportAlfrescoUsersResult,
-  SeguridadRol,
-} from "../types/seguridad.types";
+} from "../schemas/alfresco-sync.schema";
+import type { ImportAlfrescoUsersResult } from "../types/alfresco-sync.types";
+import type { SeguridadRol } from "../types/roles.types";
 
 interface ImportAlfrescoUsersDialogProps {
   open: boolean;

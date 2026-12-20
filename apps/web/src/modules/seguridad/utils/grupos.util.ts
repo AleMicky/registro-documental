@@ -1,4 +1,4 @@
-import type { SeguridadGrupo } from "../types/seguridad.types";
+import type { SeguridadGrupo } from "../types/grupos.types";
 
 export interface FlatGrupoItem {
   id: string;

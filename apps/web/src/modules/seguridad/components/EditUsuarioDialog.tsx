@@ -18,11 +18,11 @@ import { Switch } from "@/components/ui/switch";
 import {
   type UpdateUsuarioFormValues,
   updateUsuarioSchema,
-} from "../schemas/seguridad.schema";
+} from "../schemas/usuarios.schema";
 import type {
   SeguridadUsuario,
   UpdateUsuarioPayload,
-} from "../types/seguridad.types";
+} from "../types/usuarios.types";
 
 interface EditUsuarioDialogProps {
   usuario: SeguridadUsuario | null;

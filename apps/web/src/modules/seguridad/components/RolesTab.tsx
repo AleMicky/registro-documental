@@ -29,8 +29,8 @@ import {
   useDeleteRolMutation,
   useRolesQuery,
   useUpdateRolMutation,
-} from "../hooks/useSeguridad";
-import type { SeguridadRol } from "../types/seguridad.types";
+} from "../hooks/useRoles";
+import type { SeguridadRol } from "../types/roles.types";
 import { RoleFormDialog } from "./RoleFormDialog";
 import { RoleUsersDialog } from "./RoleUsersDialog";
 

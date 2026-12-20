@@ -16,12 +16,10 @@ import { GruposTab } from "../components/GruposTab";
 import { ReconciliacionTab } from "../components/ReconciliacionTab";
 import { RolesTab } from "../components/RolesTab";
 import { UsuariosTab } from "../components/UsuariosTab";
-import {
-  useGruposQuery,
-  useMiAccesoQuery,
-  useRolesQuery,
-  useUsuariosQuery,
-} from "../hooks/useSeguridad";
+import { useMiAccesoQuery } from "../hooks/useAcceso";
+import { useGruposQuery } from "../hooks/useGrupos";
+import { useRolesQuery } from "../hooks/useRoles";
+import { useUsuariosQuery } from "../hooks/useUsuarios";
 import { flattenGrupos } from "../utils/grupos.util";
 
 type SeguridadTabValue = "usuarios" | "roles" | "grupos" | "reconciliacion";

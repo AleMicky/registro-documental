@@ -1,2 +1,2 @@
-export { useMiAccesoQuery } from "./hooks/useSeguridad";
+export { useMiAccesoQuery } from "./hooks/useAcceso";
 export { SeguridadPage } from "./pages/SeguridadPage";

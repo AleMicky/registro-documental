@@ -38,6 +38,7 @@ import type {
   SyncUsuarioRolesDto,
   UpdateUsuarioDto,
 } from './dto/usuario.dto';
+import type { SeguridadAccesoResponse } from './types/acceso.types';
 import type {
   AlfrescoUsuarioImportable,
   AlfrescoUsuariosPreviewResponse,
@@ -48,17 +49,19 @@ import type {
   ReconciliacionItemResult,
   ReconciliacionPreviewResponse,
   ReconciliacionUserIssue,
-  ResetUsuarioTwoFactorResult,
-  SeguridadAccesoResponse,
+} from './types/alfresco-sync.types';
+import type {
   SeguridadGrupo,
   SeguridadGrupoDetalle,
   SeguridadGrupoResumen,
-  SeguridadRol,
-  SeguridadRolDetalle,
+} from './types/grupos.types';
+import type { SeguridadRol, SeguridadRolDetalle } from './types/roles.types';
+import type {
+  ResetUsuarioTwoFactorResult,
   SeguridadUsuario,
   SeguridadUsuarioDetalle,
   SeguridadUsuarioTwoFactorStatus,
-} from './types/seguridad.types';
+} from './types/usuarios.types';
 
 const SYSTEM_ROLES = new Set(['offline_access', 'uma_authorization']);
 const ALFRESCO_SYSTEM_USERS = new Set(['guest', 'system', 'admin']);

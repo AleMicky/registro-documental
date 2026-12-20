@@ -20,16 +20,14 @@ import {
   useSyncUsuarioGruposMutation,
   useSyncUsuarioRolesMutation,
   useUsuarioDetalleQuery,
-} from "../hooks/useSeguridad";
+} from "../hooks/useUsuarios";
 import {
   type UsuarioAccessFormValues,
   usuarioAccessSchema,
-} from "../schemas/seguridad.schema";
-import type {
-  SeguridadGrupo,
-  SeguridadRol,
-  SeguridadUsuario,
-} from "../types/seguridad.types";
+} from "../schemas/usuarios.schema";
+import type { SeguridadGrupo } from "../types/grupos.types";
+import type { SeguridadRol } from "../types/roles.types";
+import type { SeguridadUsuario } from "../types/usuarios.types";
 import { flattenGrupos } from "../utils/grupos.util";
 
 interface UsuarioAccessDialogProps {

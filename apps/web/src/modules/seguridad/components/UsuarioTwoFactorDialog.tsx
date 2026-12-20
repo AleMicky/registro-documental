@@ -27,8 +27,8 @@ import {
   useRequireUsuarioTwoFactorMutation,
   useResetUsuarioTwoFactorMutation,
   useUsuarioTwoFactorQuery,
-} from "../hooks/useSeguridad";
-import type { SeguridadUsuario } from "../types/seguridad.types";
+} from "../hooks/useUsuarios";
+import type { SeguridadUsuario } from "../types/usuarios.types";
 
 interface UsuarioTwoFactorDialogProps {
   usuario: SeguridadUsuario | null;

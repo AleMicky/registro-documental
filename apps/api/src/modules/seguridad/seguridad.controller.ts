@@ -42,21 +42,24 @@ import {
 } from './dto/usuario.dto';
 import { SeguridadAdminGuard } from './guards/seguridad-admin.guard';
 import { SeguridadService } from './seguridad.service';
+import type { SeguridadAccesoResponse } from './types/acceso.types';
 import type {
   AlfrescoUsuariosPreviewResponse,
   ImportAlfrescoUsersResult,
   ReconciliacionEjecutarResult,
   ReconciliacionPreviewResponse,
-  ResetUsuarioTwoFactorResult,
-  SeguridadAccesoResponse,
+} from './types/alfresco-sync.types';
+import type {
   SeguridadGrupo,
   SeguridadGrupoDetalle,
-  SeguridadRol,
-  SeguridadRolDetalle,
+} from './types/grupos.types';
+import type { SeguridadRol, SeguridadRolDetalle } from './types/roles.types';
+import type {
+  ResetUsuarioTwoFactorResult,
   SeguridadUsuario,
   SeguridadUsuarioDetalle,
   SeguridadUsuarioTwoFactorStatus,
-} from './types/seguridad.types';
+} from './types/usuarios.types';
 
 @ApiTags('Seguridad')
 @ApiBearerAuth()

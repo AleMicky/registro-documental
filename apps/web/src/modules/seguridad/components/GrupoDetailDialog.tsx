@@ -21,15 +21,16 @@ import {
   useGrupoDetalleQuery,
   useRemoveGrupoMiembroMutation,
   useSyncGrupoRolesMutation,
-  useUsuariosQuery,
-} from "../hooks/useSeguridad";
+} from "../hooks/useGrupos";
+import { useUsuariosQuery } from "../hooks/useUsuarios";
 import {
   type AddGrupoMiembrosFormValues,
   addGrupoMiembrosSchema,
   type SyncGrupoRolesFormValues,
   syncGrupoRolesSchema,
-} from "../schemas/seguridad.schema";
-import type { SeguridadGrupo, SeguridadRol } from "../types/seguridad.types";
+} from "../schemas/grupos.schema";
+import type { SeguridadGrupo } from "../types/grupos.types";
+import type { SeguridadRol } from "../types/roles.types";
 
 interface GrupoDetailDialogProps {
   grupo: SeguridadGrupo | null;

@@ -11,8 +11,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { getApiErrorMessage } from "@/lib/api";
-import { useRolDetalleQuery } from "../hooks/useSeguridad";
-import type { SeguridadRol } from "../types/seguridad.types";
+import { useRolDetalleQuery } from "../hooks/useRoles";
+import type { SeguridadRol } from "../types/roles.types";
 
 interface RoleUsersDialogProps {
   rol: SeguridadRol | null;

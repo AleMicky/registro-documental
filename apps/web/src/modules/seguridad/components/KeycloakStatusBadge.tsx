@@ -1,6 +1,6 @@
 import { CheckCircle2, WifiOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { useKeycloakHealthQuery } from "../hooks/useSeguridad";
+import { useKeycloakHealthQuery } from "../hooks/useAcceso";
 
 interface KeycloakStatusBadgeProps {
   enabled?: boolean;

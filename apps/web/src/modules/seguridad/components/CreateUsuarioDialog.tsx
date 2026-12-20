@@ -19,12 +19,10 @@ import { Switch } from "@/components/ui/switch";
 import {
   type CreateUsuarioFormValues,
   createUsuarioSchema,
-} from "../schemas/seguridad.schema";
-import type {
-  CreateUsuarioPayload,
-  SeguridadGrupo,
-  SeguridadRol,
-} from "../types/seguridad.types";
+} from "../schemas/usuarios.schema";
+import type { SeguridadGrupo } from "../types/grupos.types";
+import type { SeguridadRol } from "../types/roles.types";
+import type { CreateUsuarioPayload } from "../types/usuarios.types";
 import { flattenGrupos } from "../utils/grupos.util";
 
 interface CreateUsuarioDialogProps {

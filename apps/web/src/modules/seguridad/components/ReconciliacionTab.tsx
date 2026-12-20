@@ -1,4 +1,3 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -27,90 +26,35 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api, getApiErrorMessage } from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
-
-interface ReconciliacionUserIssue {
-  keycloakUserId: string;
-  username: string;
-  fullName: string;
-  email: string;
-  keycloakEnabled: boolean;
-  alfrescoEnabled: boolean | null;
-  issueType: "missing_in_alfresco" | "status_mismatch";
-}
-
-interface ReconciliacionGroupIssue {
-  keycloakGroupId: string;
-  name: string;
-  path: string;
-  alfrescoGroupId: string;
-  issueType: "missing_in_alfresco";
-}
-
-interface ReconciliacionPreviewResponse {
-  summary: {
-    keycloakUsers: number;
-    alfrescoUsers: number;
-    keycloakGroups: number;
-    alfrescoGroups: number;
-    usersMissingInAlfresco: number;
-    usersStatusMismatch: number;
-    groupsMissingInAlfresco: number;
-    isInSync: boolean;
-  };
-  userIssues: ReconciliacionUserIssue[];
-  groupIssues: ReconciliacionGroupIssue[];
-}
-
-interface ReconciliacionEjecutarResult {
-  repairedUsers: number;
-  repairedGroups: number;
-  repairedMemberships: number;
-  failedCount: number;
-  items: Array<{
-    kind: "user" | "group" | "membership";
-    identifier: string;
-    status: "repaired" | "failed";
-    detail?: string;
-  }>;
-}
-
-async function fetchReconciliacion(): Promise<ReconciliacionPreviewResponse> {
-  const { data } = await api.get<ReconciliacionPreviewResponse>(
-    "/seguridad/reconciliacion",
-  );
-  return data;
-}
-
-async function runReconciliacion(): Promise<ReconciliacionEjecutarResult> {
-  const { data } = await api.post<ReconciliacionEjecutarResult>(
-    "/seguridad/reconciliacion/ejecutar",
-  );
-  return data;
-}
+import {
+  useEjecutarReconciliacionMutation,
+  useReconciliacionQuery,
+} from "../hooks/useAlfrescoSync";
+import type {
+  ReconciliacionEjecutarResult,
+  ReconciliacionGroupIssue,
+  ReconciliacionUserIssue,
+} from "../types/alfresco-sync.types";
 
 export function ReconciliacionTab() {
-  const qc = useQueryClient();
   const [lastReport, setLastReport] =
     useState<ReconciliacionEjecutarResult | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const query = useQuery({
-    queryKey: ["seguridad", "reconciliacion"],
-    queryFn: fetchReconciliacion,
-  });
+  const query = useReconciliacionQuery();
+  const repairMutation = useEjecutarReconciliacionMutation();
 
-  const repairMutation = useMutation({
-    mutationFn: runReconciliacion,
-    onSuccess: (report) => {
-      setLastReport(report);
-      setActionError(null);
-      void qc.invalidateQueries({ queryKey: ["seguridad", "reconciliacion"] });
-      void qc.invalidateQueries({ queryKey: ["repositorio", "autoridades"] });
-    },
-    onError: (err) => setActionError(getApiErrorMessage(err)),
-  });
+  const handleRepair = () => {
+    repairMutation.mutate(undefined, {
+      onSuccess: (report) => {
+        setLastReport(report);
+        setActionError(null);
+      },
+      onError: (err) => setActionError(getApiErrorMessage(err)),
+    });
+  };
 
   const data = query.data;
   const totalIssues =
@@ -291,7 +235,7 @@ export function ReconciliacionTab() {
               <Button
                 size="sm"
                 className="h-8 text-xs"
-                onClick={() => repairMutation.mutate()}
+                onClick={handleRepair}
                 disabled={
                   query.isLoading ||
                   repairMutation.isPending ||

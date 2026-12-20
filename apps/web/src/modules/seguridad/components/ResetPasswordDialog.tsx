@@ -18,11 +18,11 @@ import { Switch } from "@/components/ui/switch";
 import {
   type ResetPasswordFormValues,
   resetPasswordSchema,
-} from "../schemas/seguridad.schema";
+} from "../schemas/usuarios.schema";
 import type {
   ResetPasswordPayload,
   SeguridadUsuario,
-} from "../types/seguridad.types";
+} from "../types/usuarios.types";
 
 interface ResetPasswordDialogProps {
   usuario: SeguridadUsuario | null;

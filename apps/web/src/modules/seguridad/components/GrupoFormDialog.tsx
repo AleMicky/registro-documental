@@ -27,12 +27,12 @@ import {
   createGrupoSchema,
   type UpdateGrupoFormValues,
   updateGrupoSchema,
-} from "../schemas/seguridad.schema";
+} from "../schemas/grupos.schema";
 import type {
   CreateGrupoPayload,
   SeguridadGrupo,
-  SeguridadRol,
-} from "../types/seguridad.types";
+} from "../types/grupos.types";
+import type { SeguridadRol } from "../types/roles.types";
 import { flattenGrupos } from "../utils/grupos.util";
 
 const ROOT_PARENT_VALUE = "__ROOT__";

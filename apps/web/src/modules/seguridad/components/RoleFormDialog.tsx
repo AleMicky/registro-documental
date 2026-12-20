@@ -18,8 +18,8 @@ import {
   createRolSchema,
   type UpdateRolFormValues,
   updateRolSchema,
-} from "../schemas/seguridad.schema";
-import type { SeguridadRol } from "../types/seguridad.types";
+} from "../schemas/roles.schema";
+import type { SeguridadRol } from "../types/roles.types";
 
 interface RoleFormDialogProps {
   open: boolean;

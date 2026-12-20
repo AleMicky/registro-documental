@@ -30,8 +30,9 @@ import {
   useDeleteGrupoMutation,
   useGruposQuery,
   useUpdateGrupoMutation,
-} from "../hooks/useSeguridad";
-import type { SeguridadGrupo, SeguridadRol } from "../types/seguridad.types";
+} from "../hooks/useGrupos";
+import type { SeguridadGrupo } from "../types/grupos.types";
+import type { SeguridadRol } from "../types/roles.types";
 import { flattenGrupos } from "../utils/grupos.util";
 import { GrupoDetailDialog } from "./GrupoDetailDialog";
 import { GrupoFormDialog } from "./GrupoFormDialog";

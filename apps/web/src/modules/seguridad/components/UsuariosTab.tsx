@@ -48,12 +48,10 @@ import {
   useResetUsuarioPasswordMutation,
   useUpdateUsuarioMutation,
   useUsuariosQuery,
-} from "../hooks/useSeguridad";
-import type {
-  SeguridadGrupo,
-  SeguridadRol,
-  SeguridadUsuario,
-} from "../types/seguridad.types";
+} from "../hooks/useUsuarios";
+import type { SeguridadGrupo } from "../types/grupos.types";
+import type { SeguridadRol } from "../types/roles.types";
+import type { SeguridadUsuario } from "../types/usuarios.types";
 import { CreateUsuarioDialog } from "./CreateUsuarioDialog";
 import { EditUsuarioDialog } from "./EditUsuarioDialog";
 import { ImportAlfrescoUsersDialog } from "./ImportAlfrescoUsersDialog";
