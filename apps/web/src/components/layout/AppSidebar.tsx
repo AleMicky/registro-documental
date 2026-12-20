@@ -76,46 +76,44 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
+      <SidebarHeader className="border-b border-sidebar-border/80 px-3 py-2.5 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:py-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               size="lg"
               asChild
-              tooltip="ENDE Corani | Registro Documental"
-              className="gap-2.5 py-1.5 group-data-[collapsible=icon]:justify-center"
+              tooltip="ENDE Corani — Registro Documental"
+              className="group/brand h-auto flex-col items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-center transition-colors hover:bg-sidebar-accent/70 group-data-[collapsible=icon]:rounded-lg group-data-[collapsible=icon]:border group-data-[collapsible=icon]:border-sidebar-border/80 group-data-[collapsible=icon]:bg-background/80 group-data-[collapsible=icon]:p-0.5!"
             >
               <Link to="/">
                 <img
                   src={logoSrc}
                   alt="ENDE Corani"
-                  className="h-9 w-auto shrink-0 select-none object-contain group-data-[collapsible=icon]:size-8"
+                  className="h-10 w-auto max-w-full select-none object-contain transition-transform duration-200 group-hover/brand:scale-[1.02] group-data-[collapsible=icon]:h-full group-data-[collapsible=icon]:w-full"
                 />
-                <div className="grid flex-1 border-l border-sidebar-border pl-2.5 text-left leading-tight group-data-[collapsible=icon]:hidden">
-                  <span className="truncate text-xs font-semibold text-sidebar-foreground">
-                    Registro
-                  </span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    Documental
-                  </span>
-                </div>
+                <span className="rounded-full border border-sidebar-border/80 bg-background/70 px-2.5 py-0.5 text-[10px] font-medium tracking-[0.12em] text-muted-foreground uppercase group-data-[collapsible=icon]:hidden">
+                  Registro Documental
+                </span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Gestión Documental</SidebarGroupLabel>
+      <SidebarContent className="gap-1 overflow-x-hidden">
+        <SidebarGroup className="py-1.5">
+          <SidebarGroupLabel className="h-7 text-[11px] font-semibold tracking-wider text-sidebar-foreground/60 uppercase">
+            Gestión Documental
+          </SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="gap-1">
               {gestionItems.map(({ to, label, icon: Icon }) => (
                 <SidebarMenuItem key={to}>
                   <SidebarMenuButton
                     asChild
                     isActive={isRouteActive(to)}
                     tooltip={label}
+                    className="h-8.5 rounded-lg px-2.5 text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[active=true]:ring-1 data-[active=true]:ring-sidebar-border/80"
                   >
                     <Link to={to}>
                       <Icon />
@@ -129,41 +127,50 @@ export function AppSidebar() {
         </SidebarGroup>
 
         {canManageSecurity && (
-          <SidebarGroup>
-            <SidebarGroupLabel>Administración</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {administracionItems.map(({ to, label, icon: Icon }) => (
-                  <SidebarMenuItem key={to}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isRouteActive(to)}
-                      tooltip={label}
-                    >
-                      <Link to={to}>
-                        <Icon />
-                        <span>{label}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+          <>
+            <div
+              aria-hidden="true"
+              className="mx-3 h-px shrink-0 bg-sidebar-border/70 group-data-[collapsible=icon]:mx-2"
+            />
+            <SidebarGroup className="py-1.5">
+              <SidebarGroupLabel className="h-7 text-[11px] font-semibold tracking-wider text-sidebar-foreground/60 uppercase">
+                Administración
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-1">
+                  {administracionItems.map(({ to, label, icon: Icon }) => (
+                    <SidebarMenuItem key={to}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isRouteActive(to)}
+                        tooltip={label}
+                        className="h-8.5 rounded-lg px-2.5 text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[active=true]:ring-1 data-[active=true]:ring-sidebar-border/80"
+                      >
+                        <Link to={to}>
+                          <Icon />
+                          <span>{label}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </>
         )}
       </SidebarContent>
 
-      <SidebarFooter>
+      <SidebarFooter className="border-t border-sidebar-border/80 p-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton
                   size="lg"
-                  className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                  className="rounded-lg transition-colors hover:bg-sidebar-accent/70 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                 >
-                  <Avatar className="size-8 rounded-lg">
-                    <AvatarFallback className="rounded-lg">
+                  <Avatar className="size-8 rounded-lg border border-sidebar-border/80">
+                    <AvatarFallback className="rounded-lg bg-sidebar-primary/10 text-xs font-semibold text-sidebar-foreground">
                       {user?.initials ?? "EN"}
                     </AvatarFallback>
                   </Avatar>
@@ -175,7 +182,7 @@ export function AppSidebar() {
                       {user?.email ?? "usuario@ende.bo"}
                     </span>
                   </div>
-                  <ChevronsUpDown className="ml-auto size-4" />
+                  <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -202,7 +209,10 @@ export function AppSidebar() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout}>
+                <DropdownMenuItem
+                  onClick={handleLogout}
+                  className="text-destructive focus:text-destructive"
+                >
                   <LogOut className="mr-2 size-4" />
                   <span>Cerrar sesión</span>
                 </DropdownMenuItem>
