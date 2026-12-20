@@ -7,6 +7,8 @@ import { SeguridadModule } from '../seguridad';
 import { CatalogosController } from './catalogos.controller';
 import { CatalogosService } from './catalogos.service';
 import { CatArea } from './entities/cat-area.entity';
+import { CatCorrelativoContador } from './entities/cat-correlativo-contador.entity';
+import { CatCorrelativoSerie } from './entities/cat-correlativo-serie.entity';
 import { CatMetadatoCampo } from './entities/cat-metadato-campo.entity';
 import { CatPlantillaCarpeta } from './entities/cat-plantilla-carpeta.entity';
 import { CatTipoDocumental } from './entities/cat-tipo-documental.entity';
@@ -18,6 +20,8 @@ import { CatTipoDocumental } from './entities/cat-tipo-documental.entity';
       CatTipoDocumental,
       CatPlantillaCarpeta,
       CatMetadatoCampo,
+      CatCorrelativoSerie,
+      CatCorrelativoContador,
       Documento,
     ]),
     AuthModule,

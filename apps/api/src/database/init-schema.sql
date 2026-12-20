@@ -129,3 +129,36 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_cat_metadatos_global_clave
 CREATE UNIQUE INDEX IF NOT EXISTS uq_cat_metadatos_tipo_clave
   ON cat_metadatos_campos (tipo_documental_id, clave)
   WHERE tipo_documental_id IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS cat_correlativos_series (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  nombre VARCHAR(120) NOT NULL,
+  entidad VARCHAR(20) NOT NULL DEFAULT 'DOCUMENTO',
+  tipo_documental_id UUID NULL REFERENCES cat_tipos_documentales (id) ON DELETE CASCADE,
+  area_id UUID NULL REFERENCES cat_areas (id) ON DELETE CASCADE,
+  prefijo VARCHAR(20) NOT NULL,
+  formato VARCHAR(120) NOT NULL DEFAULT '{PREFIJO}-{ANIO}-{SEQ:4}',
+  reinicio VARCHAR(20) NOT NULL DEFAULT 'ANUAL',
+  numero_inicial INT NOT NULL DEFAULT 1,
+  auto_asignar BOOLEAN NOT NULL DEFAULT TRUE,
+  permitir_manual BOOLEAN NOT NULL DEFAULT TRUE,
+  activo BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_cat_correlativos_ambito
+  ON cat_correlativos_series (entidad, tipo_documental_id, area_id)
+  NULLS NOT DISTINCT;
+
+CREATE INDEX IF NOT EXISTS idx_cat_correlativos_series_entidad
+  ON cat_correlativos_series (entidad, activo);
+
+CREATE TABLE IF NOT EXISTS cat_correlativos_contadores (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  serie_id UUID NOT NULL REFERENCES cat_correlativos_series (id) ON DELETE CASCADE,
+  periodo INT NOT NULL DEFAULT 0,
+  ultimo_numero INT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (serie_id, periodo)
+);

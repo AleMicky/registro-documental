@@ -5,6 +5,12 @@ import type { AlfrescoService } from '../../integrations/alfresco';
 import { DocumentoEstado, type Documento } from '../documentos/entities/documento.entity';
 import { CatalogosService } from './catalogos.service';
 import type { CatArea } from './entities/cat-area.entity';
+import type { CatCorrelativoContador } from './entities/cat-correlativo-contador.entity';
+import {
+  CorrelativoEntidad,
+  CorrelativoReinicio,
+  type CatCorrelativoSerie,
+} from './entities/cat-correlativo-serie.entity';
 import {
   MetadatoTipoDato,
   type CatMetadatoCampo,
@@ -55,6 +61,18 @@ describe('CatalogosService', () => {
     remove: ReturnType<typeof vi.fn>;
     createQueryBuilder: ReturnType<typeof vi.fn>;
   };
+  let correlativoSerieRepo: {
+    find: ReturnType<typeof vi.fn>;
+    findOne: ReturnType<typeof vi.fn>;
+    create: ReturnType<typeof vi.fn>;
+    save: ReturnType<typeof vi.fn>;
+    remove: ReturnType<typeof vi.fn>;
+  };
+  let correlativoContadorRepo: {
+    find: ReturnType<typeof vi.fn>;
+    findOne: ReturnType<typeof vi.fn>;
+    query: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(() => {
     areaRepo = {
@@ -101,6 +119,20 @@ describe('CatalogosService', () => {
       remove: vi.fn(),
       createQueryBuilder: vi.fn(),
     };
+    correlativoSerieRepo = {
+      find: vi.fn(() => Promise.resolve([])),
+      findOne: vi.fn(),
+      create: vi.fn((d: Partial<CatCorrelativoSerie>) => d as CatCorrelativoSerie),
+      save: vi.fn((e: CatCorrelativoSerie) =>
+        Promise.resolve(Object.assign({ id: 'serie-1' }, e)),
+      ),
+      remove: vi.fn(),
+    };
+    correlativoContadorRepo = {
+      find: vi.fn(() => Promise.resolve([])),
+      findOne: vi.fn(() => Promise.resolve(null)),
+      query: vi.fn(),
+    };
 
     service = new CatalogosService(
       areaRepo as unknown as Repository<CatArea>,
@@ -110,12 +142,14 @@ describe('CatalogosService', () => {
       alfrescoService as unknown as AlfrescoService,
       undefined,
       metadatoCampoRepo as unknown as Repository<CatMetadatoCampo>,
+      correlativoSerieRepo as unknown as Repository<CatCorrelativoSerie>,
+      correlativoContadorRepo as unknown as Repository<CatCorrelativoContador>,
     );
   });
 
   it('sugiere el siguiente correlativo incremental según el prefijo del tipo documental', async () => {
     const year = new Date().getFullYear();
-    tipoRepo.findOne.mockResolvedValueOnce({
+    tipoRepo.findOne.mockResolvedValue({
       codigo: 'RESOLUCION',
       prefijoCodigo: 'RES',
     });
@@ -301,6 +335,107 @@ describe('CatalogosService', () => {
     await expect(
       service.validarYNormalizarMetadatos('CONTRATO', {
         fecha_vencimiento: '20/12/2026',
+      }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('formatea plantillas de correlativo limpiando separadores si falta sigla', () => {
+    expect(
+      service.formatCorrelativo('{PREFIJO}-{SIGLA}-{ANIO}-{SEQ:4}', {
+        prefijo: 'inf',
+        sigla: 'gleg',
+        anio: 2026,
+        mes: 5,
+        seq: 12,
+      }),
+    ).toBe('INF-GLEG-2026-0012');
+
+    expect(
+      service.formatCorrelativo('{PREFIJO}-{SIGLA}-{ANIO}-{SEQ:4}', {
+        prefijo: 'res',
+        sigla: null,
+        anio: 2026,
+        mes: 5,
+        seq: 3,
+      }),
+    ).toBe('RES-2026-0003');
+  });
+
+  it('resuelve prioridad (Tipo+Área > Tipo) y emite correlativo atómico', async () => {
+    const year = new Date().getFullYear();
+    tipoRepo.findOne.mockResolvedValueOnce({ id: 'tipo-inf', codigo: 'INFORME' });
+    areaRepo.findOne.mockResolvedValueOnce({
+      id: 'area-leg',
+      nombre: 'Gerencia Legal',
+      sigla: 'GLEG',
+    });
+    correlativoSerieRepo.find.mockResolvedValueOnce([
+      {
+        id: 'serie-gen',
+        nombre: 'Informes General',
+        entidad: CorrelativoEntidad.DOCUMENTO,
+        tipoDocumentalId: 'tipo-inf',
+        areaId: null,
+        prefijo: 'INF',
+        formato: '{PREFIJO}-{ANIO}-{SEQ:4}',
+        reinicio: CorrelativoReinicio.ANUAL,
+        numeroInicial: 1,
+        autoAsignar: true,
+        permitirManual: true,
+        activo: true,
+      },
+      {
+        id: 'serie-area',
+        nombre: 'Informes Legal',
+        entidad: CorrelativoEntidad.DOCUMENTO,
+        tipoDocumentalId: 'tipo-inf',
+        areaId: 'area-leg',
+        prefijo: 'INF',
+        formato: '{PREFIJO}-{SIGLA}-{ANIO}-{SEQ:4}',
+        reinicio: CorrelativoReinicio.ANUAL,
+        numeroInicial: 1,
+        autoAsignar: true,
+        permitirManual: false,
+        activo: true,
+      },
+    ]);
+    correlativoContadorRepo.query.mockResolvedValueOnce([{ ultimo_numero: 7 }]);
+
+    const resolved = await service.resolverCodigoParaCreacion({
+      entidad: CorrelativoEntidad.DOCUMENTO,
+      tipoDocumental: 'INFORME',
+      area: 'Gerencia Legal',
+    });
+
+    expect(resolved.codigo).toBe(`INF-GLEG-${year}-0007`);
+    expect(resolved.emitido?.serieId).toBe('serie-area');
+    expect(correlativoContadorRepo.query).toHaveBeenCalledTimes(1);
+  });
+
+  it('bloquea código manual si la serie tiene permitirManual=false', async () => {
+    tipoRepo.findOne.mockResolvedValueOnce({ id: 'tipo-res', codigo: 'RESOLUCION' });
+    correlativoSerieRepo.find.mockResolvedValueOnce([
+      {
+        id: 'serie-res',
+        nombre: 'Resoluciones Estrictas',
+        entidad: CorrelativoEntidad.DOCUMENTO,
+        tipoDocumentalId: 'tipo-res',
+        areaId: null,
+        prefijo: 'RES',
+        formato: '{PREFIJO}-{ANIO}-{SEQ:4}',
+        reinicio: CorrelativoReinicio.ANUAL,
+        numeroInicial: 1,
+        autoAsignar: true,
+        permitirManual: false,
+        activo: true,
+      },
+    ]);
+
+    await expect(
+      service.resolverCodigoParaCreacion({
+        entidad: CorrelativoEntidad.DOCUMENTO,
+        codigoManual: 'MANUAL-99',
+        tipoDocumental: 'RESOLUCION',
       }),
     ).rejects.toThrow(BadRequestException);
   });

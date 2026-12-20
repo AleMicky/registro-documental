@@ -26,7 +26,7 @@ export interface ListExpedientesParams {
 }
 
 export interface CreateExpedientePayload {
-  codigo: string;
+  codigo?: string;
   titulo: string;
   descripcion?: string;
   estado?: ExpedienteEstado;

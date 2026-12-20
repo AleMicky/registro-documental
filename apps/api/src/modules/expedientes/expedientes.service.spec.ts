@@ -3,6 +3,7 @@ import type { Repository } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AlfrescoService } from '../../integrations/alfresco';
 import type { AuthenticatedUser } from '../auth';
+import type { CatalogosService } from '../catalogos';
 import { Expediente, ExpedienteEstado } from './entities/expediente.entity';
 import { ExpedientesService } from './expedientes.service';
 
@@ -174,5 +175,47 @@ describe('ExpedientesService', () => {
       false,
     );
     expect(repo.remove).toHaveBeenCalledWith(existing);
+  });
+
+  it('asigna correlativo automático cuando no se envía código al crear expediente', async () => {
+    const mockCatalogos = {
+      resolverCodigoParaCreacion: vi.fn().mockResolvedValueOnce({
+        codigo: 'EXP-2026-0005',
+        emitido: {
+          serieId: 'serie-exp',
+          serieNombre: 'Expedientes Institucionales',
+          codigo: 'EXP-2026-0005',
+          numero: 5,
+          periodo: 2026,
+        },
+      }),
+    };
+
+    const serviceWithCorr = new ExpedientesService(
+      repo as unknown as Repository<Expediente>,
+      alfrescoService as unknown as AlfrescoService,
+      undefined,
+      mockCatalogos as unknown as CatalogosService,
+    );
+
+    repo.findOne.mockResolvedValueOnce(null);
+    alfrescoService.createFolder.mockResolvedValueOnce({
+      id: 'alf-folder-auto',
+      name: 'EXP-2026-0005',
+      nodeType: 'cm:folder',
+      isFolder: true,
+      isFile: false,
+      path: { name: '/Company Home/Expedientes/2026' },
+    });
+
+    const created = await serviceWithCorr.create(
+      { titulo: 'Expediente automático' },
+      mockUser,
+    );
+
+    expect(created.codigo).toBe('EXP-2026-0005');
+    expect(alfrescoService.createFolder).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'EXP-2026-0005' }),
+    );
   });
 });

@@ -24,6 +24,7 @@ import {
   sugerirCodigoDocumental,
   useAreasQuery,
   useMetadatosCamposQuery,
+  usePreviewCorrelativoQuery,
   useTiposDocumentalesQuery,
 } from "@/modules/catalogos";
 import type { Expediente } from "@/modules/expedientes";
@@ -126,6 +127,22 @@ function FichaFormBody({
   });
   const metadatosCampos = metadatosQuery.data ?? [];
 
+  const correlativoPreviewQuery = usePreviewCorrelativoQuery(
+    {
+      entidad: "DOCUMENTO",
+      tipoDocumental:
+        selectedTipo && selectedTipo !== NONE_VALUE ? selectedTipo : undefined,
+      area: currentAreaValue?.trim() || undefined,
+    },
+    !isEdit,
+  );
+  const correlativoPreview = correlativoPreviewQuery.data;
+  const manualCodigoBlocked = Boolean(
+    !isEdit &&
+      correlativoPreview?.hasSerie &&
+      !correlativoPreview.permitirManual,
+  );
+
   const handleSuggestCode = async () => {
     if (!selectedTipo || selectedTipo === NONE_VALUE) return;
     setIsSuggestingCode(true);
@@ -175,7 +192,7 @@ function FichaFormBody({
       onCatalog({
         alfrescoNodeId: target.item.alfrescoNodeId,
         titulo: values.titulo,
-        codigo: values.codigo || undefined,
+        codigo: manualCodigoBlocked ? undefined : values.codigo || undefined,
         descripcion: values.descripcion || undefined,
         tipoDocumental,
         area: values.area || undefined,
@@ -213,37 +230,69 @@ function FichaFormBody({
 
         {!isEdit && (
           <FormField
-            label="Código documental (opcional)"
+            label={
+              correlativoPreview?.hasSerie && correlativoPreview.autoAsignar
+                ? "Código documental (automático al guardar)"
+                : "Código documental (opcional)"
+            }
             htmlFor="ficha-codigo"
             error={form.formState.errors.codigo?.message}
           >
-            <div className="flex gap-1.5">
-              <Input
-                id="ficha-codigo"
-                placeholder="Ej. RES-2026-0001"
-                disabled={isSubmitting}
-                {...form.register("codigo")}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-9 shrink-0 px-2.5 text-xs"
-                disabled={
-                  !selectedTipo ||
-                  selectedTipo === NONE_VALUE ||
-                  isSuggestingCode ||
-                  isSubmitting
-                }
-                onClick={() => void handleSuggestCode()}
-                title="Sugerir código correlativo"
-              >
-                {isSuggestingCode ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="size-3.5" />
+            <div className="space-y-1">
+              <div className="flex gap-1.5">
+                <Input
+                  id="ficha-codigo"
+                  placeholder={
+                    correlativoPreview?.proximoCodigo ?? "Ej. RES-2026-0001"
+                  }
+                  disabled={isSubmitting || manualCodigoBlocked}
+                  {...form.register("codigo")}
+                />
+                {!manualCodigoBlocked && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-9 shrink-0 px-2.5 text-xs"
+                    disabled={
+                      (!selectedTipo || selectedTipo === NONE_VALUE) &&
+                      !correlativoPreview?.proximoCodigo ||
+                      isSuggestingCode ||
+                      isSubmitting
+                    }
+                    onClick={() => {
+                      if (correlativoPreview?.proximoCodigo) {
+                        form.setValue(
+                          "codigo",
+                          correlativoPreview.proximoCodigo,
+                        );
+                      } else {
+                        void handleSuggestCode();
+                      }
+                    }}
+                    title="Sugerir código correlativo"
+                  >
+                    {isSuggestingCode ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="size-3.5" />
+                    )}
+                  </Button>
                 )}
-              </Button>
+              </div>
+              {correlativoPreview?.hasSerie &&
+                correlativoPreview.proximoCodigo && (
+                  <p className="text-[11px] text-muted-foreground">
+                    {manualCodigoBlocked
+                      ? "Asignación automática obligatoria: "
+                      : correlativoPreview.autoAsignar
+                        ? "Si lo dejas vacío se asignará: "
+                        : "Próximo correlativo de serie: "}
+                    <span className="font-mono font-medium text-foreground">
+                      {correlativoPreview.proximoCodigo}
+                    </span>
+                  </p>
+                )}
             </div>
           </FormField>
         )}

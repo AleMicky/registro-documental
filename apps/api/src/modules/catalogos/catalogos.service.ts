@@ -15,18 +15,28 @@ import {
   DocumentoEstado,
 } from '../documentos/entities/documento.entity';
 import type {
+  AjustarContadorCorrelativoDto,
   ApplyPlantillaDto,
   CreateAreaDto,
+  CreateCorrelativoSerieDto,
   CreateMetadatoCampoDto,
   CreatePlantillaDto,
   CreateTipoDocumentalDto,
   ListMetadatosCamposQueryDto,
+  PreviewCorrelativoQueryDto,
   UpdateAreaDto,
+  UpdateCorrelativoSerieDto,
   UpdateMetadatoCampoDto,
   UpdatePlantillaDto,
   UpdateTipoDocumentalDto,
 } from './dto/catalogos.dto';
 import { CatArea } from './entities/cat-area.entity';
+import { CatCorrelativoContador } from './entities/cat-correlativo-contador.entity';
+import {
+  CatCorrelativoSerie,
+  CorrelativoEntidad,
+  CorrelativoReinicio,
+} from './entities/cat-correlativo-serie.entity';
 import {
   CatMetadatoCampo,
   MetadatoTipoDato,
@@ -74,6 +84,31 @@ export interface ApplyPlantillaResult {
   }>;
 }
 
+export interface CorrelativoSerieWithCounter extends CatCorrelativoSerie {
+  periodoActual: number;
+  ultimoNumero: number;
+  proximoNumero: number;
+  proximoCodigo: string;
+}
+
+export interface CorrelativoPreviewResponse {
+  hasSerie: boolean;
+  serieId: string | null;
+  serieNombre: string | null;
+  formato: string | null;
+  proximoCodigo: string | null;
+  autoAsignar: boolean;
+  permitirManual: boolean;
+}
+
+export interface CorrelativoEmitResult {
+  serieId: string;
+  serieNombre: string;
+  codigo: string;
+  numero: number;
+  periodo: number;
+}
+
 @Injectable()
 export class CatalogosService {
   private readonly logger = new Logger(CatalogosService.name);
@@ -92,6 +127,12 @@ export class CatalogosService {
     @Optional()
     @InjectRepository(CatMetadatoCampo)
     private readonly metadatoCampoRepo?: Repository<CatMetadatoCampo>,
+    @Optional()
+    @InjectRepository(CatCorrelativoSerie)
+    private readonly correlativoSerieRepo?: Repository<CatCorrelativoSerie>,
+    @Optional()
+    @InjectRepository(CatCorrelativoContador)
+    private readonly correlativoContadorRepo?: Repository<CatCorrelativoContador>,
   ) {}
 
   // ==================== ÁREAS ====================
@@ -333,12 +374,28 @@ export class CatalogosService {
     tipoCodigo: string,
   ): Promise<{ codigoSugerido: string; prefijo: string; anio: number }> {
     const cleanCode = tipoCodigo.trim().toUpperCase();
+    const anio = new Date().getFullYear();
+
+    if (this.correlativoSerieRepo && this.correlativoContadorRepo) {
+      const preview = await this.previewCorrelativo({
+        entidad: CorrelativoEntidad.DOCUMENTO,
+        tipoDocumental: cleanCode,
+      });
+      if (preview.hasSerie && preview.proximoCodigo) {
+        const tipo = await this.tipoRepo.findOne({ where: { codigo: cleanCode } });
+        return {
+          codigoSugerido: preview.proximoCodigo,
+          prefijo: tipo?.prefijoCodigo?.trim().toUpperCase() || cleanCode.slice(0, 4) || 'DOC',
+          anio,
+        };
+      }
+    }
+
     const tipo = await this.tipoRepo.findOne({ where: { codigo: cleanCode } });
     const prefijo =
       tipo?.prefijoCodigo?.trim().toUpperCase() ||
       cleanCode.slice(0, 4) ||
       'DOC';
-    const anio = new Date().getFullYear();
     const prefixPattern = `${prefijo}-${anio}-`;
 
     const existing = await this.documentoRepo
@@ -1074,5 +1131,575 @@ export class CatalogosService {
     }
 
     return normalized;
+  }
+
+  // ==================== CORRELATIVOS INSTITUCIONALES ====================
+
+  private getCorrelativoRepos(): {
+    serieRepo: Repository<CatCorrelativoSerie>;
+    contadorRepo: Repository<CatCorrelativoContador>;
+  } {
+    if (!this.correlativoSerieRepo || !this.correlativoContadorRepo) {
+      throw new Error('Repositorios de correlativos no configurados.');
+    }
+    return {
+      serieRepo: this.correlativoSerieRepo,
+      contadorRepo: this.correlativoContadorRepo,
+    };
+  }
+
+  private resolvePeriodo(reinicio: CorrelativoReinicio, now = new Date()): number {
+    return reinicio === CorrelativoReinicio.ANUAL ? now.getFullYear() : 0;
+  }
+
+  formatCorrelativo(
+    formato: string,
+    params: {
+      prefijo: string;
+      sigla?: string | null;
+      anio: number;
+      mes: number;
+      seq: number;
+    },
+  ): string {
+    const cleanPrefijo = params.prefijo.trim().toUpperCase();
+    const cleanSigla = params.sigla?.trim().toUpperCase() ?? '';
+    const mesStr = String(params.mes).padStart(2, '0');
+
+    let result = formato
+      .replace(/\{PREFIJO\}/g, cleanPrefijo)
+      .replace(/\{SIGLA\}/g, cleanSigla)
+      .replace(/\{ANIO\}/g, String(params.anio))
+      .replace(/\{MES\}/g, mesStr)
+      .replace(/\{SEQ(?::([2-8]))?\}/g, (_match, digits?: string) => {
+        const pad = digits ? Number(digits) : 4;
+        return String(params.seq).padStart(pad, '0');
+      });
+
+    // Limpiar separadores duplicados o sobrantes si {SIGLA} estaba vacío
+    result = result
+      .replace(/-{2,}/g, '-')
+      .replace(/\/{2,}/g, '/')
+      .replace(/^-+|-+$/g, '')
+      .replace(/^\/+|\/+$/g, '');
+
+    return result;
+  }
+
+  private async resolveMatchingSerie(params: {
+    entidad: CorrelativoEntidad;
+    tipoDocumental?: string | null;
+    area?: string | null;
+  }): Promise<{ serie: CatCorrelativoSerie | null; areaSigla: string | null }> {
+    const { serieRepo } = this.getCorrelativoRepos();
+
+    let tipoId: string | null = null;
+    if (
+      params.entidad === CorrelativoEntidad.DOCUMENTO &&
+      params.tipoDocumental?.trim()
+    ) {
+      const cleanTipo = params.tipoDocumental.trim().toUpperCase();
+      const tipo = await this.tipoRepo.findOne({ where: { codigo: cleanTipo } });
+      tipoId = tipo?.id ?? null;
+    }
+
+    let areaEntity: CatArea | null = null;
+    if (params.area?.trim()) {
+      const cleanArea = params.area.trim();
+      areaEntity = await this.areaRepo.findOne({
+        where: [
+          { nombre: cleanArea },
+          { codigo: cleanArea.toUpperCase() },
+        ],
+      });
+    }
+
+    const activeSeries = await serieRepo.find({
+      where: { entidad: params.entidad, activo: true },
+      relations: { tipoDocumental: true, area: true },
+    });
+
+    if (activeSeries.length === 0) {
+      return { serie: null, areaSigla: areaEntity?.sigla ?? null };
+    }
+
+    const areaId = areaEntity?.id ?? null;
+
+    // Prioridad: (Tipo+Área) > (Tipo+Global) > (Global+Área) > (Global+Global)
+    const match =
+      (tipoId && areaId
+        ? activeSeries.find(
+            (s) => s.tipoDocumentalId === tipoId && s.areaId === areaId,
+          )
+        : undefined) ??
+      (tipoId
+        ? activeSeries.find(
+            (s) => s.tipoDocumentalId === tipoId && s.areaId === null,
+          )
+        : undefined) ??
+      (areaId
+        ? activeSeries.find(
+            (s) => s.tipoDocumentalId === null && s.areaId === areaId,
+          )
+        : undefined) ??
+      activeSeries.find(
+        (s) => s.tipoDocumentalId === null && s.areaId === null,
+      ) ??
+      null;
+
+    return {
+      serie: match,
+      areaSigla: areaEntity?.sigla ?? match?.area?.sigla ?? null,
+    };
+  }
+
+  private toCorrelativoSerieWithCounter(
+    serie: CatCorrelativoSerie,
+    stats: {
+      periodoActual: number;
+      ultimoNumero: number;
+      proximoNumero: number;
+      proximoCodigo: string;
+    },
+  ): CorrelativoSerieWithCounter {
+    return {
+      id: serie.id,
+      nombre: serie.nombre,
+      entidad: serie.entidad,
+      tipoDocumentalId: serie.tipoDocumentalId,
+      tipoDocumental: serie.tipoDocumental,
+      areaId: serie.areaId,
+      area: serie.area,
+      prefijo: serie.prefijo,
+      formato: serie.formato,
+      reinicio: serie.reinicio,
+      numeroInicial: serie.numeroInicial,
+      autoAsignar: serie.autoAsignar,
+      permitirManual: serie.permitirManual,
+      activo: serie.activo,
+      createdAt: serie.createdAt,
+      updatedAt: serie.updatedAt,
+      ...stats,
+    };
+  }
+
+  async listCorrelativosSeries(): Promise<CorrelativoSerieWithCounter[]> {
+    const { serieRepo, contadorRepo } = this.getCorrelativoRepos();
+    const series = await serieRepo.find({
+      relations: { tipoDocumental: true, area: true },
+      order: { entidad: 'ASC', nombre: 'ASC' },
+    });
+
+    const now = new Date();
+    const anio = now.getFullYear();
+    const mes = now.getMonth() + 1;
+
+    const contadores = await contadorRepo.find();
+    const counterByKey = new Map<string, number>();
+    for (const c of contadores) {
+      counterByKey.set(`${c.serieId}:${c.periodo}`, c.ultimoNumero);
+    }
+
+    return series.map((serie) => {
+      const periodoActual = this.resolvePeriodo(serie.reinicio, now);
+      const existingCounter = counterByKey.get(`${serie.id}:${periodoActual}`);
+      const ultimoNumero = existingCounter ?? 0;
+      const proximoNumero =
+        existingCounter !== undefined ? existingCounter + 1 : serie.numeroInicial;
+
+      const proximoCodigo = this.formatCorrelativo(serie.formato, {
+        prefijo: serie.prefijo,
+        sigla: serie.area?.sigla ?? null,
+        anio,
+        mes,
+        seq: proximoNumero,
+      });
+
+      return this.toCorrelativoSerieWithCounter(serie, {
+        periodoActual,
+        ultimoNumero,
+        proximoNumero,
+        proximoCodigo,
+      });
+    });
+  }
+
+  async createCorrelativoSerie(
+    dto: CreateCorrelativoSerieDto,
+    actor = 'admin',
+  ): Promise<CorrelativoSerieWithCounter> {
+    const { serieRepo } = this.getCorrelativoRepos();
+    const tipoDocumentalId =
+      dto.entidad === CorrelativoEntidad.EXPEDIENTE
+        ? null
+        : (dto.tipoDocumentalId ?? null);
+    const areaId = dto.areaId ?? null;
+
+    if (tipoDocumentalId) {
+      const tipo = await this.tipoRepo.findOne({ where: { id: tipoDocumentalId } });
+      if (!tipo) {
+        throw new NotFoundException(
+          `No se encontró el tipo documental con ID "${tipoDocumentalId}".`,
+        );
+      }
+    }
+    if (areaId) {
+      const area = await this.areaRepo.findOne({ where: { id: areaId } });
+      if (!area) {
+        throw new NotFoundException(`No se encontró el área con ID "${areaId}".`);
+      }
+    }
+
+    const dup = await serieRepo.findOne({
+      where: {
+        entidad: dto.entidad,
+        tipoDocumentalId: tipoDocumentalId ?? IsNull(),
+        areaId: areaId ?? IsNull(),
+      },
+    });
+    if (dup) {
+      throw new ConflictException(
+        'Ya existe una serie correlativa configurada para exactamente esa combinación de entidad, tipo documental y área.',
+      );
+    }
+
+    const entity = serieRepo.create({
+      nombre: dto.nombre.trim(),
+      entidad: dto.entidad,
+      tipoDocumentalId,
+      areaId,
+      prefijo: dto.prefijo.trim().toUpperCase(),
+      formato: dto.formato.trim(),
+      reinicio: dto.reinicio ?? CorrelativoReinicio.ANUAL,
+      numeroInicial: dto.numeroInicial ?? 1,
+      autoAsignar: dto.autoAsignar ?? true,
+      permitirManual: dto.permitirManual ?? true,
+      activo: dto.activo ?? true,
+    });
+
+    const saved = await serieRepo.save(entity);
+    await this.auditoriaService?.registrar({
+      usuario: actor,
+      accion: 'CATALOGO_CORRELATIVO_CREADO',
+      recursoTipo: 'CATALOGO',
+      recursoId: saved.id,
+      recursoNombre: `${saved.nombre} (${saved.formato})`,
+      detalle: {
+        entidad: saved.entidad,
+        prefijo: saved.prefijo,
+        reinicio: saved.reinicio,
+      },
+    });
+
+    const list = await this.listCorrelativosSeries();
+    const hydrated = list.find((s) => s.id === saved.id);
+    if (hydrated) return hydrated;
+
+    const now = new Date();
+    const periodoActual = this.resolvePeriodo(saved.reinicio, now);
+    return this.toCorrelativoSerieWithCounter(saved, {
+      periodoActual,
+      ultimoNumero: 0,
+      proximoNumero: saved.numeroInicial,
+      proximoCodigo: this.formatCorrelativo(saved.formato, {
+        prefijo: saved.prefijo,
+        anio: now.getFullYear(),
+        mes: now.getMonth() + 1,
+        seq: saved.numeroInicial,
+      }),
+    });
+  }
+
+  async updateCorrelativoSerie(
+    id: string,
+    dto: UpdateCorrelativoSerieDto,
+    actor = 'admin',
+  ): Promise<CorrelativoSerieWithCounter> {
+    const { serieRepo } = this.getCorrelativoRepos();
+    const serie = await serieRepo.findOne({ where: { id } });
+    if (!serie) {
+      throw new NotFoundException(
+        `No se encontró la serie correlativa con ID "${id}".`,
+      );
+    }
+
+    const nextTipoId =
+      serie.entidad === CorrelativoEntidad.EXPEDIENTE
+        ? null
+        : dto.tipoDocumentalId !== undefined
+          ? (dto.tipoDocumentalId ?? null)
+          : serie.tipoDocumentalId;
+    const nextAreaId =
+      dto.areaId !== undefined ? (dto.areaId ?? null) : serie.areaId;
+
+    if (nextTipoId !== serie.tipoDocumentalId || nextAreaId !== serie.areaId) {
+      if (nextTipoId) {
+        const tipo = await this.tipoRepo.findOne({ where: { id: nextTipoId } });
+        if (!tipo) {
+          throw new NotFoundException(
+            `No se encontró el tipo documental con ID "${nextTipoId}".`,
+          );
+        }
+      }
+      if (nextAreaId) {
+        const area = await this.areaRepo.findOne({ where: { id: nextAreaId } });
+        if (!area) {
+          throw new NotFoundException(
+            `No se encontró el área con ID "${nextAreaId}".`,
+          );
+        }
+      }
+      const dup = await serieRepo.findOne({
+        where: {
+          entidad: serie.entidad,
+          tipoDocumentalId: nextTipoId ?? IsNull(),
+          areaId: nextAreaId ?? IsNull(),
+        },
+      });
+      if (dup && dup.id !== serie.id) {
+        throw new ConflictException(
+          'Ya existe otra serie correlativa para esa combinación de ámbito.',
+        );
+      }
+      serie.tipoDocumentalId = nextTipoId;
+      serie.areaId = nextAreaId;
+    }
+
+    if (dto.nombre !== undefined) serie.nombre = dto.nombre.trim();
+    if (dto.prefijo !== undefined) {
+      serie.prefijo = dto.prefijo.trim().toUpperCase();
+    }
+    if (dto.formato !== undefined) serie.formato = dto.formato.trim();
+    if (dto.reinicio !== undefined) serie.reinicio = dto.reinicio;
+    if (dto.numeroInicial !== undefined) {
+      serie.numeroInicial = dto.numeroInicial;
+    }
+    if (dto.autoAsignar !== undefined) serie.autoAsignar = dto.autoAsignar;
+    if (dto.permitirManual !== undefined) {
+      serie.permitirManual = dto.permitirManual;
+    }
+    if (dto.activo !== undefined) serie.activo = dto.activo;
+
+    const saved = await serieRepo.save(serie);
+    await this.auditoriaService?.registrar({
+      usuario: actor,
+      accion: 'CATALOGO_CORRELATIVO_ACTUALIZADO',
+      recursoTipo: 'CATALOGO',
+      recursoId: saved.id,
+      recursoNombre: `${saved.nombre} (${saved.formato})`,
+      detalle: {
+        activo: saved.activo,
+        autoAsignar: saved.autoAsignar,
+        permitirManual: saved.permitirManual,
+      },
+    });
+
+    const list = await this.listCorrelativosSeries();
+    const hydrated = list.find((s) => s.id === saved.id);
+    if (hydrated) return hydrated;
+
+    const now = new Date();
+    const periodoActual = this.resolvePeriodo(saved.reinicio, now);
+    return this.toCorrelativoSerieWithCounter(saved, {
+      periodoActual,
+      ultimoNumero: 0,
+      proximoNumero: saved.numeroInicial,
+      proximoCodigo: this.formatCorrelativo(saved.formato, {
+        prefijo: saved.prefijo,
+        anio: now.getFullYear(),
+        mes: now.getMonth() + 1,
+        seq: saved.numeroInicial,
+      }),
+    });
+  }
+
+  async ajustarContadorCorrelativo(
+    id: string,
+    dto: AjustarContadorCorrelativoDto,
+    actor = 'admin',
+  ): Promise<CorrelativoSerieWithCounter> {
+    const { serieRepo, contadorRepo } = this.getCorrelativoRepos();
+    const serie = await serieRepo.findOne({ where: { id } });
+    if (!serie) {
+      throw new NotFoundException(
+        `No se encontró la serie correlativa con ID "${id}".`,
+      );
+    }
+
+    const now = new Date();
+    const periodo =
+      serie.reinicio === CorrelativoReinicio.CONTINUO
+        ? 0
+        : (dto.periodo ?? now.getFullYear());
+
+    await contadorRepo.query(
+      `INSERT INTO cat_correlativos_contadores (serie_id, periodo, ultimo_numero, updated_at)
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (serie_id, periodo)
+       DO UPDATE SET ultimo_numero = $3, updated_at = NOW()`,
+      [serie.id, periodo, dto.ultimoNumero],
+    );
+
+    await this.auditoriaService?.registrar({
+      usuario: actor,
+      accion: 'CATALOGO_CORRELATIVO_AJUSTADO',
+      recursoTipo: 'CATALOGO',
+      recursoId: serie.id,
+      recursoNombre: serie.nombre,
+      detalle: { periodo, ultimoNumero: dto.ultimoNumero },
+    });
+
+    const list = await this.listCorrelativosSeries();
+    const hydrated = list.find((s) => s.id === serie.id);
+    if (!hydrated) {
+      throw new NotFoundException('No se pudo recargar la serie correlativa.');
+    }
+    return hydrated;
+  }
+
+  async deleteCorrelativoSerie(id: string, actor = 'admin'): Promise<void> {
+    const { serieRepo } = this.getCorrelativoRepos();
+    const serie = await serieRepo.findOne({ where: { id } });
+    if (!serie) {
+      throw new NotFoundException(
+        `No se encontró la serie correlativa con ID "${id}".`,
+      );
+    }
+    await serieRepo.remove(serie);
+    await this.auditoriaService?.registrar({
+      usuario: actor,
+      accion: 'CATALOGO_CORRELATIVO_ELIMINADO',
+      recursoTipo: 'CATALOGO',
+      recursoId: id,
+      recursoNombre: serie.nombre,
+    });
+  }
+
+  async previewCorrelativo(
+    query: PreviewCorrelativoQueryDto,
+  ): Promise<CorrelativoPreviewResponse> {
+    if (!this.correlativoSerieRepo || !this.correlativoContadorRepo) {
+      return {
+        hasSerie: false,
+        serieId: null,
+        serieNombre: null,
+        formato: null,
+        proximoCodigo: null,
+        autoAsignar: false,
+        permitirManual: true,
+      };
+    }
+
+    const entidad = query.entidad ?? CorrelativoEntidad.DOCUMENTO;
+    const { serie, areaSigla } = await this.resolveMatchingSerie({
+      entidad,
+      tipoDocumental: query.tipoDocumental,
+      area: query.area,
+    });
+
+    if (!serie) {
+      return {
+        hasSerie: false,
+        serieId: null,
+        serieNombre: null,
+        formato: null,
+        proximoCodigo: null,
+        autoAsignar: false,
+        permitirManual: true,
+      };
+    }
+
+    const now = new Date();
+    const periodo = this.resolvePeriodo(serie.reinicio, now);
+    const contador = await this.correlativoContadorRepo.findOne({
+      where: { serieId: serie.id, periodo },
+    });
+    const nextSeq = contador ? contador.ultimoNumero + 1 : serie.numeroInicial;
+
+    const proximoCodigo = this.formatCorrelativo(serie.formato, {
+      prefijo: serie.prefijo,
+      sigla: areaSigla,
+      anio: now.getFullYear(),
+      mes: now.getMonth() + 1,
+      seq: nextSeq,
+    });
+
+    return {
+      hasSerie: true,
+      serieId: serie.id,
+      serieNombre: serie.nombre,
+      formato: serie.formato,
+      proximoCodigo,
+      autoAsignar: serie.autoAsignar,
+      permitirManual: serie.permitirManual,
+    };
+  }
+
+  async resolverCodigoParaCreacion(params: {
+    entidad: CorrelativoEntidad;
+    codigoManual?: string | null;
+    tipoDocumental?: string | null;
+    area?: string | null;
+  }): Promise<{ codigo: string | null; emitido: CorrelativoEmitResult | null }> {
+    const manual = params.codigoManual?.trim() || null;
+
+    if (!this.correlativoSerieRepo || !this.correlativoContadorRepo) {
+      return { codigo: manual, emitido: null };
+    }
+
+    const { serie, areaSigla } = await this.resolveMatchingSerie({
+      entidad: params.entidad,
+      tipoDocumental: params.tipoDocumental,
+      area: params.area,
+    });
+
+    if (!serie) {
+      return { codigo: manual, emitido: null };
+    }
+
+    if (manual) {
+      if (!serie.permitirManual) {
+        throw new BadRequestException(
+          `La serie correlativa "${serie.nombre}" exige asignación automática y no permite ingresar códigos manuales.`,
+        );
+      }
+      return { codigo: manual, emitido: null };
+    }
+
+    if (!serie.autoAsignar) {
+      return { codigo: null, emitido: null };
+    }
+
+    const now = new Date();
+    const periodo = this.resolvePeriodo(serie.reinicio, now);
+
+    const rows = (await this.correlativoContadorRepo.query(
+      `INSERT INTO cat_correlativos_contadores (serie_id, periodo, ultimo_numero, updated_at)
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (serie_id, periodo)
+       DO UPDATE SET ultimo_numero = cat_correlativos_contadores.ultimo_numero + 1, updated_at = NOW()
+       RETURNING ultimo_numero`,
+      [serie.id, periodo, serie.numeroInicial],
+    )) as Array<{ ultimo_numero: number | string }>;
+
+    const numero = Number(rows[0]?.ultimo_numero ?? serie.numeroInicial);
+    const codigo = this.formatCorrelativo(serie.formato, {
+      prefijo: serie.prefijo,
+      sigla: areaSigla,
+      anio: now.getFullYear(),
+      mes: now.getMonth() + 1,
+      seq: numero,
+    });
+
+    return {
+      codigo,
+      emitido: {
+        serieId: serie.id,
+        serieNombre: serie.nombre,
+        codigo,
+        numero,
+        periodo,
+      },
+    };
   }
 }

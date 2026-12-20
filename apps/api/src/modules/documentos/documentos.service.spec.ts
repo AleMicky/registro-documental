@@ -449,6 +449,16 @@ describe('DocumentosService', () => {
         gestion: 2026,
         numero_contrato: 'CON-001/2026',
       }),
+      resolverCodigoParaCreacion: vi.fn().mockResolvedValueOnce({
+        codigo: 'CON-2026-0001',
+        emitido: {
+          serieId: 'serie-con',
+          serieNombre: 'Correlativo Contrato',
+          codigo: 'CON-2026-0001',
+          numero: 1,
+          periodo: 2026,
+        },
+      }),
     };
 
     const serviceWithCatalogos = new DocumentosService(
@@ -486,6 +496,7 @@ describe('DocumentosService', () => {
       'CONTRATO',
       { gestion: '2026', numero_contrato: 'CON-001/2026' },
     );
+    expect(created.codigo).toBe('CON-2026-0001');
     expect(created.metadatos).toEqual({
       gestion: 2026,
       numero_contrato: 'CON-001/2026',

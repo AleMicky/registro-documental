@@ -20,18 +20,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { usePreviewCorrelativoQuery } from "@/modules/catalogos";
 import {
   type CreateExpedienteFormValues,
   createExpedienteSchema,
   EXPEDIENTE_ESTADO_LABELS,
   EXPEDIENTE_ESTADOS,
 } from "../schemas/expediente.schema";
+import type { CreateExpedientePayload } from "../types/expediente.types";
 
 interface CreateExpedienteDialogProps {
   open: boolean;
   isSubmitting: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (values: CreateExpedienteFormValues) => void;
+  onSubmit: (values: CreateExpedientePayload) => void;
 }
 
 export function CreateExpedienteDialog({
@@ -40,6 +42,18 @@ export function CreateExpedienteDialog({
   onOpenChange,
   onSubmit,
 }: CreateExpedienteDialogProps) {
+  const correlativoPreviewQuery = usePreviewCorrelativoQuery(
+    { entidad: "EXPEDIENTE" },
+    open,
+  );
+  const correlativoPreview = correlativoPreviewQuery.data;
+  const hasAutoSerie = Boolean(
+    correlativoPreview?.hasSerie && correlativoPreview.autoAsignar,
+  );
+  const manualCodigoBlocked = Boolean(
+    correlativoPreview?.hasSerie && !correlativoPreview.permitirManual,
+  );
+
   const form = useForm<CreateExpedienteFormValues>({
     resolver: zodResolver(createExpedienteSchema),
     defaultValues: {
@@ -56,9 +70,27 @@ export function CreateExpedienteDialog({
     }
   }, [open, form]);
 
+  const handleFormSubmit = (values: CreateExpedienteFormValues) => {
+    const cleanCode = manualCodigoBlocked ? "" : values.codigo.trim();
+    if (!cleanCode && !hasAutoSerie) {
+      form.setError("codigo", {
+        type: "manual",
+        message: "El código es obligatorio.",
+      });
+      return;
+    }
+
+    onSubmit({
+      codigo: cleanCode || undefined,
+      titulo: values.titulo,
+      descripcion: values.descripcion || undefined,
+      estado: values.estado,
+    });
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="w-[95vw] sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Nuevo expediente</DialogTitle>
           <DialogDescription>
@@ -67,21 +99,41 @@ export function CreateExpedienteDialog({
         </DialogHeader>
 
         <form
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={form.handleSubmit(handleFormSubmit)}
           className="space-y-4"
           noValidate
         >
           <FormField
-            label="Código"
+            label={
+              hasAutoSerie ? "Código (automático al guardar)" : "Código"
+            }
             htmlFor="exp-codigo"
-            required
+            required={!hasAutoSerie}
             error={form.formState.errors.codigo?.message}
           >
-            <Input
-              id="exp-codigo"
-              placeholder="EXP-2026-0001"
-              {...form.register("codigo")}
-            />
+            <div className="space-y-1">
+              <Input
+                id="exp-codigo"
+                placeholder={
+                  correlativoPreview?.proximoCodigo ?? "EXP-2026-0001"
+                }
+                disabled={isSubmitting || manualCodigoBlocked}
+                {...form.register("codigo")}
+              />
+              {correlativoPreview?.hasSerie &&
+                correlativoPreview.proximoCodigo && (
+                  <p className="text-[11px] text-muted-foreground">
+                    {manualCodigoBlocked
+                      ? "Asignación automática obligatoria: "
+                      : hasAutoSerie
+                        ? "Si lo dejas vacío se asignará: "
+                        : "Próximo correlativo de serie: "}
+                    <span className="font-mono font-medium text-foreground">
+                      {correlativoPreview.proximoCodigo}
+                    </span>
+                  </p>
+                )}
+            </div>
           </FormField>
 
           <FormField

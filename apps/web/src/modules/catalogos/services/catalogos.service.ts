@@ -2,9 +2,13 @@ import { api } from "@/lib/api";
 import type {
   ApplyPlantillaResult,
   CatArea,
+  CatCorrelativoSerie,
   CatMetadatoCampo,
   CatPlantillaCarpeta,
   CatTipoDocumental,
+  CorrelativoEntidad,
+  CorrelativoPreviewResponse,
+  CorrelativoReinicio,
   DisposicionFinal,
   MetadatoTipoDato,
   PlantillaCarpetaNodo,
@@ -231,4 +235,84 @@ export async function updateMetadatoCampo(
 
 export async function deleteMetadatoCampo(id: string): Promise<void> {
   await api.delete(`/catalogos/metadatos/${id}`);
+}
+
+export interface PreviewCorrelativoParams {
+  entidad?: CorrelativoEntidad;
+  tipoDocumental?: string;
+  area?: string;
+}
+
+export async function previewCorrelativo(
+  params: PreviewCorrelativoParams,
+): Promise<CorrelativoPreviewResponse> {
+  const { data } = await api.get<CorrelativoPreviewResponse>(
+    "/catalogos/correlativos/preview",
+    { params },
+  );
+  return data;
+}
+
+export async function listCorrelativosSeries(): Promise<CatCorrelativoSerie[]> {
+  const { data } = await api.get<CatCorrelativoSerie[]>(
+    "/catalogos/correlativos",
+  );
+  return data;
+}
+
+export async function createCorrelativoSerie(payload: {
+  nombre: string;
+  entidad: CorrelativoEntidad;
+  tipoDocumentalId?: string | null;
+  areaId?: string | null;
+  prefijo: string;
+  formato: string;
+  reinicio?: CorrelativoReinicio;
+  numeroInicial?: number;
+  autoAsignar?: boolean;
+  permitirManual?: boolean;
+  activo?: boolean;
+}): Promise<CatCorrelativoSerie> {
+  const { data } = await api.post<CatCorrelativoSerie>(
+    "/catalogos/correlativos",
+    payload,
+  );
+  return data;
+}
+
+export async function updateCorrelativoSerie(
+  id: string,
+  payload: {
+    nombre?: string;
+    tipoDocumentalId?: string | null;
+    areaId?: string | null;
+    prefijo?: string;
+    formato?: string;
+    reinicio?: CorrelativoReinicio;
+    numeroInicial?: number;
+    autoAsignar?: boolean;
+    permitirManual?: boolean;
+    activo?: boolean;
+  },
+): Promise<CatCorrelativoSerie> {
+  const { data } = await api.patch<CatCorrelativoSerie>(
+    `/catalogos/correlativos/${id}`,
+    payload,
+  );
+  return data;
+}
+
+export async function ajustarContadorCorrelativo(
+  id: string,
+  payload: { ultimoNumero: number; periodo?: number },
+): Promise<CatCorrelativoSerie> {
+  const { data } = await api.post<CatCorrelativoSerie>(
+    `/catalogos/correlativos/${id}/ajustar-contador`,
+    payload,
+  );
+  return data;
+}
+
+export async function deleteCorrelativoSerie(id: string): Promise<void> {
+  await api.delete(`/catalogos/correlativos/${id}`);
 }

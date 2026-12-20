@@ -55,6 +55,9 @@ export function useCreateDocumentoMutation() {
     mutationFn: createDocumento,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: DOCUMENTOS_QUERY_KEY });
+      await queryClient.invalidateQueries({
+        queryKey: ["catalogos", "correlativos"],
+      });
     },
   });
 }
@@ -112,6 +115,9 @@ export function useCatalogarDocumentoMutation() {
       catalogarDocumento(payload),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: DOCUMENTOS_QUERY_KEY });
+      await queryClient.invalidateQueries({
+        queryKey: ["catalogos", "correlativos"],
+      });
     },
   });
 }

@@ -26,11 +26,7 @@ export const EXPEDIENTE_ESTADO_VARIANTS: Record<
 };
 
 export const createExpedienteSchema = z.object({
-  codigo: z
-    .string()
-    .trim()
-    .min(1, "El código es obligatorio.")
-    .max(80, "Máximo 80 caracteres."),
+  codigo: z.string().trim().max(80, "Máximo 80 caracteres."),
   titulo: z
     .string()
     .trim()

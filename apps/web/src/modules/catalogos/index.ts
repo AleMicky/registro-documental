@@ -1,8 +1,10 @@
 export {
   useApplyPlantillaMutation,
   useAreasQuery,
+  useCorrelativosSeriesQuery,
   useMetadatosCamposQuery,
   usePlantillasQuery,
+  usePreviewCorrelativoQuery,
   useRetencionAlertasQuery,
   useTiposDocumentalesQuery,
 } from "./hooks/useCatalogos";

@@ -1,26 +1,34 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ajustarContadorCorrelativo,
   applyPlantilla,
   createArea,
+  createCorrelativoSerie,
   createMetadatoCampo,
   createPlantilla,
   createTipoDocumental,
   deleteArea,
+  deleteCorrelativoSerie,
   deleteMetadatoCampo,
   deletePlantilla,
   deleteTipoDocumental,
   getRetencionAlertas,
   listAreas,
+  listCorrelativosSeries,
   listMetadatosCampos,
   listPlantillas,
   listTiposDocumentales,
+  previewCorrelativo,
   updateArea,
+  updateCorrelativoSerie,
   updateMetadatoCampo,
   updatePlantilla,
   updateTipoDocumental,
   type ListMetadatosCamposParams,
+  type PreviewCorrelativoParams,
 } from "../services/catalogos.service";
 import type {
+  CorrelativoReinicio,
   DisposicionFinal,
   MetadatoTipoDato,
   PlantillaCarpetaNodo,
@@ -34,6 +42,9 @@ export const catalogosKeys = {
     ["catalogos", "plantillas", soloActivos] as const,
   metadatos: (params: ListMetadatosCamposParams = {}) =>
     ["catalogos", "metadatos", params] as const,
+  correlativos: ["catalogos", "correlativos"] as const,
+  correlativoPreview: (params: PreviewCorrelativoParams) =>
+    ["catalogos", "correlativos", "preview", params] as const,
 };
 
 export function useAreasQuery(soloActivos = false, enabled = true) {
@@ -271,6 +282,89 @@ export function useDeleteMetadatoCampoMutation() {
     mutationFn: deleteMetadatoCampo,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["catalogos", "metadatos"] });
+    },
+  });
+}
+
+export function useCorrelativosSeriesQuery(enabled = true) {
+  return useQuery({
+    queryKey: catalogosKeys.correlativos,
+    queryFn: listCorrelativosSeries,
+    enabled,
+  });
+}
+
+export function usePreviewCorrelativoQuery(
+  params: PreviewCorrelativoParams,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: catalogosKeys.correlativoPreview(params),
+    queryFn: () => previewCorrelativo(params),
+    enabled,
+    staleTime: 10_000,
+  });
+}
+
+export function useCreateCorrelativoSerieMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createCorrelativoSerie,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: catalogosKeys.correlativos });
+    },
+  });
+}
+
+export function useUpdateCorrelativoSerieMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: {
+        nombre?: string;
+        tipoDocumentalId?: string | null;
+        areaId?: string | null;
+        prefijo?: string;
+        formato?: string;
+        reinicio?: CorrelativoReinicio;
+        numeroInicial?: number;
+        autoAsignar?: boolean;
+        permitirManual?: boolean;
+        activo?: boolean;
+      };
+    }) => updateCorrelativoSerie(id, payload),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: catalogosKeys.correlativos });
+    },
+  });
+}
+
+export function useAjustarContadorCorrelativoMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: { ultimoNumero: number; periodo?: number };
+    }) => ajustarContadorCorrelativo(id, payload),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: catalogosKeys.correlativos });
+    },
+  });
+}
+
+export function useDeleteCorrelativoSerieMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: deleteCorrelativoSerie,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: catalogosKeys.correlativos });
     },
   });
 }

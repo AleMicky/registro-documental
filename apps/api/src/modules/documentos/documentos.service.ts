@@ -24,7 +24,7 @@ import {
 } from '../../integrations/alfresco';
 import { AuditoriaService } from '../auditoria';
 import type { AuthenticatedUser } from '../auth';
-import { CatalogosService } from '../catalogos';
+import { CatalogosService, CorrelativoEntidad } from '../catalogos';
 import { ExpedienteEstado, ExpedientesService } from '../expedientes';
 import type {
   BuscarDocumentosQueryDto,
@@ -144,7 +144,7 @@ export class DocumentosService {
     dto: CreateDocumentoDto,
     user: AuthenticatedUser,
   ): Promise<Documento> {
-    const codigo = dto.codigo?.trim() || null;
+    let codigo = dto.codigo?.trim() || null;
 
     if (codigo) {
       const existing = await this.documentoRepo.findOne({ where: { codigo } });
@@ -205,6 +205,24 @@ export class DocumentosService {
     } else if (!targetRelativePath) {
       const currentYear = new Date().getFullYear();
       targetRelativePath = `Documentos/${currentYear}`;
+    }
+
+    if (this.catalogosService) {
+      const resolved = await this.catalogosService.resolverCodigoParaCreacion({
+        entidad: CorrelativoEntidad.DOCUMENTO,
+        codigoManual: codigo,
+        tipoDocumental: dto.tipoDocumental,
+        area: dto.area,
+      });
+      codigo = resolved.codigo;
+      if (codigo && resolved.emitido) {
+        const dup = await this.documentoRepo.findOne({ where: { codigo } });
+        if (dup) {
+          throw new ConflictException(
+            `El correlativo generado "${codigo}" ya existe. Ajuste el contador de la serie en Catálogos → Correlativos.`,
+          );
+        }
+      }
     }
 
     const uploadedNode = await this.alfrescoService.uploadDocument({
@@ -469,7 +487,7 @@ export class DocumentosService {
       );
     }
 
-    const codigo = dto.codigo?.trim() || null;
+    let codigo = dto.codigo?.trim() || null;
     if (codigo) {
       const existingByCode = await this.documentoRepo.findOne({
         where: { codigo },
@@ -515,6 +533,24 @@ export class DocumentosService {
           dto.metadatos,
         )
       : (dto.metadatos ?? {});
+
+    if (this.catalogosService) {
+      const resolved = await this.catalogosService.resolverCodigoParaCreacion({
+        entidad: CorrelativoEntidad.DOCUMENTO,
+        codigoManual: codigo,
+        tipoDocumental: dto.tipoDocumental,
+        area: dto.area,
+      });
+      codigo = resolved.codigo;
+      if (codigo && resolved.emitido) {
+        const dup = await this.documentoRepo.findOne({ where: { codigo } });
+        if (dup) {
+          throw new ConflictException(
+            `El correlativo generado "${codigo}" ya existe. Ajuste el contador de la serie en Catálogos → Correlativos.`,
+          );
+        }
+      }
+    }
 
     await this.alfrescoService
       .updateNode(cleanNodeId, {

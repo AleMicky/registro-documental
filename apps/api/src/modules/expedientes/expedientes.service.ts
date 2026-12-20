@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -17,6 +18,7 @@ import {
 import { AlfrescoService } from '../../integrations/alfresco';
 import { AuditoriaService } from '../auditoria';
 import type { AuthenticatedUser } from '../auth';
+import { CatalogosService, CorrelativoEntidad } from '../catalogos';
 import type {
   CreateExpedienteDto,
   ListExpedientesQueryDto,
@@ -33,19 +35,22 @@ export class ExpedientesService {
     private readonly expedienteRepo: Repository<Expediente>,
     private readonly alfrescoService: AlfrescoService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
+    @Optional() private readonly catalogosService?: CatalogosService,
   ) {}
 
   async create(
     dto: CreateExpedienteDto,
     user: AuthenticatedUser,
   ): Promise<Expediente> {
-    const codigo = dto.codigo.trim();
-    const existing = await this.expedienteRepo.findOne({ where: { codigo } });
+    let codigo = dto.codigo?.trim() || null;
 
-    if (existing) {
-      throw new ConflictException(
-        `Ya existe un expediente registrado con el código "${codigo}".`,
-      );
+    if (codigo) {
+      const existing = await this.expedienteRepo.findOne({ where: { codigo } });
+      if (existing) {
+        throw new ConflictException(
+          `Ya existe un expediente registrado con el código "${codigo}".`,
+        );
+      }
     }
 
     if (dto.parentFolderId) {
@@ -53,6 +58,28 @@ export class ExpedientesService {
         dto.parentFolderId,
         user,
         'create',
+      );
+    }
+
+    if (this.catalogosService) {
+      const resolved = await this.catalogosService.resolverCodigoParaCreacion({
+        entidad: CorrelativoEntidad.EXPEDIENTE,
+        codigoManual: codigo,
+      });
+      codigo = resolved.codigo;
+      if (codigo && resolved.emitido) {
+        const dup = await this.expedienteRepo.findOne({ where: { codigo } });
+        if (dup) {
+          throw new ConflictException(
+            `El correlativo generado "${codigo}" ya existe. Ajuste el contador de la serie en Catálogos → Correlativos.`,
+          );
+        }
+      }
+    }
+
+    if (!codigo) {
+      throw new BadRequestException(
+        'El código del expediente es obligatorio (o configure una serie correlativa automática para expedientes).',
       );
     }
 

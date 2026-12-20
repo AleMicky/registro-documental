@@ -22,17 +22,23 @@ import { SeguridadAdminGuard } from '../seguridad';
 import {
   CatalogosService,
   type ApplyPlantillaResult,
+  type CorrelativoPreviewResponse,
+  type CorrelativoSerieWithCounter,
   type RetencionAlertasResponse,
 } from './catalogos.service';
 import {
+  AjustarContadorCorrelativoDto,
   ApplyPlantillaDto,
   CreateAreaDto,
+  CreateCorrelativoSerieDto,
   CreateMetadatoCampoDto,
   CreatePlantillaDto,
   CreateTipoDocumentalDto,
   ListCatalogoQueryDto,
   ListMetadatosCamposQueryDto,
+  PreviewCorrelativoQueryDto,
   UpdateAreaDto,
+  UpdateCorrelativoSerieDto,
   UpdateMetadatoCampoDto,
   UpdatePlantillaDto,
   UpdateTipoDocumentalDto,
@@ -255,5 +261,77 @@ export class CatalogosController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<void> {
     return this.catalogosService.deleteMetadatoCampo(id, user.username);
+  }
+
+  // ==================== CORRELATIVOS INSTITUCIONALES ====================
+
+  @Get('correlativos/preview')
+  @ApiOperation({
+    summary:
+      'Previsualizar el próximo código correlativo sin consumir la secuencia',
+  })
+  previewCorrelativo(
+    @Query() query: PreviewCorrelativoQueryDto,
+  ): Promise<CorrelativoPreviewResponse> {
+    return this.catalogosService.previewCorrelativo(query);
+  }
+
+  @Get('correlativos')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({
+    summary: 'Listar series correlativas con contador vigente y próximo código',
+  })
+  listCorrelativosSeries(): Promise<CorrelativoSerieWithCounter[]> {
+    return this.catalogosService.listCorrelativosSeries();
+  }
+
+  @Post('correlativos')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({ summary: 'Crear una nueva serie correlativa' })
+  createCorrelativoSerie(
+    @Body() dto: CreateCorrelativoSerieDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CorrelativoSerieWithCounter> {
+    return this.catalogosService.createCorrelativoSerie(dto, user.username);
+  }
+
+  @Patch('correlativos/:id')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({ summary: 'Actualizar una serie correlativa' })
+  updateCorrelativoSerie(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateCorrelativoSerieDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CorrelativoSerieWithCounter> {
+    return this.catalogosService.updateCorrelativoSerie(id, dto, user.username);
+  }
+
+  @Post('correlativos/:id/ajustar-contador')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({
+    summary:
+      'Ajustar manualmente el último número emitido de una serie para el período',
+  })
+  ajustarContadorCorrelativo(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AjustarContadorCorrelativoDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CorrelativoSerieWithCounter> {
+    return this.catalogosService.ajustarContadorCorrelativo(
+      id,
+      dto,
+      user.username,
+    );
+  }
+
+  @Delete('correlativos/:id')
+  @UseGuards(SeguridadAdminGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Eliminar una serie correlativa' })
+  deleteCorrelativoSerie(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<void> {
+    return this.catalogosService.deleteCorrelativoSerie(id, user.username);
   }
 }

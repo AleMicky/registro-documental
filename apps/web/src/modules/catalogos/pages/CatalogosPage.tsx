@@ -2,6 +2,7 @@ import {
   Building2,
   FileType,
   FolderKanban,
+  Hash,
   Loader2,
   ShieldAlert,
   SlidersHorizontal,
@@ -12,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
 import { useMiAccesoQuery } from "@/modules/seguridad";
 import { AreasTab } from "../components/AreasTab";
+import { CorrelativosTab } from "../components/CorrelativosTab";
 import { MetadatosTab } from "../components/MetadatosTab";
 import { PlantillasTab } from "../components/PlantillasTab";
 import { TiposDocumentalesTab } from "../components/TiposDocumentalesTab";
@@ -62,6 +64,10 @@ export function CatalogosPage() {
               <SlidersHorizontal className="size-4" />
               Metadatos
             </TabsTrigger>
+            <TabsTrigger value="correlativos">
+              <Hash className="size-4" />
+              Correlativos
+            </TabsTrigger>
             <TabsTrigger value="plantillas">
               <FolderKanban className="size-4" />
               Plantillas de Carpetas
@@ -78,6 +84,10 @@ export function CatalogosPage() {
 
           <TabsContent value="metadatos">
             <MetadatosTab />
+          </TabsContent>
+
+          <TabsContent value="correlativos">
+            <CorrelativosTab />
           </TabsContent>
 
           <TabsContent value="plantillas">
