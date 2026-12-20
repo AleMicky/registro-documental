@@ -97,6 +97,10 @@ import {
   type NodePermissionEntry,
   type RepositorioAutoridadesResponse,
 } from "../types/repositorio.types";
+import {
+  AuthorityAutocomplete,
+  type AuthorityAutocompleteOption,
+} from "./AuthorityAutocomplete";
 import { FolderFormDialog } from "./FolderFormDialog";
 
 interface SelectedRepoFolder {
@@ -490,6 +494,28 @@ export function CarpetasPermisosTab({
     }
     return map;
   }, [autoridades]);
+
+  const groupAutocompleteOptions = useMemo<AuthorityAutocompleteOption[]>(
+    () =>
+      (autoridades?.groups ?? []).map((g) => ({
+        value: g.id,
+        label: g.displayName,
+        subtitle: g.id,
+      })),
+    [autoridades?.groups],
+  );
+
+  const userAutocompleteOptions = useMemo<AuthorityAutocompleteOption[]>(
+    () =>
+      (autoridades?.users ?? []).map((u) => ({
+        value: u.id,
+        label: u.displayName || u.id,
+        subtitle: u.email ? `@${u.id} · ${u.email}` : `@${u.id}`,
+        keywords: `${u.firstName ?? ""} ${u.lastName ?? ""} ${u.email ?? ""}`,
+        badge: u.enabled === false ? "Deshabilitado" : undefined,
+      })),
+    [autoridades?.users],
+  );
 
   const handleCopyPath = async (value: string) => {
     try {
@@ -1241,33 +1267,26 @@ export function CarpetasPermisosTab({
                             control={ruleForm.control}
                             name="authorityId"
                             render={({ field }) => (
-                              <Select
+                              <AuthorityAutocomplete
+                                kind={watchedAuthorityKind}
+                                options={
+                                  watchedAuthorityKind === "group"
+                                    ? groupAutocompleteOptions
+                                    : userAutocompleteOptions
+                                }
                                 value={field.value}
-                                onValueChange={field.onChange}
-                              >
-                                <SelectTrigger className="h-9 w-full min-w-0 bg-background">
-                                  <SelectValue
-                                    placeholder={
-                                      watchedAuthorityKind === "group"
-                                        ? "Elegir grupo..."
-                                        : "Elegir usuario..."
-                                    }
-                                  />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {watchedAuthorityKind === "group"
-                                    ? (autoridades?.groups ?? []).map((g) => (
-                                        <SelectItem key={g.id} value={g.id}>
-                                          {g.displayName} ({g.id})
-                                        </SelectItem>
-                                      ))
-                                    : (autoridades?.users ?? []).map((u) => (
-                                        <SelectItem key={u.id} value={u.id}>
-                                          {u.displayName || u.id} (@{u.id})
-                                        </SelectItem>
-                                      ))}
-                                </SelectContent>
-                              </Select>
+                                onChange={(nextValue) => {
+                                  field.onChange(nextValue);
+                                  if (nextValue) {
+                                    ruleForm.clearErrors("authorityId");
+                                  }
+                                }}
+                                placeholder={
+                                  watchedAuthorityKind === "group"
+                                    ? "Buscar o elegir grupo..."
+                                    : "Buscar o elegir usuario..."
+                                }
+                              />
                             )}
                           />
                         </div>
