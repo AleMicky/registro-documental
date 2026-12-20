@@ -60,7 +60,44 @@ Uso en controladores de NestJS:
 
 ---
 
-## 4. Variables de entorno
+## 4. Configurar el Service Account para el módulo de Seguridad (Usuarios, Roles y Grupos)
+
+El módulo **Seguridad** (`/api/v1/seguridad/*` y `/seguridad` en el frontend) utiliza la **Keycloak Admin REST API** mediante un **Service Account** (`grant_type=client_credentials`) para crear y administrar usuarios, roles y grupos sin salir de la aplicación.
+
+### Paso 1: Crear el cliente administrativo (o reutilizar un cliente confidencial)
+En la consola de Keycloak, dentro de su realm (`ende-andina` o `ende-andina-dev`), vaya a **Clients -> Create client**:
+- **Client type**: `OpenID Connect`
+- **Client ID**: `registro-documental-admin` *(debe coincidir con `KEYCLOAK_ADMIN_CLIENT_ID`)*
+- **Name**: `Registro Documental - Administración`
+
+### Paso 2: Capability config
+- **Client authentication**: **`On`** *(obligatorio para `client_credentials`)*
+- **Service accounts roles**: **`On`** *(obligatorio)*
+- **Standard flow** y **Direct access grants**: `Off`
+
+Guarde los cambios con **Save**.
+
+### Paso 3: Copiar el Client Secret
+1. Abra la pestaña **Credentials** del cliente `registro-documental-admin`.
+2. Copie el **Client secret** y configúrelo en `KEYCLOAK_ADMIN_CLIENT_SECRET` dentro de `apps/api/.env`.
+
+### Paso 4: Asignar permisos de `realm-management` al Service Account
+1. Abra la pestaña **Service accounts roles** del cliente `registro-documental-admin`.
+2. Haga clic en **Assign role** y cambie el filtro superior a **Filter by clients**.
+3. Busque y asigne estos roles del cliente `realm-management`:
+   - `manage-users` *(crear, editar, eliminar usuarios, restablecer contraseñas y gestionar grupos/miembros)*
+   - `view-users` y `query-users` *(listar y buscar usuarios)*
+   - `query-groups` *(listar y buscar grupos)*
+   - `manage-realm` *(crear, editar y eliminar realm roles)*
+
+### Paso 5: Asignar el rol de administrador al usuario inicial
+1. En Keycloak vaya a **Realm roles -> Create role** y cree el rol `registro_admin` (o el valor definido en `SEGURIDAD_ADMIN_ROLES`).
+2. Vaya a **Users**, seleccione su usuario administrador, abra **Role mapping -> Assign role** y asígnele `registro_admin`.
+3. Cierre sesión e inicie sesión nuevamente en `apps/web` para refrescar el JWT con el nuevo rol.
+
+---
+
+## 5. Variables de entorno
 
 ### Backend (`apps/api/.env`)
 ```env
@@ -72,6 +109,13 @@ KEYCLOAK_CLIENT_ID=registro-documental-web
 # KEYCLOAK_CLIENT_SECRET=tu-client-secret
 # Opcional: si configuró Audience mapper en Keycloak:
 # KEYCLOAK_AUDIENCE=registro-documental-api
+
+# Módulo Seguridad (Keycloak Admin REST API vía Service Account):
+KEYCLOAK_ADMIN_CLIENT_ID=registro-documental-admin
+KEYCLOAK_ADMIN_CLIENT_SECRET=tu-admin-client-secret
+KEYCLOAK_ADMIN_TIMEOUT_MS=15000
+# Roles autorizados para administrar Seguridad (separados por coma):
+SEGURIDAD_ADMIN_ROLES=registro_admin
 ```
 
 ### Frontend (`apps/web/.env`)
@@ -81,7 +125,7 @@ VITE_API_URL=http://localhost:3000/api/v1
 
 ---
 
-## 5. Verificación
+## 6. Verificación
 
 1. Levante la API y el frontend:
    ```bash
@@ -91,19 +135,25 @@ VITE_API_URL=http://localhost:3000/api/v1
 2. Abra `http://localhost:5173/login`.
 3. Ingrese un **usuario** (o correo) y **contraseña** válidos en Keycloak.
 4. Al iniciar sesión entrará directo al panel principal sin salir de la aplicación.
-5. Puede probar los endpoints desde Swagger en `http://localhost:3000/api/docs`:
+5. Ingrese a `http://localhost:5173/seguridad` para verificar el estado **Keycloak conectado** y administrar **Usuarios, Roles y Grupos**.
+6. Puede probar los endpoints desde Swagger en `http://localhost:3000/api/docs`:
    - `POST /api/v1/auth/login`
    - `POST /api/v1/auth/refresh`
    - `POST /api/v1/auth/logout`
    - `GET /api/v1/auth/me`
+   - `GET /api/v1/seguridad/health`
+   - `GET / POST / PATCH / DELETE /api/v1/seguridad/usuarios`
+   - `GET / POST / PATCH / DELETE /api/v1/seguridad/roles`
+   - `GET / POST / PATCH / DELETE /api/v1/seguridad/grupos`
 
 ---
 
-## 6. Problemas comunes
+## 7. Problemas comunes
 
 | Síntoma | Causa probable | Solución |
 | --- | --- | --- |
 | `Client not allowed for direct access grants` | No se activó el flujo de credenciales directas | Activar **Direct access grants: On** en **Settings -> Capability config** del cliente en Keycloak. |
 | `Invalid client credentials` | El cliente tiene **Client authentication: On** pero falta el secreto | Copiar el secreto desde la pestaña **Credentials** en Keycloak y configurarlo en `KEYCLOAK_CLIENT_SECRET` en `apps/api/.env` (o poner `Client authentication: Off`). |
 | `Invalid user credentials` | Usuario o contraseña incorrectos, o usuario deshabilitado / con acción pendiente (*Update Password*) | Verificar en Keycloak -> **Users** que el usuario esté habilitado, con contraseña permanente (no temporal) y sin *Required Actions* pendientes. |
+| `El cliente de servicio no tiene permisos suficientes en Keycloak (403)` | Al Service Account le faltan roles de `realm-management` | Asignar `manage-users`, `view-users`, `query-users`, `query-groups` y `manage-realm` en **Service accounts roles** del cliente administrativo. |
 | `No se pudo conectar con el servidor de autenticación` | `apps/api` no alcanza `KEYCLOAK_URL` | Verificar conectividad de red y puerto hacia `KEYCLOAK_URL`. |

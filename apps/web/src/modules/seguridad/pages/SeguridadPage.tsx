@@ -1,12 +1,83 @@
-import { PageHeader } from "@/components/common";
+import { FolderTree, Loader2, Shield, Users } from "lucide-react";
+import { ErrorAlert, PageHeader } from "@/components/common";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getApiErrorMessage } from "@/lib/api";
+import { useAuthStore } from "@/store";
+import { GruposTab } from "../components/GruposTab";
+import { KeycloakStatusBadge } from "../components/KeycloakStatusBadge";
+import { MiAccesoCard } from "../components/MiAccesoCard";
+import { RolesTab } from "../components/RolesTab";
+import { UsuariosTab } from "../components/UsuariosTab";
+import {
+  useGruposQuery,
+  useMiAccesoQuery,
+  useRolesQuery,
+} from "../hooks/useSeguridad";
 
 export function SeguridadPage() {
+  const authUser = useAuthStore((state) => state.user);
+  const miAccesoQuery = useMiAccesoQuery();
+  const canManageSecurity = miAccesoQuery.data?.canManageSecurity ?? false;
+
+  const rolesQuery = useRolesQuery({ includeSystem: false }, canManageSecurity);
+  const gruposQuery = useGruposQuery({}, canManageSecurity);
+
+  const availableRoles = rolesQuery.data ?? [];
+  const availableGrupos = gruposQuery.data ?? [];
+
   return (
     <section className="space-y-6">
       <PageHeader
         title="Seguridad"
-        description="Acceso institucional y permisos."
+        description="Administración de usuarios, roles y grupos integrados con Keycloak."
+        badge={<KeycloakStatusBadge enabled={canManageSecurity} />}
       />
+
+      {miAccesoQuery.isLoading ? (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" />
+          Verificando permisos de seguridad...
+        </div>
+      ) : miAccesoQuery.isError ? (
+        <ErrorAlert message={getApiErrorMessage(miAccesoQuery.error)} />
+      ) : (
+        miAccesoQuery.data && <MiAccesoCard acceso={miAccesoQuery.data} />
+      )}
+
+      {canManageSecurity && (
+        <Tabs defaultValue="usuarios" className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="usuarios">
+              <Users className="size-4" />
+              Usuarios
+            </TabsTrigger>
+            <TabsTrigger value="roles">
+              <Shield className="size-4" />
+              Roles
+            </TabsTrigger>
+            <TabsTrigger value="grupos">
+              <FolderTree className="size-4" />
+              Grupos
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="usuarios">
+            <UsuariosTab
+              currentUserId={miAccesoQuery.data?.user.sub ?? authUser?.id ?? ""}
+              availableRoles={availableRoles}
+              availableGrupos={availableGrupos}
+            />
+          </TabsContent>
+
+          <TabsContent value="roles">
+            <RolesTab />
+          </TabsContent>
+
+          <TabsContent value="grupos">
+            <GruposTab availableRoles={availableRoles} />
+          </TabsContent>
+        </Tabs>
+      )}
     </section>
   );
 }
