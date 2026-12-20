@@ -124,6 +124,22 @@ export class KeycloakAdminService {
     );
   }
 
+  async listAllUsers(pageSize = 200): Promise<KeycloakUserRepresentation[]> {
+    const all: KeycloakUserRepresentation[] = [];
+    let first = 0;
+
+    for (let page = 0; page < 50; page += 1) {
+      const batch = await this.listUsers({ first, max: pageSize });
+      all.push(...batch);
+      if (batch.length < pageSize) {
+        break;
+      }
+      first += batch.length;
+    }
+
+    return all;
+  }
+
   async countUsers(
     params: Pick<ListKeycloakUsersParams, 'search' | 'enabled'> = {},
   ): Promise<number> {
@@ -490,10 +506,15 @@ export class KeycloakAdminService {
       ? `/groups/${encodeURIComponent(params.parentId)}/children`
       : '/groups';
 
+    const body: Record<string, unknown> = { name };
+    if (params.attributes && Object.keys(params.attributes).length > 0) {
+      body.attributes = params.attributes;
+    }
+
     const response = await this.requestRaw(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name }),
+      body: JSON.stringify(body),
     });
 
     let createdId = this.extractIdFromLocation(
@@ -532,11 +553,20 @@ export class KeycloakAdminService {
   async updateGroup(
     groupId: string,
     name: string,
+    attributes?: Record<string, string[]>,
   ): Promise<KeycloakGroupRepresentation> {
+    const current = await this.getGroupById(groupId);
+    const mergedAttributes = attributes ?? current.attributes;
+    const payload: Record<string, unknown> = { name: name.trim() };
+
+    if (mergedAttributes && Object.keys(mergedAttributes).length > 0) {
+      payload.attributes = mergedAttributes;
+    }
+
     await this.requestVoid(`/groups/${encodeURIComponent(groupId)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: name.trim() }),
+      body: JSON.stringify(payload),
     });
 
     return this.getGroupById(groupId);

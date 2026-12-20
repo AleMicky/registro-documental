@@ -235,7 +235,15 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
               setIsFormOpen(false);
               setDefaultParentId(null);
               setActionError(null);
-              setActionSuccess(`Grupo "${created.path}" creado en Keycloak.`);
+              const alfrescoNote =
+                created.alfrescoSynced === true
+                  ? " y sincronizado con Alfresco"
+                  : created.alfrescoSynced === false
+                    ? " (Alfresco no disponible para sincronización automática)"
+                    : "";
+              setActionSuccess(
+                `Grupo "${created.path}" creado en Keycloak${alfrescoNote}.`,
+              );
             },
             onError: (error) => setActionError(getApiErrorMessage(error)),
           })
@@ -248,7 +256,15 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
                 setIsFormOpen(false);
                 setEditingGrupo(null);
                 setActionError(null);
-                setActionSuccess(`Grupo renombrado a "${updated.name}".`);
+                const alfrescoNote =
+                  updated.alfrescoSynced === true
+                    ? " y sincronizado con Alfresco"
+                    : updated.alfrescoSynced === false
+                      ? " (no se pudo sincronizar en Alfresco)"
+                      : "";
+                setActionSuccess(
+                  `Grupo renombrado a "${updated.name}"${alfrescoNote}.`,
+                );
               },
               onError: (error) => setActionError(getApiErrorMessage(error)),
             },
@@ -265,7 +281,7 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
       <ConfirmDialog
         open={Boolean(deletingGrupo)}
         title={`Eliminar grupo ${deletingGrupo?.name ?? ""}`}
-        description="El grupo y sus subgrupos serán eliminados de Keycloak. Los usuarios miembros conservarán sus cuentas pero perderán los roles heredados de este grupo."
+        description="El grupo y sus subgrupos serán eliminados de Keycloak y de Alfresco. Los usuarios miembros conservarán sus cuentas pero perderán los permisos heredados de este grupo."
         confirmLabel="Eliminar grupo"
         isLoading={deleteMutation.isPending}
         onCancel={() => setDeletingGrupo(null)}
@@ -276,7 +292,9 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
               const name = deletingGrupo.name;
               setDeletingGrupo(null);
               setActionError(null);
-              setActionSuccess(`Grupo "${name}" eliminado de Keycloak.`);
+              setActionSuccess(
+                `Grupo "${name}" eliminado de Keycloak y sincronizado en Alfresco.`,
+              );
             },
             onError: (error) => {
               setDeletingGrupo(null);

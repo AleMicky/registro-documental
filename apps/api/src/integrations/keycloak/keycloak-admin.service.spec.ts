@@ -250,6 +250,46 @@ describe('KeycloakAdminService', () => {
       expect(groups[0].subGroups?.[0].name).toBe('Contratos');
       expect(groups[0].subGroups?.[0].parentId).toBe('grp-root');
     });
+
+    it('preserva attributes al renombrar un grupo con updateGroup', async () => {
+      const existing = {
+        id: 'grp-1',
+        name: 'Legal',
+        path: '/Legal',
+        attributes: { alfrescoGroupId: ['GROUP_LEGAL'] },
+        subGroups: [],
+      };
+      const updated = {
+        ...existing,
+        name: 'Gerencia Legal',
+        path: '/Gerencia Legal',
+      };
+
+      fetchMock
+        .mockResolvedValueOnce(mockTokenResponse())
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify(existing), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        )
+        .mockResolvedValueOnce(new Response(null, { status: 204 }))
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify(updated), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+
+      const result = await service.updateGroup('grp-1', 'Gerencia Legal');
+      expect(result.name).toBe('Gerencia Legal');
+      const [, putInit] = fetchMock.mock.calls[2] as [string, RequestInit];
+      expect(putInit.method).toBe('PUT');
+      expect(JSON.parse(putInit.body as string)).toEqual({
+        name: 'Gerencia Legal',
+        attributes: { alfrescoGroupId: ['GROUP_LEGAL'] },
+      });
+    });
   });
 
   describe('mapeo de errores HTTP', () => {

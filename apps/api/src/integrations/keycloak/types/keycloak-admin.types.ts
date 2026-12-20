@@ -35,6 +35,7 @@ export interface KeycloakGroupRepresentation {
   subGroupCount?: number;
   subGroups?: KeycloakGroupRepresentation[];
   realmRoles?: string[];
+  attributes?: Record<string, string[]>;
 }
 
 export interface ListKeycloakUsersParams {
@@ -87,4 +88,5 @@ export interface ListKeycloakGroupsParams {
 export interface CreateKeycloakGroupParams {
   name: string;
   parentId?: string;
+  attributes?: Record<string, string[]>;
 }

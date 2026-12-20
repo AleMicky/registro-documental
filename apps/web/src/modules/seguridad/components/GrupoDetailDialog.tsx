@@ -134,9 +134,15 @@ export function GrupoDetailDialog({
     addMembersMutation.mutate(
       { id: grupo.id, userIds: values.userIds },
       {
-        onSuccess: () => {
+        onSuccess: (updated) => {
           membersForm.reset(DEFAULT_MEMBERS_VALUES);
-          setSuccessMessage("Miembro(s) agregados al grupo.");
+          const alfrescoNote =
+            updated.alfrescoSynced === true
+              ? " y sincronizados con Alfresco"
+              : updated.alfrescoSynced === false
+                ? " (no se pudo sincronizar con Alfresco)"
+                : "";
+          setSuccessMessage(`Miembro(s) agregados al grupo${alfrescoNote}.`);
         },
         onError: (error) => setErrorMessage(getApiErrorMessage(error)),
       },

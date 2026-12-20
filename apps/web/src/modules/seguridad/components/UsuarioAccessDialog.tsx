@@ -106,12 +106,20 @@ export function UsuarioAccessDialog({
         id: usuario.id,
         roles: values.roles,
       });
-      await syncGruposMutation.mutateAsync({
+      const updatedGroups = await syncGruposMutation.mutateAsync({
         id: usuario.id,
         groupIds: values.groupIds,
       });
       form.reset(values);
-      setSavedNotice("Roles y grupos actualizados correctamente.");
+      const alfrescoNote =
+        updatedGroups.alfrescoSynced === true
+          ? " y grupos sincronizados con Alfresco"
+          : updatedGroups.alfrescoSynced === false
+            ? " (no se pudo sincronizar membresías con Alfresco)"
+            : "";
+      setSavedNotice(
+        `Roles y grupos actualizados correctamente${alfrescoNote}.`,
+      );
     } catch (error) {
       setErrorMessage(getApiErrorMessage(error));
     }

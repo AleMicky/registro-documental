@@ -30,6 +30,7 @@ export interface SeguridadGrupoResumen {
   id: string;
   name: string;
   path: string;
+  alfrescoGroupId?: string;
 }
 
 export interface SeguridadGrupo extends SeguridadGrupoResumen {
@@ -37,6 +38,7 @@ export interface SeguridadGrupo extends SeguridadGrupoResumen {
   subGroupCount: number;
   subGroups: SeguridadGrupo[];
   realmRoles: string[];
+  alfrescoSynced?: boolean;
 }
 
 export interface SeguridadUsuario {
@@ -50,6 +52,7 @@ export interface SeguridadUsuario {
   enabled: boolean;
   createdAt: string | null;
   requiredActions: string[];
+  alfrescoSynced?: boolean;
 }
 
 export interface SeguridadUsuarioDetalle extends SeguridadUsuario {
@@ -126,4 +129,52 @@ export interface CreateGrupoPayload {
 
 export interface UpdateGrupoPayload {
   name: string;
+}
+
+export interface AlfrescoUsuarioImportable {
+  username: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  email: string;
+  enabled: boolean;
+  existsInKeycloak: boolean;
+  keycloakUserId: string | null;
+  isSystem: boolean;
+}
+
+export interface AlfrescoUsuariosPreviewResponse {
+  summary: {
+    totalAlfresco: number;
+    pendingImport: number;
+    alreadyInKeycloak: number;
+    systemExcluded: number;
+  };
+  users: AlfrescoUsuarioImportable[];
+}
+
+export interface ImportAlfrescoUsersPayload {
+  usernames?: string[];
+  defaultPassword: string;
+  temporaryPassword?: boolean;
+  roles?: string[];
+  syncGroups?: boolean;
+  includeDisabled?: boolean;
+}
+
+export interface ImportAlfrescoUserItemResult {
+  username: string;
+  status: "imported" | "skipped" | "failed";
+  keycloakUserId?: string;
+  groupsAssigned?: string[];
+  reason?: string;
+}
+
+export interface ImportAlfrescoUsersResult {
+  totalEvaluated: number;
+  importedCount: number;
+  skippedCount: number;
+  failedCount: number;
+  groupsCreatedCount: number;
+  items: ImportAlfrescoUserItemResult[];
 }

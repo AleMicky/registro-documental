@@ -20,6 +20,7 @@ import {
   KeycloakJwtGuard,
   type AuthenticatedUser,
 } from '../auth';
+import { ImportAlfrescoUsersDto } from './dto/alfresco-sync.dto';
 import {
   AddGrupoMiembrosDto,
   CreateGrupoDto,
@@ -39,6 +40,8 @@ import {
 import { SeguridadAdminGuard } from './guards/seguridad-admin.guard';
 import { SeguridadService } from './seguridad.service';
 import type {
+  AlfrescoUsuariosPreviewResponse,
+  ImportAlfrescoUsersResult,
   SeguridadAccesoResponse,
   SeguridadGrupo,
   SeguridadGrupoDetalle,
@@ -111,7 +114,10 @@ export class SeguridadController {
 
   @Patch('usuarios/:id')
   @UseGuards(SeguridadAdminGuard)
-  @ApiOperation({ summary: 'Actualizar datos y estado de un usuario en Keycloak' })
+  @ApiOperation({
+    summary:
+      'Actualizar datos y estado de un usuario en Keycloak y sincronizar en Alfresco',
+  })
   updateUsuario(
     @Param('id') id: string,
     @Body() dto: UpdateUsuarioDto,
@@ -122,11 +128,14 @@ export class SeguridadController {
 
   @Patch('usuarios/:id/password')
   @UseGuards(SeguridadAdminGuard)
-  @ApiOperation({ summary: 'Restablecer la contraseña de un usuario en Keycloak' })
+  @ApiOperation({
+    summary:
+      'Restablecer la contraseña de un usuario en Keycloak y sincronizar en Alfresco',
+  })
   resetUsuarioPassword(
     @Param('id') id: string,
     @Body() dto: ResetPasswordDto,
-  ): Promise<{ ok: boolean }> {
+  ): Promise<{ ok: boolean; alfrescoSynced?: boolean }> {
     return this.seguridadService.resetUsuarioPassword(id, dto);
   }
 
@@ -273,8 +282,34 @@ export class SeguridadController {
   @Delete('grupos/:id')
   @UseGuards(SeguridadAdminGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Eliminar un grupo de Keycloak' })
+  @ApiOperation({
+    summary: 'Eliminar un grupo de Keycloak y sincronizar su eliminación en Alfresco',
+  })
   deleteGrupo(@Param('id') id: string): Promise<void> {
     return this.seguridadService.deleteGrupo(id);
+  }
+
+  // ==================== SINCRONIZACIÓN / IMPORTACIÓN ALFRESCO ====================
+
+  @Get('alfresco/usuarios')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({
+    summary:
+      'Listar usuarios existentes en Alfresco indicando cuáles ya existen en Keycloak o están pendientes de importar',
+  })
+  listAlfrescoUsuariosParaImportar(): Promise<AlfrescoUsuariosPreviewResponse> {
+    return this.seguridadService.listAlfrescoUsuariosParaImportar();
+  }
+
+  @Post('alfresco/importar-usuarios')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({
+    summary:
+      'Importar usuarios existentes de Alfresco hacia Keycloak (con roles y grupos organizacionales opcionales)',
+  })
+  importarUsuariosAlfresco(
+    @Body() dto: ImportAlfrescoUsersDto,
+  ): Promise<ImportAlfrescoUsersResult> {
+    return this.seguridadService.importarUsuariosAlfresco(dto);
   }
 }

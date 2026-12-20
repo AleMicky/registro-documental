@@ -1,9 +1,12 @@
 import { api } from "@/lib/api";
 import type { PaginatedResponse } from "@/types/pagination.types";
 import type {
+  AlfrescoUsuariosPreviewResponse,
   CreateGrupoPayload,
   CreateRolPayload,
   CreateUsuarioPayload,
+  ImportAlfrescoUsersPayload,
+  ImportAlfrescoUsersResult,
   KeycloakHealthStatus,
   ListGruposParams,
   ListRolesParams,
@@ -76,8 +79,8 @@ export async function updateUsuario(
 export async function resetUsuarioPassword(
   id: string,
   payload: ResetPasswordPayload,
-): Promise<{ ok: boolean }> {
-  const { data } = await api.patch<{ ok: boolean }>(
+): Promise<{ ok: boolean; alfrescoSynced?: boolean }> {
+  const { data } = await api.patch<{ ok: boolean; alfrescoSynced?: boolean }>(
     `/seguridad/usuarios/${encodeURIComponent(id)}/password`,
     payload,
   );
@@ -220,4 +223,23 @@ export async function removeGrupoMiembro(
 
 export async function deleteGrupo(id: string): Promise<void> {
   await api.delete(`/seguridad/grupos/${encodeURIComponent(id)}`);
+}
+
+// ==================== IMPORTACIÓN ALFRESCO ====================
+
+export async function listAlfrescoUsuariosParaImportar(): Promise<AlfrescoUsuariosPreviewResponse> {
+  const { data } = await api.get<AlfrescoUsuariosPreviewResponse>(
+    "/seguridad/alfresco/usuarios",
+  );
+  return data;
+}
+
+export async function importarUsuariosAlfresco(
+  payload: ImportAlfrescoUsersPayload,
+): Promise<ImportAlfrescoUsersResult> {
+  const { data } = await api.post<ImportAlfrescoUsersResult>(
+    "/seguridad/alfresco/importar-usuarios",
+    payload,
+  );
+  return data;
 }

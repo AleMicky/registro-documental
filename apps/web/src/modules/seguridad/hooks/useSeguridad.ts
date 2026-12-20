@@ -12,6 +12,8 @@ import {
   getMiAcceso,
   getRolDetalle,
   getUsuarioDetalle,
+  importarUsuariosAlfresco,
+  listAlfrescoUsuariosParaImportar,
   listGrupos,
   listRoles,
   listUsuarios,
@@ -44,6 +46,7 @@ export const SEGURIDAD_KEYS = {
   rolDetalle: (name: string) => ["seguridad", "roles", name] as const,
   grupos: ["seguridad", "grupos"] as const,
   grupoDetalle: (id: string) => ["seguridad", "grupos", id] as const,
+  alfrescoImportPreview: ["seguridad", "alfresco", "usuarios"] as const,
 };
 
 export function useMiAccesoQuery() {
@@ -315,6 +318,31 @@ export function useDeleteGrupoMutation() {
     mutationFn: deleteGrupo,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: SEGURIDAD_KEYS.grupos });
+    },
+  });
+}
+
+// ==================== IMPORTACIÓN ALFRESCO ====================
+
+export function useAlfrescoImportPreviewQuery(enabled = false) {
+  return useQuery({
+    queryKey: SEGURIDAD_KEYS.alfrescoImportPreview,
+    queryFn: listAlfrescoUsuariosParaImportar,
+    enabled,
+  });
+}
+
+export function useImportarUsuariosAlfrescoMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: importarUsuariosAlfresco,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: SEGURIDAD_KEYS.usuarios });
+      await queryClient.invalidateQueries({ queryKey: SEGURIDAD_KEYS.grupos });
+      await queryClient.invalidateQueries({ queryKey: SEGURIDAD_KEYS.health });
+      await queryClient.invalidateQueries({
+        queryKey: SEGURIDAD_KEYS.alfrescoImportPreview,
+      });
     },
   });
 }

@@ -66,6 +66,56 @@ export interface AlfrescoSyncUserInput {
   username: string;
   email?: string;
   name?: string;
+  firstName?: string;
+  lastName?: string;
+  enabled?: boolean;
+  password?: string;
+}
+
+export interface AlfrescoUpdateUserInput {
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+  name?: string;
+  enabled?: boolean;
+  password?: string;
+  createIfMissing?: boolean;
+}
+
+export interface AlfrescoPerson {
+  id: string;
+  firstName: string;
+  lastName?: string;
+  displayName?: string;
+  email?: string;
+  enabled?: boolean;
+  emailNotificationsEnabled?: boolean;
+  jobTitle?: string;
+  description?: string;
+}
+
+export interface AlfrescoPersonList {
+  items: AlfrescoPerson[];
+  pagination: AlfrescoPagination;
+}
+
+export interface AlfrescoGroup {
+  id: string;
+  displayName: string;
+  isRoot?: boolean;
+  parentIds?: string[];
+  zones?: string[];
+}
+
+export interface AlfrescoGroupList {
+  items: AlfrescoGroup[];
+  pagination: AlfrescoPagination;
+}
+
+export interface AlfrescoEnsureGroupInput {
+  id?: string;
+  displayName: string;
+  parentGroupId?: string;
 }
 
 export interface AlfrescoUserSite {

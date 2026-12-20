@@ -1,4 +1,5 @@
 import {
+  Download,
   KeyRound,
   Pencil,
   Shield,
@@ -48,6 +49,7 @@ import type {
 } from "../types/seguridad.types";
 import { CreateUsuarioDialog } from "./CreateUsuarioDialog";
 import { EditUsuarioDialog } from "./EditUsuarioDialog";
+import { ImportAlfrescoUsersDialog } from "./ImportAlfrescoUsersDialog";
 import { ResetPasswordDialog } from "./ResetPasswordDialog";
 import { UsuarioAccessDialog } from "./UsuarioAccessDialog";
 
@@ -67,6 +69,7 @@ export function UsuariosTab({
   const [statusFilter, setStatusFilter] = useState("ALL");
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [editing, setEditing] = useState<SeguridadUsuario | null>(null);
   const [managingAccess, setManagingAccess] = useState<SeguridadUsuario | null>(
     null,
@@ -141,16 +144,29 @@ export function UsuariosTab({
               </Select>
             </div>
 
-            <Button
-              onClick={() => {
-                setActionError(null);
-                setActionSuccess(null);
-                setIsCreateOpen(true);
-              }}
-            >
-              <UserPlus className="mr-2 size-4" />
-              Nuevo usuario
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setActionError(null);
+                  setActionSuccess(null);
+                  setIsImportOpen(true);
+                }}
+              >
+                <Download className="mr-2 size-4" />
+                Importar de Alfresco
+              </Button>
+              <Button
+                onClick={() => {
+                  setActionError(null);
+                  setActionSuccess(null);
+                  setIsCreateOpen(true);
+                }}
+              >
+                <UserPlus className="mr-2 size-4" />
+                Nuevo usuario
+              </Button>
+            </div>
           </div>
         }
         isLoading={usuariosQuery.isLoading}
@@ -301,8 +317,14 @@ export function UsuariosTab({
               onSuccess: (updated) => {
                 setEditing(null);
                 setActionError(null);
+                const alfrescoNote =
+                  updated.alfrescoSynced === true
+                    ? " y sincronizado con Alfresco"
+                    : updated.alfrescoSynced === false
+                      ? " (Alfresco no disponible para sincronización automática)"
+                      : "";
                 setActionSuccess(
-                  `Usuario "${updated.username}" actualizado correctamente.`,
+                  `Usuario "${updated.username}" actualizado en Keycloak${alfrescoNote}.`,
                 );
               },
               onError: (error) => setActionError(getApiErrorMessage(error)),
@@ -319,18 +341,36 @@ export function UsuariosTab({
           resetPasswordMutation.mutate(
             { id, payload },
             {
-              onSuccess: () => {
+              onSuccess: (res) => {
                 const username = resettingPassword?.username ?? "";
                 setResettingPassword(null);
                 setActionError(null);
+                const alfrescoNote =
+                  res.alfrescoSynced === true
+                    ? " y sincronizada con Alfresco"
+                    : res.alfrescoSynced === false
+                      ? " (no se pudo sincronizar en Alfresco)"
+                      : "";
                 setActionSuccess(
-                  `Contraseña actualizada para "${username}".`,
+                  `Contraseña actualizada para "${username}"${alfrescoNote}.`,
                 );
               },
               onError: (error) => setActionError(getApiErrorMessage(error)),
             },
           )
         }
+      />
+
+      <ImportAlfrescoUsersDialog
+        open={isImportOpen}
+        availableRoles={availableRoles}
+        onOpenChange={setIsImportOpen}
+        onImported={(result) => {
+          setActionError(null);
+          setActionSuccess(
+            `Importación desde Alfresco completada: ${result.importedCount} importado(s), ${result.skippedCount} omitido(s), ${result.failedCount} error(es).`,
+          );
+        }}
       />
 
       <UsuarioAccessDialog
@@ -343,7 +383,7 @@ export function UsuariosTab({
       <ConfirmDialog
         open={Boolean(deleting)}
         title={`Eliminar usuario ${deleting?.username ?? ""}`}
-        description="Esta acción eliminará permanentemente la cuenta en Keycloak y revocará su acceso al sistema."
+        description="Esta acción eliminará permanentemente la cuenta en Keycloak, revocará su acceso al sistema y deshabilitará su cuenta en Alfresco."
         confirmLabel="Eliminar usuario"
         isLoading={deleteMutation.isPending}
         onCancel={() => setDeleting(null)}
@@ -354,7 +394,9 @@ export function UsuariosTab({
               const username = deleting.username;
               setDeleting(null);
               setActionError(null);
-              setActionSuccess(`Usuario "${username}" eliminado de Keycloak.`);
+              setActionSuccess(
+                `Usuario "${username}" eliminado de Keycloak y dado de baja en Alfresco.`,
+              );
             },
             onError: (error) => {
               setDeleting(null);

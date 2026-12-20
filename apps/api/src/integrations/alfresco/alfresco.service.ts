@@ -13,13 +13,19 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { buildAlfrescoConfig, type AlfrescoConfig } from '../../config';
 import type {
+  AlfrescoEnsureGroupInput,
   AlfrescoFolderPermissions,
+  AlfrescoGroup,
+  AlfrescoGroupList,
   AlfrescoHealthStatus,
   AlfrescoNode,
   AlfrescoNodeList,
   AlfrescoPagination,
+  AlfrescoPerson,
+  AlfrescoPersonList,
   AlfrescoSiteRole,
   AlfrescoSyncUserInput,
+  AlfrescoUpdateUserInput,
   AlfrescoUserSite,
   AlfrescoVersion,
   AlfrescoVersionList,
@@ -65,6 +71,9 @@ interface AlfrescoSiteContainerEntry {
 interface AlfrescoGroupEntry {
   id: string;
   displayName?: string;
+  isRoot?: boolean;
+  parentIds?: string[];
+  zones?: string[];
 }
 
 const WRITE_PERMISSIONS = new Set([
@@ -495,6 +504,55 @@ export class AlfrescoService {
     return `${this.alfrescoConfig.shareUrl}/page/document-details?nodeRef=workspace://SpacesStore/${cleanNodeId}`;
   }
 
+  async listPeople(
+    options: { skipCount?: number; maxItems?: number } = {},
+  ): Promise<AlfrescoPersonList> {
+    const url = this.buildCoreUrl('/people', {
+      skipCount: options.skipCount ?? 0,
+      maxItems: options.maxItems ?? 100,
+    });
+
+    const data = await this.requestJson<AlfrescoListResponse<AlfrescoPerson>>(
+      url,
+      { method: 'GET' },
+    );
+
+    return {
+      items: data.list.entries.map((item) => item.entry),
+      pagination: data.list.pagination,
+    };
+  }
+
+  async listAllPeople(pageSize = 100): Promise<AlfrescoPerson[]> {
+    const results: AlfrescoPerson[] = [];
+    let skipCount = 0;
+
+    for (let page = 0; page < 50; page += 1) {
+      const response = await this.listPeople({
+        skipCount,
+        maxItems: pageSize,
+      });
+      results.push(...response.items);
+
+      if (!response.pagination.hasMoreItems || response.items.length === 0) {
+        break;
+      }
+      skipCount += response.items.length;
+    }
+
+    return results;
+  }
+
+  async getPerson(personId: string): Promise<AlfrescoPerson> {
+    const username = personId.trim();
+    const url = this.buildCoreUrl(`/people/${encodeURIComponent(username)}`);
+    const data = await this.requestJson<AlfrescoEntryResponse<AlfrescoPerson>>(
+      url,
+      { method: 'GET' },
+    );
+    return data.entry;
+  }
+
   async ensureUserExists(
     user: AlfrescoSyncUserInput,
   ): Promise<{ personId: string; created: boolean }> {
@@ -518,16 +576,19 @@ export class AlfrescoService {
       }
     }
 
-    const { firstName, lastName } = this.splitDisplayName(user.name, username);
+    const split = this.splitDisplayName(user.name, username);
+    const firstName = user.firstName?.trim() || split.firstName;
+    const lastName =
+      user.lastName !== undefined ? user.lastName.trim() : split.lastName;
     const email = user.email?.trim() || `${username}@endeandina.local`;
-    const password = randomBytes(24).toString('base64url');
+    const password = user.password?.trim() || randomBytes(24).toString('base64url');
 
     const createBody: Record<string, unknown> = {
       id: username,
       firstName,
       email,
       password,
-      enabled: true,
+      enabled: user.enabled ?? true,
     };
     if (lastName) {
       createBody.lastName = lastName;
@@ -553,6 +614,366 @@ export class AlfrescoService {
         return { personId: username, created: false };
       }
       throw error;
+    }
+  }
+
+  async updateUser(
+    username: string,
+    params: AlfrescoUpdateUserInput,
+  ): Promise<{ personId: string; updated: boolean; created: boolean }> {
+    const cleanUsername = username.trim();
+    if (!cleanUsername) {
+      return { personId: '', updated: false, created: false };
+    }
+
+    const body: Record<string, unknown> = {};
+    if (params.firstName !== undefined) {
+      body.firstName = params.firstName.trim() || cleanUsername;
+    }
+    if (params.lastName !== undefined) {
+      body.lastName = params.lastName.trim();
+    }
+    if (params.email !== undefined) {
+      body.email = params.email.trim() || `${cleanUsername}@endeandina.local`;
+    }
+    if (params.enabled !== undefined) {
+      body.enabled = params.enabled;
+    }
+    if (params.password !== undefined && params.password.trim()) {
+      body.password = params.password;
+    }
+
+    if (Object.keys(body).length === 0) {
+      return { personId: cleanUsername, updated: false, created: false };
+    }
+
+    const url = this.buildCoreUrl(
+      `/people/${encodeURIComponent(cleanUsername)}`,
+    );
+
+    try {
+      const data = await this.requestJson<AlfrescoEntryResponse<AlfrescoPerson>>(
+        url,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(body),
+        },
+      );
+      return {
+        personId: data.entry.id || cleanUsername,
+        updated: true,
+        created: false,
+      };
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        if (params.createIfMissing !== false && params.enabled !== false) {
+          const ensured = await this.ensureUserExists({
+            username: cleanUsername,
+            firstName: params.firstName,
+            lastName: params.lastName,
+            name: params.name,
+            email: params.email,
+            enabled: params.enabled ?? true,
+            password: params.password,
+          });
+          return {
+            personId: ensured.personId,
+            updated: !ensured.created,
+            created: ensured.created,
+          };
+        }
+        return { personId: cleanUsername, updated: false, created: false };
+      }
+      throw error;
+    }
+  }
+
+  async deactivateUser(
+    username: string,
+  ): Promise<{ personId: string; deactivated: boolean }> {
+    const cleanUsername = username.trim();
+    if (!cleanUsername) {
+      return { personId: '', deactivated: false };
+    }
+
+    const result = await this.updateUser(cleanUsername, {
+      enabled: false,
+      createIfMissing: false,
+    });
+
+    if (result.updated) {
+      this.logger.log(
+        `Usuario "${cleanUsername}" deshabilitado (baja) en Alfresco.`,
+      );
+    }
+
+    return {
+      personId: cleanUsername,
+      deactivated: result.updated,
+    };
+  }
+
+  async listUserGroups(personId: string): Promise<AlfrescoGroup[]> {
+    const cleanPersonId = personId.trim();
+    if (!cleanPersonId) {
+      return [];
+    }
+
+    const url = this.buildCoreUrl(
+      `/people/${encodeURIComponent(cleanPersonId)}/groups`,
+      { maxItems: 200 },
+    );
+
+    try {
+      const data = await this.requestJson<
+        AlfrescoListResponse<AlfrescoGroupEntry>
+      >(url, { method: 'GET' });
+      return data.list.entries.map((item) => ({
+        id: item.entry.id,
+        displayName: item.entry.displayName || item.entry.id.replace(/^GROUP_/, ''),
+        isRoot: item.entry.isRoot,
+        parentIds: item.entry.parentIds,
+        zones: item.entry.zones,
+      }));
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        return [];
+      }
+      throw error;
+    }
+  }
+
+  toAlfrescoGroupId(nameOrId: string): string {
+    const trimmed = nameOrId.trim();
+    if (!trimmed) {
+      return 'GROUP_SIN_NOMBRE';
+    }
+
+    const withoutPrefix = trimmed.startsWith('GROUP_')
+      ? trimmed.slice('GROUP_'.length)
+      : trimmed;
+
+    const normalized = withoutPrefix
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9._-]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+
+    if (!normalized) {
+      return 'GROUP_GRUPO';
+    }
+
+    return trimmed.startsWith('GROUP_')
+      ? `GROUP_${normalized}`
+      : `GROUP_${normalized.toUpperCase()}`;
+  }
+
+  async listGroups(
+    options: { skipCount?: number; maxItems?: number; where?: string } = {},
+  ): Promise<AlfrescoGroupList> {
+    const url = this.buildCoreUrl('/groups', {
+      skipCount: options.skipCount ?? 0,
+      maxItems: options.maxItems ?? 100,
+      where: options.where,
+    });
+
+    const data = await this.requestJson<
+      AlfrescoListResponse<AlfrescoGroupEntry>
+    >(url, { method: 'GET' });
+
+    return {
+      items: data.list.entries.map((item) => ({
+        id: item.entry.id,
+        displayName:
+          item.entry.displayName || item.entry.id.replace(/^GROUP_/, ''),
+        isRoot: item.entry.isRoot,
+        parentIds: item.entry.parentIds,
+        zones: item.entry.zones,
+      })),
+      pagination: data.list.pagination,
+    };
+  }
+
+  async ensureGroupExists(
+    input: AlfrescoEnsureGroupInput,
+  ): Promise<{ id: string; displayName: string; created: boolean }> {
+    const displayName = input.displayName.trim();
+    const groupId = this.toAlfrescoGroupId(input.id || displayName);
+    const parentGroupId = input.parentGroupId
+      ? this.toAlfrescoGroupId(input.parentGroupId)
+      : undefined;
+
+    let created = false;
+    const getUrl = this.buildCoreUrl(`/groups/${encodeURIComponent(groupId)}`);
+
+    try {
+      await this.requestJson<AlfrescoEntryResponse<AlfrescoGroupEntry>>(getUrl, {
+        method: 'GET',
+      });
+    } catch (error) {
+      if (!(error instanceof NotFoundException)) {
+        throw error;
+      }
+
+      try {
+        await this.requestJson<AlfrescoEntryResponse<AlfrescoGroupEntry>>(
+          this.buildCoreUrl('/groups'),
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              id: groupId,
+              displayName: displayName || groupId.replace(/^GROUP_/, ''),
+            }),
+          },
+        );
+        created = true;
+        this.logger.log(
+          `Grupo "${groupId}" (${displayName}) creado en Alfresco.`,
+        );
+      } catch (createError) {
+        if (!(createError instanceof ConflictException)) {
+          throw createError;
+        }
+      }
+    }
+
+    if (parentGroupId && parentGroupId !== groupId) {
+      await this.addGroupMember(parentGroupId, groupId, 'GROUP');
+    }
+
+    return {
+      id: groupId,
+      displayName: displayName || groupId.replace(/^GROUP_/, ''),
+      created,
+    };
+  }
+
+  async updateGroup(
+    groupIdOrName: string,
+    displayName: string,
+  ): Promise<{ id: string; displayName: string }> {
+    const groupId = this.toAlfrescoGroupId(groupIdOrName);
+    const cleanDisplayName = displayName.trim();
+    const url = this.buildCoreUrl(`/groups/${encodeURIComponent(groupId)}`);
+
+    try {
+      const data = await this.requestJson<
+        AlfrescoEntryResponse<AlfrescoGroupEntry>
+      >(url, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          displayName: cleanDisplayName,
+        }),
+      });
+
+      return {
+        id: data.entry.id || groupId,
+        displayName: data.entry.displayName || cleanDisplayName,
+      };
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        const created = await this.ensureGroupExists({
+          id: groupId,
+          displayName: cleanDisplayName,
+        });
+        return { id: created.id, displayName: created.displayName };
+      }
+      throw error;
+    }
+  }
+
+  async deleteGroup(groupIdOrName: string, cascade = true): Promise<void> {
+    const groupId = this.toAlfrescoGroupId(groupIdOrName);
+    const url = this.buildCoreUrl(`/groups/${encodeURIComponent(groupId)}`, {
+      cascade,
+    });
+
+    const response = await this.executeFetch(url, {
+      method: 'DELETE',
+      headers: {
+        Authorization: this.authHeader,
+      },
+    });
+
+    if (response.status === 404) {
+      return;
+    }
+
+    if (!response.ok) {
+      await this.throwMappedError(response);
+    }
+  }
+
+  async addGroupMember(
+    groupIdOrName: string,
+    memberId: string,
+    memberType: 'PERSON' | 'GROUP' = 'PERSON',
+  ): Promise<void> {
+    const groupId = this.toAlfrescoGroupId(groupIdOrName);
+    const cleanMemberId =
+      memberType === 'GROUP'
+        ? this.toAlfrescoGroupId(memberId)
+        : memberId.trim();
+
+    if (!cleanMemberId) return;
+
+    const url = this.buildCoreUrl(
+      `/groups/${encodeURIComponent(groupId)}/members`,
+    );
+
+    try {
+      await this.requestJson<AlfrescoEntryResponse<{ id: string }>>(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          id: cleanMemberId,
+          memberType,
+        }),
+      });
+    } catch (error) {
+      if (error instanceof ConflictException) {
+        return;
+      }
+      throw error;
+    }
+  }
+
+  async removeGroupMember(
+    groupIdOrName: string,
+    memberId: string,
+  ): Promise<void> {
+    const groupId = this.toAlfrescoGroupId(groupIdOrName);
+    const cleanMemberId = memberId.trim();
+    if (!cleanMemberId) return;
+
+    const url = this.buildCoreUrl(
+      `/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(cleanMemberId)}`,
+    );
+
+    const response = await this.executeFetch(url, {
+      method: 'DELETE',
+      headers: {
+        Authorization: this.authHeader,
+      },
+    });
+
+    if (response.status === 404) {
+      return;
+    }
+
+    if (!response.ok) {
+      await this.throwMappedError(response);
     }
   }
 

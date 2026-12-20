@@ -19,6 +19,7 @@ describe('SeguridadService', () => {
     getConfig: ReturnType<typeof vi.fn>;
     checkHealth: ReturnType<typeof vi.fn>;
     listUsers: ReturnType<typeof vi.fn>;
+    listAllUsers: ReturnType<typeof vi.fn>;
     countUsers: ReturnType<typeof vi.fn>;
     getUserById: ReturnType<typeof vi.fn>;
     createUser: ReturnType<typeof vi.fn>;
@@ -50,6 +51,16 @@ describe('SeguridadService', () => {
   };
   let alfrescoService: {
     ensureUserExists: ReturnType<typeof vi.fn>;
+    updateUser: ReturnType<typeof vi.fn>;
+    deactivateUser: ReturnType<typeof vi.fn>;
+    listAllPeople: ReturnType<typeof vi.fn>;
+    listUserGroups: ReturnType<typeof vi.fn>;
+    toAlfrescoGroupId: ReturnType<typeof vi.fn>;
+    ensureGroupExists: ReturnType<typeof vi.fn>;
+    updateGroup: ReturnType<typeof vi.fn>;
+    deleteGroup: ReturnType<typeof vi.fn>;
+    addGroupMember: ReturnType<typeof vi.fn>;
+    removeGroupMember: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -64,6 +75,7 @@ describe('SeguridadService', () => {
       })),
       checkHealth: vi.fn(),
       listUsers: vi.fn(),
+      listAllUsers: vi.fn(),
       countUsers: vi.fn(),
       getUserById: vi.fn(),
       createUser: vi.fn(),
@@ -96,6 +108,26 @@ describe('SeguridadService', () => {
 
     alfrescoService = {
       ensureUserExists: vi.fn(),
+      updateUser: vi.fn(),
+      deactivateUser: vi.fn(),
+      listAllPeople: vi.fn(),
+      listUserGroups: vi.fn(),
+      toAlfrescoGroupId: vi.fn((name: string) =>
+        name.startsWith('GROUP_')
+          ? name
+          : `GROUP_${name
+              .trim()
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '')
+              .replace(/[^a-zA-Z0-9._-]+/g, '_')
+              .replace(/^_+|_+$/g, '')
+              .toUpperCase()}`,
+      ),
+      ensureGroupExists: vi.fn(),
+      updateGroup: vi.fn(),
+      deleteGroup: vi.fn(),
+      addGroupMember: vi.fn(),
+      removeGroupMember: vi.fn(),
     };
 
     service = new SeguridadService(
@@ -139,10 +171,22 @@ describe('SeguridadService', () => {
       keycloakAdmin.createUser.mockResolvedValueOnce(createdKcUser);
       keycloakAdmin.addUserRealmRoles.mockResolvedValueOnce(undefined);
       keycloakAdmin.addUserToGroup.mockResolvedValueOnce(undefined);
+      keycloakAdmin.getGroupById.mockResolvedValueOnce({
+        id: 'g-1',
+        name: 'Legal',
+        path: '/Legal',
+        attributes: { alfrescoGroupId: ['GROUP_LEGAL'] },
+      });
       alfrescoService.ensureUserExists.mockResolvedValueOnce({
         personId: 'carlos.ruiz',
         created: true,
       });
+      alfrescoService.ensureGroupExists.mockResolvedValueOnce({
+        id: 'GROUP_LEGAL',
+        displayName: 'Legal',
+        created: false,
+      });
+      alfrescoService.addGroupMember.mockResolvedValueOnce(undefined);
 
       keycloakAdmin.getUserById.mockResolvedValueOnce(createdKcUser);
       keycloakAdmin.getUserRealmRoles.mockResolvedValueOnce([
@@ -172,9 +216,18 @@ describe('SeguridadService', () => {
       expect(keycloakAdmin.addUserToGroup).toHaveBeenCalledWith('u-1', 'g-1');
       expect(alfrescoService.ensureUserExists).toHaveBeenCalledWith({
         username: 'carlos.ruiz',
+        firstName: 'Carlos',
+        lastName: 'Ruiz',
         name: 'Carlos Ruiz',
         email: 'carlos.ruiz@endeandina.bo',
+        enabled: true,
+        password: 'Password2026!',
       });
+      expect(alfrescoService.addGroupMember).toHaveBeenCalledWith(
+        'GROUP_LEGAL',
+        'carlos.ruiz',
+        'PERSON',
+      );
       expect(result.alfrescoSynced).toBe(true);
       expect(result.roles).toHaveLength(1);
       expect(result.groups).toHaveLength(1);
@@ -273,6 +326,311 @@ describe('SeguridadService', () => {
       ]);
       expect(keycloakAdmin.removeUserRealmRoles).toHaveBeenCalledWith('u-10', [
         { id: 'r-1', name: 'registro_operador' },
+      ]);
+    });
+  });
+
+  describe('sincronización de edición, baja y grupos con Alfresco', () => {
+    it('sincroniza edición y deshabilitación de usuario hacia Alfresco', async () => {
+      const updatedKcUser = {
+        id: 'u-20',
+        username: 'maria.lopez',
+        firstName: 'María Elena',
+        lastName: 'López',
+        email: 'mlopez@endeandina.bo',
+        enabled: false,
+      };
+      keycloakAdmin.updateUser.mockResolvedValueOnce(updatedKcUser);
+      alfrescoService.updateUser.mockResolvedValueOnce({
+        personId: 'maria.lopez',
+        updated: true,
+        created: false,
+      });
+
+      const result = await service.updateUsuario(
+        'u-20',
+        { firstName: 'María Elena', enabled: false },
+        adminActor,
+      );
+
+      expect(alfrescoService.updateUser).toHaveBeenCalledWith('maria.lopez', {
+        firstName: 'María Elena',
+        lastName: 'López',
+        name: 'María Elena López',
+        email: 'mlopez@endeandina.bo',
+        enabled: false,
+        createIfMissing: false,
+      });
+      expect(result.alfrescoSynced).toBe(true);
+    });
+
+    it('al eliminar usuario en Keycloak lo da de baja (deshabilita) en Alfresco', async () => {
+      keycloakAdmin.getUserById.mockResolvedValueOnce({
+        id: 'u-21',
+        username: 'pedro.soto',
+        enabled: true,
+      });
+      keycloakAdmin.deleteUser.mockResolvedValueOnce(undefined);
+      alfrescoService.deactivateUser.mockResolvedValueOnce({
+        personId: 'pedro.soto',
+        deactivated: true,
+      });
+
+      await service.deleteUsuario('u-21', adminActor);
+
+      expect(keycloakAdmin.deleteUser).toHaveBeenCalledWith('u-21');
+      expect(alfrescoService.deactivateUser).toHaveBeenCalledWith('pedro.soto');
+    });
+
+    it('sincroniza creación, renombrado y eliminación de grupos con Alfresco', async () => {
+      const createdGroup = {
+        id: 'g-10',
+        name: 'Gerencia Legal',
+        path: '/Gerencia Legal',
+        attributes: { alfrescoGroupId: ['GROUP_GERENCIA_LEGAL'] },
+        subGroups: [],
+      };
+      keycloakAdmin.createGroup.mockResolvedValueOnce(createdGroup);
+      alfrescoService.ensureGroupExists.mockResolvedValueOnce({
+        id: 'GROUP_GERENCIA_LEGAL',
+        displayName: 'Gerencia Legal',
+        created: true,
+      });
+      keycloakAdmin.getGroupById
+        .mockResolvedValueOnce(createdGroup) // getGrupoDetalle
+        .mockResolvedValueOnce(createdGroup) // updateGrupo current
+        .mockResolvedValueOnce({
+          ...createdGroup,
+          name: 'Gerencia Legal y Normativa',
+        }); // deleteGrupo current
+      keycloakAdmin.getGroupMembers.mockResolvedValueOnce([]);
+      keycloakAdmin.getGroupRealmRoles.mockResolvedValueOnce([]);
+
+      const created = await service.createGrupo({ name: 'Gerencia Legal' });
+      expect(created.alfrescoSynced).toBe(true);
+      expect(alfrescoService.ensureGroupExists).toHaveBeenCalledWith({
+        id: 'GROUP_GERENCIA_LEGAL',
+        displayName: 'Gerencia Legal',
+        parentGroupId: undefined,
+      });
+
+      keycloakAdmin.updateGroup.mockResolvedValueOnce({
+        ...createdGroup,
+        name: 'Gerencia Legal y Normativa',
+      });
+      alfrescoService.updateGroup.mockResolvedValueOnce({
+        id: 'GROUP_GERENCIA_LEGAL',
+        displayName: 'Gerencia Legal y Normativa',
+      });
+
+      const renamed = await service.updateGrupo('g-10', {
+        name: 'Gerencia Legal y Normativa',
+      });
+      expect(renamed.alfrescoSynced).toBe(true);
+      expect(alfrescoService.updateGroup).toHaveBeenCalledWith(
+        'GROUP_GERENCIA_LEGAL',
+        'Gerencia Legal y Normativa',
+      );
+
+      keycloakAdmin.deleteGroup.mockResolvedValueOnce(undefined);
+      alfrescoService.deleteGroup.mockResolvedValueOnce(undefined);
+      await service.deleteGrupo('g-10');
+      expect(alfrescoService.deleteGroup).toHaveBeenCalledWith(
+        'GROUP_GERENCIA_LEGAL',
+        true,
+      );
+    });
+
+    it('sincroniza diff de grupos de un usuario (altas y bajas) en Alfresco', async () => {
+      const kcUser = {
+        id: 'u-30',
+        username: 'luis.vega',
+        firstName: 'Luis',
+        lastName: 'Vega',
+        email: 'luis@endeandina.bo',
+        enabled: true,
+      };
+      const oldGroup = {
+        id: 'g-old',
+        name: 'Archivo',
+        path: '/Archivo',
+        attributes: { alfrescoGroupId: ['GROUP_ARCHIVO'] },
+      };
+      const newGroup = {
+        id: 'g-new',
+        name: 'Gerencia Legal',
+        path: '/Gerencia Legal',
+        attributes: { alfrescoGroupId: ['GROUP_GERENCIA_LEGAL'] },
+      };
+
+      keycloakAdmin.getUserById
+        .mockResolvedValueOnce(kcUser)
+        .mockResolvedValueOnce(kcUser);
+      keycloakAdmin.getUserGroups
+        .mockResolvedValueOnce([oldGroup])
+        .mockResolvedValueOnce([newGroup]);
+      keycloakAdmin.addUserToGroup.mockResolvedValueOnce(undefined);
+      keycloakAdmin.removeUserFromGroup.mockResolvedValueOnce(undefined);
+      keycloakAdmin.getGroupById.mockResolvedValueOnce(newGroup);
+      alfrescoService.ensureUserExists.mockResolvedValueOnce({
+        personId: 'luis.vega',
+        created: false,
+      });
+      alfrescoService.ensureGroupExists.mockResolvedValueOnce({
+        id: 'GROUP_GERENCIA_LEGAL',
+        displayName: 'Gerencia Legal',
+        created: false,
+      });
+      alfrescoService.addGroupMember.mockResolvedValueOnce(undefined);
+      alfrescoService.removeGroupMember.mockResolvedValueOnce(undefined);
+      keycloakAdmin.getUserRealmRoles.mockResolvedValueOnce([]);
+      keycloakAdmin.getUserEffectiveRealmRoles.mockResolvedValueOnce([]);
+
+      const result = await service.syncUsuarioGrupos('u-30', {
+        groupIds: ['g-new'],
+      });
+
+      expect(result.alfrescoSynced).toBe(true);
+      expect(alfrescoService.addGroupMember).toHaveBeenCalledWith(
+        'GROUP_GERENCIA_LEGAL',
+        'luis.vega',
+        'PERSON',
+      );
+      expect(alfrescoService.removeGroupMember).toHaveBeenCalledWith(
+        'GROUP_ARCHIVO',
+        'luis.vega',
+      );
+    });
+  });
+
+  describe('importación de usuarios desde Alfresco hacia Keycloak', () => {
+    it('lista preview clasificando pendientes, existentes y cuentas de sistema', async () => {
+      alfrescoService.listAllPeople.mockResolvedValueOnce([
+        { id: 'admin', firstName: 'Administrator', enabled: true },
+        { id: 'guest', firstName: 'Guest', enabled: false },
+        {
+          id: 'ana.silva',
+          firstName: 'Ana',
+          lastName: 'Silva',
+          email: 'ana@endeandina.bo',
+          enabled: true,
+        },
+        {
+          id: 'juan.perez',
+          firstName: 'Juan',
+          lastName: 'Pérez',
+          email: 'juan@endeandina.bo',
+          enabled: true,
+        },
+      ]);
+      keycloakAdmin.listAllUsers.mockResolvedValueOnce([
+        { id: 'kc-1', username: 'ana.silva', enabled: true },
+      ]);
+
+      const preview = await service.listAlfrescoUsuariosParaImportar();
+
+      expect(preview.summary).toEqual({
+        totalAlfresco: 4,
+        pendingImport: 1,
+        alreadyInKeycloak: 1,
+        systemExcluded: 2,
+      });
+      expect(preview.users[0].username).toBe('juan.perez');
+      expect(preview.users[0].existsInKeycloak).toBe(false);
+    });
+
+    it('importa usuarios pendientes de Alfresco a Keycloak junto con sus grupos organizacionales', async () => {
+      keycloakAdmin.listRealmRoles.mockResolvedValueOnce([
+        { id: 'r-consulta', name: 'registro_consulta' },
+      ]);
+      alfrescoService.listAllPeople.mockResolvedValueOnce([
+        { id: 'admin', firstName: 'Administrator', enabled: true },
+        {
+          id: 'ana.silva',
+          firstName: 'Ana',
+          lastName: 'Silva',
+          email: 'ana@endeandina.bo',
+          enabled: true,
+        },
+        {
+          id: 'juan.perez',
+          firstName: 'Juan',
+          lastName: 'Pérez',
+          email: 'juan@endeandina.bo',
+          enabled: true,
+        },
+      ]);
+      keycloakAdmin.listAllUsers.mockResolvedValueOnce([
+        { id: 'kc-ana', username: 'ana.silva', enabled: true },
+      ]);
+      keycloakAdmin.listGroups.mockResolvedValueOnce([]);
+      keycloakAdmin.createUser.mockResolvedValueOnce({
+        id: 'kc-juan',
+        username: 'juan.perez',
+        firstName: 'Juan',
+        lastName: 'Pérez',
+        email: 'juan@endeandina.bo',
+        enabled: true,
+      });
+      keycloakAdmin.addUserRealmRoles.mockResolvedValueOnce(undefined);
+      alfrescoService.listUserGroups.mockResolvedValueOnce([
+        { id: 'GROUP_EVERYONE', displayName: 'EVERYONE' },
+        {
+          id: 'GROUP_site_legal_SiteCollaborator',
+          displayName: 'site_legal_SiteCollaborator',
+        },
+        { id: 'GROUP_GERENCIA_LEGAL', displayName: 'Gerencia Legal' },
+      ]);
+      keycloakAdmin.createGroup.mockResolvedValueOnce({
+        id: 'kc-grp-legal',
+        name: 'Gerencia Legal',
+        path: '/Gerencia Legal',
+        attributes: { alfrescoGroupId: ['GROUP_GERENCIA_LEGAL'] },
+      });
+      keycloakAdmin.addUserToGroup.mockResolvedValueOnce(undefined);
+
+      const result = await service.importarUsuariosAlfresco({
+        defaultPassword: 'Temporal2026!',
+        temporaryPassword: true,
+        roles: ['registro_consulta'],
+        syncGroups: true,
+      });
+
+      expect(result.importedCount).toBe(1);
+      expect(result.skippedCount).toBe(1);
+      expect(result.failedCount).toBe(0);
+      expect(result.groupsCreatedCount).toBe(1);
+      expect(keycloakAdmin.createUser).toHaveBeenCalledWith({
+        username: 'juan.perez',
+        firstName: 'Juan',
+        lastName: 'Pérez',
+        email: 'juan@endeandina.bo',
+        enabled: true,
+        emailVerified: true,
+        password: 'Temporal2026!',
+        temporaryPassword: true,
+      });
+      expect(keycloakAdmin.createGroup).toHaveBeenCalledWith({
+        name: 'Gerencia Legal',
+        attributes: { alfrescoGroupId: ['GROUP_GERENCIA_LEGAL'] },
+      });
+      expect(keycloakAdmin.addUserToGroup).toHaveBeenCalledWith(
+        'kc-juan',
+        'kc-grp-legal',
+      );
+      expect(result.items).toEqual([
+        {
+          username: 'ana.silva',
+          status: 'skipped',
+          keycloakUserId: 'kc-ana',
+          reason: 'Ya existe en Keycloak.',
+        },
+        {
+          username: 'juan.perez',
+          status: 'imported',
+          keycloakUserId: 'kc-juan',
+          groupsAssigned: ['Gerencia Legal'],
+        },
       ]);
     });
   });

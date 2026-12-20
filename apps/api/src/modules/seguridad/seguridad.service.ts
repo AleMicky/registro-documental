@@ -4,7 +4,10 @@ import {
   Logger,
 } from '@nestjs/common';
 import { buildPaginatedResponse, type PaginatedResponse } from '../../common';
-import { AlfrescoService } from '../../integrations/alfresco';
+import {
+  AlfrescoService,
+  type AlfrescoPerson,
+} from '../../integrations/alfresco';
 import {
   KeycloakAdminService,
   type KeycloakGroupRepresentation,
@@ -13,6 +16,7 @@ import {
   type KeycloakUserRepresentation,
 } from '../../integrations/keycloak';
 import type { AuthenticatedUser } from '../auth';
+import type { ImportAlfrescoUsersDto } from './dto/alfresco-sync.dto';
 import type {
   AddGrupoMiembrosDto,
   CreateGrupoDto,
@@ -34,6 +38,10 @@ import type {
   UpdateUsuarioDto,
 } from './dto/usuario.dto';
 import type {
+  AlfrescoUsuarioImportable,
+  AlfrescoUsuariosPreviewResponse,
+  ImportAlfrescoUserItemResult,
+  ImportAlfrescoUsersResult,
   SeguridadAccesoResponse,
   SeguridadGrupo,
   SeguridadGrupoDetalle,
@@ -45,6 +53,8 @@ import type {
 } from './types/seguridad.types';
 
 const SYSTEM_ROLES = new Set(['offline_access', 'uma_authorization']);
+const ALFRESCO_SYSTEM_USERS = new Set(['guest', 'system', 'admin']);
+const ALFRESCO_GROUP_ID_ATTR = 'alfrescoGroupId';
 
 @Injectable()
 export class SeguridadService {
@@ -157,7 +167,10 @@ export class SeguridadService {
 
     let alfrescoSynced: boolean | undefined;
     if (dto.syncAlfresco !== false) {
-      alfrescoSynced = await this.tryProvisionAlfrescoUser(created);
+      alfrescoSynced = await this.tryProvisionAlfrescoUser(created, {
+        password: dto.password,
+        groupIds: dto.groupIds,
+      });
     }
 
     const detail = await this.getUsuarioDetalle(created.id);
@@ -185,19 +198,30 @@ export class SeguridadService {
       enabled: dto.enabled,
     });
 
-    return this.mapUsuario(updated);
+    const alfrescoSynced = await this.trySyncAlfrescoUserUpdate(updated);
+
+    return {
+      ...this.mapUsuario(updated),
+      alfrescoSynced,
+    };
   }
 
   async resetUsuarioPassword(
     userId: string,
     dto: ResetPasswordDto,
-  ): Promise<{ ok: boolean }> {
+  ): Promise<{ ok: boolean; alfrescoSynced?: boolean }> {
     await this.keycloakAdmin.resetUserPassword(
       userId,
       dto.password,
       dto.temporary ?? false,
     );
-    return { ok: true };
+
+    const alfrescoSynced = await this.trySyncAlfrescoUserPassword(
+      userId,
+      dto.password,
+    );
+
+    return { ok: true, alfrescoSynced };
   }
 
   async deleteUsuario(userId: string, actor: AuthenticatedUser): Promise<void> {
@@ -207,7 +231,9 @@ export class SeguridadService {
       );
     }
 
+    const user = await this.keycloakAdmin.getUserById(userId);
     await this.keycloakAdmin.deleteUser(userId);
+    await this.tryDeactivateAlfrescoUser(user.username);
   }
 
   async syncUsuarioRoles(
@@ -247,14 +273,18 @@ export class SeguridadService {
     userId: string,
     dto: SyncUsuarioGruposDto,
   ): Promise<SeguridadUsuarioDetalle> {
-    const currentGroups = await this.keycloakAdmin.getUserGroups(userId);
+    const [user, currentGroups] = await Promise.all([
+      this.keycloakAdmin.getUserById(userId),
+      this.keycloakAdmin.getUserGroups(userId),
+    ]);
     const currentIds = new Set(currentGroups.map((group) => group.id));
     const desiredIds = new Set(dto.groupIds);
 
     const toAdd = dto.groupIds.filter((id) => !currentIds.has(id));
-    const toRemove = currentGroups
-      .filter((group) => !desiredIds.has(group.id))
-      .map((group) => group.id);
+    const removedGroups = currentGroups.filter(
+      (group) => !desiredIds.has(group.id),
+    );
+    const toRemove = removedGroups.map((group) => group.id);
 
     await Promise.all([
       ...toAdd.map((groupId) =>
@@ -265,7 +295,17 @@ export class SeguridadService {
       ),
     ]);
 
-    return this.getUsuarioDetalle(userId);
+    const alfrescoSynced = await this.trySyncAlfrescoUserGroupDiff(
+      user,
+      toAdd,
+      removedGroups,
+    );
+
+    const detail = await this.getUsuarioDetalle(userId);
+    return {
+      ...detail,
+      alfrescoSynced,
+    };
   }
 
   // ==================== ROLES ====================
@@ -364,9 +404,17 @@ export class SeguridadService {
         ? await this.resolveRealmRolesByNames(dto.roles)
         : [];
 
+    const parentGroup = dto.parentId
+      ? await this.keycloakAdmin.getGroupById(dto.parentId)
+      : null;
+    const alfrescoGroupId = this.alfrescoService.toAlfrescoGroupId(dto.name);
+
     const created = await this.keycloakAdmin.createGroup({
       name: dto.name,
       parentId: dto.parentId,
+      attributes: {
+        [ALFRESCO_GROUP_ID_ATTR]: [alfrescoGroupId],
+      },
     });
 
     if (resolvedRoles.length > 0) {
@@ -376,19 +424,50 @@ export class SeguridadService {
       );
     }
 
-    return this.getGrupoDetalle(created.id);
+    const parentAlfrescoGroupId = parentGroup
+      ? this.resolveAlfrescoGroupId(parentGroup)
+      : undefined;
+    const alfrescoSynced = await this.tryProvisionAlfrescoGroup(
+      created,
+      parentAlfrescoGroupId,
+    );
+
+    const detail = await this.getGrupoDetalle(created.id);
+    return {
+      ...detail,
+      alfrescoSynced,
+    };
   }
 
   async updateGrupo(
     groupId: string,
     dto: UpdateGrupoDto,
   ): Promise<SeguridadGrupo> {
-    const updated = await this.keycloakAdmin.updateGroup(groupId, dto.name);
-    return this.mapGrupo(updated);
+    const current = await this.keycloakAdmin.getGroupById(groupId);
+    const alfrescoGroupId = this.resolveAlfrescoGroupId(current);
+
+    const updated = await this.keycloakAdmin.updateGroup(groupId, dto.name, {
+      ...current.attributes,
+      [ALFRESCO_GROUP_ID_ATTR]: [alfrescoGroupId],
+    });
+
+    const alfrescoSynced = await this.trySyncAlfrescoGroupUpdate(
+      alfrescoGroupId,
+      updated.name,
+    );
+
+    return {
+      ...this.mapGrupo(updated),
+      alfrescoSynced,
+    };
   }
 
   async deleteGrupo(groupId: string): Promise<void> {
+    const current = await this.keycloakAdmin.getGroupById(groupId);
+    const alfrescoGroupId = this.resolveAlfrescoGroupId(current);
+
     await this.keycloakAdmin.deleteGroup(groupId);
+    await this.tryDeleteAlfrescoGroup(alfrescoGroupId);
   }
 
   async syncGrupoRoles(
@@ -433,11 +512,244 @@ export class SeguridadService {
         this.keycloakAdmin.addUserToGroup(userId, groupId),
       ),
     );
-    return this.getGrupoDetalle(groupId);
+
+    const alfrescoSynced = await this.tryAddAlfrescoGroupMembers(
+      groupId,
+      dto.userIds,
+    );
+
+    const detail = await this.getGrupoDetalle(groupId);
+    return {
+      ...detail,
+      alfrescoSynced,
+    };
   }
 
   async removeGrupoMiembro(groupId: string, userId: string): Promise<void> {
+    const [group, user] = await Promise.all([
+      this.keycloakAdmin.getGroupById(groupId),
+      this.keycloakAdmin.getUserById(userId),
+    ]);
+
     await this.keycloakAdmin.removeUserFromGroup(userId, groupId);
+    await this.tryRemoveAlfrescoGroupMember(group, user.username);
+  }
+
+  // ==================== IMPORTACIÓN DESDE ALFRESCO ====================
+
+  async listAlfrescoUsuariosParaImportar(): Promise<AlfrescoUsuariosPreviewResponse> {
+    const [alfrescoPeople, keycloakUsers] = await Promise.all([
+      this.alfrescoService.listAllPeople(),
+      this.keycloakAdmin.listAllUsers(),
+    ]);
+
+    const keycloakByUsername = new Map(
+      keycloakUsers.map((user) => [user.username.toLowerCase(), user]),
+    );
+
+    const users: AlfrescoUsuarioImportable[] = alfrescoPeople
+      .map((person) => this.mapAlfrescoImportable(person, keycloakByUsername))
+      .sort((a, b) => {
+        const rank = (u: AlfrescoUsuarioImportable) => {
+          if (u.isSystem) return 3;
+          if (u.existsInKeycloak) return 2;
+          if (!u.enabled) return 1;
+          return 0;
+        };
+        const diff = rank(a) - rank(b);
+        return diff !== 0 ? diff : a.username.localeCompare(b.username, 'es');
+      });
+
+    const systemExcluded = users.filter((u) => u.isSystem).length;
+    const alreadyInKeycloak = users.filter(
+      (u) => !u.isSystem && u.existsInKeycloak,
+    ).length;
+    const pendingImport = users.filter(
+      (u) => !u.isSystem && !u.existsInKeycloak,
+    ).length;
+
+    return {
+      summary: {
+        totalAlfresco: users.length,
+        pendingImport,
+        alreadyInKeycloak,
+        systemExcluded,
+      },
+      users,
+    };
+  }
+
+  async importarUsuariosAlfresco(
+    dto: ImportAlfrescoUsersDto,
+  ): Promise<ImportAlfrescoUsersResult> {
+    const resolvedRoles =
+      dto.roles && dto.roles.length > 0
+        ? await this.resolveRealmRolesByNames(dto.roles)
+        : [];
+
+    const syncGroups = dto.syncGroups !== false;
+    const includeDisabled = dto.includeDisabled === true;
+    const temporaryPassword = dto.temporaryPassword !== false;
+
+    const [alfrescoPeople, keycloakUsers, existingGroups] = await Promise.all([
+      this.alfrescoService.listAllPeople(),
+      this.keycloakAdmin.listAllUsers(),
+      syncGroups
+        ? this.keycloakAdmin.listGroups({ first: 0, max: 500 })
+        : Promise.resolve([]),
+    ]);
+
+    const alfrescoByUsername = new Map(
+      alfrescoPeople.map((person) => [person.id.toLowerCase(), person]),
+    );
+    const keycloakByUsername = new Map(
+      keycloakUsers.map((user) => [user.username.toLowerCase(), user]),
+    );
+
+    const flatGroups = this.flattenKeycloakGroups(existingGroups);
+    const kcGroupsByAlfrescoId = new Map<string, KeycloakGroupRepresentation>();
+    const kcGroupsByName = new Map<string, KeycloakGroupRepresentation>();
+    for (const group of flatGroups) {
+      const alfId = this.resolveAlfrescoGroupId(group);
+      kcGroupsByAlfrescoId.set(alfId.toLowerCase(), group);
+      kcGroupsByName.set(group.name.toLowerCase(), group);
+    }
+
+    const requestedUsernames =
+      dto.usernames && dto.usernames.length > 0
+        ? dto.usernames.map((u) => u.trim()).filter(Boolean)
+        : null;
+
+    const items: ImportAlfrescoUserItemResult[] = [];
+    let importedCount = 0;
+    let skippedCount = 0;
+    let failedCount = 0;
+    let groupsCreatedCount = 0;
+
+    const candidates: AlfrescoPerson[] = [];
+    if (requestedUsernames) {
+      for (const requested of requestedUsernames) {
+        const person = alfrescoByUsername.get(requested.toLowerCase());
+        if (!person) {
+          failedCount += 1;
+          items.push({
+            username: requested,
+            status: 'failed',
+            reason: 'El usuario no existe en Alfresco.',
+          });
+        } else {
+          candidates.push(person);
+        }
+      }
+    } else {
+      for (const person of alfrescoPeople) {
+        if (this.isAlfrescoSystemUser(person.id)) {
+          continue;
+        }
+        if (person.enabled === false && !includeDisabled) {
+          continue;
+        }
+        candidates.push(person);
+      }
+    }
+
+    for (const person of candidates) {
+      const existingKc = keycloakByUsername.get(person.id.toLowerCase());
+      if (existingKc) {
+        skippedCount += 1;
+        items.push({
+          username: person.id,
+          status: 'skipped',
+          keycloakUserId: existingKc.id,
+          reason: 'Ya existe en Keycloak.',
+        });
+        continue;
+      }
+
+      try {
+        const createdKc = await this.keycloakAdmin.createUser({
+          username: person.id,
+          firstName: person.firstName?.trim() || undefined,
+          lastName: person.lastName?.trim() || undefined,
+          email: person.email?.trim() || undefined,
+          enabled: person.enabled !== false,
+          emailVerified: true,
+          password: dto.defaultPassword,
+          temporaryPassword,
+        });
+
+        keycloakByUsername.set(person.id.toLowerCase(), createdKc);
+
+        if (resolvedRoles.length > 0) {
+          await this.keycloakAdmin.addUserRealmRoles(
+            createdKc.id,
+            resolvedRoles.map((role) => ({ id: role.id, name: role.name })),
+          );
+        }
+
+        const groupsAssigned: string[] = [];
+        if (syncGroups) {
+          const alfrescoGroups = await this.alfrescoService.listUserGroups(
+            person.id,
+          );
+          const customGroups = alfrescoGroups.filter(
+            (group) => !this.isAlfrescoSystemGroup(group.id),
+          );
+
+          for (const alfGroup of customGroups) {
+            const groupName =
+              alfGroup.displayName?.trim() ||
+              alfGroup.id.replace(/^GROUP_/, '');
+
+            let kcGroup =
+              kcGroupsByAlfrescoId.get(alfGroup.id.toLowerCase()) ??
+              kcGroupsByName.get(groupName.toLowerCase());
+
+            if (!kcGroup) {
+              kcGroup = await this.keycloakAdmin.createGroup({
+                name: groupName,
+                attributes: {
+                  [ALFRESCO_GROUP_ID_ATTR]: [alfGroup.id],
+                },
+              });
+              kcGroupsByAlfrescoId.set(alfGroup.id.toLowerCase(), kcGroup);
+              kcGroupsByName.set(kcGroup.name.toLowerCase(), kcGroup);
+              groupsCreatedCount += 1;
+            }
+
+            await this.keycloakAdmin.addUserToGroup(createdKc.id, kcGroup.id);
+            groupsAssigned.push(kcGroup.name);
+          }
+        }
+
+        importedCount += 1;
+        items.push({
+          username: person.id,
+          status: 'imported',
+          keycloakUserId: createdKc.id,
+          groupsAssigned,
+        });
+      } catch (error) {
+        failedCount += 1;
+        items.push({
+          username: person.id,
+          status: 'failed',
+          reason:
+            error instanceof Error
+              ? error.message
+              : 'Error inesperado al importar el usuario.',
+        });
+      }
+    }
+
+    return {
+      totalEvaluated: items.length,
+      importedCount,
+      skippedCount,
+      failedCount,
+      groupsCreatedCount,
+      items,
+    };
   }
 
   // ==================== HELPERS ====================
@@ -492,6 +804,7 @@ export class SeguridadService {
 
   private async tryProvisionAlfrescoUser(
     user: KeycloakUserRepresentation,
+    options: { password?: string; groupIds?: string[] } = {},
   ): Promise<boolean> {
     try {
       const fullName = [user.firstName, user.lastName]
@@ -501,9 +814,34 @@ export class SeguridadService {
 
       await this.alfrescoService.ensureUserExists({
         username: user.username,
+        firstName: user.firstName,
+        lastName: user.lastName,
         name: fullName || user.username,
         email: user.email,
+        enabled: user.enabled,
+        password: options.password,
       });
+
+      if (options.groupIds && options.groupIds.length > 0) {
+        const groups = await Promise.all(
+          options.groupIds.map((groupId) =>
+            this.keycloakAdmin.getGroupById(groupId),
+          ),
+        );
+        for (const group of groups) {
+          const alfGroupId = this.resolveAlfrescoGroupId(group);
+          await this.alfrescoService.ensureGroupExists({
+            id: alfGroupId,
+            displayName: group.name,
+          });
+          await this.alfrescoService.addGroupMember(
+            alfGroupId,
+            user.username,
+            'PERSON',
+          );
+        }
+      }
+
       return true;
     } catch (error) {
       this.logger.warn(
@@ -513,6 +851,316 @@ export class SeguridadService {
       );
       return false;
     }
+  }
+
+  private async trySyncAlfrescoUserUpdate(
+    user: KeycloakUserRepresentation,
+  ): Promise<boolean> {
+    try {
+      const fullName = [user.firstName, user.lastName]
+        .filter(Boolean)
+        .join(' ')
+        .trim();
+
+      await this.alfrescoService.updateUser(user.username, {
+        firstName: user.firstName,
+        lastName: user.lastName,
+        name: fullName || user.username,
+        email: user.email,
+        enabled: user.enabled,
+        createIfMissing: user.enabled,
+      });
+      return true;
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo sincronizar la edición del usuario "${user.username}" en Alfresco: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return false;
+    }
+  }
+
+  private async trySyncAlfrescoUserPassword(
+    userId: string,
+    password: string,
+  ): Promise<boolean> {
+    try {
+      const user = await this.keycloakAdmin.getUserById(userId);
+      await this.alfrescoService.updateUser(user.username, {
+        password,
+        createIfMissing: false,
+      });
+      return true;
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo sincronizar la contraseña del usuario "${userId}" en Alfresco: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return false;
+    }
+  }
+
+  private async tryDeactivateAlfrescoUser(username: string): Promise<boolean> {
+    try {
+      await this.alfrescoService.deactivateUser(username);
+      return true;
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo dar de baja al usuario "${username}" en Alfresco: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return false;
+    }
+  }
+
+  private async tryProvisionAlfrescoGroup(
+    group: KeycloakGroupRepresentation,
+    parentAlfrescoGroupId?: string,
+  ): Promise<boolean> {
+    try {
+      const alfrescoGroupId = this.resolveAlfrescoGroupId(group);
+      await this.alfrescoService.ensureGroupExists({
+        id: alfrescoGroupId,
+        displayName: group.name,
+        parentGroupId: parentAlfrescoGroupId,
+      });
+      return true;
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo crear el grupo "${group.name}" en Alfresco: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return false;
+    }
+  }
+
+  private async trySyncAlfrescoGroupUpdate(
+    alfrescoGroupId: string,
+    displayName: string,
+  ): Promise<boolean> {
+    try {
+      await this.alfrescoService.updateGroup(alfrescoGroupId, displayName);
+      return true;
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo actualizar el grupo "${alfrescoGroupId}" en Alfresco: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return false;
+    }
+  }
+
+  private async tryDeleteAlfrescoGroup(
+    alfrescoGroupId: string,
+  ): Promise<boolean> {
+    try {
+      await this.alfrescoService.deleteGroup(alfrescoGroupId, true);
+      return true;
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo eliminar el grupo "${alfrescoGroupId}" en Alfresco: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return false;
+    }
+  }
+
+  private async trySyncAlfrescoUserGroupDiff(
+    user: KeycloakUserRepresentation,
+    addedGroupIds: string[],
+    removedGroups: KeycloakGroupRepresentation[],
+  ): Promise<boolean> {
+    if (addedGroupIds.length === 0 && removedGroups.length === 0) {
+      return true;
+    }
+
+    try {
+      if (addedGroupIds.length > 0) {
+        const fullName = [user.firstName, user.lastName]
+          .filter(Boolean)
+          .join(' ')
+          .trim();
+
+        await this.alfrescoService.ensureUserExists({
+          username: user.username,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          name: fullName || user.username,
+          email: user.email,
+          enabled: user.enabled,
+        });
+
+        const addedGroups = await Promise.all(
+          addedGroupIds.map((groupId) =>
+            this.keycloakAdmin.getGroupById(groupId),
+          ),
+        );
+
+        for (const group of addedGroups) {
+          const alfGroupId = this.resolveAlfrescoGroupId(group);
+          await this.alfrescoService.ensureGroupExists({
+            id: alfGroupId,
+            displayName: group.name,
+          });
+          await this.alfrescoService.addGroupMember(
+            alfGroupId,
+            user.username,
+            'PERSON',
+          );
+        }
+      }
+
+      for (const group of removedGroups) {
+        const alfGroupId = this.resolveAlfrescoGroupId(group);
+        await this.alfrescoService.removeGroupMember(alfGroupId, user.username);
+      }
+
+      return true;
+    } catch (error) {
+      this.logger.warn(
+        `No se pudieron sincronizar los grupos del usuario "${user.username}" en Alfresco: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return false;
+    }
+  }
+
+  private async tryAddAlfrescoGroupMembers(
+    groupId: string,
+    userIds: string[],
+  ): Promise<boolean> {
+    try {
+      const [group, users] = await Promise.all([
+        this.keycloakAdmin.getGroupById(groupId),
+        Promise.all(
+          userIds.map((userId) => this.keycloakAdmin.getUserById(userId)),
+        ),
+      ]);
+
+      const alfGroupId = this.resolveAlfrescoGroupId(group);
+      await this.alfrescoService.ensureGroupExists({
+        id: alfGroupId,
+        displayName: group.name,
+      });
+
+      for (const user of users) {
+        const fullName = [user.firstName, user.lastName]
+          .filter(Boolean)
+          .join(' ')
+          .trim();
+
+        await this.alfrescoService.ensureUserExists({
+          username: user.username,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          name: fullName || user.username,
+          email: user.email,
+          enabled: user.enabled,
+        });
+        await this.alfrescoService.addGroupMember(
+          alfGroupId,
+          user.username,
+          'PERSON',
+        );
+      }
+
+      return true;
+    } catch (error) {
+      this.logger.warn(
+        `No se pudieron sincronizar los nuevos miembros del grupo "${groupId}" en Alfresco: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return false;
+    }
+  }
+
+  private async tryRemoveAlfrescoGroupMember(
+    group: KeycloakGroupRepresentation,
+    username: string,
+  ): Promise<boolean> {
+    try {
+      const alfGroupId = this.resolveAlfrescoGroupId(group);
+      await this.alfrescoService.removeGroupMember(alfGroupId, username);
+      return true;
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo quitar al usuario "${username}" del grupo "${group.name}" en Alfresco: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return false;
+    }
+  }
+
+  private resolveAlfrescoGroupId(group: KeycloakGroupRepresentation): string {
+    const stored = group.attributes?.[ALFRESCO_GROUP_ID_ATTR]?.[0]?.trim();
+    if (stored) {
+      return stored;
+    }
+    return this.alfrescoService.toAlfrescoGroupId(group.name);
+  }
+
+  private isAlfrescoSystemUser(username: string): boolean {
+    return ALFRESCO_SYSTEM_USERS.has(username.trim().toLowerCase());
+  }
+
+  private isAlfrescoSystemGroup(groupId: string): boolean {
+    const upper = groupId.trim().toUpperCase();
+    return (
+      upper === 'GROUP_EVERYONE' ||
+      upper.startsWith('GROUP_SITE_') ||
+      upper.startsWith('GROUP_ALFRESCO_') ||
+      upper === 'GROUP_EMAIL_CONTRIBUTORS'
+    );
+  }
+
+  private flattenKeycloakGroups(
+    groups: KeycloakGroupRepresentation[],
+  ): KeycloakGroupRepresentation[] {
+    const flat: KeycloakGroupRepresentation[] = [];
+    const visit = (items: KeycloakGroupRepresentation[]) => {
+      for (const item of items) {
+        flat.push(item);
+        if (item.subGroups && item.subGroups.length > 0) {
+          visit(item.subGroups);
+        }
+      }
+    };
+    visit(groups);
+    return flat;
+  }
+
+  private mapAlfrescoImportable(
+    person: AlfrescoPerson,
+    keycloakByUsername: Map<string, KeycloakUserRepresentation>,
+  ): AlfrescoUsuarioImportable {
+    const firstName = person.firstName?.trim() ?? '';
+    const lastName = person.lastName?.trim() ?? '';
+    const fullName =
+      person.displayName?.trim() ||
+      [firstName, lastName].filter(Boolean).join(' ').trim() ||
+      person.id;
+    const existingKc = keycloakByUsername.get(person.id.toLowerCase());
+
+    return {
+      username: person.id,
+      firstName,
+      lastName,
+      fullName,
+      email: person.email?.trim() ?? '',
+      enabled: person.enabled !== false,
+      existsInKeycloak: Boolean(existingKc),
+      keycloakUserId: existingKc?.id ?? null,
+      isSystem: this.isAlfrescoSystemUser(person.id),
+    };
   }
 
   private mapUsuario(user: KeycloakUserRepresentation): SeguridadUsuario {
@@ -556,6 +1204,7 @@ export class SeguridadService {
       id: group.id,
       name: group.name,
       path: group.path,
+      alfrescoGroupId: group.attributes?.[ALFRESCO_GROUP_ID_ATTR]?.[0],
     };
   }
 
@@ -568,6 +1217,7 @@ export class SeguridadService {
       id: group.id,
       name: group.name,
       path: group.path,
+      alfrescoGroupId: group.attributes?.[ALFRESCO_GROUP_ID_ATTR]?.[0],
       parentId: group.parentId,
       subGroupCount: subGroups.length,
       subGroups,
