@@ -23,6 +23,7 @@ import {
 import {
   sugerirCodigoDocumental,
   useAreasQuery,
+  useMetadatosCamposQuery,
   useTiposDocumentalesQuery,
 } from "@/modules/catalogos";
 import type { Expediente } from "@/modules/expedientes";
@@ -42,6 +43,8 @@ import type {
   FolderDocumentItem,
   UpdateDocumentoPayload,
 } from "../types/documento.types";
+import { validateDynamicMetadatos } from "../utils/metadatos.utils";
+import { DynamicMetadatosFields } from "./DynamicMetadatosFields";
 
 const NONE_VALUE = "__NONE__";
 
@@ -83,6 +86,10 @@ function FichaFormBody({
     : target.item.nombreArchivo.replace(/\.[^.]+$/, "");
 
   const [isSuggestingCode, setIsSuggestingCode] = useState(false);
+  const [metaValues, setMetaValues] = useState<Record<string, unknown>>(
+    () => doc?.metadatos ?? {},
+  );
+  const [metaErrors, setMetaErrors] = useState<Record<string, string>>({});
   const areasQuery = useAreasQuery(true);
   const tiposQuery = useTiposDocumentalesQuery(true);
   const catalogAreas = areasQuery.data ?? [];
@@ -111,6 +118,14 @@ function FichaFormBody({
     name: "area",
   });
 
+  const metadatosQuery = useMetadatosCamposQuery({
+    tipoDocumentalCodigo:
+      selectedTipo && selectedTipo !== NONE_VALUE ? selectedTipo : undefined,
+    soloActivos: true,
+    incluirGlobales: true,
+  });
+  const metadatosCampos = metadatosQuery.data ?? [];
+
   const handleSuggestCode = async () => {
     if (!selectedTipo || selectedTipo === NONE_VALUE) return;
     setIsSuggestingCode(true);
@@ -123,6 +138,16 @@ function FichaFormBody({
   };
 
   const handleSubmit = (values: DocumentoFichaFormValues) => {
+    const metaValidation = validateDynamicMetadatos(
+      metadatosCampos,
+      metaValues,
+    );
+    if (!metaValidation.valid) {
+      setMetaErrors(metaValidation.errors);
+      return;
+    }
+    setMetaErrors({});
+
     const tipoDocumental =
       values.tipoDocumental && values.tipoDocumental !== NONE_VALUE
         ? values.tipoDocumental
@@ -144,6 +169,7 @@ function FichaFormBody({
         area: values.area,
         confidencialidad,
         estado: values.estado,
+        metadatos: metaValidation.normalized,
       });
     } else {
       onCatalog({
@@ -155,6 +181,7 @@ function FichaFormBody({
         area: values.area || undefined,
         confidencialidad,
         expedienteId,
+        metadatos: metaValidation.normalized,
       });
     }
   };
@@ -410,6 +437,22 @@ function FichaFormBody({
         </div>
       </div>
 
+      <DynamicMetadatosFields
+        campos={metadatosCampos}
+        values={metaValues}
+        errors={metaErrors}
+        disabled={isSubmitting}
+        onChange={(clave, value) => {
+          setMetaValues((prev) => ({ ...prev, [clave]: value }));
+          setMetaErrors((prev) => {
+            if (!prev[clave]) return prev;
+            const next = { ...prev };
+            delete next[clave];
+            return next;
+          });
+        }}
+      />
+
       <DialogFooter>
         <Button
           type="button"
@@ -446,7 +489,7 @@ export function DocumentoFichaDialog({
         if (!nextOpen && !isSubmitting) onClose();
       }}
     >
-      <DialogContent className="w-[95vw] sm:max-w-2xl">
+      <DialogContent className="w-[95vw] sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>
             {isEdit

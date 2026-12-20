@@ -1,8 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsEnum,
   IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -13,6 +15,21 @@ import {
   DocumentoConfidencialidad,
   DocumentoEstado,
 } from '../entities/documento.entity';
+
+function parseMetadatosInput(value: unknown): unknown {
+  if (value === undefined || value === null || value === '') {
+    return undefined;
+  }
+  if (typeof value === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(value);
+      return parsed;
+    } catch {
+      return value;
+    }
+  }
+  return value;
+}
 
 export class CreateDocumentoDto {
   @ApiPropertyOptional({
@@ -87,6 +104,19 @@ export class CreateDocumentoDto {
   @IsOptional()
   @IsString()
   comment?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Metadatos dinámicos parametrizables (objeto JSON o JSON serializado en multipart/form-data)',
+    type: 'object',
+    additionalProperties: true,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseMetadatosInput(value))
+  @IsObject({
+    message: 'El campo "metadatos" debe ser un objeto JSON válido.',
+  })
+  metadatos?: Record<string, unknown>;
 }
 
 export class UpdateDocumentoDto {
@@ -130,6 +160,18 @@ export class UpdateDocumentoDto {
   @IsNotEmpty({ message: 'El nombre de archivo no puede estar vacío.' })
   @MaxLength(255)
   nombreArchivo?: string;
+
+  @ApiPropertyOptional({
+    description: 'Metadatos dinámicos actualizados',
+    type: 'object',
+    additionalProperties: true,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseMetadatosInput(value))
+  @IsObject({
+    message: 'El campo "metadatos" debe ser un objeto JSON válido.',
+  })
+  metadatos?: Record<string, unknown>;
 }
 
 export class UploadNewVersionDto {
@@ -233,6 +275,18 @@ export class CatalogarDocumentoDto {
   @IsOptional()
   @IsEnum(DocumentoConfidencialidad)
   confidencialidad?: DocumentoConfidencialidad;
+
+  @ApiPropertyOptional({
+    description: 'Metadatos dinámicos del documento',
+    type: 'object',
+    additionalProperties: true,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseMetadatosInput(value))
+  @IsObject({
+    message: 'El campo "metadatos" debe ser un objeto JSON válido.',
+  })
+  metadatos?: Record<string, unknown>;
 }
 
 export class MoveDocumentoDto {
@@ -288,4 +342,13 @@ export class BuscarDocumentosQueryDto {
   @IsOptional()
   @IsUUID('4')
   expedienteId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Filtros por metadatos dinámicos en formato JSON serializado (ej. {"gestion":"2026","organo_emisor":"Directorio"})',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  meta?: string;
 }

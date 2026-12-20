@@ -24,6 +24,7 @@ import {
 } from '../../integrations/alfresco';
 import { AuditoriaService } from '../auditoria';
 import type { AuthenticatedUser } from '../auth';
+import { CatalogosService } from '../catalogos';
 import { ExpedienteEstado, ExpedientesService } from '../expedientes';
 import type {
   BuscarDocumentosQueryDto,
@@ -95,6 +96,7 @@ export class DocumentosService {
     private readonly alfrescoService: AlfrescoService,
     @Optional() private readonly configService?: ConfigService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
+    @Optional() private readonly catalogosService?: CatalogosService,
   ) {
     const rawRoles =
       this.configService?.get<string>(
@@ -152,6 +154,13 @@ export class DocumentosService {
         );
       }
     }
+
+    const normalizedMetadatos = this.catalogosService
+      ? await this.catalogosService.validarYNormalizarMetadatos(
+          dto.tipoDocumental,
+          dto.metadatos,
+        )
+      : (dto.metadatos ?? {});
 
     let targetParentId = dto.parentFolderId;
     let targetRelativePath = dto.relativePath;
@@ -238,6 +247,7 @@ export class DocumentosService {
       alfrescoPath,
       versionLabel,
       estado: DocumentoEstado.ACTIVO,
+      metadatos: normalizedMetadatos,
       ...buildCreateAudit(user),
     });
 
@@ -499,6 +509,13 @@ export class DocumentosService {
       );
     }
 
+    const normalizedMetadatos = this.catalogosService
+      ? await this.catalogosService.validarYNormalizarMetadatos(
+          dto.tipoDocumental,
+          dto.metadatos,
+        )
+      : (dto.metadatos ?? {});
+
     await this.alfrescoService
       .updateNode(cleanNodeId, {
         title: dto.titulo.trim(),
@@ -532,6 +549,7 @@ export class DocumentosService {
       alfrescoPath,
       versionLabel: this.extractVersionLabel(node.properties),
       estado: DocumentoEstado.ACTIVO,
+      metadatos: normalizedMetadatos,
       ...buildCreateAudit(user),
     });
 
@@ -778,12 +796,33 @@ export class DocumentosService {
       });
     }
 
+    const metaFilters = this.parseMetaFilters(query.meta);
+    metaFilters.forEach(([key, val], index) => {
+      const keyParam = `metaKey${index}`;
+      const valParam = `metaVal${index}`;
+      if (val === 'true' || val === 'false') {
+        qb.andWhere(`documento.metadatos ->> :${keyParam} = :${valParam}`, {
+          [keyParam]: key,
+          [valParam]: val,
+        });
+      } else {
+        qb.andWhere(
+          `documento.metadatos ->> :${keyParam} ILIKE :${valParam}`,
+          {
+            [keyParam]: key,
+            [valParam]: `%${val}%`,
+          },
+        );
+      }
+    });
+
     const hasMetadataFilters = Boolean(
       query.area?.trim() ||
         query.tipoDocumental?.trim() ||
         query.confidencialidad ||
         query.estado ||
-        query.expedienteId,
+        query.expedienteId ||
+        metaFilters.length > 0,
     );
 
     const matchedNodeIds = alfrescoMatches.map((m) => m.id);
@@ -791,12 +830,12 @@ export class DocumentosService {
       const term = `%${cleanQuery}%`;
       if (matchedNodeIds.length > 0) {
         qb.andWhere(
-          '(documento.alfrescoNodeId IN (:...matchedNodeIds) OR documento.codigo ILIKE :term OR documento.titulo ILIKE :term OR documento.descripcion ILIKE :term OR documento.nombreArchivo ILIKE :term)',
+          '(documento.alfrescoNodeId IN (:...matchedNodeIds) OR documento.codigo ILIKE :term OR documento.titulo ILIKE :term OR documento.descripcion ILIKE :term OR documento.nombreArchivo ILIKE :term OR CAST(documento.metadatos AS TEXT) ILIKE :term)',
           { matchedNodeIds, term },
         );
       } else {
         qb.andWhere(
-          '(documento.codigo ILIKE :term OR documento.titulo ILIKE :term OR documento.descripcion ILIKE :term OR documento.nombreArchivo ILIKE :term)',
+          '(documento.codigo ILIKE :term OR documento.titulo ILIKE :term OR documento.descripcion ILIKE :term OR documento.nombreArchivo ILIKE :term OR CAST(documento.metadatos AS TEXT) ILIKE :term)',
           { term },
         );
       }
@@ -922,6 +961,22 @@ export class DocumentosService {
       { ownerUsername: documento.creadoPor },
     );
 
+    const nextTipoDocumental =
+      dto.tipoDocumental !== undefined
+        ? dto.tipoDocumental.trim() || null
+        : documento.tipoDocumental;
+
+    let nextMetadatos = documento.metadatos ?? {};
+    if (dto.metadatos !== undefined || dto.tipoDocumental !== undefined) {
+      nextMetadatos = this.catalogosService
+        ? await this.catalogosService.validarYNormalizarMetadatos(
+            nextTipoDocumental,
+            dto.metadatos,
+            documento.metadatos ?? {},
+          )
+        : (dto.metadatos ?? documento.metadatos ?? {});
+    }
+
     const needsAlfrescoSync =
       dto.nombreArchivo !== undefined ||
       dto.titulo !== undefined ||
@@ -950,7 +1005,7 @@ export class DocumentosService {
       documento.descripcion = dto.descripcion.trim();
     }
     if (dto.tipoDocumental !== undefined) {
-      documento.tipoDocumental = dto.tipoDocumental.trim();
+      documento.tipoDocumental = nextTipoDocumental;
     }
     if (dto.area !== undefined) {
       documento.area = dto.area.trim() || null;
@@ -960,6 +1015,9 @@ export class DocumentosService {
     }
     if (dto.estado !== undefined) {
       documento.estado = dto.estado;
+    }
+    if (dto.metadatos !== undefined || dto.tipoDocumental !== undefined) {
+      documento.metadatos = nextMetadatos;
     }
 
     Object.assign(documento, buildUpdateAudit(user));
@@ -1097,6 +1155,33 @@ export class DocumentosService {
         recursoNombre: documento.titulo,
         detalle: { alfrescoNodeId: documento.alfrescoNodeId, permanent },
       });
+    }
+  }
+
+  private parseMetaFilters(rawMeta?: string): Array<[string, string]> {
+    if (!rawMeta?.trim()) return [];
+    try {
+      const parsed: unknown = JSON.parse(rawMeta);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return [];
+      }
+      const entries: Array<[string, string]> = [];
+      for (const [key, val] of Object.entries(parsed as Record<string, unknown>)) {
+        if (!/^[a-z][a-z0-9_]*$/.test(key)) continue;
+        if (
+          typeof val !== 'string' &&
+          typeof val !== 'number' &&
+          typeof val !== 'boolean'
+        ) {
+          continue;
+        }
+        const cleanVal = String(val).trim();
+        if (!cleanVal) continue;
+        entries.push([key, cleanVal]);
+      }
+      return entries;
+    } catch {
+      return [];
     }
   }
 

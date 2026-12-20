@@ -2,9 +2,11 @@ import { api } from "@/lib/api";
 import type {
   ApplyPlantillaResult,
   CatArea,
+  CatMetadatoCampo,
   CatPlantillaCarpeta,
   CatTipoDocumental,
   DisposicionFinal,
+  MetadatoTipoDato,
   PlantillaCarpetaNodo,
   RetencionAlertasResponse,
 } from "../types/catalogos.types";
@@ -166,4 +168,67 @@ export async function applyPlantilla(
     { targetFolderId },
   );
   return data;
+}
+
+export interface ListMetadatosCamposParams {
+  tipoDocumentalId?: string;
+  tipoDocumentalCodigo?: string;
+  soloActivos?: boolean;
+  incluirGlobales?: boolean;
+  soloFiltrables?: boolean;
+}
+
+export async function listMetadatosCampos(
+  params: ListMetadatosCamposParams = {},
+): Promise<CatMetadatoCampo[]> {
+  const { data } = await api.get<CatMetadatoCampo[]>("/catalogos/metadatos", {
+    params,
+  });
+  return data;
+}
+
+export async function createMetadatoCampo(payload: {
+  tipoDocumentalId?: string | null;
+  clave: string;
+  etiqueta: string;
+  descripcion?: string;
+  tipoDato: MetadatoTipoDato;
+  opciones?: string[];
+  obligatorio?: boolean;
+  filtrable?: boolean;
+  visibleEnTabla?: boolean;
+  orden?: number;
+  activo?: boolean;
+}): Promise<CatMetadatoCampo> {
+  const { data } = await api.post<CatMetadatoCampo>(
+    "/catalogos/metadatos",
+    payload,
+  );
+  return data;
+}
+
+export async function updateMetadatoCampo(
+  id: string,
+  payload: {
+    tipoDocumentalId?: string | null;
+    etiqueta?: string;
+    descripcion?: string;
+    tipoDato?: MetadatoTipoDato;
+    opciones?: string[];
+    obligatorio?: boolean;
+    filtrable?: boolean;
+    visibleEnTabla?: boolean;
+    orden?: number;
+    activo?: boolean;
+  },
+): Promise<CatMetadatoCampo> {
+  const { data } = await api.patch<CatMetadatoCampo>(
+    `/catalogos/metadatos/${id}`,
+    payload,
+  );
+  return data;
+}
+
+export async function deleteMetadatoCampo(id: string): Promise<void> {
+  await api.delete(`/catalogos/metadatos/${id}`);
 }

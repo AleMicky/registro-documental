@@ -19,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatBytes } from "@/lib/format";
+import { useMetadatosCamposQuery } from "@/modules/catalogos";
 import {
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
   DOCUMENTO_CONFIDENCIALIDAD_VARIANTS,
@@ -26,6 +27,7 @@ import {
   DOCUMENTO_ESTADO_VARIANTS,
 } from "../schemas/documento.schema";
 import type { Documento } from "../types/documento.types";
+import { formatMetadatoValue } from "../utils/metadatos.utils";
 
 interface DocumentosTableProps {
   items: Documento[];
@@ -52,6 +54,11 @@ export function DocumentosTable({
   onViewVersions,
   onDelete,
 }: DocumentosTableProps) {
+  const metadatosCamposQuery = useMetadatosCamposQuery({ soloActivos: true });
+  const visibleMetaCampos = (metadatosCamposQuery.data ?? []).filter(
+    (c) => c.visibleEnTabla,
+  );
+
   if (items.length === 0) {
     return (
       <EmptyState
@@ -117,6 +124,29 @@ export function DocumentosTable({
                     <span className="text-muted-foreground">—</span>
                   )}
                 </div>
+                {doc.metadatos && visibleMetaCampos.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {visibleMetaCampos
+                      .filter((campo) => {
+                        const val = doc.metadatos?.[campo.clave];
+                        return val !== undefined && val !== null && val !== "";
+                      })
+                      .slice(0, 3)
+                      .map((campo) => (
+                        <Badge
+                          key={campo.id}
+                          variant="secondary"
+                          className="h-5 px-1.5 text-[10px] font-normal"
+                        >
+                          {campo.etiqueta}:{" "}
+                          {formatMetadatoValue(
+                            doc.metadatos?.[campo.clave],
+                            campo,
+                          )}
+                        </Badge>
+                      ))}
+                  </div>
+                )}
               </TableCell>
               <TableCell className="hidden text-xs text-muted-foreground sm:table-cell">
                 {doc.creadoPor}

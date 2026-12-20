@@ -1,6 +1,7 @@
 export {
   useApplyPlantillaMutation,
   useAreasQuery,
+  useMetadatosCamposQuery,
   usePlantillasQuery,
   useRetencionAlertasQuery,
   useTiposDocumentalesQuery,

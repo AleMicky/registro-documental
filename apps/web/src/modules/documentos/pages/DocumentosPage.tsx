@@ -141,6 +141,8 @@ export function DocumentosPage() {
       title: item.documento?.titulo ?? item.nombreArchivo,
       mimeType: item.mimeType,
       shareUrl: item.shareUrl,
+      tipoDocumental: item.documento?.tipoDocumental,
+      metadatos: item.documento?.metadatos,
     });
   };
 
@@ -151,6 +153,8 @@ export function DocumentosPage() {
       fileName: doc.nombreArchivo,
       title: doc.titulo,
       mimeType: doc.mimeType,
+      tipoDocumental: doc.tipoDocumental,
+      metadatos: doc.metadatos,
     });
   };
 

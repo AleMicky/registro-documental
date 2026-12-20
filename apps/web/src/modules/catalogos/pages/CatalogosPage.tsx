@@ -4,6 +4,7 @@ import {
   FolderKanban,
   Loader2,
   ShieldAlert,
+  SlidersHorizontal,
 } from "lucide-react";
 import { ErrorAlert, PageHeader } from "@/components/common";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
 import { useMiAccesoQuery } from "@/modules/seguridad";
 import { AreasTab } from "../components/AreasTab";
+import { MetadatosTab } from "../components/MetadatosTab";
 import { PlantillasTab } from "../components/PlantillasTab";
 import { TiposDocumentalesTab } from "../components/TiposDocumentalesTab";
 
@@ -22,7 +24,7 @@ export function CatalogosPage() {
     <section className="space-y-6">
       <PageHeader
         title="Catálogos y Retención"
-        description="Administración de áreas/gerencias, tipos documentales con políticas de retención y plantillas de carpetas."
+        description="Administración de áreas/gerencias, tipos documentales con políticas de retención, metadatos dinámicos y plantillas de carpetas."
       />
 
       {miAccesoQuery.isLoading ? (
@@ -56,6 +58,10 @@ export function CatalogosPage() {
               <FileType className="size-4" />
               Tipos y Retención
             </TabsTrigger>
+            <TabsTrigger value="metadatos">
+              <SlidersHorizontal className="size-4" />
+              Metadatos
+            </TabsTrigger>
             <TabsTrigger value="plantillas">
               <FolderKanban className="size-4" />
               Plantillas de Carpetas
@@ -68,6 +74,10 @@ export function CatalogosPage() {
 
           <TabsContent value="tipos">
             <TiposDocumentalesTab />
+          </TabsContent>
+
+          <TabsContent value="metadatos">
+            <MetadatosTab />
           </TabsContent>
 
           <TabsContent value="plantillas">

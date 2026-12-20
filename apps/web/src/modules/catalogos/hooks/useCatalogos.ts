@@ -2,21 +2,27 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   applyPlantilla,
   createArea,
+  createMetadatoCampo,
   createPlantilla,
   createTipoDocumental,
   deleteArea,
+  deleteMetadatoCampo,
   deletePlantilla,
   deleteTipoDocumental,
   getRetencionAlertas,
   listAreas,
+  listMetadatosCampos,
   listPlantillas,
   listTiposDocumentales,
   updateArea,
+  updateMetadatoCampo,
   updatePlantilla,
   updateTipoDocumental,
+  type ListMetadatosCamposParams,
 } from "../services/catalogos.service";
 import type {
   DisposicionFinal,
+  MetadatoTipoDato,
   PlantillaCarpetaNodo,
 } from "../types/catalogos.types";
 
@@ -26,6 +32,8 @@ export const catalogosKeys = {
   retencionAlertas: ["catalogos", "retencion", "alertas"] as const,
   plantillas: (soloActivos = false) =>
     ["catalogos", "plantillas", soloActivos] as const,
+  metadatos: (params: ListMetadatosCamposParams = {}) =>
+    ["catalogos", "metadatos", params] as const,
 };
 
 export function useAreasQuery(soloActivos = false, enabled = true) {
@@ -204,6 +212,65 @@ export function useApplyPlantillaMutation() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["repositorio", "children"] });
       void qc.invalidateQueries({ queryKey: ["alfresco"] });
+    },
+  });
+}
+
+export function useMetadatosCamposQuery(
+  params: ListMetadatosCamposParams = {},
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: catalogosKeys.metadatos(params),
+    queryFn: () => listMetadatosCampos(params),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+export function useCreateMetadatoCampoMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createMetadatoCampo,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["catalogos", "metadatos"] });
+    },
+  });
+}
+
+export function useUpdateMetadatoCampoMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: {
+        tipoDocumentalId?: string | null;
+        etiqueta?: string;
+        descripcion?: string;
+        tipoDato?: MetadatoTipoDato;
+        opciones?: string[];
+        obligatorio?: boolean;
+        filtrable?: boolean;
+        visibleEnTabla?: boolean;
+        orden?: number;
+        activo?: boolean;
+      };
+    }) => updateMetadatoCampo(id, payload),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["catalogos", "metadatos"] });
+    },
+  });
+}
+
+export function useDeleteMetadatoCampoMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: deleteMetadatoCampo,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["catalogos", "metadatos"] });
     },
   });
 }

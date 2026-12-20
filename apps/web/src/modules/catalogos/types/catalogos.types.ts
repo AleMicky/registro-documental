@@ -1,5 +1,52 @@
 export type DisposicionFinal = "CONSERVAR" | "ARCHIVAR" | "ELIMINAR";
 
+export type MetadatoTipoDato =
+  | "TEXTO"
+  | "TEXTAREA"
+  | "NUMERO"
+  | "MONEDA"
+  | "FECHA"
+  | "BOOLEANO"
+  | "SELECCION";
+
+export interface CatMetadatoCampo {
+  id: string;
+  tipoDocumentalId: string | null;
+  tipoDocumental?: CatTipoDocumental | null;
+  clave: string;
+  etiqueta: string;
+  descripcion: string | null;
+  tipoDato: MetadatoTipoDato;
+  opciones: string[];
+  obligatorio: boolean;
+  filtrable: boolean;
+  visibleEnTabla: boolean;
+  orden: number;
+  activo: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const METADATO_TIPO_DATO_LABELS: Record<MetadatoTipoDato, string> = {
+  TEXTO: "Texto corto",
+  TEXTAREA: "Texto largo",
+  NUMERO: "Número",
+  MONEDA: "Moneda / Monto",
+  FECHA: "Fecha",
+  BOOLEANO: "Sí / No",
+  SELECCION: "Lista desplegable",
+};
+
+export const METADATO_TIPOS_DATO: MetadatoTipoDato[] = [
+  "TEXTO",
+  "TEXTAREA",
+  "NUMERO",
+  "MONEDA",
+  "FECHA",
+  "BOOLEANO",
+  "SELECCION",
+];
+
 export interface CatArea {
   id: string;
   codigo: string;

@@ -6,6 +6,7 @@ import type {
   UploadedFilePayload,
 } from '../../integrations/alfresco';
 import type { AuthenticatedUser } from '../auth';
+import type { CatalogosService } from '../catalogos';
 import type { ExpedientesService } from '../expedientes';
 import { DocumentosService } from './documentos.service';
 import {
@@ -440,5 +441,54 @@ describe('DocumentosService', () => {
     expect(moved.alfrescoPath).toBe(
       '/Company Home/Expedientes/2026/EXP-DESTINO/contrato.pdf',
     );
+  });
+
+  it('valida y persiste metadatos dinámicos al registrar un documento', async () => {
+    const mockCatalogosService = {
+      validarYNormalizarMetadatos: vi.fn().mockResolvedValueOnce({
+        gestion: 2026,
+        numero_contrato: 'CON-001/2026',
+      }),
+    };
+
+    const serviceWithCatalogos = new DocumentosService(
+      repo as unknown as Repository<Documento>,
+      expedientesService as unknown as ExpedientesService,
+      alfrescoService as unknown as AlfrescoService,
+      undefined,
+      undefined,
+      mockCatalogosService as unknown as CatalogosService,
+    );
+
+    repo.findOne.mockResolvedValueOnce(null);
+    alfrescoService.uploadDocument.mockResolvedValueOnce({
+      id: 'alf-doc-meta-1',
+      name: 'contrato.pdf',
+      nodeType: 'cm:content',
+      isFolder: false,
+      isFile: true,
+      content: { mimeType: 'application/pdf', sizeInBytes: 1024 },
+      path: { name: '/Company Home/Documentos/2026' },
+      properties: { 'cm:versionLabel': '1.0' },
+    });
+
+    const created = await serviceWithCatalogos.create(
+      mockFile,
+      {
+        titulo: 'Contrato de servicios',
+        tipoDocumental: 'CONTRATO',
+        metadatos: { gestion: '2026', numero_contrato: 'CON-001/2026' },
+      },
+      mockUser,
+    );
+
+    expect(mockCatalogosService.validarYNormalizarMetadatos).toHaveBeenCalledWith(
+      'CONTRATO',
+      { gestion: '2026', numero_contrato: 'CON-001/2026' },
+    );
+    expect(created.metadatos).toEqual({
+      gestion: 2026,
+      numero_contrato: 'CON-001/2026',
+    });
   });
 });

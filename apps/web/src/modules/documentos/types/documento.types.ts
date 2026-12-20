@@ -26,6 +26,7 @@ export interface Documento {
   alfrescoPath: string | null;
   versionLabel: string;
   estado: DocumentoEstado;
+  metadatos?: Record<string, unknown>;
   creadoPor: string;
   actualizadoPor: string | null;
   createdAt: string;
@@ -83,6 +84,7 @@ export interface CreateDocumentoPayload {
   area?: string;
   confidencialidad?: DocumentoConfidencialidad;
   comment?: string;
+  metadatos?: Record<string, unknown>;
 }
 
 export interface UploadVersionPayload {
@@ -99,6 +101,7 @@ export interface UpdateDocumentoPayload {
   confidencialidad?: DocumentoConfidencialidad;
   estado?: DocumentoEstado;
   nombreArchivo?: string;
+  metadatos?: Record<string, unknown>;
 }
 
 export interface CatalogarDocumentoPayload {
@@ -110,6 +113,7 @@ export interface CatalogarDocumentoPayload {
   area?: string;
   confidencialidad?: DocumentoConfidencialidad;
   expedienteId?: string;
+  metadatos?: Record<string, unknown>;
 }
 
 export interface MoveDocumentoPayload {
@@ -124,6 +128,7 @@ export interface BuscarDocumentosParams {
   confidencialidad?: DocumentoConfidencialidad;
   estado?: DocumentoEstado;
   expedienteId?: string;
+  meta?: string;
 }
 
 export interface SearchDocumentItem {

@@ -6,10 +6,11 @@ import {
   FileSearch,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   DataTableCard,
   EmptyState,
@@ -40,7 +41,11 @@ import {
 import { getApiErrorMessage } from "@/lib/api";
 import { formatBytes } from "@/lib/format";
 import { AlfrescoStatusBadge } from "@/modules/alfresco";
-import { useAreasQuery, useTiposDocumentalesQuery } from "@/modules/catalogos";
+import {
+  useAreasQuery,
+  useMetadatosCamposQuery,
+  useTiposDocumentalesQuery,
+} from "@/modules/catalogos";
 import {
   type BuscarDocumentosFormValues,
   type BuscarDocumentosParams,
@@ -70,6 +75,9 @@ export function BusquedaPage() {
     useState<PreviewDocumentTarget | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [metaFilterValues, setMetaFilterValues] = useState<
+    Record<string, string>
+  >({});
 
   const expedientesQuery = useExpedientesSelectorQuery();
   const expedientes = expedientesQuery.data?.data ?? [];
@@ -90,10 +98,44 @@ export function BusquedaPage() {
     },
   });
 
+  const watchedTipo = useWatch({
+    control: form.control,
+    name: "tipoDocumental",
+  });
+
+  const filtrableMetaQuery = useMetadatosCamposQuery({
+    tipoDocumentalCodigo:
+      watchedTipo && watchedTipo !== ALL_VALUE ? watchedTipo : undefined,
+    soloActivos: true,
+    incluirGlobales: true,
+    soloFiltrables: true,
+  });
+
+  // Deduplicar si un tipo sobreescribe una clave global
+  const filtrableMetaCampos = Array.from(
+    (filtrableMetaQuery.data ?? [])
+      .reduce((map, campo) => {
+        const prev = map.get(campo.clave);
+        if (!prev || campo.tipoDocumentalId !== null) {
+          map.set(campo.clave, campo);
+        }
+        return map;
+      }, new Map<string, NonNullable<typeof filtrableMetaQuery.data>[number]>())
+      .values(),
+  );
+
   const searchQuery = useBuscarDocumentosQuery(appliedParams, hasSearched);
 
   const handleSubmit = (values: BuscarDocumentosFormValues) => {
     setActionError(null);
+    const activeKeys = new Set(filtrableMetaCampos.map((c) => c.clave));
+    const cleanedMeta: Record<string, string> = {};
+    for (const [k, v] of Object.entries(metaFilterValues)) {
+      if (activeKeys.has(k) && v.trim() && v !== ALL_VALUE) {
+        cleanedMeta[k] = v.trim();
+      }
+    }
+
     setAppliedParams({
       q: values.q || undefined,
       area: values.area || undefined,
@@ -109,6 +151,10 @@ export function BusquedaPage() {
           : undefined,
       expedienteId:
         values.expedienteId !== ALL_VALUE ? values.expedienteId : undefined,
+      meta:
+        Object.keys(cleanedMeta).length > 0
+          ? JSON.stringify(cleanedMeta)
+          : undefined,
     });
     setHasSearched(true);
   };
@@ -122,6 +168,7 @@ export function BusquedaPage() {
       estado: ALL_VALUE,
       expedienteId: ALL_VALUE,
     });
+    setMetaFilterValues({});
     setAppliedParams({});
     setHasSearched(false);
     setActionError(null);
@@ -305,6 +352,103 @@ export function BusquedaPage() {
                 />
               </div>
             </div>
+
+            {filtrableMetaCampos.length > 0 && (
+              <div className="space-y-2 rounded-md border bg-muted/20 p-3">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <SlidersHorizontal className="size-3.5" />
+                  Filtros por metadatos dinámicos
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {filtrableMetaCampos.map((campo) => {
+                    const currentVal = metaFilterValues[campo.clave] ?? "";
+                    if (campo.tipoDato === "SELECCION") {
+                      return (
+                        <div key={campo.id} className="space-y-1">
+                          <Label className="text-xs text-muted-foreground">
+                            {campo.etiqueta}
+                          </Label>
+                          <Select
+                            value={currentVal || ALL_VALUE}
+                            onValueChange={(v) =>
+                              setMetaFilterValues((prev) => ({
+                                ...prev,
+                                [campo.clave]: v === ALL_VALUE ? "" : v,
+                              }))
+                            }
+                          >
+                            <SelectTrigger className="w-full bg-background">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value={ALL_VALUE}>Todos</SelectItem>
+                              {campo.opciones.map((opt) => (
+                                <SelectItem key={opt} value={opt}>
+                                  {opt}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      );
+                    }
+                    if (campo.tipoDato === "BOOLEANO") {
+                      return (
+                        <div key={campo.id} className="space-y-1">
+                          <Label className="text-xs text-muted-foreground">
+                            {campo.etiqueta}
+                          </Label>
+                          <Select
+                            value={currentVal || ALL_VALUE}
+                            onValueChange={(v) =>
+                              setMetaFilterValues((prev) => ({
+                                ...prev,
+                                [campo.clave]: v === ALL_VALUE ? "" : v,
+                              }))
+                            }
+                          >
+                            <SelectTrigger className="w-full bg-background">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value={ALL_VALUE}>Todos</SelectItem>
+                              <SelectItem value="true">Sí</SelectItem>
+                              <SelectItem value="false">No</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div key={campo.id} className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">
+                          {campo.etiqueta}
+                        </Label>
+                        <Input
+                          type={
+                            campo.tipoDato === "FECHA"
+                              ? "date"
+                              : campo.tipoDato === "NUMERO" ||
+                                  campo.tipoDato === "MONEDA"
+                                ? "number"
+                                : "text"
+                          }
+                          placeholder={campo.descripcion ?? `Filtrar por ${campo.etiqueta}`}
+                          value={currentVal}
+                          className="bg-background"
+                          onChange={(e) =>
+                            setMetaFilterValues((prev) => ({
+                              ...prev,
+                              [campo.clave]: e.target.value,
+                            }))
+                          }
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </form>
         </CardContent>
       </Card>
@@ -456,6 +600,8 @@ export function BusquedaPage() {
                                 title: doc?.titulo ?? item.nombreArchivo,
                                 mimeType: item.mimeType,
                                 shareUrl: item.shareUrl,
+                                tipoDocumental: doc?.tipoDocumental,
+                                metadatos: doc?.metadatos,
                               })
                             }
                           >

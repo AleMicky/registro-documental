@@ -23,6 +23,7 @@ import {
 import {
   sugerirCodigoDocumental,
   useAreasQuery,
+  useMetadatosCamposQuery,
   useTiposDocumentalesQuery,
 } from "@/modules/catalogos";
 import type { Expediente } from "@/modules/expedientes";
@@ -38,6 +39,8 @@ import type {
   DocumentoConfidencialidad,
   SelectedSpaceFolder,
 } from "../types/documento.types";
+import { validateDynamicMetadatos } from "../utils/metadatos.utils";
+import { DynamicMetadatosFields } from "./DynamicMetadatosFields";
 
 interface UploadDocumentoDialogProps {
   open: boolean;
@@ -61,6 +64,8 @@ export function UploadDocumentoDialog({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [isSuggestingCode, setIsSuggestingCode] = useState(false);
+  const [metaValues, setMetaValues] = useState<Record<string, unknown>>({});
+  const [metaErrors, setMetaErrors] = useState<Record<string, string>>({});
 
   const areasQuery = useAreasQuery(true, open);
   const tiposQuery = useTiposDocumentalesQuery(true, open);
@@ -84,6 +89,17 @@ export function UploadDocumentoDialog({
     control: form.control,
     name: "tipoDocumental",
   });
+
+  const metadatosQuery = useMetadatosCamposQuery(
+    {
+      tipoDocumentalCodigo:
+        selectedTipo && selectedTipo !== "NONE" ? selectedTipo : undefined,
+      soloActivos: true,
+      incluirGlobales: true,
+    },
+    open,
+  );
+  const metadatosCampos = metadatosQuery.data ?? [];
 
   const handleSuggestCode = async () => {
     if (!selectedTipo || selectedTipo === "NONE") return;
@@ -114,6 +130,8 @@ export function UploadDocumentoDialog({
     if (!nextOpen) {
       setSelectedFile(null);
       setFileError(null);
+      setMetaValues({});
+      setMetaErrors({});
     }
     onOpenChange(nextOpen);
   };
@@ -124,7 +142,17 @@ export function UploadDocumentoDialog({
       return;
     }
 
+    const metaValidation = validateDynamicMetadatos(
+      metadatosCampos,
+      metaValues,
+    );
+    if (!metaValidation.valid) {
+      setMetaErrors(metaValidation.errors);
+      return;
+    }
+
     setFileError(null);
+    setMetaErrors({});
     const expedienteId =
       !targetFolder && values.expedienteId && values.expedienteId !== "NONE"
         ? values.expedienteId
@@ -146,12 +174,13 @@ export function UploadDocumentoDialog({
       expedienteId,
       parentFolderId: targetFolder?.folderId,
       descripcion: values.descripcion || undefined,
+      metadatos: metaValidation.normalized,
     });
   };
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="w-[95vw] sm:max-w-2xl">
+      <DialogContent className="w-[95vw] sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Subir documento</DialogTitle>
           <DialogDescription>
@@ -374,6 +403,22 @@ export function UploadDocumentoDialog({
               {...form.register("descripcion")}
             />
           </FormField>
+
+          <DynamicMetadatosFields
+            campos={metadatosCampos}
+            values={metaValues}
+            errors={metaErrors}
+            disabled={isSubmitting}
+            onChange={(clave, value) => {
+              setMetaValues((prev) => ({ ...prev, [clave]: value }));
+              setMetaErrors((prev) => {
+                if (!prev[clave]) return prev;
+                const next = { ...prev };
+                delete next[clave];
+                return next;
+              });
+            }}
+          />
 
           <DialogFooter>
             <Button

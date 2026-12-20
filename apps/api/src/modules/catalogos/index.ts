@@ -7,6 +7,10 @@ export {
 } from './catalogos.service';
 export { CatArea } from './entities/cat-area.entity';
 export {
+  CatMetadatoCampo,
+  MetadatoTipoDato,
+} from './entities/cat-metadato-campo.entity';
+export {
   CatPlantillaCarpeta,
   type PlantillaCarpetaNodo,
   type PlantillaCarpetaPermission,

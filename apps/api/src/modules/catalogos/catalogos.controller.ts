@@ -27,14 +27,18 @@ import {
 import {
   ApplyPlantillaDto,
   CreateAreaDto,
+  CreateMetadatoCampoDto,
   CreatePlantillaDto,
   CreateTipoDocumentalDto,
   ListCatalogoQueryDto,
+  ListMetadatosCamposQueryDto,
   UpdateAreaDto,
+  UpdateMetadatoCampoDto,
   UpdatePlantillaDto,
   UpdateTipoDocumentalDto,
 } from './dto/catalogos.dto';
 import type { CatArea } from './entities/cat-area.entity';
+import type { CatMetadatoCampo } from './entities/cat-metadato-campo.entity';
 import type { CatPlantillaCarpeta } from './entities/cat-plantilla-carpeta.entity';
 import type { CatTipoDocumental } from './entities/cat-tipo-documental.entity';
 
@@ -206,5 +210,50 @@ export class CatalogosController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<ApplyPlantillaResult> {
     return this.catalogosService.applyPlantilla(id, dto, user.username);
+  }
+
+  // ==================== METADATOS DINÁMICOS ====================
+
+  @Get('metadatos')
+  @ApiOperation({
+    summary:
+      'Listar definiciones de metadatos dinámicos (globales o por tipo documental)',
+  })
+  listMetadatosCampos(
+    @Query() query: ListMetadatosCamposQueryDto,
+  ): Promise<CatMetadatoCampo[]> {
+    return this.catalogosService.listMetadatosCampos(query);
+  }
+
+  @Post('metadatos')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({ summary: 'Crear una nueva definición de campo de metadato' })
+  createMetadatoCampo(
+    @Body() dto: CreateMetadatoCampoDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CatMetadatoCampo> {
+    return this.catalogosService.createMetadatoCampo(dto, user.username);
+  }
+
+  @Patch('metadatos/:id')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({ summary: 'Actualizar una definición de campo de metadato' })
+  updateMetadatoCampo(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateMetadatoCampoDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CatMetadatoCampo> {
+    return this.catalogosService.updateMetadatoCampo(id, dto, user.username);
+  }
+
+  @Delete('metadatos/:id')
+  @UseGuards(SeguridadAdminGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Eliminar una definición de campo de metadato' })
+  deleteMetadatoCampo(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<void> {
+    return this.catalogosService.deleteMetadatoCampo(id, user.username);
   }
 }
