@@ -83,20 +83,20 @@ import {
   useDeleteRepoFolderMutation,
   useNodePermissionsQuery,
   useRepoChildrenQuery,
-  useSitiosQuery,
   useUpdateNodePermissionsMutation,
   useUpdateRepoFolderMutation,
-} from "../hooks/useRepositorio";
+} from "../hooks/useNodos";
+import { useSitiosQuery } from "../hooks/useSitios";
 import {
   type AddNodePermissionRuleFormValues,
   addNodePermissionRuleSchema,
   updateNodePermissionsSchema,
-} from "../schemas/repositorio.schema";
-import {
-  type AlfrescoNodeRole,
-  type NodePermissionEntry,
-  type RepositorioAutoridadesResponse,
-} from "../types/repositorio.types";
+} from "../schemas/nodos.schema";
+import type { RepositorioAutoridadesResponse } from "../types/autoridades.types";
+import type {
+  AlfrescoNodeRole,
+  NodePermissionEntry,
+} from "../types/nodos.types";
 import {
   AuthorityAutocomplete,
   type AuthorityAutocompleteOption,

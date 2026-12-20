@@ -28,8 +28,8 @@ import {
   usePapeleraQuery,
   usePurgeDeletedNodeMutation,
   useRestoreDeletedNodeMutation,
-} from "../hooks/useRepositorio";
-import type { DeletedNodeItem } from "../types/repositorio.types";
+} from "../hooks/usePapelera";
+import type { DeletedNodeItem } from "../types/papelera.types";
 
 type TrashTypeFilter = "ALL" | "FOLDER" | "FILE";
 

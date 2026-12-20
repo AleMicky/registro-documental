@@ -25,13 +25,13 @@ import {
   createSitioSchema,
   type UpdateSitioFormValues,
   updateSitioSchema,
-} from "../schemas/repositorio.schema";
+} from "../schemas/sitios.schema";
 import type {
   AlfrescoSiteVisibility,
   CreateSitioPayload,
   RepositorioSitio,
   UpdateSitioPayload,
-} from "../types/repositorio.types";
+} from "../types/sitios.types";
 
 interface SitioFormDialogProps {
   open: boolean;

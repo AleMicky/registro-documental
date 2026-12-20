@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import {
   type RepoFolderFormValues,
   repoFolderSchema,
-} from "../schemas/repositorio.schema";
+} from "../schemas/nodos.schema";
 
 interface FolderFormDialogProps {
   open: boolean;

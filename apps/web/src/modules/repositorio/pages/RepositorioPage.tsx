@@ -19,13 +19,11 @@ import { CarpetasPermisosTab } from "../components/CarpetasPermisosTab";
 import { PapeleraTab } from "../components/PapeleraTab";
 import { SistemaTab } from "../components/SistemaTab";
 import { SitiosTab } from "../components/SitiosTab";
-import {
-  useAutoridadesQuery,
-  usePapeleraQuery,
-  useSistemaEstadoQuery,
-  useSitiosQuery,
-} from "../hooks/useRepositorio";
-import type { RepositorioSitio } from "../types/repositorio.types";
+import { useAutoridadesQuery } from "../hooks/useAutoridades";
+import { usePapeleraQuery } from "../hooks/usePapelera";
+import { useSistemaEstadoQuery } from "../hooks/useSistema";
+import { useSitiosQuery } from "../hooks/useSitios";
+import type { RepositorioSitio } from "../types/sitios.types";
 
 type RepositorioTabValue = "sitios" | "permisos" | "papelera" | "sistema";
 

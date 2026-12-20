@@ -36,11 +36,11 @@ import {
 import { getApiErrorMessage } from "@/lib/api";
 import { formatBytes, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useSistemaEstadoQuery } from "../hooks/useRepositorio";
+import { useSistemaEstadoQuery } from "../hooks/useSistema";
 import type {
   RepositorioSistemaEstadoResponse,
   SistemaServiceHealth,
-} from "../types/repositorio.types";
+} from "../types/sistema.types";
 
 const SERVICE_ICONS: Record<string, typeof Server> = {
   postgres: Database,

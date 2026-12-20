@@ -36,13 +36,13 @@ import {
   useDeleteSitioMutation,
   useSitiosQuery,
   useUpdateSitioMutation,
-} from "../hooks/useRepositorio";
+} from "../hooks/useSitios";
+import type { RepositorioAutoridadesResponse } from "../types/autoridades.types";
 import {
   type AlfrescoSiteVisibility,
-  type RepositorioAutoridadesResponse,
   type RepositorioSitio,
   VISIBILITY_LABELS,
-} from "../types/repositorio.types";
+} from "../types/sitios.types";
 import { SitioFormDialog } from "./SitioFormDialog";
 import { SitioMiembrosPanel } from "./SitioMiembrosPanel";
 

@@ -40,18 +40,18 @@ import {
   useSitioDetalleQuery,
   useUpdateSiteGroupMemberRoleMutation,
   useUpdateSitePersonMemberRoleMutation,
-} from "../hooks/useRepositorio";
+} from "../hooks/useSitios";
 import {
   type AddSiteGroupMemberFormValues,
   addSiteGroupMemberSchema,
   type AddSitePersonMemberFormValues,
   addSitePersonMemberSchema,
-} from "../schemas/repositorio.schema";
+} from "../schemas/sitios.schema";
+import type { RepositorioAutoridadesResponse } from "../types/autoridades.types";
 import type {
   AlfrescoSiteRole,
-  RepositorioAutoridadesResponse,
   RepositorioSitio,
-} from "../types/repositorio.types";
+} from "../types/sitios.types";
 
 interface SitioMiembrosPanelProps {
   sitio: RepositorioSitio;
