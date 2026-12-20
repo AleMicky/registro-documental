@@ -1,10 +1,14 @@
 import {
+  CheckCircle2,
+  CornerDownRight,
+  Folder,
   FolderPlus,
   FolderTree,
   Pencil,
   Plus,
   Settings2,
   Trash2,
+  X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -75,15 +79,23 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
           const item = row.original;
           return (
             <div
-              className="flex items-center gap-2 font-medium"
+              className="flex items-center gap-2 py-0.5 font-medium"
               style={{ paddingLeft: `${item.depth * 20}px` }}
             >
-              {item.depth > 0 && (
-                <span className="text-xs text-muted-foreground">└</span>
-              )}
-              <span>{item.name}</span>
+              {item.depth > 0 ? (
+                <CornerDownRight className="size-3.5 shrink-0 text-muted-foreground/70" />
+              ) : null}
+              <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-amber-500/12 text-amber-600 dark:text-amber-400">
+                <Folder className="size-3.5" />
+              </div>
+              <span className="text-sm font-medium text-foreground">
+                {item.name}
+              </span>
               {item.grupo.subGroupCount > 0 && (
-                <Badge variant="secondary" className="text-[10px]">
+                <Badge
+                  variant="secondary"
+                  className="text-[10px] font-medium tabular-nums"
+                >
                   {item.grupo.subGroupCount} subgrupo(s)
                 </Badge>
               )}
@@ -93,14 +105,15 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
       },
       {
         accessorKey: "path",
-        meta: {
-          label: "Ruta jerárquica",
-          cellClassName: "font-mono text-xs text-muted-foreground",
-        },
+        meta: { label: "Ruta jerárquica" },
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Ruta jerárquica" />
         ),
-        cell: ({ row }) => row.original.path,
+        cell: ({ row }) => (
+          <code className="rounded bg-muted/70 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+            {row.original.path}
+          </code>
+        ),
       },
       {
         id: "roles",
@@ -118,13 +131,15 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
                   <Badge
                     key={roleName}
                     variant="outline"
-                    className="font-mono text-[11px]"
+                    className="border-primary/25 bg-primary/8 font-mono text-[11px] text-primary"
                   >
                     {roleName}
                   </Badge>
                 ))
               ) : (
-                <span className="text-xs text-muted-foreground">Sin roles</span>
+                <span className="text-xs italic text-muted-foreground/70">
+                  Sin roles
+                </span>
               )}
             </div>
           );
@@ -197,8 +212,21 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
     <div className="space-y-4">
       {actionError && <ErrorAlert message={actionError} />}
       {actionSuccess && (
-        <div className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-400">
-          {actionSuccess}
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-800 dark:text-emerald-300">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <span>{actionSuccess}</span>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-6 shrink-0 text-emerald-700 hover:bg-emerald-500/15 hover:text-emerald-900 dark:text-emerald-300"
+            onClick={() => setActionSuccess(null)}
+            aria-label="Cerrar notificación"
+          >
+            <X className="size-3.5" />
+          </Button>
         </div>
       )}
 
@@ -206,26 +234,20 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
         title="Grupos organizacionales"
         description={`${flatGrupos.length} grupo(s) y subgrupo(s) registrados en Keycloak`}
         filters={
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <SearchInput
-              value={search}
-              onChange={setSearch}
-              placeholder="Buscar grupo por nombre..."
-              className="sm:max-w-sm"
-            />
-            <Button
-              onClick={() => {
-                setActionError(null);
-                setActionSuccess(null);
-                setEditingGrupo(null);
-                setDefaultParentId(null);
-                setIsFormOpen(true);
-              }}
-            >
-              <Plus className="mr-2 size-4" />
-              Nuevo grupo
-            </Button>
-          </div>
+          <Button
+            size="sm"
+            className="h-9"
+            onClick={() => {
+              setActionError(null);
+              setActionSuccess(null);
+              setEditingGrupo(null);
+              setDefaultParentId(null);
+              setIsFormOpen(true);
+            }}
+          >
+            <Plus className="mr-1.5 size-4" />
+            Nuevo grupo
+          </Button>
         }
         isLoading={gruposQuery.isLoading}
         errorMessage={
@@ -237,6 +259,14 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
           data={flatGrupos}
           getRowId={(item) => item.id}
           initialPageSize={20}
+          toolbarLeft={
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Buscar grupo por nombre..."
+              className="w-full sm:w-72"
+            />
+          }
           emptyState={
             <EmptyState
               icon={<FolderTree className="size-10" />}
