@@ -11,7 +11,12 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { ErrorAlert, PageHeader, StatusBadge } from "@/components/common";
+import {
+  ErrorAlert,
+  PageContainer,
+  PageHeader,
+  StatusBadge,
+} from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -73,7 +78,7 @@ export function DashboardPage() {
   const totalAreas = areaItems.reduce((acc, item) => acc + item.count, 0);
 
   return (
-    <section className="space-y-6">
+    <PageContainer>
       <PageHeader
         title="Panel principal"
         description="Resumen operativo del repositorio documental y accesos rápidos."
@@ -464,6 +469,6 @@ export function DashboardPage() {
           </div>
         </div>
       )}
-    </section>
+    </PageContainer>
   );
 }

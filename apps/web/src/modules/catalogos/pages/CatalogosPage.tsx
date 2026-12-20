@@ -7,7 +7,7 @@ import {
   ShieldAlert,
   SlidersHorizontal,
 } from "lucide-react";
-import { ErrorAlert, PageHeader } from "@/components/common";
+import { ErrorAlert, PageContainer, PageHeader } from "@/components/common";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
@@ -23,7 +23,7 @@ export function CatalogosPage() {
   const canManageSecurity = miAccesoQuery.data?.canManageSecurity ?? false;
 
   return (
-    <section className="space-y-6">
+    <PageContainer>
       <PageHeader
         title="Catálogos y Retención"
         description="Administración de áreas/gerencias, tipos documentales con políticas de retención, metadatos dinámicos y plantillas de carpetas."
@@ -95,6 +95,6 @@ export function CatalogosPage() {
           </TabsContent>
         </Tabs>
       )}
-    </section>
+    </PageContainer>
   );
 }

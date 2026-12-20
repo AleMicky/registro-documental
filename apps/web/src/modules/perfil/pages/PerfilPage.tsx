@@ -15,7 +15,12 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ConfirmDialog, ErrorAlert, PageHeader } from "@/components/common";
+import {
+  ConfirmDialog,
+  ErrorAlert,
+  PageContainer,
+  PageHeader,
+} from "@/components/common";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -139,7 +144,7 @@ export function PerfilPage() {
   };
 
   return (
-    <section className="space-y-6">
+    <PageContainer>
       <PageHeader
         title="Mi perfil"
         description="Consulta tu cuenta institucional y configura tu autenticación de doble factor (2FA)."
@@ -503,6 +508,6 @@ export function PerfilPage() {
         onCancel={() => setRemovingCredential(null)}
         onConfirm={handleConfirmRemoveCredential}
       />
-    </section>
+    </PageContainer>
   );
 }

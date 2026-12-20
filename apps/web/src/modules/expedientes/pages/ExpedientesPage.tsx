@@ -4,6 +4,7 @@ import {
   ConfirmDialog,
   DataTableCard,
   ErrorAlert,
+  PageContainer,
   PageHeader,
 } from "@/components/common";
 import { Button } from "@/components/ui/button";
@@ -45,7 +46,7 @@ export function ExpedientesPage() {
   const meta = expedientesQuery.data?.meta;
 
   return (
-    <section className="space-y-6">
+    <PageContainer>
       <PageHeader
         title="Expedientes"
         description="Administración de expedientes institucionales sincronizados con Alfresco."
@@ -162,6 +163,6 @@ export function ExpedientesPage() {
           });
         }}
       />
-    </section>
+    </PageContainer>
   );
 }

@@ -6,7 +6,7 @@ import {
   ShieldAlert,
   Users,
 } from "lucide-react";
-import { ErrorAlert, PageHeader } from "@/components/common";
+import { ErrorAlert, PageContainer, PageHeader } from "@/components/common";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
@@ -34,7 +34,7 @@ export function SeguridadPage() {
   const availableGrupos = gruposQuery.data ?? [];
 
   return (
-    <section className="space-y-6">
+    <PageContainer>
       <PageHeader
         title="Seguridad"
         description="Administración de usuarios, roles y grupos integrados con Keycloak."
@@ -103,6 +103,6 @@ export function SeguridadPage() {
           </TabsContent>
         </Tabs>
       )}
-    </section>
+    </PageContainer>
   );
 }

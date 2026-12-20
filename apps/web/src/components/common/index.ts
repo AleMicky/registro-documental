@@ -4,6 +4,11 @@ export { DataTableCard } from "./DataTableCard";
 export { EmptyState } from "./EmptyState";
 export { ErrorAlert } from "./ErrorAlert";
 export { FormField } from "./FormField";
+export {
+  APP_HORIZONTAL_PADDING,
+  PageContainer,
+  type PageContainerSize,
+} from "./PageContainer";
 export { PageHeader } from "./PageHeader";
 export { PaginationControls } from "./PaginationControls";
 export { SearchInput } from "./SearchInput";

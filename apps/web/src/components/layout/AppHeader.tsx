@@ -1,6 +1,7 @@
 import { Home, Moon, Search, Sun } from "lucide-react";
 import { Fragment, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { APP_HORIZONTAL_PADDING } from "@/components/common";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -54,7 +55,12 @@ export function AppHeader() {
   }, [navigate]);
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-background/85 px-4 backdrop-blur-md supports-[backdrop-filter]:bg-background/70 sm:px-6 md:rounded-t-xl">
+    <header
+      className={cn(
+        "sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70 md:rounded-t-xl",
+        APP_HORIZONTAL_PADDING,
+      )}
+    >
       <div className="flex min-w-0 items-center gap-2">
         <Tooltip>
           <TooltipTrigger asChild>

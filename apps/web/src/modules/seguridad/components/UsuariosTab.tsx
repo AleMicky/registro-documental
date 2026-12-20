@@ -128,7 +128,7 @@ export function UsuariosTab({
                   setPage(1);
                 }}
                 placeholder="Buscar por usuario, nombre o correo..."
-                className="sm:max-w-sm"
+                className="sm:w-72 lg:w-80"
               />
               <Select
                 value={statusFilter}

@@ -5,6 +5,7 @@ import {
   ConfirmDialog,
   DataTableCard,
   ErrorAlert,
+  PageContainer,
   PageHeader,
 } from "@/components/common";
 import { Button } from "@/components/ui/button";
@@ -160,7 +161,7 @@ export function DocumentosPage() {
   const expedientes = expedientesQuery.data?.data ?? [];
 
   return (
-    <section className="space-y-6">
+    <PageContainer>
       <PageHeader
         title="Documentos"
         description="Explora tus espacios en Alfresco, verifica permisos de carga por carpeta y gestiona fichas documentales."
@@ -208,7 +209,7 @@ export function DocumentosPage() {
       {actionError && <ErrorAlert message={actionError} />}
 
       {viewMode === "espacios" ? (
-        <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
           <MisEspaciosTree
             selectedFolderId={selectedFolder?.folderId ?? null}
             onSelectFolder={(folder) => {
@@ -467,6 +468,6 @@ export function DocumentosPage() {
           });
         }}
       />
-    </section>
+    </PageContainer>
   );
 }

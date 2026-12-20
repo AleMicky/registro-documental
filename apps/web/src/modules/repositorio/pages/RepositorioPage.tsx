@@ -7,7 +7,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
-import { ErrorAlert, PageHeader } from "@/components/common";
+import { ErrorAlert, PageContainer, PageHeader } from "@/components/common";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
@@ -44,7 +44,7 @@ export function RepositorioPage() {
   };
 
   return (
-    <section className="space-y-6">
+    <PageContainer>
       <PageHeader
         title="Repositorio Alfresco"
         description="Administración de sitios, miembros, estructura de carpetas, permisos ACL y papelera del repositorio."
@@ -126,6 +126,6 @@ export function RepositorioPage() {
           </TabsContent>
         </Tabs>
       )}
-    </section>
+    </PageContainer>
   );
 }

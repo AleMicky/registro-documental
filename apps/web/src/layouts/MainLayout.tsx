@@ -1,8 +1,10 @@
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { APP_HORIZONTAL_PADDING } from "@/components/common";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
 import { useUiStore } from "@/store";
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -54,12 +56,22 @@ export function MainLayout() {
           id="main-content"
           className="flex flex-1 flex-col bg-muted/35 md:rounded-b-xl dark:bg-background"
         >
-          <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-7">
+          <div
+            className={cn(
+              "w-full min-w-0 flex-1 py-5 sm:py-6 lg:py-6",
+              APP_HORIZONTAL_PADDING,
+            )}
+          >
             <Outlet />
           </div>
 
-          <footer className="mt-auto border-t border-border/60 bg-background/70 px-4 py-3 sm:px-6 md:rounded-b-xl lg:px-8">
-            <div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-1.5 text-[11px] text-muted-foreground sm:flex-row">
+          <footer
+            className={cn(
+              "mt-auto border-t border-border/60 bg-background/70 py-3 md:rounded-b-xl",
+              APP_HORIZONTAL_PADDING,
+            )}
+          >
+            <div className="flex w-full flex-col items-center justify-between gap-1.5 text-[11px] text-muted-foreground sm:flex-row">
               <span>
                 © {CURRENT_YEAR} ENDE Corani S.A. · Sistema de Gestión y
                 Registro Documental

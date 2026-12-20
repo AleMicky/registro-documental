@@ -36,7 +36,7 @@ export function DataTableCard({
     <Card className="gap-0 border-border/80 py-0">
       <CardHeader className="border-b border-border/70 px-5 py-4 sm:px-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-0.5">
+          <div className="min-w-0 space-y-0.5">
             <CardTitle className="text-base">{title}</CardTitle>
             {description && (
               <CardDescription className="text-xs">
@@ -45,7 +45,9 @@ export function DataTableCard({
             )}
           </div>
           {filters && (
-            <div className="flex flex-wrap items-center gap-2">{filters}</div>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              {filters}
+            </div>
           )}
         </div>
       </CardHeader>

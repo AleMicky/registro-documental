@@ -14,6 +14,7 @@ import {
   DataTableCard,
   EmptyState,
   ErrorAlert,
+  PageContainer,
   PageHeader,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
@@ -129,7 +130,7 @@ export function AuditoriaPage() {
   const meta = auditoriaQuery.data?.meta;
 
   return (
-    <section className="space-y-6">
+    <PageContainer>
       <PageHeader
         title="Auditoría Institucional"
         description="Bitácora de trazabilidad sobre documentos, expedientes, seguridad, catálogos, sitios y permisos ACL."
@@ -371,6 +372,6 @@ export function AuditoriaPage() {
           )}
         </DataTableCard>
       )}
-    </section>
+    </PageContainer>
   );
 }

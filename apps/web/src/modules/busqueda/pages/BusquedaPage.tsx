@@ -15,6 +15,7 @@ import {
   DataTableCard,
   EmptyState,
   ErrorAlert,
+  PageContainer,
   PageHeader,
   StatusBadge,
 } from "@/components/common";
@@ -176,7 +177,7 @@ export function BusquedaPage() {
   const items = searchQuery.data?.items ?? [];
 
   return (
-    <section className="space-y-6">
+    <PageContainer>
       <PageHeader
         title="Búsqueda Global"
         description="Busca dentro del contenido de documentos (OCR / OpenSearch) combinado con filtros de ficha documental."
@@ -656,6 +657,6 @@ export function BusquedaPage() {
         target={previewTarget}
         onClose={() => setPreviewTarget(null)}
       />
-    </section>
+    </PageContainer>
   );
 }
