@@ -1,0 +1,4 @@
+export { DocumentosBusquedaController } from './documentos-busqueda.controller';
+export { DocumentosOperacionesController } from './documentos-operaciones.controller';
+export { DocumentosVersionesController } from './documentos-versiones.controller';
+export { DocumentosController } from './documentos.controller';

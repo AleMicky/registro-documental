@@ -1,0 +1,135 @@
+import { ForbiddenException } from '@nestjs/common';
+import type { Repository } from 'typeorm';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type {
+  AlfrescoService,
+  UploadedFilePayload,
+} from '../../../integrations/alfresco';
+import type { AuthenticatedUser } from '../../auth';
+import type { Documento } from '../entities/documento.entity';
+import { DocumentosAccessService } from './documentos-access.service';
+import { DocumentosVersionesService } from './documentos-versiones.service';
+
+const mockUser: AuthenticatedUser = {
+  sub: 'user-1',
+  username: 'alejandro.mamani',
+  email: 'alejandro.mamani@ende.bo',
+  name: 'Alejandro Mamani',
+  roles: ['admin'],
+};
+
+const mockFile: UploadedFilePayload = {
+  originalname: 'resolucion.pdf',
+  mimetype: 'application/pdf',
+  size: 2048,
+  buffer: Buffer.from('%PDF-1.4 test'),
+};
+
+describe('DocumentosVersionesService', () => {
+  let service: DocumentosVersionesService;
+  let repo: {
+    findOne: ReturnType<typeof vi.fn>;
+    save: ReturnType<typeof vi.fn>;
+  };
+  let alfrescoService: {
+    isAppAdmin: ReturnType<typeof vi.fn>;
+    assertUserNodePermission: ReturnType<typeof vi.fn>;
+    downloadContent: ReturnType<typeof vi.fn>;
+    updateContent: ReturnType<typeof vi.fn>;
+    listVersions: ReturnType<typeof vi.fn>;
+  };
+
+  beforeEach(() => {
+    repo = {
+      findOne: vi.fn(),
+      save: vi.fn((entity: Documento) =>
+        Promise.resolve(Object.assign({ id: 'doc-uuid-1' }, entity)),
+      ),
+    };
+
+    alfrescoService = {
+      isAppAdmin: vi.fn(() => true),
+      assertUserNodePermission: vi.fn(() => Promise.resolve({})),
+      downloadContent: vi.fn(),
+      updateContent: vi.fn(),
+      listVersions: vi.fn(),
+    };
+
+    const accessService = new DocumentosAccessService(
+      repo as unknown as Repository<Documento>,
+      alfrescoService as unknown as AlfrescoService,
+    );
+
+    service = new DocumentosVersionesService(
+      repo as unknown as Repository<Documento>,
+      alfrescoService as unknown as AlfrescoService,
+      accessService,
+    );
+  });
+
+  it('sube una nueva versión en Alfresco y actualiza versionLabel y tamaño en BD', async () => {
+    const existing = {
+      id: 'doc-uuid-1',
+      nombreArchivo: 'resolucion.pdf',
+      mimeType: 'application/pdf',
+      tamanoBytes: 2048,
+      alfrescoNodeId: 'alf-doc-1',
+      versionLabel: '1.0',
+    } as Documento;
+
+    repo.findOne.mockResolvedValueOnce(existing);
+    alfrescoService.updateContent.mockResolvedValueOnce({
+      id: 'alf-doc-1',
+      name: 'resolucion-v2.pdf',
+      content: { mimeType: 'application/pdf', sizeInBytes: 4096 },
+      properties: { 'cm:versionLabel': '2.0' },
+      path: { name: '/Company Home/Documentos/2026' },
+    });
+
+    const updated = await service.uploadNewVersion(
+      'doc-uuid-1',
+      { ...mockFile, size: 4096 },
+      {
+        majorVersion: true,
+        comment: 'Versión firmada',
+        nombreArchivo: 'resolucion-v2.pdf',
+      },
+      mockUser,
+    );
+
+    expect(alfrescoService.updateContent).toHaveBeenCalledWith(
+      'alf-doc-1',
+      mockFile.buffer,
+      {
+        mimeType: 'application/pdf',
+        majorVersion: true,
+        comment: 'Versión firmada',
+        name: 'resolucion-v2.pdf',
+      },
+    );
+    expect(updated.versionLabel).toBe('2.0');
+    expect(updated.tamanoBytes).toBe(4096);
+    expect(updated.nombreArchivo).toBe('resolucion-v2.pdf');
+  });
+
+  it('bloquea la descarga o visualización si el usuario no tiene permiso de lectura en Alfresco', async () => {
+    repo.findOne.mockResolvedValueOnce({
+      id: 'doc-uuid-privado',
+      alfrescoNodeId: 'alf-node-privado',
+      creadoPor: 'otro.usuario',
+    } as Documento);
+    alfrescoService.assertUserNodePermission.mockRejectedValueOnce(
+      new ForbiddenException('Sin permisos de lectura'),
+    );
+
+    await expect(
+      service.download('doc-uuid-privado', true, {
+        ...mockUser,
+        username: 'consulta.sin.acceso',
+        roles: ['registro_consulta'],
+      }),
+    ).rejects.toThrow(ForbiddenException);
+
+    expect(alfrescoService.downloadContent).not.toHaveBeenCalled();
+  });
+});

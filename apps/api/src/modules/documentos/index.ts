@@ -1,12 +1,20 @@
-export * from './dto/documento.dto';
+export { DocumentosModule } from './documentos.module';
+export * from './dto';
 export {
   Documento,
   DocumentoConfidencialidad,
   DocumentoEstado,
 } from './entities/documento.entity';
-export { DocumentosModule } from './documentos.module';
 export {
+  DocumentosAccessService,
+  DocumentosBusquedaService,
+  DocumentosOperacionesService,
   DocumentosService,
-  type FolderDocumentItem,
-  type FolderDocumentsResponse,
-} from './documentos.service';
+  DocumentosVersionesService,
+} from './services';
+export type {
+  FolderDocumentItem,
+  FolderDocumentsResponse,
+  SearchDocumentItem,
+  SearchDocumentosResponse,
+} from './types';

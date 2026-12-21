@@ -1,0 +1,5 @@
+export { DocumentosAccessService } from './documentos-access.service';
+export { DocumentosBusquedaService } from './documentos-busqueda.service';
+export { DocumentosOperacionesService } from './documentos-operaciones.service';
+export { DocumentosVersionesService } from './documentos-versiones.service';
+export { DocumentosService } from './documentos.service';
