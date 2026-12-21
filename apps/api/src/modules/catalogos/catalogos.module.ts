@@ -6,7 +6,6 @@ import { Documento } from '../documentos/entities/documento.entity';
 import { SeguridadModule } from '../seguridad';
 import { CatalogosController } from './catalogos.controller';
 import { CatalogosService } from './catalogos.service';
-import { CatArea } from './entities/cat-area.entity';
 import { CatCorrelativoContador } from './entities/cat-correlativo-contador.entity';
 import { CatCorrelativoSerie } from './entities/cat-correlativo-serie.entity';
 import { CatMetadatoCampo } from './entities/cat-metadato-campo.entity';
@@ -16,7 +15,6 @@ import { CatTipoDocumental } from './entities/cat-tipo-documental.entity';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
-      CatArea,
       CatTipoDocumental,
       CatPlantillaCarpeta,
       CatMetadatoCampo,

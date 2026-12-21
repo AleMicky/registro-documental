@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/select";
 import {
   sugerirCodigoDocumental,
-  useAreasQuery,
   useMetadatosCamposQuery,
   usePreviewCorrelativoQuery,
   useTiposDocumentalesQuery,
@@ -68,9 +67,7 @@ export function UploadDocumentoDialog({
   const [metaValues, setMetaValues] = useState<Record<string, unknown>>({});
   const [metaErrors, setMetaErrors] = useState<Record<string, string>>({});
 
-  const areasQuery = useAreasQuery(true, open);
   const tiposQuery = useTiposDocumentalesQuery(true, open);
-  const catalogAreas = areasQuery.data ?? [];
   const catalogTipos = tiposQuery.data ?? [];
 
   const form = useForm<UploadDocumentoFormValues>({
@@ -90,10 +87,6 @@ export function UploadDocumentoDialog({
     control: form.control,
     name: "tipoDocumental",
   });
-  const selectedArea = useWatch({
-    control: form.control,
-    name: "area",
-  });
 
   const metadatosQuery = useMetadatosCamposQuery(
     {
@@ -111,7 +104,6 @@ export function UploadDocumentoDialog({
       entidad: "DOCUMENTO",
       tipoDocumental:
         selectedTipo && selectedTipo !== "NONE" ? selectedTipo : undefined,
-      area: selectedArea?.trim() || undefined,
     },
     open,
   );
@@ -262,39 +254,11 @@ export function UploadDocumentoDialog({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <FormField label="Área" htmlFor="doc-area">
-              {catalogAreas.length > 0 ? (
-                <Controller
-                  control={form.control}
-                  name="area"
-                  render={({ field }) => (
-                    <Select
-                      value={field.value || "NONE"}
-                      onValueChange={(val) =>
-                        field.onChange(val === "NONE" ? "" : val)
-                      }
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Seleccionar área" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="NONE">Sin especificar</SelectItem>
-                        {catalogAreas.map((area) => (
-                          <SelectItem key={area.id} value={area.nombre}>
-                            {area.nombre}
-                            {area.sigla ? ` (${area.sigla})` : ""}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              ) : (
-                <Input
-                  id="doc-area"
-                  placeholder="Ej. Gerencia Legal"
-                  {...form.register("area")}
-                />
-              )}
+              <Input
+                id="doc-area"
+                placeholder="Ej. Gerencia Legal"
+                {...form.register("area")}
+              />
             </FormField>
 
             <FormField label="Confidencialidad">

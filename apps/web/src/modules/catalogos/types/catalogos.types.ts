@@ -56,8 +56,6 @@ export interface CatCorrelativoSerie {
   entidad: CorrelativoEntidad;
   tipoDocumentalId: string | null;
   tipoDocumental?: CatTipoDocumental | null;
-  areaId: string | null;
-  area?: CatArea | null;
   prefijo: string;
   formato: string;
   reinicio: CorrelativoReinicio;
@@ -92,18 +90,6 @@ export const CORRELATIVO_REINICIO_LABELS: Record<CorrelativoReinicio, string> = 
   ANUAL: "Anual (por gestión)",
   CONTINUO: "Continuo (sin reinicio)",
 };
-
-export interface CatArea {
-  id: string;
-  codigo: string;
-  nombre: string;
-  sigla: string | null;
-  descripcion: string | null;
-  activo: boolean;
-  orden: number;
-  createdAt: string;
-  updatedAt: string;
-}
 
 export interface CatTipoDocumental {
   id: string;

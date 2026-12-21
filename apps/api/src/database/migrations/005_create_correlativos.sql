@@ -5,7 +5,6 @@ CREATE TABLE IF NOT EXISTS cat_correlativos_series (
   nombre VARCHAR(120) NOT NULL,
   entidad VARCHAR(20) NOT NULL DEFAULT 'DOCUMENTO',
   tipo_documental_id UUID NULL REFERENCES cat_tipos_documentales (id) ON DELETE CASCADE,
-  area_id UUID NULL REFERENCES cat_areas (id) ON DELETE CASCADE,
   prefijo VARCHAR(20) NOT NULL,
   formato VARCHAR(120) NOT NULL DEFAULT '{PREFIJO}-{ANIO}-{SEQ:4}',
   reinicio VARCHAR(20) NOT NULL DEFAULT 'ANUAL',
@@ -18,7 +17,7 @@ CREATE TABLE IF NOT EXISTS cat_correlativos_series (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_cat_correlativos_ambito
-  ON cat_correlativos_series (entidad, tipo_documental_id, area_id)
+  ON cat_correlativos_series (entidad, tipo_documental_id)
   NULLS NOT DISTINCT;
 
 CREATE INDEX IF NOT EXISTS idx_cat_correlativos_series_entidad
@@ -35,14 +34,13 @@ CREATE TABLE IF NOT EXISTS cat_correlativos_contadores (
 
 -- Seeds idempotentes: una serie anual para cada tipo documental base + serie de expedientes
 INSERT INTO cat_correlativos_series (
-  nombre, entidad, tipo_documental_id, area_id, prefijo, formato,
+  nombre, entidad, tipo_documental_id, prefijo, formato,
   reinicio, numero_inicial, auto_asignar, permitir_manual, activo
 )
 SELECT
   'Correlativo ' || t.nombre,
   'DOCUMENTO',
   t.id,
-  NULL,
   COALESCE(NULLIF(TRIM(t.prefijo_codigo), ''), LEFT(t.codigo, 4)),
   '{PREFIJO}-{ANIO}-{SEQ:4}',
   'ANUAL',
@@ -56,17 +54,15 @@ WHERE NOT EXISTS (
   FROM cat_correlativos_series s
   WHERE s.entidad = 'DOCUMENTO'
     AND s.tipo_documental_id = t.id
-    AND s.area_id IS NULL
 );
 
 INSERT INTO cat_correlativos_series (
-  nombre, entidad, tipo_documental_id, area_id, prefijo, formato,
+  nombre, entidad, tipo_documental_id, prefijo, formato,
   reinicio, numero_inicial, auto_asignar, permitir_manual, activo
 )
 SELECT
   'Expedientes Institucionales',
   'EXPEDIENTE',
-  NULL,
   NULL,
   'EXP',
   '{PREFIJO}-{ANIO}-{SEQ:4}',
@@ -80,5 +76,4 @@ WHERE NOT EXISTS (
   FROM cat_correlativos_series s
   WHERE s.entidad = 'EXPEDIENTE'
     AND s.tipo_documental_id IS NULL
-    AND s.area_id IS NULL
 );

@@ -37,7 +37,6 @@ import {
 import { getApiErrorMessage } from "@/lib/api";
 import { formatBytes } from "@/lib/format";
 import {
-  useAreasQuery,
   useMetadatosCamposQuery,
   useTiposDocumentalesQuery,
 } from "@/modules/catalogos";
@@ -76,9 +75,7 @@ export function BusquedaPage() {
 
   const expedientesQuery = useExpedientesSelectorQuery();
   const expedientes = expedientesQuery.data?.data ?? [];
-  const areasQuery = useAreasQuery(true);
   const tiposQuery = useTiposDocumentalesQuery(true);
-  const catalogAreas = areasQuery.data ?? [];
   const catalogTipos = tiposQuery.data ?? [];
 
   const form = useForm<BuscarDocumentosFormValues>({
@@ -428,37 +425,10 @@ export function BusquedaPage() {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">Área</Label>
-                {catalogAreas.length > 0 ? (
-                  <Controller
-                    control={form.control}
-                    name="area"
-                    render={({ field }) => (
-                      <Select
-                        value={field.value || ALL_VALUE}
-                        onValueChange={(v) =>
-                          field.onChange(v === ALL_VALUE ? "" : v)
-                        }
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value={ALL_VALUE}>Todas</SelectItem>
-                          {catalogAreas.map((a) => (
-                            <SelectItem key={a.id} value={a.nombre}>
-                              {a.nombre}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                ) : (
-                  <Input
-                    placeholder="Ej. Gerencia Legal"
-                    {...form.register("area")}
-                  />
-                )}
+                <Input
+                  placeholder="Ej. Gerencia Legal"
+                  {...form.register("area")}
+                />
               </div>
 
               <div className="space-y-1">

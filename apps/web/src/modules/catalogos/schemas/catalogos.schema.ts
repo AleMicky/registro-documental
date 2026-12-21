@@ -1,34 +1,5 @@
 import { z } from "zod";
 
-export const areaFormSchema = z.object({
-  codigo: z
-    .string()
-    .trim()
-    .min(2, "El código debe tener al menos 2 caracteres.")
-    .max(40, "Máximo 40 caracteres.")
-    .regex(
-      /^[a-zA-Z0-9_-]+$/,
-      "Solo letras, números, guiones y guiones bajos.",
-    ),
-  nombre: z
-    .string()
-    .trim()
-    .min(2, "El nombre es obligatorio.")
-    .max(120, "Máximo 120 caracteres."),
-  sigla: z.string().trim().max(20, "Máximo 20 caracteres."),
-  descripcion: z.string().trim().max(500, "Máximo 500 caracteres."),
-  orden: z
-    .string()
-    .trim()
-    .refine(
-      (v) => v === "" || (/^\d+$/.test(v) && Number(v) <= 9999),
-      "Ingrese un número entero entre 0 y 9999.",
-    ),
-  activo: z.boolean(),
-});
-
-export type AreaFormValues = z.infer<typeof areaFormSchema>;
-
 export const tipoDocumentalFormSchema = z.object({
   codigo: z
     .string()
@@ -162,7 +133,6 @@ export const correlativoSerieFormSchema = z.object({
     .max(120, "Máximo 120 caracteres."),
   entidad: z.enum(["DOCUMENTO", "EXPEDIENTE"]),
   tipoDocumentalId: z.string(),
-  areaId: z.string(),
   prefijo: z
     .string()
     .trim()

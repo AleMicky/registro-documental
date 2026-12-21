@@ -31,82 +31,6 @@ export class ListCatalogoQueryDto {
   soloActivos?: boolean;
 }
 
-export class CreateAreaDto {
-  @ApiProperty({ example: 'GER_LEGAL' })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(40)
-  @Matches(/^[a-zA-Z0-9_-]+$/, {
-    message: 'El código solo puede contener letras, números, guiones y guiones bajos.',
-  })
-  codigo: string;
-
-  @ApiProperty({ example: 'Gerencia Legal' })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(120)
-  nombre: string;
-
-  @ApiPropertyOptional({ example: 'GLEG' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(20)
-  sigla?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  descripcion?: string;
-
-  @ApiPropertyOptional({ default: true })
-  @IsOptional()
-  @IsBoolean()
-  activo?: boolean;
-
-  @ApiPropertyOptional({ default: 0 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(9999)
-  orden?: number;
-}
-
-export class UpdateAreaDto {
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(120)
-  nombre?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(20)
-  sigla?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  descripcion?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsBoolean()
-  activo?: boolean;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(9999)
-  orden?: number;
-}
-
 export class CreateTipoDocumentalDto {
   @ApiProperty({ example: 'CONTRATO' })
   @IsString()
@@ -499,12 +423,6 @@ export class PreviewCorrelativoQueryDto {
   @IsString()
   @MaxLength(100)
   tipoDocumental?: string;
-
-  @ApiPropertyOptional({ example: 'Gerencia Legal' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(120)
-  area?: string;
 }
 
 export class CreateCorrelativoSerieDto {
@@ -525,11 +443,6 @@ export class CreateCorrelativoSerieDto {
   @IsOptional()
   @IsUUID('4')
   tipoDocumentalId?: string | null;
-
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
-  @IsOptional()
-  @IsUUID('4')
-  areaId?: string | null;
 
   @ApiProperty({ example: 'RES' })
   @IsString()
@@ -594,11 +507,6 @@ export class UpdateCorrelativoSerieDto {
   @IsOptional()
   @IsUUID('4')
   tipoDocumentalId?: string | null;
-
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
-  @IsOptional()
-  @IsUUID('4')
-  areaId?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()

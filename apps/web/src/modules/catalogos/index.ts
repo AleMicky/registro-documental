@@ -1,6 +1,5 @@
 export {
   useApplyPlantillaMutation,
-  useAreasQuery,
   useCorrelativosSeriesQuery,
   useMetadatosCamposQuery,
   usePlantillasQuery,

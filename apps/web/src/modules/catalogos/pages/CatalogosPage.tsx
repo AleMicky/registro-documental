@@ -1,7 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
-  Building2,
   CheckCircle2,
   FileType,
   FolderKanban,
@@ -21,13 +20,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useMiAccesoQuery } from "@/modules/seguridad";
-import { AreasTab } from "../components/AreasTab";
 import { CorrelativosTab } from "../components/CorrelativosTab";
 import { MetadatosTab } from "../components/MetadatosTab";
 import { PlantillasTab } from "../components/PlantillasTab";
 import { TiposDocumentalesTab } from "../components/TiposDocumentalesTab";
 import {
-  useAreasQuery,
   useCorrelativosSeriesQuery,
   useMetadatosCamposQuery,
   usePlantillasQuery,
@@ -36,14 +33,12 @@ import {
 } from "../hooks/useCatalogos";
 
 type CatalogoTabValue =
-  | "areas"
   | "tipos"
   | "metadatos"
   | "correlativos"
   | "plantillas";
 
 const VALID_TABS: readonly CatalogoTabValue[] = [
-  "areas",
   "tipos",
   "metadatos",
   "correlativos",
@@ -54,7 +49,7 @@ function parseTabParam(raw: string | null): CatalogoTabValue {
   if (raw && (VALID_TABS as readonly string[]).includes(raw)) {
     return raw as CatalogoTabValue;
   }
-  return "areas";
+  return "tipos";
 }
 
 export function CatalogosPage() {
@@ -69,7 +64,7 @@ export function CatalogosPage() {
     setSearchParams(
       (prev) => {
         const updated = new URLSearchParams(prev);
-        if (tab === "areas") {
+        if (tab === "tipos") {
           updated.delete("tab");
         } else {
           updated.set("tab", tab);
@@ -83,7 +78,6 @@ export function CatalogosPage() {
   const miAccesoQuery = useMiAccesoQuery();
   const canManageSecurity = miAccesoQuery.data?.canManageSecurity ?? false;
 
-  const areasQuery = useAreasQuery(false, canManageSecurity);
   const tiposQuery = useTiposDocumentalesQuery(false, canManageSecurity);
   const alertasQuery = useRetencionAlertasQuery(canManageSecurity);
   const metadatosQuery = useMetadatosCamposQuery({}, canManageSecurity);
@@ -95,7 +89,6 @@ export function CatalogosPage() {
     const totalVencidos = alertas?.totalVencidos ?? 0;
     const totalProximos = alertas?.totalProximos ?? 0;
     return {
-      areas: areasQuery.data?.length,
       tipos: tiposQuery.data?.length,
       metadatos: metadatosQuery.data?.length,
       correlativos: correlativosQuery.data?.length,
@@ -105,7 +98,6 @@ export function CatalogosPage() {
       totalAlertas: totalVencidos + totalProximos,
     };
   }, [
-    areasQuery.data?.length,
     tiposQuery.data?.length,
     metadatosQuery.data?.length,
     correlativosQuery.data?.length,
@@ -130,7 +122,7 @@ export function CatalogosPage() {
     <PageContainer className="space-y-3">
       <PageHeader
         title="Catálogos y Retención"
-        description="Áreas, tipos documentales, retención, metadatos dinámicos, correlativos y plantillas ACL."
+        description="Tipos documentales, políticas de retención, metadatos dinámicos, correlativos y plantillas ACL."
         badge={
           canManageSecurity && !alertasQuery.isLoading ? (
             counts.totalAlertas > 0 ? (
@@ -225,16 +217,6 @@ export function CatalogosPage() {
         >
           <div className="overflow-x-auto pb-0.5">
             <TabsList className="h-9 gap-0.5 rounded-lg bg-muted/70 p-0.5">
-              <TabsTrigger value="areas" className="gap-1.5 px-3 text-xs">
-                <Building2 className="size-3.5" />
-                <span>Áreas</span>
-                {typeof counts.areas === "number" && (
-                  <span className="rounded-full bg-background/80 px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums">
-                    {counts.areas}
-                  </span>
-                )}
-              </TabsTrigger>
-
               <TabsTrigger value="tipos" className="gap-1.5 px-3 text-xs">
                 <FileType className="size-3.5" />
                 <span>Tipos y Retención</span>
@@ -285,10 +267,6 @@ export function CatalogosPage() {
               </TabsTrigger>
             </TabsList>
           </div>
-
-          <TabsContent value="areas" className="mt-0">
-            <AreasTab />
-          </TabsContent>
 
           <TabsContent value="tipos" className="mt-0">
             <TiposDocumentalesTab />

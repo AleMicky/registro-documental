@@ -8,7 +8,6 @@ export {
   type RetencionAlertaItem,
   type RetencionAlertasResponse,
 } from './catalogos.service';
-export { CatArea } from './entities/cat-area.entity';
 export { CatCorrelativoContador } from './entities/cat-correlativo-contador.entity';
 export {
   CatCorrelativoSerie,

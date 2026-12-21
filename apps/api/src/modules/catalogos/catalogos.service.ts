@@ -17,20 +17,17 @@ import {
 import type {
   AjustarContadorCorrelativoDto,
   ApplyPlantillaDto,
-  CreateAreaDto,
   CreateCorrelativoSerieDto,
   CreateMetadatoCampoDto,
   CreatePlantillaDto,
   CreateTipoDocumentalDto,
   ListMetadatosCamposQueryDto,
   PreviewCorrelativoQueryDto,
-  UpdateAreaDto,
   UpdateCorrelativoSerieDto,
   UpdateMetadatoCampoDto,
   UpdatePlantillaDto,
   UpdateTipoDocumentalDto,
 } from './dto/catalogos.dto';
-import { CatArea } from './entities/cat-area.entity';
 import { CatCorrelativoContador } from './entities/cat-correlativo-contador.entity';
 import {
   CatCorrelativoSerie,
@@ -114,8 +111,6 @@ export class CatalogosService {
   private readonly logger = new Logger(CatalogosService.name);
 
   constructor(
-    @InjectRepository(CatArea)
-    private readonly areaRepo: Repository<CatArea>,
     @InjectRepository(CatTipoDocumental)
     private readonly tipoRepo: Repository<CatTipoDocumental>,
     @InjectRepository(CatPlantillaCarpeta)
@@ -134,114 +129,6 @@ export class CatalogosService {
     @InjectRepository(CatCorrelativoContador)
     private readonly correlativoContadorRepo?: Repository<CatCorrelativoContador>,
   ) {}
-
-  // ==================== ÁREAS ====================
-
-  async listAreas(soloActivos = false): Promise<CatArea[]> {
-    return this.areaRepo.find({
-      where: soloActivos ? { activo: true } : undefined,
-      order: { orden: 'ASC', nombre: 'ASC' },
-    });
-  }
-
-  async createArea(dto: CreateAreaDto, actor = 'admin'): Promise<CatArea> {
-    const codigo = dto.codigo.trim().toUpperCase();
-    const nombre = dto.nombre.trim();
-
-    const existing = await this.areaRepo.findOne({
-      where: [{ codigo }, { nombre }],
-    });
-    if (existing) {
-      throw new ConflictException(
-        `Ya existe un área con el código "${codigo}" o el nombre "${nombre}".`,
-      );
-    }
-
-    const entity = this.areaRepo.create({
-      codigo,
-      nombre,
-      sigla: dto.sigla?.trim().toUpperCase() || null,
-      descripcion: dto.descripcion?.trim() || null,
-      activo: dto.activo ?? true,
-      orden: dto.orden ?? 0,
-    });
-
-    const saved = await this.areaRepo.save(entity);
-    await this.auditoriaService?.registrar({
-      usuario: actor,
-      accion: 'CATALOGO_AREA_CREADA',
-      recursoTipo: 'CATALOGO',
-      recursoId: saved.id,
-      recursoNombre: `${saved.codigo} - ${saved.nombre}`,
-    });
-
-    return saved;
-  }
-
-  async updateArea(
-    id: string,
-    dto: UpdateAreaDto,
-    actor = 'admin',
-  ): Promise<CatArea> {
-    const area = await this.areaRepo.findOne({ where: { id } });
-    if (!area) {
-      throw new NotFoundException(`No se encontró el área con ID "${id}".`);
-    }
-
-    if (dto.nombre !== undefined) {
-      const cleanNombre = dto.nombre.trim();
-      if (cleanNombre !== area.nombre) {
-        const dup = await this.areaRepo.findOne({
-          where: { nombre: cleanNombre },
-        });
-        if (dup) {
-          throw new ConflictException(
-            `Ya existe otra área con el nombre "${cleanNombre}".`,
-          );
-        }
-        area.nombre = cleanNombre;
-      }
-    }
-    if (dto.sigla !== undefined) {
-      area.sigla = dto.sigla.trim().toUpperCase() || null;
-    }
-    if (dto.descripcion !== undefined) {
-      area.descripcion = dto.descripcion.trim() || null;
-    }
-    if (dto.activo !== undefined) {
-      area.activo = dto.activo;
-    }
-    if (dto.orden !== undefined) {
-      area.orden = dto.orden;
-    }
-
-    const saved = await this.areaRepo.save(area);
-    await this.auditoriaService?.registrar({
-      usuario: actor,
-      accion: 'CATALOGO_AREA_ACTUALIZADA',
-      recursoTipo: 'CATALOGO',
-      recursoId: saved.id,
-      recursoNombre: saved.nombre,
-      detalle: { activo: saved.activo },
-    });
-
-    return saved;
-  }
-
-  async deleteArea(id: string, actor = 'admin'): Promise<void> {
-    const area = await this.areaRepo.findOne({ where: { id } });
-    if (!area) {
-      throw new NotFoundException(`No se encontró el área con ID "${id}".`);
-    }
-    await this.areaRepo.remove(area);
-    await this.auditoriaService?.registrar({
-      usuario: actor,
-      accion: 'CATALOGO_AREA_ELIMINADA',
-      recursoTipo: 'CATALOGO',
-      recursoId: id,
-      recursoNombre: area.nombre,
-    });
-  }
 
   // ==================== TIPOS DOCUMENTALES Y RETENCIÓN ====================
 
@@ -1189,8 +1076,7 @@ export class CatalogosService {
   private async resolveMatchingSerie(params: {
     entidad: CorrelativoEntidad;
     tipoDocumental?: string | null;
-    area?: string | null;
-  }): Promise<{ serie: CatCorrelativoSerie | null; areaSigla: string | null }> {
+  }): Promise<CatCorrelativoSerie | null> {
     const { serieRepo } = this.getCorrelativoRepos();
 
     let tipoId: string | null = null;
@@ -1203,54 +1089,23 @@ export class CatalogosService {
       tipoId = tipo?.id ?? null;
     }
 
-    let areaEntity: CatArea | null = null;
-    if (params.area?.trim()) {
-      const cleanArea = params.area.trim();
-      areaEntity = await this.areaRepo.findOne({
-        where: [
-          { nombre: cleanArea },
-          { codigo: cleanArea.toUpperCase() },
-        ],
-      });
-    }
-
     const activeSeries = await serieRepo.find({
       where: { entidad: params.entidad, activo: true },
-      relations: { tipoDocumental: true, area: true },
+      relations: { tipoDocumental: true },
     });
 
     if (activeSeries.length === 0) {
-      return { serie: null, areaSigla: areaEntity?.sigla ?? null };
+      return null;
     }
 
-    const areaId = areaEntity?.id ?? null;
-
-    // Prioridad: (Tipo+Área) > (Tipo+Global) > (Global+Área) > (Global+Global)
-    const match =
-      (tipoId && areaId
-        ? activeSeries.find(
-            (s) => s.tipoDocumentalId === tipoId && s.areaId === areaId,
-          )
-        : undefined) ??
+    // Prioridad: (Tipo específico) > (Global de entidad)
+    return (
       (tipoId
-        ? activeSeries.find(
-            (s) => s.tipoDocumentalId === tipoId && s.areaId === null,
-          )
+        ? activeSeries.find((s) => s.tipoDocumentalId === tipoId)
         : undefined) ??
-      (areaId
-        ? activeSeries.find(
-            (s) => s.tipoDocumentalId === null && s.areaId === areaId,
-          )
-        : undefined) ??
-      activeSeries.find(
-        (s) => s.tipoDocumentalId === null && s.areaId === null,
-      ) ??
-      null;
-
-    return {
-      serie: match,
-      areaSigla: areaEntity?.sigla ?? match?.area?.sigla ?? null,
-    };
+      activeSeries.find((s) => s.tipoDocumentalId === null) ??
+      null
+    );
   }
 
   private toCorrelativoSerieWithCounter(
@@ -1268,8 +1123,6 @@ export class CatalogosService {
       entidad: serie.entidad,
       tipoDocumentalId: serie.tipoDocumentalId,
       tipoDocumental: serie.tipoDocumental,
-      areaId: serie.areaId,
-      area: serie.area,
       prefijo: serie.prefijo,
       formato: serie.formato,
       reinicio: serie.reinicio,
@@ -1286,7 +1139,7 @@ export class CatalogosService {
   async listCorrelativosSeries(): Promise<CorrelativoSerieWithCounter[]> {
     const { serieRepo, contadorRepo } = this.getCorrelativoRepos();
     const series = await serieRepo.find({
-      relations: { tipoDocumental: true, area: true },
+      relations: { tipoDocumental: true },
       order: { entidad: 'ASC', nombre: 'ASC' },
     });
 
@@ -1309,7 +1162,7 @@ export class CatalogosService {
 
       const proximoCodigo = this.formatCorrelativo(serie.formato, {
         prefijo: serie.prefijo,
-        sigla: serie.area?.sigla ?? null,
+        sigla: null,
         anio,
         mes,
         seq: proximoNumero,
@@ -1333,7 +1186,6 @@ export class CatalogosService {
       dto.entidad === CorrelativoEntidad.EXPEDIENTE
         ? null
         : (dto.tipoDocumentalId ?? null);
-    const areaId = dto.areaId ?? null;
 
     if (tipoDocumentalId) {
       const tipo = await this.tipoRepo.findOne({ where: { id: tipoDocumentalId } });
@@ -1343,23 +1195,16 @@ export class CatalogosService {
         );
       }
     }
-    if (areaId) {
-      const area = await this.areaRepo.findOne({ where: { id: areaId } });
-      if (!area) {
-        throw new NotFoundException(`No se encontró el área con ID "${areaId}".`);
-      }
-    }
 
     const dup = await serieRepo.findOne({
       where: {
         entidad: dto.entidad,
         tipoDocumentalId: tipoDocumentalId ?? IsNull(),
-        areaId: areaId ?? IsNull(),
       },
     });
     if (dup) {
       throw new ConflictException(
-        'Ya existe una serie correlativa configurada para exactamente esa combinación de entidad, tipo documental y área.',
+        'Ya existe una serie correlativa configurada para exactamente esa combinación de entidad y tipo documental.',
       );
     }
 
@@ -1367,7 +1212,6 @@ export class CatalogosService {
       nombre: dto.nombre.trim(),
       entidad: dto.entidad,
       tipoDocumentalId,
-      areaId,
       prefijo: dto.prefijo.trim().toUpperCase(),
       formato: dto.formato.trim(),
       reinicio: dto.reinicio ?? CorrelativoReinicio.ANUAL,
@@ -1429,10 +1273,8 @@ export class CatalogosService {
         : dto.tipoDocumentalId !== undefined
           ? (dto.tipoDocumentalId ?? null)
           : serie.tipoDocumentalId;
-    const nextAreaId =
-      dto.areaId !== undefined ? (dto.areaId ?? null) : serie.areaId;
 
-    if (nextTipoId !== serie.tipoDocumentalId || nextAreaId !== serie.areaId) {
+    if (nextTipoId !== serie.tipoDocumentalId) {
       if (nextTipoId) {
         const tipo = await this.tipoRepo.findOne({ where: { id: nextTipoId } });
         if (!tipo) {
@@ -1441,19 +1283,10 @@ export class CatalogosService {
           );
         }
       }
-      if (nextAreaId) {
-        const area = await this.areaRepo.findOne({ where: { id: nextAreaId } });
-        if (!area) {
-          throw new NotFoundException(
-            `No se encontró el área con ID "${nextAreaId}".`,
-          );
-        }
-      }
       const dup = await serieRepo.findOne({
         where: {
           entidad: serie.entidad,
           tipoDocumentalId: nextTipoId ?? IsNull(),
-          areaId: nextAreaId ?? IsNull(),
         },
       });
       if (dup && dup.id !== serie.id) {
@@ -1462,7 +1295,6 @@ export class CatalogosService {
         );
       }
       serie.tipoDocumentalId = nextTipoId;
-      serie.areaId = nextAreaId;
     }
 
     if (dto.nombre !== undefined) serie.nombre = dto.nombre.trim();
@@ -1591,10 +1423,9 @@ export class CatalogosService {
     }
 
     const entidad = query.entidad ?? CorrelativoEntidad.DOCUMENTO;
-    const { serie, areaSigla } = await this.resolveMatchingSerie({
+    const serie = await this.resolveMatchingSerie({
       entidad,
       tipoDocumental: query.tipoDocumental,
-      area: query.area,
     });
 
     if (!serie) {
@@ -1618,7 +1449,7 @@ export class CatalogosService {
 
     const proximoCodigo = this.formatCorrelativo(serie.formato, {
       prefijo: serie.prefijo,
-      sigla: areaSigla,
+      sigla: null,
       anio: now.getFullYear(),
       mes: now.getMonth() + 1,
       seq: nextSeq,
@@ -1639,7 +1470,6 @@ export class CatalogosService {
     entidad: CorrelativoEntidad;
     codigoManual?: string | null;
     tipoDocumental?: string | null;
-    area?: string | null;
   }): Promise<{ codigo: string | null; emitido: CorrelativoEmitResult | null }> {
     const manual = params.codigoManual?.trim() || null;
 
@@ -1647,10 +1477,9 @@ export class CatalogosService {
       return { codigo: manual, emitido: null };
     }
 
-    const { serie, areaSigla } = await this.resolveMatchingSerie({
+    const serie = await this.resolveMatchingSerie({
       entidad: params.entidad,
       tipoDocumental: params.tipoDocumental,
-      area: params.area,
     });
 
     if (!serie) {
@@ -1685,7 +1514,7 @@ export class CatalogosService {
     const numero = Number(rows[0]?.ultimo_numero ?? serie.numeroInicial);
     const codigo = this.formatCorrelativo(serie.formato, {
       prefijo: serie.prefijo,
-      sigla: areaSigla,
+      sigla: null,
       anio: now.getFullYear(),
       mes: now.getMonth() + 1,
       seq: numero,

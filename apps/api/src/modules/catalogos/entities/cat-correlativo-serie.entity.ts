@@ -7,7 +7,6 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { CatArea } from './cat-area.entity';
 import { CatTipoDocumental } from './cat-tipo-documental.entity';
 
 export enum CorrelativoEntidad {
@@ -41,13 +40,6 @@ export class CatCorrelativoSerie {
   @ManyToOne(() => CatTipoDocumental, { nullable: true, onDelete: 'CASCADE' })
   @JoinColumn({ name: 'tipo_documental_id' })
   tipoDocumental?: CatTipoDocumental | null;
-
-  @Column({ name: 'area_id', type: 'uuid', nullable: true })
-  areaId: string | null;
-
-  @ManyToOne(() => CatArea, { nullable: true, onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'area_id' })
-  area?: CatArea | null;
 
   @Column({ type: 'varchar', length: 20 })
   prefijo: string;

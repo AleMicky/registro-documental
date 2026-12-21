@@ -29,7 +29,6 @@ import {
 import {
   AjustarContadorCorrelativoDto,
   ApplyPlantillaDto,
-  CreateAreaDto,
   CreateCorrelativoSerieDto,
   CreateMetadatoCampoDto,
   CreatePlantillaDto,
@@ -37,13 +36,11 @@ import {
   ListCatalogoQueryDto,
   ListMetadatosCamposQueryDto,
   PreviewCorrelativoQueryDto,
-  UpdateAreaDto,
   UpdateCorrelativoSerieDto,
   UpdateMetadatoCampoDto,
   UpdatePlantillaDto,
   UpdateTipoDocumentalDto,
 } from './dto/catalogos.dto';
-import type { CatArea } from './entities/cat-area.entity';
 import type { CatMetadatoCampo } from './entities/cat-metadato-campo.entity';
 import type { CatPlantillaCarpeta } from './entities/cat-plantilla-carpeta.entity';
 import type { CatTipoDocumental } from './entities/cat-tipo-documental.entity';
@@ -54,46 +51,6 @@ import type { CatTipoDocumental } from './entities/cat-tipo-documental.entity';
 @Controller('catalogos')
 export class CatalogosController {
   constructor(private readonly catalogosService: CatalogosService) {}
-
-  // ==================== ÁREAS ====================
-
-  @Get('areas')
-  @ApiOperation({ summary: 'Listar catálogo de áreas / gerencias' })
-  listAreas(@Query() query: ListCatalogoQueryDto): Promise<CatArea[]> {
-    return this.catalogosService.listAreas(query.soloActivos ?? false);
-  }
-
-  @Post('areas')
-  @UseGuards(SeguridadAdminGuard)
-  @ApiOperation({ summary: 'Crear una nueva área / gerencia en el catálogo' })
-  createArea(
-    @Body() dto: CreateAreaDto,
-    @CurrentUser() user: AuthenticatedUser,
-  ): Promise<CatArea> {
-    return this.catalogosService.createArea(dto, user.username);
-  }
-
-  @Patch('areas/:id')
-  @UseGuards(SeguridadAdminGuard)
-  @ApiOperation({ summary: 'Actualizar un área del catálogo' })
-  updateArea(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateAreaDto,
-    @CurrentUser() user: AuthenticatedUser,
-  ): Promise<CatArea> {
-    return this.catalogosService.updateArea(id, dto, user.username);
-  }
-
-  @Delete('areas/:id')
-  @UseGuards(SeguridadAdminGuard)
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Eliminar un área del catálogo' })
-  deleteArea(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: AuthenticatedUser,
-  ): Promise<void> {
-    return this.catalogosService.deleteArea(id, user.username);
-  }
 
   // ==================== TIPOS DOCUMENTALES ====================
 

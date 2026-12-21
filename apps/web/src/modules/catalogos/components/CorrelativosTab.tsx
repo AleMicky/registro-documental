@@ -50,7 +50,6 @@ import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import {
   useAjustarContadorCorrelativoMutation,
-  useAreasQuery,
   useCorrelativosSeriesQuery,
   useCreateCorrelativoSerieMutation,
   useDeleteCorrelativoSerieMutation,
@@ -64,7 +63,6 @@ import {
   correlativoSerieFormSchema,
 } from "../schemas/catalogos.schema";
 import {
-  type CatArea,
   type CatCorrelativoSerie,
   type CatTipoDocumental,
   CORRELATIVO_ENTIDAD_LABELS,
@@ -89,7 +87,6 @@ type EntityFilter = "ALL" | CorrelativoEntidad;
 
 const FORMAT_TOKENS: Array<{ token: string; hint: string }> = [
   { token: "{PREFIJO}", hint: "Prefijo configurado" },
-  { token: "{SIGLA}", hint: "Sigla del área" },
   { token: "{ANIO}", hint: "Año (4 dígitos)" },
   { token: "{MES}", hint: "Mes (01-12)" },
   { token: "{SEQ:4}", hint: "Secuencia 4 dígitos" },
@@ -97,7 +94,6 @@ const FORMAT_TOKENS: Array<{ token: string; hint: string }> = [
 
 const FORMAT_PRESETS: Array<{ label: string; format: string }> = [
   { label: "Estándar anual", format: "{PREFIJO}-{ANIO}-{SEQ:4}" },
-  { label: "Con sigla", format: "{PREFIJO}-{SIGLA}-{ANIO}-{SEQ:4}" },
   { label: "Mensual", format: "{PREFIJO}-{ANIO}{MES}-{SEQ:4}" },
   { label: "Continuo", format: "{PREFIJO}-{SEQ:5}" },
 ];
@@ -105,14 +101,13 @@ const FORMAT_PRESETS: Array<{ label: string; format: string }> = [
 function renderLocalPreview(
   formato: string,
   prefijo: string,
-  sigla: string,
   seq: number,
 ): string {
   const now = new Date();
   const mes = String(now.getMonth() + 1).padStart(2, "0");
   return formato
     .replace(/\{PREFIJO\}/g, (prefijo || "DOC").trim().toUpperCase())
-    .replace(/\{SIGLA\}/g, sigla.trim().toUpperCase())
+    .replace(/\{SIGLA\}/g, "")
     .replace(/\{ANIO\}/g, String(now.getFullYear()))
     .replace(/\{MES\}/g, mes)
     .replace(/\{SEQ(?::([2-8]))?\}/g, (_m, d?: string) =>
@@ -127,7 +122,6 @@ function renderLocalPreview(
 function CorrelativoSerieFormBody({
   serie,
   tipos,
-  areas,
   isSubmitting,
   errorMessage,
   onClose,
@@ -135,7 +129,6 @@ function CorrelativoSerieFormBody({
 }: {
   serie: CatCorrelativoSerie | null;
   tipos: CatTipoDocumental[];
-  areas: CatArea[];
   isSubmitting: boolean;
   errorMessage: string | null;
   onClose: () => void;
@@ -148,7 +141,6 @@ function CorrelativoSerieFormBody({
       nombre: serie?.nombre ?? "",
       entidad: serie?.entidad ?? "DOCUMENTO",
       tipoDocumentalId: serie?.tipoDocumentalId ?? ANY_VALUE,
-      areaId: serie?.areaId ?? ANY_VALUE,
       prefijo: serie?.prefijo ?? "",
       formato: serie?.formato ?? "{PREFIJO}-{ANIO}-{SEQ:4}",
       reinicio: serie?.reinicio ?? "ANUAL",
@@ -162,20 +154,17 @@ function CorrelativoSerieFormBody({
   const watchedEntidad = useWatch({ control: form.control, name: "entidad" });
   const watchedFormato = useWatch({ control: form.control, name: "formato" });
   const watchedPrefijo = useWatch({ control: form.control, name: "prefijo" });
-  const watchedAreaId = useWatch({ control: form.control, name: "areaId" });
   const watchedNumInicial = useWatch({
     control: form.control,
     name: "numeroInicial",
   });
 
-  const selectedArea = areas.find((a) => a.id === watchedAreaId);
   const previewSeq = serie
     ? serie.proximoNumero
     : Number(watchedNumInicial) || 1;
   const livePreview = renderLocalPreview(
     watchedFormato || "{PREFIJO}-{ANIO}-{SEQ:4}",
     watchedPrefijo || "DOC",
-    selectedArea?.sigla ?? "AREA",
     previewSeq,
   );
 
@@ -237,74 +226,47 @@ function CorrelativoSerieFormBody({
           </FormField>
 
           {watchedEntidad === "DOCUMENTO" && (
-            <FormField label="Tipo documental">
-              <Controller
-                control={form.control}
-                name="tipoDocumentalId"
-                render={({ field }) => (
-                  <Select
-                    value={field.value}
-                    onValueChange={(val) => {
-                      field.onChange(val);
-                      if (!isEditing && !form.getValues("prefijo").trim()) {
-                        const found = tipos.find((t) => t.id === val);
-                        if (found) {
-                          form.setValue(
-                            "prefijo",
-                            found.prefijoCodigo || found.codigo.slice(0, 4),
-                          );
+            <div className="sm:col-span-2">
+              <FormField label="Tipo documental">
+                <Controller
+                  control={form.control}
+                  name="tipoDocumentalId"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value}
+                      onValueChange={(val) => {
+                        field.onChange(val);
+                        if (!isEditing && !form.getValues("prefijo").trim()) {
+                          const found = tipos.find((t) => t.id === val);
+                          if (found) {
+                            form.setValue(
+                              "prefijo",
+                              found.prefijoCodigo || found.codigo.slice(0, 4),
+                            );
+                          }
                         }
-                      }
-                    }}
-                    disabled={isSubmitting}
-                  >
-                    <SelectTrigger className="h-9 w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={ANY_VALUE}>
-                        Todos los tipos (genérica)
-                      </SelectItem>
-                      {tipos.map((t) => (
-                        <SelectItem key={t.id} value={t.id}>
-                          {t.nombre} ({t.codigo})
+                      }}
+                      disabled={isSubmitting}
+                    >
+                      <SelectTrigger className="h-9 w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={ANY_VALUE}>
+                          Todos los tipos (genérica)
                         </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </FormField>
+                        {tipos.map((t) => (
+                          <SelectItem key={t.id} value={t.id}>
+                            {t.nombre} ({t.codigo})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </FormField>
+            </div>
           )}
-
-          <FormField label="Área / Gerencia">
-            <Controller
-              control={form.control}
-              name="areaId"
-              render={({ field }) => (
-                <Select
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  disabled={isSubmitting}
-                >
-                  <SelectTrigger className="h-9 w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ANY_VALUE}>
-                      Todas las áreas (institucional)
-                    </SelectItem>
-                    {areas.map((a) => (
-                      <SelectItem key={a.id} value={a.id}>
-                        {a.nombre}
-                        {a.sigla ? ` (${a.sigla})` : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </FormField>
         </div>
       </FormSection>
 
@@ -529,7 +491,6 @@ function AjustarContadorFormBody({
   const preview = renderLocalPreview(
     serie.formato,
     serie.prefijo,
-    serie.area?.sigla ?? "",
     nextSeq,
   );
   const isLowering =
@@ -637,7 +598,6 @@ export function CorrelativosTab() {
 
   const seriesQuery = useCorrelativosSeriesQuery();
   const tiposQuery = useTiposDocumentalesQuery(false);
-  const areasQuery = useAreasQuery(false);
 
   const createMutation = useCreateCorrelativoSerieMutation();
   const updateMutation = useUpdateCorrelativoSerieMutation();
@@ -646,7 +606,6 @@ export function CorrelativosTab() {
 
   const series = useMemo(() => seriesQuery.data ?? [], [seriesQuery.data]);
   const tipos = useMemo(() => tiposQuery.data ?? [], [tiposQuery.data]);
-  const areas = useMemo(() => areasQuery.data ?? [], [areasQuery.data]);
 
   const entitySeries = useMemo(() => {
     if (entityFilter === "ALL") return series;
@@ -669,8 +628,7 @@ export function CorrelativosTab() {
         serie.nombre.toLowerCase().includes(q) ||
         serie.formato.toLowerCase().includes(q) ||
         serie.proximoCodigo.toLowerCase().includes(q) ||
-        (serie.tipoDocumental?.nombre ?? "").toLowerCase().includes(q) ||
-        (serie.area?.nombre ?? "").toLowerCase().includes(q)
+        (serie.tipoDocumental?.nombre ?? "").toLowerCase().includes(q)
       );
     });
   }, [entitySeries, search, statusFilter]);
@@ -730,7 +688,6 @@ export function CorrelativosTab() {
       values.entidad === "EXPEDIENTE" || values.tipoDocumentalId === ANY_VALUE
         ? null
         : values.tipoDocumentalId;
-    const areaId = values.areaId === ANY_VALUE ? null : values.areaId;
     const numeroInicial = Number(values.numeroInicial) || 1;
 
     if (editing) {
@@ -740,7 +697,6 @@ export function CorrelativosTab() {
           payload: {
             nombre: values.nombre,
             tipoDocumentalId,
-            areaId,
             prefijo: values.prefijo.toUpperCase(),
             formato: values.formato,
             reinicio: values.reinicio,
@@ -764,7 +720,6 @@ export function CorrelativosTab() {
           nombre: values.nombre,
           entidad: values.entidad,
           tipoDocumentalId,
-          areaId,
           prefijo: values.prefijo.toUpperCase(),
           formato: values.formato,
           reinicio: values.reinicio,
@@ -835,7 +790,6 @@ export function CorrelativosTab() {
             serie.nombre,
             CORRELATIVO_ENTIDAD_LABELS[serie.entidad],
             serie.tipoDocumental?.nombre,
-            serie.area?.nombre,
           ]
             .filter(Boolean)
             .join(" "),
@@ -868,11 +822,6 @@ export function CorrelativosTab() {
                   {serie.tipoDocumental && (
                     <Badge variant="secondary" className="h-4 px-1 text-[9px]">
                       {serie.tipoDocumental.nombre}
-                    </Badge>
-                  )}
-                  {serie.area && (
-                    <Badge variant="secondary" className="h-4 px-1 text-[9px]">
-                      {serie.area.nombre}
                     </Badge>
                   )}
                 </div>
@@ -1176,7 +1125,6 @@ export function CorrelativosTab() {
               key={editing?.id ?? "new-correlativo"}
               serie={editing}
               tipos={tipos}
-              areas={areas}
               isSubmitting={isSubmitting}
               errorMessage={formError}
               onClose={() => setDialogOpen(false)}

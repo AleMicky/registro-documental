@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/select";
 import {
   sugerirCodigoDocumental,
-  useAreasQuery,
   useMetadatosCamposQuery,
   usePreviewCorrelativoQuery,
   useTiposDocumentalesQuery,
@@ -91,9 +90,7 @@ function FichaFormBody({
     () => doc?.metadatos ?? {},
   );
   const [metaErrors, setMetaErrors] = useState<Record<string, string>>({});
-  const areasQuery = useAreasQuery(true);
   const tiposQuery = useTiposDocumentalesQuery(true);
-  const catalogAreas = areasQuery.data ?? [];
   const catalogTipos = tiposQuery.data ?? [];
 
   const form = useForm<DocumentoFichaFormValues>({
@@ -114,10 +111,6 @@ function FichaFormBody({
     control: form.control,
     name: "tipoDocumental",
   });
-  const currentAreaValue = useWatch({
-    control: form.control,
-    name: "area",
-  });
 
   const metadatosQuery = useMetadatosCamposQuery({
     tipoDocumentalCodigo:
@@ -132,7 +125,6 @@ function FichaFormBody({
       entidad: "DOCUMENTO",
       tipoDocumental:
         selectedTipo && selectedTipo !== NONE_VALUE ? selectedTipo : undefined,
-      area: currentAreaValue?.trim() || undefined,
     },
     !isEdit,
   );
@@ -302,50 +294,12 @@ function FichaFormBody({
           htmlFor="ficha-area"
           error={form.formState.errors.area?.message}
         >
-          {catalogAreas.length > 0 ? (
-            <Controller
-              control={form.control}
-              name="area"
-              render={({ field }) => {
-                const hasHistoricArea =
-                  Boolean(currentAreaValue) &&
-                  !catalogAreas.some((a) => a.nombre === currentAreaValue);
-                return (
-                  <Select
-                    value={field.value || NONE_VALUE}
-                    onValueChange={(v) =>
-                      field.onChange(v === NONE_VALUE ? "" : v)
-                    }
-                    disabled={isSubmitting}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Seleccionar área" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NONE_VALUE}>Sin especificar</SelectItem>
-                      {hasHistoricArea && (
-                        <SelectItem value={currentAreaValue}>
-                          {currentAreaValue} (histórico)
-                        </SelectItem>
-                      )}
-                      {catalogAreas.map((area) => (
-                        <SelectItem key={area.id} value={area.nombre}>
-                          {area.nombre}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                );
-              }}
-            />
-          ) : (
-            <Input
-              id="ficha-area"
-              placeholder="Ej. Gerencia Legal"
-              disabled={isSubmitting}
-              {...form.register("area")}
-            />
-          )}
+          <Input
+            id="ficha-area"
+            placeholder="Ej. Gerencia Legal"
+            disabled={isSubmitting}
+            {...form.register("area")}
+          />
         </FormField>
 
         <FormField

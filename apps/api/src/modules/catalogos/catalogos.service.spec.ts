@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AlfrescoService } from '../../integrations/alfresco';
 import { DocumentoEstado, type Documento } from '../documentos/entities/documento.entity';
 import { CatalogosService } from './catalogos.service';
-import type { CatArea } from './entities/cat-area.entity';
 import type { CatCorrelativoContador } from './entities/cat-correlativo-contador.entity';
 import {
   CorrelativoEntidad,
@@ -23,13 +22,6 @@ import {
 
 describe('CatalogosService', () => {
   let service: CatalogosService;
-  let areaRepo: {
-    find: ReturnType<typeof vi.fn>;
-    findOne: ReturnType<typeof vi.fn>;
-    create: ReturnType<typeof vi.fn>;
-    save: ReturnType<typeof vi.fn>;
-    remove: ReturnType<typeof vi.fn>;
-  };
   let tipoRepo: {
     find: ReturnType<typeof vi.fn>;
     findOne: ReturnType<typeof vi.fn>;
@@ -75,13 +67,6 @@ describe('CatalogosService', () => {
   };
 
   beforeEach(() => {
-    areaRepo = {
-      find: vi.fn(),
-      findOne: vi.fn(),
-      create: vi.fn((d: Partial<CatArea>) => d as CatArea),
-      save: vi.fn((e: CatArea) => Promise.resolve(Object.assign({ id: 'area-1' }, e))),
-      remove: vi.fn(),
-    };
     tipoRepo = {
       find: vi.fn(),
       findOne: vi.fn(),
@@ -135,7 +120,6 @@ describe('CatalogosService', () => {
     };
 
     service = new CatalogosService(
-      areaRepo as unknown as Repository<CatArea>,
       tipoRepo as unknown as Repository<CatTipoDocumental>,
       plantillaRepo as unknown as Repository<CatPlantillaCarpeta>,
       documentoRepo as unknown as Repository<Documento>,
@@ -361,22 +345,16 @@ describe('CatalogosService', () => {
     ).toBe('RES-2026-0003');
   });
 
-  it('resuelve prioridad (Tipo+Área > Tipo) y emite correlativo atómico', async () => {
+  it('resuelve prioridad (Tipo específico > Global) y emite correlativo atómico', async () => {
     const year = new Date().getFullYear();
     tipoRepo.findOne.mockResolvedValueOnce({ id: 'tipo-inf', codigo: 'INFORME' });
-    areaRepo.findOne.mockResolvedValueOnce({
-      id: 'area-leg',
-      nombre: 'Gerencia Legal',
-      sigla: 'GLEG',
-    });
     correlativoSerieRepo.find.mockResolvedValueOnce([
       {
-        id: 'serie-gen',
-        nombre: 'Informes General',
+        id: 'serie-global',
+        nombre: 'Documentos General',
         entidad: CorrelativoEntidad.DOCUMENTO,
-        tipoDocumentalId: 'tipo-inf',
-        areaId: null,
-        prefijo: 'INF',
+        tipoDocumentalId: null,
+        prefijo: 'DOC',
         formato: '{PREFIJO}-{ANIO}-{SEQ:4}',
         reinicio: CorrelativoReinicio.ANUAL,
         numeroInicial: 1,
@@ -385,13 +363,12 @@ describe('CatalogosService', () => {
         activo: true,
       },
       {
-        id: 'serie-area',
-        nombre: 'Informes Legal',
+        id: 'serie-inf',
+        nombre: 'Informes Institucionales',
         entidad: CorrelativoEntidad.DOCUMENTO,
         tipoDocumentalId: 'tipo-inf',
-        areaId: 'area-leg',
         prefijo: 'INF',
-        formato: '{PREFIJO}-{SIGLA}-{ANIO}-{SEQ:4}',
+        formato: '{PREFIJO}-{ANIO}-{SEQ:4}',
         reinicio: CorrelativoReinicio.ANUAL,
         numeroInicial: 1,
         autoAsignar: true,
@@ -404,11 +381,10 @@ describe('CatalogosService', () => {
     const resolved = await service.resolverCodigoParaCreacion({
       entidad: CorrelativoEntidad.DOCUMENTO,
       tipoDocumental: 'INFORME',
-      area: 'Gerencia Legal',
     });
 
-    expect(resolved.codigo).toBe(`INF-GLEG-${year}-0007`);
-    expect(resolved.emitido?.serieId).toBe('serie-area');
+    expect(resolved.codigo).toBe(`INF-${year}-0007`);
+    expect(resolved.emitido?.serieId).toBe('serie-inf');
     expect(correlativoContadorRepo.query).toHaveBeenCalledTimes(1);
   });
 
@@ -420,7 +396,6 @@ describe('CatalogosService', () => {
         nombre: 'Resoluciones Estrictas',
         entidad: CorrelativoEntidad.DOCUMENTO,
         tipoDocumentalId: 'tipo-res',
-        areaId: null,
         prefijo: 'RES',
         formato: '{PREFIJO}-{ANIO}-{SEQ:4}',
         reinicio: CorrelativoReinicio.ANUAL,

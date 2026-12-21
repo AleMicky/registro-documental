@@ -212,7 +212,6 @@ export class DocumentosService {
         entidad: CorrelativoEntidad.DOCUMENTO,
         codigoManual: codigo,
         tipoDocumental: dto.tipoDocumental,
-        area: dto.area,
       });
       codigo = resolved.codigo;
       if (codigo && resolved.emitido) {
@@ -539,7 +538,6 @@ export class DocumentosService {
         entidad: CorrelativoEntidad.DOCUMENTO,
         codigoManual: codigo,
         tipoDocumental: dto.tipoDocumental,
-        area: dto.area,
       });
       codigo = resolved.codigo;
       if (codigo && resolved.emitido) {

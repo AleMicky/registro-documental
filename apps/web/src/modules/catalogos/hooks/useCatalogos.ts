@@ -2,24 +2,20 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ajustarContadorCorrelativo,
   applyPlantilla,
-  createArea,
   createCorrelativoSerie,
   createMetadatoCampo,
   createPlantilla,
   createTipoDocumental,
-  deleteArea,
   deleteCorrelativoSerie,
   deleteMetadatoCampo,
   deletePlantilla,
   deleteTipoDocumental,
   getRetencionAlertas,
-  listAreas,
   listCorrelativosSeries,
   listMetadatosCampos,
   listPlantillas,
   listTiposDocumentales,
   previewCorrelativo,
-  updateArea,
   updateCorrelativoSerie,
   updateMetadatoCampo,
   updatePlantilla,
@@ -35,7 +31,6 @@ import type {
 } from "../types/catalogos.types";
 
 export const catalogosKeys = {
-  areas: (soloActivos = false) => ["catalogos", "areas", soloActivos] as const,
   tipos: (soloActivos = false) => ["catalogos", "tipos", soloActivos] as const,
   retencionAlertas: ["catalogos", "retencion", "alertas"] as const,
   plantillas: (soloActivos = false) =>
@@ -46,57 +41,6 @@ export const catalogosKeys = {
   correlativoPreview: (params: PreviewCorrelativoParams) =>
     ["catalogos", "correlativos", "preview", params] as const,
 };
-
-export function useAreasQuery(soloActivos = false, enabled = true) {
-  return useQuery({
-    queryKey: catalogosKeys.areas(soloActivos),
-    queryFn: () => listAreas(soloActivos),
-    enabled,
-    staleTime: 60_000,
-  });
-}
-
-export function useCreateAreaMutation() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: createArea,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["catalogos", "areas"] });
-    },
-  });
-}
-
-export function useUpdateAreaMutation() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      id,
-      payload,
-    }: {
-      id: string;
-      payload: {
-        nombre?: string;
-        sigla?: string;
-        descripcion?: string;
-        orden?: number;
-        activo?: boolean;
-      };
-    }) => updateArea(id, payload),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["catalogos", "areas"] });
-    },
-  });
-}
-
-export function useDeleteAreaMutation() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: deleteArea,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["catalogos", "areas"] });
-    },
-  });
-}
 
 export function useTiposDocumentalesQuery(soloActivos = false, enabled = true) {
   return useQuery({
@@ -327,7 +271,6 @@ export function useUpdateCorrelativoSerieMutation() {
       payload: {
         nombre?: string;
         tipoDocumentalId?: string | null;
-        areaId?: string | null;
         prefijo?: string;
         formato?: string;
         reinicio?: CorrelativoReinicio;

@@ -1,7 +1,6 @@
 import { api } from "@/lib/api";
 import type {
   ApplyPlantillaResult,
-  CatArea,
   CatCorrelativoSerie,
   CatMetadatoCampo,
   CatPlantillaCarpeta,
@@ -14,43 +13,6 @@ import type {
   PlantillaCarpetaNodo,
   RetencionAlertasResponse,
 } from "../types/catalogos.types";
-
-export async function listAreas(soloActivos = false): Promise<CatArea[]> {
-  const { data } = await api.get<CatArea[]>("/catalogos/areas", {
-    params: { soloActivos },
-  });
-  return data;
-}
-
-export async function createArea(payload: {
-  codigo: string;
-  nombre: string;
-  sigla?: string;
-  descripcion?: string;
-  orden?: number;
-  activo?: boolean;
-}): Promise<CatArea> {
-  const { data } = await api.post<CatArea>("/catalogos/areas", payload);
-  return data;
-}
-
-export async function updateArea(
-  id: string,
-  payload: {
-    nombre?: string;
-    sigla?: string;
-    descripcion?: string;
-    orden?: number;
-    activo?: boolean;
-  },
-): Promise<CatArea> {
-  const { data } = await api.patch<CatArea>(`/catalogos/areas/${id}`, payload);
-  return data;
-}
-
-export async function deleteArea(id: string): Promise<void> {
-  await api.delete(`/catalogos/areas/${id}`);
-}
 
 export async function listTiposDocumentales(
   soloActivos = false,
@@ -240,7 +202,6 @@ export async function deleteMetadatoCampo(id: string): Promise<void> {
 export interface PreviewCorrelativoParams {
   entidad?: CorrelativoEntidad;
   tipoDocumental?: string;
-  area?: string;
 }
 
 export async function previewCorrelativo(
@@ -264,7 +225,6 @@ export async function createCorrelativoSerie(payload: {
   nombre: string;
   entidad: CorrelativoEntidad;
   tipoDocumentalId?: string | null;
-  areaId?: string | null;
   prefijo: string;
   formato: string;
   reinicio?: CorrelativoReinicio;
@@ -285,7 +245,6 @@ export async function updateCorrelativoSerie(
   payload: {
     nombre?: string;
     tipoDocumentalId?: string | null;
-    areaId?: string | null;
     prefijo?: string;
     formato?: string;
     reinicio?: CorrelativoReinicio;

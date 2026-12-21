@@ -67,18 +67,6 @@ CREATE INDEX IF NOT EXISTS idx_auditoria_logs_usuario ON auditoria_logs (usuario
 CREATE INDEX IF NOT EXISTS idx_auditoria_logs_accion ON auditoria_logs (accion);
 CREATE INDEX IF NOT EXISTS idx_auditoria_logs_recurso_tipo ON auditoria_logs (recurso_tipo);
 
-CREATE TABLE IF NOT EXISTS cat_areas (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  codigo VARCHAR(40) NOT NULL UNIQUE,
-  nombre VARCHAR(120) NOT NULL UNIQUE,
-  sigla VARCHAR(20) NULL,
-  descripcion TEXT NULL,
-  activo BOOLEAN NOT NULL DEFAULT TRUE,
-  orden INT NOT NULL DEFAULT 0,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
 CREATE TABLE IF NOT EXISTS cat_tipos_documentales (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   codigo VARCHAR(40) NOT NULL UNIQUE,
@@ -135,7 +123,6 @@ CREATE TABLE IF NOT EXISTS cat_correlativos_series (
   nombre VARCHAR(120) NOT NULL,
   entidad VARCHAR(20) NOT NULL DEFAULT 'DOCUMENTO',
   tipo_documental_id UUID NULL REFERENCES cat_tipos_documentales (id) ON DELETE CASCADE,
-  area_id UUID NULL REFERENCES cat_areas (id) ON DELETE CASCADE,
   prefijo VARCHAR(20) NOT NULL,
   formato VARCHAR(120) NOT NULL DEFAULT '{PREFIJO}-{ANIO}-{SEQ:4}',
   reinicio VARCHAR(20) NOT NULL DEFAULT 'ANUAL',
@@ -148,7 +135,7 @@ CREATE TABLE IF NOT EXISTS cat_correlativos_series (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_cat_correlativos_ambito
-  ON cat_correlativos_series (entidad, tipo_documental_id, area_id)
+  ON cat_correlativos_series (entidad, tipo_documental_id)
   NULLS NOT DISTINCT;
 
 CREATE INDEX IF NOT EXISTS idx_cat_correlativos_series_entidad
