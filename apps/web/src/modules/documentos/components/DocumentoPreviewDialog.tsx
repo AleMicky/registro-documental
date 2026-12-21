@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { getApiErrorMessage } from "@/lib/api";
 import { useMetadatosCamposQuery } from "@/modules/catalogos";
-import { fetchNodePreviewBlob } from "../services/documentos.service";
+import { fetchNodePreviewBlob } from "../services";
 import {
   dedupeMetadatosCampos,
   formatMetadatoValue,

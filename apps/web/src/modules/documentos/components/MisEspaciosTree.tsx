@@ -24,8 +24,8 @@ import {
   useMyAlfrescoSpaces,
 } from "@/modules/alfresco";
 import { useAuthStore } from "@/store";
-import { formatAlfrescoSiteRole } from "../schemas/documento.schema";
-import type { SelectedSpaceFolder } from "../types/documento.types";
+import { formatAlfrescoSiteRole } from "../constants";
+import type { SelectedSpaceFolder } from "../types";
 
 interface MisEspaciosTreeProps {
   selectedFolderId: string | null;

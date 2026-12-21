@@ -27,14 +27,14 @@ import {
   useFolderDocumentosQuery,
   useMoveDocumentoMutation,
   useUploadDocumentoVersionMutation,
-} from "../hooks/useDocumentos";
-import { downloadDocumento } from "../services/documentos.service";
+} from "../hooks";
+import { downloadDocumento } from "../services";
 import type {
   Documento,
   DocumentoEstado,
   FolderDocumentItem,
   SelectedSpaceFolder,
-} from "../types/documento.types";
+} from "../types";
 import type { DocumentoFormLocationState } from "./DocumentoFormPage";
 
 type DocumentosViewMode = "espacios" | "todos";

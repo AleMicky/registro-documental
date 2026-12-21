@@ -57,26 +57,28 @@ import {
 } from "../components/DocumentoPreviewDialog";
 import { DynamicMetadatosFields } from "../components/DynamicMetadatosFields";
 import {
-  useCatalogarDocumentoMutation,
-  useCreateDocumentoMutation,
-  useDocumentoQuery,
-  useUpdateDocumentoMutation,
-} from "../hooks/useDocumentos";
-import {
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
   DOCUMENTO_CONFIDENCIALIDADES,
   DOCUMENTO_ESTADO_LABELS,
   DOCUMENTO_ESTADOS,
+  TIPOS_DOCUMENTALES,
+} from "../constants";
+import {
+  useCatalogarDocumentoMutation,
+  useCreateDocumentoMutation,
+  useDocumentoQuery,
+  useUpdateDocumentoMutation,
+} from "../hooks";
+import {
   type DocumentoFichaFormValues,
   documentoFichaSchema,
-  TIPOS_DOCUMENTALES,
-} from "../schemas/documento.schema";
+} from "../schemas";
 import type {
   Documento,
   DocumentoConfidencialidad,
   FolderDocumentItem,
   SelectedSpaceFolder,
-} from "../types/documento.types";
+} from "../types";
 import { getFileTypeVisual } from "../utils/file.utils";
 import {
   dedupeMetadatosCampos,

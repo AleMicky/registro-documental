@@ -37,8 +37,8 @@ import {
   DOCUMENTO_CONFIDENCIALIDAD_VARIANTS,
   DOCUMENTO_ESTADO_LABELS,
   DOCUMENTO_ESTADO_VARIANTS,
-} from "../schemas/documento.schema";
-import type { Documento } from "../types/documento.types";
+} from "../constants";
+import type { Documento } from "../types";
 import { getFileTypeVisual } from "../utils/file.utils";
 import { formatMetadatoValue } from "../utils/metadatos.utils";
 

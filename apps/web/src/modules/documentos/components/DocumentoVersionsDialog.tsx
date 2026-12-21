@@ -12,8 +12,8 @@ import {
 } from "@/components/ui/dialog";
 import { getApiErrorMessage } from "@/lib/api";
 import { formatBytes, formatDateTime } from "@/lib/format";
-import { useDocumentoVersionsQuery } from "../hooks/useDocumentos";
-import type { Documento } from "../types/documento.types";
+import { useDocumentoVersionsQuery } from "../hooks";
+import type { Documento } from "../types";
 
 interface DocumentoVersionsDialogProps {
   documento: Documento | null;

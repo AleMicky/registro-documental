@@ -24,8 +24,8 @@ import type { Expediente } from "@/modules/expedientes";
 import {
   type MoveDocumentoFormValues,
   moveDocumentoSchema,
-} from "../schemas/documento.schema";
-import type { Documento, MoveDocumentoPayload } from "../types/documento.types";
+} from "../schemas";
+import type { Documento, MoveDocumentoPayload } from "../types";
 
 interface MoveDocumentoDialogProps {
   documento: Documento | null;

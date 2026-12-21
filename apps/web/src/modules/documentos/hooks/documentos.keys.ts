@@ -1,0 +1,18 @@
+import type { BuscarDocumentosParams } from "../types/busqueda.types";
+import type { ListDocumentosParams } from "../types/documento.types";
+
+export const DOCUMENTOS_QUERY_KEY = ["documentos"] as const;
+
+export const documentosKeys = {
+  all: DOCUMENTOS_QUERY_KEY,
+  list: (params: ListDocumentosParams) =>
+    [...DOCUMENTOS_QUERY_KEY, params] as const,
+  detail: (id: string | null) =>
+    [...DOCUMENTOS_QUERY_KEY, "detail", id] as const,
+  byFolder: (folderId: string | null, siteId?: string | null) =>
+    [...DOCUMENTOS_QUERY_KEY, "by-folder", folderId, siteId ?? ""] as const,
+  versions: (documentoId: string | null) =>
+    [...DOCUMENTOS_QUERY_KEY, documentoId, "versions"] as const,
+  buscar: (params: BuscarDocumentosParams) =>
+    [...DOCUMENTOS_QUERY_KEY, "buscar", params] as const,
+};

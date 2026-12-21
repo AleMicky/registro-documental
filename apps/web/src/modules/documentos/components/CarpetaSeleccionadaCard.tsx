@@ -13,8 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { AlfrescoFolderPermissions } from "@/modules/alfresco";
-import { formatAlfrescoSiteRole } from "../schemas/documento.schema";
-import type { SelectedSpaceFolder } from "../types/documento.types";
+import { formatAlfrescoSiteRole } from "../constants";
+import type { SelectedSpaceFolder } from "../types";
 
 interface CarpetaSeleccionadaCardProps {
   selectedFolder: SelectedSpaceFolder | null;

@@ -16,8 +16,8 @@ import { Input } from "@/components/ui/input";
 import {
   type UploadVersionFormValues,
   uploadVersionSchema,
-} from "../schemas/documento.schema";
-import type { Documento, UploadVersionPayload } from "../types/documento.types";
+} from "../schemas";
+import type { Documento, UploadVersionPayload } from "../types";
 
 interface UploadVersionDialogProps {
   documento: Documento | null;

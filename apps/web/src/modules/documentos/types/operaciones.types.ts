@@ -1,0 +1,49 @@
+import type { AlfrescoSiteRole } from "@/modules/alfresco";
+import type { Documento, DocumentoConfidencialidad } from "./documento.types";
+
+export interface FolderDocumentItem {
+  alfrescoNodeId: string;
+  nombreArchivo: string;
+  mimeType: string;
+  tamanoBytes: number;
+  alfrescoPath: string | null;
+  modifiedAt: string | null;
+  modifiedBy: string | null;
+  createdByAlfresco: string | null;
+  versionLabel: string;
+  shareUrl: string;
+  hasFicha: boolean;
+  documento: Documento | null;
+}
+
+export interface FolderDocumentsResponse {
+  folderId: string;
+  siteId: string | null;
+  items: FolderDocumentItem[];
+  total: number;
+}
+
+export interface SelectedSpaceFolder {
+  folderId: string;
+  folderName: string;
+  siteId: string;
+  siteTitle: string;
+  siteRole: AlfrescoSiteRole;
+  displayPath: string;
+}
+
+export interface CatalogarDocumentoPayload {
+  alfrescoNodeId: string;
+  titulo: string;
+  codigo?: string;
+  descripcion?: string;
+  tipoDocumental?: string;
+  confidencialidad?: DocumentoConfidencialidad;
+  expedienteId?: string;
+  metadatos?: Record<string, unknown>;
+}
+
+export interface MoveDocumentoPayload {
+  expedienteId?: string;
+  targetFolderId?: string;
+}

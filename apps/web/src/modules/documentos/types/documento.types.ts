@@ -1,4 +1,3 @@
-import type { AlfrescoSiteRole } from "@/modules/alfresco";
 import type { Expediente } from "@/modules/expedientes";
 
 export type DocumentoEstado = "ACTIVO" | "ARCHIVADO" | "ANULADO";
@@ -32,37 +31,6 @@ export interface Documento {
   updatedAt: string;
 }
 
-export interface FolderDocumentItem {
-  alfrescoNodeId: string;
-  nombreArchivo: string;
-  mimeType: string;
-  tamanoBytes: number;
-  alfrescoPath: string | null;
-  modifiedAt: string | null;
-  modifiedBy: string | null;
-  createdByAlfresco: string | null;
-  versionLabel: string;
-  shareUrl: string;
-  hasFicha: boolean;
-  documento: Documento | null;
-}
-
-export interface FolderDocumentsResponse {
-  folderId: string;
-  siteId: string | null;
-  items: FolderDocumentItem[];
-  total: number;
-}
-
-export interface SelectedSpaceFolder {
-  folderId: string;
-  folderName: string;
-  siteId: string;
-  siteTitle: string;
-  siteRole: AlfrescoSiteRole;
-  displayPath: string;
-}
-
 export interface ListDocumentosParams {
   page?: number;
   limit?: number;
@@ -85,12 +53,6 @@ export interface CreateDocumentoPayload {
   metadatos?: Record<string, unknown>;
 }
 
-export interface UploadVersionPayload {
-  file: File;
-  majorVersion?: boolean;
-  comment?: string;
-}
-
 export interface UpdateDocumentoPayload {
   titulo?: string;
   descripcion?: string;
@@ -99,50 +61,4 @@ export interface UpdateDocumentoPayload {
   estado?: DocumentoEstado;
   nombreArchivo?: string;
   metadatos?: Record<string, unknown>;
-}
-
-export interface CatalogarDocumentoPayload {
-  alfrescoNodeId: string;
-  titulo: string;
-  codigo?: string;
-  descripcion?: string;
-  tipoDocumental?: string;
-  confidencialidad?: DocumentoConfidencialidad;
-  expedienteId?: string;
-  metadatos?: Record<string, unknown>;
-}
-
-export interface MoveDocumentoPayload {
-  expedienteId?: string;
-  targetFolderId?: string;
-}
-
-export interface BuscarDocumentosParams {
-  q?: string;
-  tipoDocumental?: string;
-  confidencialidad?: DocumentoConfidencialidad;
-  estado?: DocumentoEstado;
-  expedienteId?: string;
-  meta?: string;
-}
-
-export interface SearchDocumentItem {
-  alfrescoNodeId: string;
-  nombreArchivo: string;
-  mimeType: string;
-  tamanoBytes: number;
-  alfrescoPath: string | null;
-  modifiedAt: string | null;
-  versionLabel: string;
-  shareUrl: string;
-  hasFicha: boolean;
-  documento: Documento | null;
-  source: "fulltext" | "metadata";
-}
-
-export interface SearchDocumentosResponse {
-  query: string;
-  usedFullText: boolean;
-  items: SearchDocumentItem[];
-  total: number;
 }

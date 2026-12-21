@@ -12,7 +12,7 @@ import type { Expediente } from "@/modules/expedientes";
 import {
   DOCUMENTO_ESTADO_LABELS,
   DOCUMENTO_ESTADOS,
-} from "../schemas/documento.schema";
+} from "../constants";
 
 interface DocumentosFiltersProps {
   search: string;

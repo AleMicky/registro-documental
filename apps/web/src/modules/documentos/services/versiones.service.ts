@@ -1,0 +1,74 @@
+import { api } from "@/lib/api";
+import type { AlfrescoVersionList } from "@/modules/alfresco";
+import type { Documento } from "../types/documento.types";
+import type { UploadVersionPayload } from "../types/versiones.types";
+
+export async function uploadDocumentoVersion(
+  id: string,
+  payload: UploadVersionPayload,
+): Promise<Documento> {
+  const formData = new FormData();
+  formData.append("file", payload.file);
+  if (payload.majorVersion !== undefined) {
+    formData.append("majorVersion", String(payload.majorVersion));
+  }
+  if (payload.comment) {
+    formData.append("comment", payload.comment);
+  }
+
+  const { data } = await api.put<Documento>(
+    `/documentos/${id}/version`,
+    formData,
+    {
+      headers: { "Content-Type": "multipart/form-data" },
+    },
+  );
+  return data;
+}
+
+export async function listDocumentoVersions(
+  id: string,
+): Promise<AlfrescoVersionList> {
+  const { data } = await api.get<AlfrescoVersionList>(
+    `/documentos/${id}/versions`,
+  );
+  return data;
+}
+
+export async function downloadDocumento(
+  doc: Pick<Documento, "id" | "nombreArchivo">,
+): Promise<void> {
+  const response = await api.get<Blob>(`/documentos/${doc.id}/download`, {
+    params: { attachment: true },
+    responseType: "blob",
+  });
+
+  const blobUrl = URL.createObjectURL(response.data);
+  const link = document.createElement("a");
+  link.href = blobUrl;
+  link.download = doc.nombreArchivo;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(blobUrl);
+}
+
+export async function fetchNodePreviewBlob(nodeId: string): Promise<{
+  blob: Blob;
+  contentType: string;
+}> {
+  const response = await api.get<Blob>(
+    `/alfresco/documents/${encodeURIComponent(nodeId)}/content`,
+    {
+      params: { attachment: false },
+      responseType: "blob",
+    },
+  );
+
+  const contentType =
+    (response.headers["content-type"] as string | undefined) ||
+    response.data.type ||
+    "application/octet-stream";
+
+  return { blob: response.data, contentType };
+}
