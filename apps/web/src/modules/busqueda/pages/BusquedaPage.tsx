@@ -1,41 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Download,
-  ExternalLink,
-  Eye,
-  FileSearch,
-  RotateCcw,
-  Search,
-  SlidersHorizontal,
-  Sparkles,
-} from "lucide-react";
-import { useMemo, useState } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
-import {
-  DataTable,
-  DataTableCard,
-  DataTableColumnHeader,
-  EmptyState,
-  ErrorAlert,
-  PageContainer,
-  PageHeader,
-  StatusBadge,
-  type DataTableColumnDef,
-} from "@/components/common";
+import { FileSearch, RefreshCw, Sparkles } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { EmptyState, ErrorAlert, PageContainer } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { getApiErrorMessage } from "@/lib/api";
-import { formatBytes } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import {
   useMetadatosCamposQuery,
   useTiposDocumentalesQuery,
@@ -44,26 +16,30 @@ import {
   type BuscarDocumentosFormValues,
   type BuscarDocumentosParams,
   buscarDocumentosSchema,
-  DOCUMENTO_CONFIDENCIALIDAD_LABELS,
-  DOCUMENTO_CONFIDENCIALIDAD_VARIANTS,
-  DOCUMENTO_CONFIDENCIALIDADES,
-  DOCUMENTO_ESTADO_LABELS,
-  DOCUMENTO_ESTADO_VARIANTS,
-  DOCUMENTO_ESTADOS,
-  type DocumentoConfidencialidad,
-  type DocumentoEstado,
+  type Documento,
   DocumentoPreviewDialog,
   downloadDocumento,
   type PreviewDocumentTarget,
-  TIPOS_DOCUMENTALES,
+  type SearchDocumentItem,
   useBuscarDocumentosQuery,
 } from "@/modules/documentos";
 import { useExpedientesSelectorQuery } from "@/modules/expedientes";
-
-const ALL_VALUE = "ALL";
+import { BusquedaActiveFilters } from "../components/BusquedaActiveFilters";
+import { BusquedaResultsTable } from "../components/BusquedaResultsTable";
+import { BusquedaSearchBar } from "../components/BusquedaSearchBar";
+import {
+  type ActiveFilterChip,
+  ALL_VALUE,
+  buildActiveFilterChips,
+  buildBusquedaParams,
+  dedupeFiltrableCampos,
+  DEFAULT_BUSQUEDA_FORM_VALUES,
+} from "../constants/busqueda.constants";
 
 export function BusquedaPage() {
-  const [appliedParams, setAppliedParams] = useState<BuscarDocumentosParams>({});
+  const [appliedParams, setAppliedParams] = useState<BuscarDocumentosParams>(
+    {},
+  );
   const [hasSearched, setHasSearched] = useState(false);
   const [previewTarget, setPreviewTarget] =
     useState<PreviewDocumentTarget | null>(null);
@@ -74,26 +50,24 @@ export function BusquedaPage() {
   >({});
 
   const expedientesQuery = useExpedientesSelectorQuery();
-  const expedientes = expedientesQuery.data?.data ?? [];
+  const expedientes = useMemo(
+    () => expedientesQuery.data?.data ?? [],
+    [expedientesQuery.data?.data],
+  );
+
   const tiposQuery = useTiposDocumentalesQuery(true);
-  const catalogTipos = tiposQuery.data ?? [];
+  const catalogTipos = useMemo(
+    () => tiposQuery.data ?? [],
+    [tiposQuery.data],
+  );
 
   const form = useForm<BuscarDocumentosFormValues>({
     resolver: zodResolver(buscarDocumentosSchema),
-    defaultValues: {
-      q: "",
-      area: "",
-      tipoDocumental: ALL_VALUE,
-      confidencialidad: ALL_VALUE,
-      estado: ALL_VALUE,
-      expedienteId: ALL_VALUE,
-    },
+    defaultValues: DEFAULT_BUSQUEDA_FORM_VALUES,
   });
 
-  const watchedTipo = useWatch({
-    control: form.control,
-    name: "tipoDocumental",
-  });
+  const watchedValues = useWatch({ control: form.control });
+  const watchedTipo = watchedValues.tipoDocumental;
 
   const filtrableMetaQuery = useMetadatosCamposQuery({
     tipoDocumentalCodigo:
@@ -103,585 +77,236 @@ export function BusquedaPage() {
     soloFiltrables: true,
   });
 
-  // Deduplicar si un tipo sobreescribe una clave global
-  const filtrableMetaCampos = Array.from(
-    (filtrableMetaQuery.data ?? [])
-      .reduce((map, campo) => {
-        const prev = map.get(campo.clave);
-        if (!prev || campo.tipoDocumentalId !== null) {
-          map.set(campo.clave, campo);
-        }
-        return map;
-      }, new Map<string, NonNullable<typeof filtrableMetaQuery.data>[number]>())
-      .values(),
+  const filtrableMetaCampos = useMemo(
+    () => dedupeFiltrableCampos(filtrableMetaQuery.data ?? []),
+    [filtrableMetaQuery.data],
   );
 
   const searchQuery = useBuscarDocumentosQuery(appliedParams, hasSearched);
+  const items = searchQuery.data?.items ?? [];
 
-  const handleSubmit = (values: BuscarDocumentosFormValues) => {
-    setActionError(null);
-    const activeKeys = new Set(filtrableMetaCampos.map((c) => c.clave));
-    const cleanedMeta: Record<string, string> = {};
-    for (const [k, v] of Object.entries(metaFilterValues)) {
-      if (activeKeys.has(k) && v.trim() && v !== ALL_VALUE) {
-        cleanedMeta[k] = v.trim();
-      }
-    }
+  const activeChips = useMemo(
+    () =>
+      hasSearched
+        ? buildActiveFilterChips(
+            appliedParams,
+            catalogTipos,
+            expedientes,
+            filtrableMetaCampos,
+          )
+        : [],
+    [
+      appliedParams,
+      catalogTipos,
+      expedientes,
+      filtrableMetaCampos,
+      hasSearched,
+    ],
+  );
 
-    setAppliedParams({
-      q: values.q || undefined,
-      area: values.area || undefined,
-      tipoDocumental:
-        values.tipoDocumental !== ALL_VALUE ? values.tipoDocumental : undefined,
-      confidencialidad:
-        values.confidencialidad !== ALL_VALUE
-          ? (values.confidencialidad as DocumentoConfidencialidad)
-          : undefined,
-      estado:
-        values.estado !== ALL_VALUE
-          ? (values.estado as DocumentoEstado)
-          : undefined,
-      expedienteId:
-        values.expedienteId !== ALL_VALUE ? values.expedienteId : undefined,
-      meta:
-        Object.keys(cleanedMeta).length > 0
-          ? JSON.stringify(cleanedMeta)
-          : undefined,
-    });
-    setHasSearched(true);
-  };
+  const hasAnyInput =
+    hasSearched ||
+    Boolean(watchedValues.q?.trim()) ||
+    Boolean(watchedValues.area?.trim()) ||
+    (watchedValues.tipoDocumental ?? ALL_VALUE) !== ALL_VALUE ||
+    (watchedValues.confidencialidad ?? ALL_VALUE) !== ALL_VALUE ||
+    (watchedValues.estado ?? ALL_VALUE) !== ALL_VALUE ||
+    (watchedValues.expedienteId ?? ALL_VALUE) !== ALL_VALUE ||
+    Object.values(metaFilterValues).some(
+      (v) => Boolean(v.trim()) && v !== ALL_VALUE,
+    );
 
-  const handleReset = () => {
-    form.reset({
-      q: "",
-      area: "",
-      tipoDocumental: ALL_VALUE,
-      confidencialidad: ALL_VALUE,
-      estado: ALL_VALUE,
-      expedienteId: ALL_VALUE,
-    });
+  const handleSubmit = useCallback(
+    (values: BuscarDocumentosFormValues) => {
+      setActionError(null);
+      setAppliedParams(
+        buildBusquedaParams(values, metaFilterValues, filtrableMetaCampos),
+      );
+      setHasSearched(true);
+    },
+    [filtrableMetaCampos, metaFilterValues],
+  );
+
+  const handleReset = useCallback(() => {
+    form.reset(DEFAULT_BUSQUEDA_FORM_VALUES);
     setMetaFilterValues({});
     setAppliedParams({});
     setHasSearched(false);
     setActionError(null);
-  };
+  }, [form]);
 
-  const items = searchQuery.data?.items ?? [];
+  const handleMetaFilterChange = useCallback((clave: string, value: string) => {
+    setMetaFilterValues((prev) => ({ ...prev, [clave]: value }));
+  }, []);
 
-  type BusquedaResultItem = (typeof items)[number];
+  const handleClearMetaFilters = useCallback(() => {
+    setMetaFilterValues({});
+  }, []);
 
-  const columns = useMemo<DataTableColumnDef<BusquedaResultItem>[]>(
-    () => [
-      {
-        id: "documento",
-        accessorFn: (item) =>
-          [
-            item.documento?.titulo,
-            item.documento?.codigo,
-            item.nombreArchivo,
-            item.alfrescoPath,
-          ]
-            .filter(Boolean)
-            .join(" "),
-        meta: {
-          label: "Documento",
-          cellClassName: "whitespace-normal break-words",
-        },
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Documento" />
-        ),
-        cell: ({ row }) => {
-          const item = row.original;
-          const doc = item.documento;
-          return (
-            <div>
-              <div className="font-medium">
-                {doc ? doc.titulo : item.nombreArchivo}
-              </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                {doc?.codigo && (
-                  <span className="font-mono">{doc.codigo}</span>
-                )}
-                <span>{item.nombreArchivo}</span>
-                <Badge
-                  variant="outline"
-                  className="h-5 font-mono text-[10px]"
-                >
-                  v{item.versionLabel}
-                </Badge>
-                <span>{formatBytes(item.tamanoBytes)}</span>
-              </div>
-              {item.alfrescoPath && (
-                <div className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
-                  {item.alfrescoPath}
-                </div>
-              )}
-            </div>
-          );
-        },
-      },
-      {
-        id: "ficha",
-        accessorFn: (item) =>
-          item.documento
-            ? [
-                item.documento.area,
-                item.documento.tipoDocumental,
-                item.documento.confidencialidad,
-              ]
-                .filter(Boolean)
-                .join(" ")
-            : "Sin ficha",
-        meta: { label: "Ficha" },
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Ficha" />
-        ),
-        cell: ({ row }) => {
-          const doc = row.original.documento;
-          return doc ? (
-            <div className="flex flex-wrap gap-1">
-              {doc.area && (
-                <Badge variant="outline" className="text-[11px]">
-                  {doc.area}
-                </Badge>
-              )}
-              {doc.tipoDocumental && (
-                <Badge variant="outline" className="text-[11px]">
-                  {doc.tipoDocumental}
-                </Badge>
-              )}
-              {doc.confidencialidad && (
-                <Badge
-                  variant={
-                    DOCUMENTO_CONFIDENCIALIDAD_VARIANTS[doc.confidencialidad]
-                  }
-                  className="text-[11px]"
-                >
-                  {DOCUMENTO_CONFIDENCIALIDAD_LABELS[doc.confidencialidad]}
-                </Badge>
-              )}
-            </div>
-          ) : (
-            <Badge variant="outline" className="text-[11px]">
-              Sin ficha
-            </Badge>
-          );
-        },
-      },
-      {
-        accessorKey: "source",
-        meta: { label: "Origen" },
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Origen" />
-        ),
-        cell: ({ row }) => (
-          <Badge
-            variant={
-              row.original.source === "fulltext" ? "secondary" : "outline"
-            }
-            className="text-[10px]"
-          >
-            {row.original.source === "fulltext" ? (
-              <>
-                <Sparkles className="mr-1 size-3" />
-                Full-Text / OCR
-              </>
-            ) : (
-              "Metadatos"
-            )}
-          </Badge>
-        ),
-      },
-      {
-        id: "estado",
-        accessorFn: (item) => item.documento?.estado ?? "",
-        meta: { label: "Estado" },
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Estado" />
-        ),
-        cell: ({ row }) => {
-          const doc = row.original.documento;
-          return doc ? (
-            <StatusBadge
-              value={doc.estado}
-              labels={DOCUMENTO_ESTADO_LABELS}
-              variants={DOCUMENTO_ESTADO_VARIANTS}
-            />
-          ) : (
-            "—"
-          );
-        },
-      },
-      {
-        id: "actions",
-        enableSorting: false,
-        enableHiding: false,
-        meta: {
-          label: "Acciones",
-          className: "text-right",
-        },
-        header: "Acciones",
-        cell: ({ row }) => {
-          const item = row.original;
-          const doc = item.documento;
-          return (
-            <div className="inline-flex items-center gap-1.5">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-8 px-2.5 text-xs"
-                onClick={() =>
-                  setPreviewTarget({
-                    nodeId: item.alfrescoNodeId,
-                    fileName: item.nombreArchivo,
-                    title: doc?.titulo ?? item.nombreArchivo,
-                    mimeType: item.mimeType,
-                    shareUrl: item.shareUrl,
-                    tipoDocumental: doc?.tipoDocumental,
-                    metadatos: doc?.metadatos,
-                  })
-                }
-              >
-                <Eye className="mr-1 size-3.5" />
-                Ver
-              </Button>
-              {doc && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-8 px-2.5 text-xs"
-                  disabled={downloadingId === doc.id}
-                  onClick={() => {
-                    setDownloadingId(doc.id);
-                    void downloadDocumento(doc)
-                      .catch((err) => setActionError(getApiErrorMessage(err)))
-                      .finally(() => setDownloadingId(null));
-                  }}
-                >
-                  <Download className="mr-1 size-3.5" />
-                  Descargar
-                </Button>
-              )}
-              <Button
-                asChild
-                size="sm"
-                variant="ghost"
-                className="h-8 px-2 text-xs"
-              >
-                <a
-                  href={item.shareUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Abrir en Share"
-                >
-                  <ExternalLink className="size-3.5" />
-                </a>
-              </Button>
-            </div>
-          );
-        },
-      },
-    ],
-    [downloadingId],
+  const handleRemoveChip = useCallback(
+    (chip: ActiveFilterChip) => {
+      let nextMeta = metaFilterValues;
+      if (chip.kind === "meta") {
+        nextMeta = { ...metaFilterValues };
+        delete nextMeta[chip.key];
+        setMetaFilterValues(nextMeta);
+      } else {
+        const key = chip.key as keyof BuscarDocumentosFormValues;
+        form.setValue(
+          key,
+          key === "q" || key === "area" ? "" : ALL_VALUE,
+        );
+      }
+
+      const nextValues = form.getValues();
+      setAppliedParams(
+        buildBusquedaParams(nextValues, nextMeta, filtrableMetaCampos),
+      );
+    },
+    [filtrableMetaCampos, form, metaFilterValues],
   );
 
+  const handlePreview = useCallback((item: SearchDocumentItem) => {
+    const doc = item.documento;
+    setPreviewTarget({
+      nodeId: item.alfrescoNodeId,
+      fileName: item.nombreArchivo,
+      title: doc?.titulo ?? item.nombreArchivo,
+      mimeType: item.mimeType,
+      shareUrl: item.shareUrl,
+      tipoDocumental: doc?.tipoDocumental,
+      metadatos: doc?.metadatos,
+    });
+  }, []);
+
+  const handleDownload = useCallback((doc: Documento) => {
+    setActionError(null);
+    setDownloadingId(doc.id);
+    void downloadDocumento(doc)
+      .catch((err) => setActionError(getApiErrorMessage(err)))
+      .finally(() => setDownloadingId(null));
+  }, []);
+
+  const handleBatchDownload = useCallback((docs: Documento[]) => {
+    setActionError(null);
+    void (async () => {
+      for (const doc of docs) {
+        setDownloadingId(doc.id);
+        try {
+          await downloadDocumento(doc);
+        } catch (err) {
+          setActionError(getApiErrorMessage(err));
+          break;
+        }
+      }
+      setDownloadingId(null);
+    })();
+  }, []);
+
   return (
-    <PageContainer>
-      <PageHeader
-        title="Búsqueda Global"
-        description="Busca dentro del contenido de documentos (OCR / OpenSearch) combinado con filtros de ficha documental."
-      />
+    <PageContainer className="space-y-3 sm:space-y-3.5">
+      {/* Encabezado compacto */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-semibold tracking-tight text-foreground">
+              Búsqueda Global
+            </h1>
+            {hasSearched && !searchQuery.isLoading && (
+              <Badge
+                variant="secondary"
+                className="h-5 px-2 font-mono text-[11px] font-medium tabular-nums"
+              >
+                {items.length} documento(s)
+              </Badge>
+            )}
+            {hasSearched && searchQuery.data?.usedFullText && (
+              <Badge
+                variant="outline"
+                className="h-5 gap-1 border-sky-500/25 bg-sky-500/10 px-2 text-[10px] font-medium text-sky-700 dark:border-sky-400/25 dark:bg-sky-400/10 dark:text-sky-300"
+              >
+                <Sparkles className="size-2.5" />
+                OCR / OpenSearch
+              </Badge>
+            )}
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Busca dentro del contenido de documentos (OCR / OpenSearch)
+            combinado con filtros de ficha y metadatos dinámicos.
+          </p>
+        </div>
+
+        {hasSearched && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-8 shrink-0 gap-1.5 px-2.5 text-xs"
+            onClick={() => void searchQuery.refetch()}
+            disabled={searchQuery.isFetching}
+          >
+            <RefreshCw
+              className={cn(
+                "size-3.5",
+                searchQuery.isFetching && "animate-spin",
+              )}
+            />
+            Actualizar
+          </Button>
+        )}
+      </div>
 
       {actionError && <ErrorAlert message={actionError} />}
 
-      <Card>
-        <CardContent className="p-4">
-          <form
-            onSubmit={form.handleSubmit(handleSubmit)}
-            className="space-y-4"
-            noValidate
-          >
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  className="pl-9"
-                  placeholder="Buscar texto dentro de PDFs, Word, escaneados (OCR), código o título..."
-                  {...form.register("q")}
-                />
-              </div>
-              <Button type="submit" disabled={searchQuery.isFetching}>
-                <Search className="mr-2 size-4" />
-                Buscar
-              </Button>
-              <Button type="button" variant="outline" onClick={handleReset}>
-                <RotateCcw className="mr-1.5 size-4" />
-                Limpiar
-              </Button>
-            </div>
+      {/* Tarjeta unificada de búsqueda y resultados */}
+      <Card className="gap-0 overflow-hidden border-border/80 py-0">
+        <BusquedaSearchBar
+          form={form}
+          catalogTipos={catalogTipos}
+          expedientes={expedientes}
+          filtrableMetaCampos={filtrableMetaCampos}
+          metaFilterValues={metaFilterValues}
+          onMetaFilterChange={handleMetaFilterChange}
+          onClearMetaFilters={handleClearMetaFilters}
+          isFetching={searchQuery.isFetching}
+          hasAnyInput={hasAnyInput}
+          onSubmit={handleSubmit}
+          onReset={handleReset}
+        />
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Área</Label>
-                <Input
-                  placeholder="Ej. Gerencia Legal"
-                  {...form.register("area")}
-                />
-              </div>
+        <BusquedaActiveFilters
+          chips={activeChips}
+          onRemoveChip={handleRemoveChip}
+          onClearAll={handleReset}
+        />
 
-              <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">
-                  Tipo documental
-                </Label>
-                <Controller
-                  control={form.control}
-                  name="tipoDocumental"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={ALL_VALUE}>Todos</SelectItem>
-                        {catalogTipos.length > 0
-                          ? catalogTipos.map((t) => (
-                              <SelectItem key={t.id} value={t.codigo}>
-                                {t.nombre}
-                              </SelectItem>
-                            ))
-                          : TIPOS_DOCUMENTALES.map((t) => (
-                              <SelectItem key={t} value={t}>
-                                {t}
-                              </SelectItem>
-                            ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </div>
-
-              <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">
-                  Confidencialidad
-                </Label>
-                <Controller
-                  control={form.control}
-                  name="confidencialidad"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={ALL_VALUE}>Todas</SelectItem>
-                        {DOCUMENTO_CONFIDENCIALIDADES.map((c) => (
-                          <SelectItem key={c} value={c}>
-                            {DOCUMENTO_CONFIDENCIALIDAD_LABELS[c]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </div>
-
-              <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Estado</Label>
-                <Controller
-                  control={form.control}
-                  name="estado"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={ALL_VALUE}>Todos</SelectItem>
-                        {DOCUMENTO_ESTADOS.map((e) => (
-                          <SelectItem key={e} value={e}>
-                            {DOCUMENTO_ESTADO_LABELS[e]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </div>
-
-              <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">
-                  Expediente
-                </Label>
-                <Controller
-                  control={form.control}
-                  name="expedienteId"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={ALL_VALUE}>Todos</SelectItem>
-                        {expedientes.map((exp) => (
-                          <SelectItem key={exp.id} value={exp.id}>
-                            {exp.codigo} — {exp.titulo}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </div>
-            </div>
-
-            {filtrableMetaCampos.length > 0 && (
-              <div className="space-y-2 rounded-md border bg-muted/20 p-3">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                  <SlidersHorizontal className="size-3.5" />
-                  Filtros por metadatos dinámicos
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  {filtrableMetaCampos.map((campo) => {
-                    const currentVal = metaFilterValues[campo.clave] ?? "";
-                    if (campo.tipoDato === "SELECCION") {
-                      return (
-                        <div key={campo.id} className="space-y-1">
-                          <Label className="text-xs text-muted-foreground">
-                            {campo.etiqueta}
-                          </Label>
-                          <Select
-                            value={currentVal || ALL_VALUE}
-                            onValueChange={(v) =>
-                              setMetaFilterValues((prev) => ({
-                                ...prev,
-                                [campo.clave]: v === ALL_VALUE ? "" : v,
-                              }))
-                            }
-                          >
-                            <SelectTrigger className="w-full bg-background">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value={ALL_VALUE}>Todos</SelectItem>
-                              {campo.opciones.map((opt) => (
-                                <SelectItem key={opt} value={opt}>
-                                  {opt}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      );
-                    }
-                    if (campo.tipoDato === "BOOLEANO") {
-                      return (
-                        <div key={campo.id} className="space-y-1">
-                          <Label className="text-xs text-muted-foreground">
-                            {campo.etiqueta}
-                          </Label>
-                          <Select
-                            value={currentVal || ALL_VALUE}
-                            onValueChange={(v) =>
-                              setMetaFilterValues((prev) => ({
-                                ...prev,
-                                [campo.clave]: v === ALL_VALUE ? "" : v,
-                              }))
-                            }
-                          >
-                            <SelectTrigger className="w-full bg-background">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value={ALL_VALUE}>Todos</SelectItem>
-                              <SelectItem value="true">Sí</SelectItem>
-                              <SelectItem value="false">No</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      );
-                    }
-                    return (
-                      <div key={campo.id} className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">
-                          {campo.etiqueta}
-                        </Label>
-                        <Input
-                          type={
-                            campo.tipoDato === "FECHA"
-                              ? "date"
-                              : campo.tipoDato === "NUMERO" ||
-                                  campo.tipoDato === "MONEDA"
-                                ? "number"
-                                : "text"
-                          }
-                          placeholder={campo.descripcion ?? `Filtrar por ${campo.etiqueta}`}
-                          value={currentVal}
-                          className="bg-background"
-                          onChange={(e) =>
-                            setMetaFilterValues((prev) => ({
-                              ...prev,
-                              [campo.clave]: e.target.value,
-                            }))
-                          }
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </form>
+        <CardContent className="p-3">
+          {!hasSearched ? (
+            <EmptyState
+              icon={<FileSearch className="size-9" />}
+              title="Inicia una búsqueda global"
+              description="Ingresa palabras clave (busca incluso dentro de PDFs escaneados con OCR) o combina filtros de área, tipo documental, confidencialidad y metadatos."
+            />
+          ) : (
+            <BusquedaResultsTable
+              items={items}
+              isLoading={searchQuery.isLoading}
+              isFetching={searchQuery.isFetching}
+              errorMessage={
+                searchQuery.isError
+                  ? getApiErrorMessage(searchQuery.error)
+                  : null
+              }
+              usedFullText={Boolean(searchQuery.data?.usedFullText)}
+              downloadingId={downloadingId}
+              onPreview={handlePreview}
+              onDownload={handleDownload}
+              onBatchDownload={handleBatchDownload}
+              onResetFilters={handleReset}
+            />
+          )}
         </CardContent>
       </Card>
-
-      {!hasSearched ? (
-        <Card>
-          <CardContent className="py-12">
-            <EmptyState
-              icon={<FileSearch className="size-10" />}
-              title="Inicia una búsqueda global"
-              description="Ingresa palabras clave (busca incluso dentro de PDFs escaneados con OCR) o combina filtros de área, tipo documental y confidencialidad."
-            />
-          </CardContent>
-        </Card>
-      ) : (
-        <DataTableCard
-          title="Resultados de búsqueda"
-          description={
-            searchQuery.isLoading
-              ? "Consultando índice OpenSearch y fichas documentales..."
-              : `${items.length} documento(s) encontrado(s)${
-                  searchQuery.data?.usedFullText
-                    ? " · Incluye búsqueda de contenido (Full-Text / OCR)"
-                    : ""
-                }`
-          }
-          isLoading={searchQuery.isLoading}
-          errorMessage={
-            searchQuery.isError ? getApiErrorMessage(searchQuery.error) : null
-          }
-        >
-          <DataTable
-            columns={columns}
-            data={items}
-            getRowId={(item) => item.alfrescoNodeId}
-            searchable
-            searchPlaceholder="Refinar resultados..."
-            enableRowSelection
-            initialPageSize={15}
-            pageSizeOptions={[10, 15, 25, 50]}
-            emptyState={
-              <EmptyState
-                icon={<FileSearch className="size-10" />}
-                title="Sin coincidencias"
-                description="Prueba con otras palabras clave o amplía los filtros seleccionados."
-              />
-            }
-          />
-        </DataTableCard>
-      )}
 
       <DocumentoPreviewDialog
         target={previewTarget}
