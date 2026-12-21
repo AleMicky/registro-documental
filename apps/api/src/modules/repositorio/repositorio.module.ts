@@ -7,8 +7,20 @@ import { CatalogosModule } from '../catalogos';
 import { Documento } from '../documentos/entities/documento.entity';
 import { Expediente } from '../expedientes/entities/expediente.entity';
 import { SeguridadModule } from '../seguridad';
-import { RepositorioController } from './repositorio.controller';
-import { RepositorioService } from './repositorio.service';
+import {
+  AutoridadesController,
+  NodosController,
+  PapeleraController,
+  SistemaController,
+  SitiosController,
+} from './controllers';
+import {
+  AutoridadesService,
+  NodosService,
+  PapeleraService,
+  SistemaService,
+  SitiosService,
+} from './services';
 
 @Module({
   imports: [
@@ -19,8 +31,26 @@ import { RepositorioService } from './repositorio.service';
     SeguridadModule,
     CatalogosModule,
   ],
-  controllers: [RepositorioController],
-  providers: [RepositorioService],
-  exports: [RepositorioService],
+  controllers: [
+    SitiosController,
+    NodosController,
+    AutoridadesController,
+    PapeleraController,
+    SistemaController,
+  ],
+  providers: [
+    SitiosService,
+    NodosService,
+    AutoridadesService,
+    PapeleraService,
+    SistemaService,
+  ],
+  exports: [
+    SitiosService,
+    NodosService,
+    AutoridadesService,
+    PapeleraService,
+    SistemaService,
+  ],
 })
 export class RepositorioModule {}

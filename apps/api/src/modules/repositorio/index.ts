@@ -1,3 +1,9 @@
 export { RepositorioModule } from './repositorio.module';
-export { RepositorioService } from './repositorio.service';
+export {
+  AutoridadesService,
+  NodosService,
+  PapeleraService,
+  SistemaService,
+  SitiosService,
+} from './services';
 export * from './types/repositorio.types';
