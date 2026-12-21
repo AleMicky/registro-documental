@@ -4,12 +4,10 @@ import {
   CheckCircle2,
   FileType,
   FolderKanban,
-  Hash,
   RefreshCw,
   ShieldAlert,
-  SlidersHorizontal,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ErrorAlert, PageContainer, PageHeader } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
@@ -20,30 +18,20 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useMiAccesoQuery } from "@/modules/seguridad";
-import { CorrelativosTab } from "../components/CorrelativosTab";
-import { MetadatosTab } from "../components/MetadatosTab";
 import { PlantillasTab } from "../components/PlantillasTab";
-import { TiposDocumentalesTab } from "../components/TiposDocumentalesTab";
 import {
-  useCorrelativosSeriesQuery,
-  useMetadatosCamposQuery,
+  type GlobalConfigPanel,
+  TiposDocumentalesTab,
+} from "../components/TiposDocumentalesTab";
+import {
   usePlantillasQuery,
   useRetencionAlertasQuery,
   useTiposDocumentalesQuery,
 } from "../hooks/useCatalogos";
 
-type CatalogoTabValue =
-  | "tipos"
-  | "metadatos"
-  | "correlativos"
-  | "plantillas";
+type CatalogoTabValue = "tipos" | "plantillas";
 
-const VALID_TABS: readonly CatalogoTabValue[] = [
-  "tipos",
-  "metadatos",
-  "correlativos",
-  "plantillas",
-];
+const VALID_TABS: readonly CatalogoTabValue[] = ["tipos", "plantillas"];
 
 function parseTabParam(raw: string | null): CatalogoTabValue {
   if (raw && (VALID_TABS as readonly string[]).includes(raw)) {
@@ -52,18 +40,61 @@ function parseTabParam(raw: string | null): CatalogoTabValue {
   return "tipos";
 }
 
+function parseGlobalPanelParam(
+  rawGlobal: string | null,
+  rawTab: string | null,
+): GlobalConfigPanel {
+  if (rawGlobal === "metadatos" || rawGlobal === "correlativos") {
+    return rawGlobal;
+  }
+  if (rawTab === "metadatos" || rawTab === "correlativos") {
+    return rawTab;
+  }
+  return null;
+}
+
 export function CatalogosPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const queryClient = useQueryClient();
 
-  const activeTab = parseTabParam(searchParams.get("tab"));
+  const rawTab = searchParams.get("tab");
+  const activeTab = parseTabParam(rawTab);
+  const activeGlobalPanel = parseGlobalPanelParam(
+    searchParams.get("global"),
+    rawTab,
+  );
+
+  const handleGlobalPanelChange = useCallback(
+    (panel: GlobalConfigPanel) => {
+      setSearchParams(
+        (prev) => {
+          const updated = new URLSearchParams(prev);
+          if (
+            updated.get("tab") === "metadatos" ||
+            updated.get("tab") === "correlativos"
+          ) {
+            updated.delete("tab");
+          }
+          if (panel) {
+            updated.set("global", panel);
+          } else {
+            updated.delete("global");
+          }
+          return updated;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
 
   const handleTabChange = (next: string) => {
     const tab = parseTabParam(next);
     setSearchParams(
       (prev) => {
         const updated = new URLSearchParams(prev);
+        updated.delete("global");
         if (tab === "tipos") {
           updated.delete("tab");
         } else {
@@ -80,8 +111,6 @@ export function CatalogosPage() {
 
   const tiposQuery = useTiposDocumentalesQuery(false, canManageSecurity);
   const alertasQuery = useRetencionAlertasQuery(canManageSecurity);
-  const metadatosQuery = useMetadatosCamposQuery({}, canManageSecurity);
-  const correlativosQuery = useCorrelativosSeriesQuery(canManageSecurity);
   const plantillasQuery = usePlantillasQuery(false, canManageSecurity);
 
   const counts = useMemo(() => {
@@ -90,20 +119,12 @@ export function CatalogosPage() {
     const totalProximos = alertas?.totalProximos ?? 0;
     return {
       tipos: tiposQuery.data?.length,
-      metadatos: metadatosQuery.data?.length,
-      correlativos: correlativosQuery.data?.length,
       plantillas: plantillasQuery.data?.length,
       totalVencidos,
       totalProximos,
       totalAlertas: totalVencidos + totalProximos,
     };
-  }, [
-    tiposQuery.data?.length,
-    metadatosQuery.data?.length,
-    correlativosQuery.data?.length,
-    plantillasQuery.data?.length,
-    alertasQuery.data,
-  ]);
+  }, [tiposQuery.data?.length, plantillasQuery.data?.length, alertasQuery.data]);
 
   const handleRefreshAll = async () => {
     setIsRefreshing(true);
@@ -122,7 +143,7 @@ export function CatalogosPage() {
     <PageContainer className="space-y-3">
       <PageHeader
         title="Catálogos y Retención"
-        description="Tipos documentales, políticas de retención, metadatos dinámicos, correlativos y plantillas ACL."
+        description="Tipos documentales con sus políticas de retención, metadatos dinámicos, correlativos y plantillas ACL."
         badge={
           canManageSecurity && !alertasQuery.isLoading ? (
             counts.totalAlertas > 0 ? (
@@ -173,7 +194,7 @@ export function CatalogosPage() {
 
       {miAccesoQuery.isLoading ? (
         <div className="space-y-3">
-          <Skeleton className="h-9 w-full max-w-2xl rounded-lg" />
+          <Skeleton className="h-9 w-full max-w-md rounded-lg" />
           <Skeleton className="h-72 w-full rounded-xl" />
         </div>
       ) : miAccesoQuery.isError ? (
@@ -236,26 +257,6 @@ export function CatalogosPage() {
                 )}
               </TabsTrigger>
 
-              <TabsTrigger value="metadatos" className="gap-1.5 px-3 text-xs">
-                <SlidersHorizontal className="size-3.5" />
-                <span>Metadatos</span>
-                {typeof counts.metadatos === "number" && (
-                  <span className="rounded-full bg-background/80 px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums">
-                    {counts.metadatos}
-                  </span>
-                )}
-              </TabsTrigger>
-
-              <TabsTrigger value="correlativos" className="gap-1.5 px-3 text-xs">
-                <Hash className="size-3.5" />
-                <span>Correlativos</span>
-                {typeof counts.correlativos === "number" && (
-                  <span className="rounded-full bg-background/80 px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums">
-                    {counts.correlativos}
-                  </span>
-                )}
-              </TabsTrigger>
-
               <TabsTrigger value="plantillas" className="gap-1.5 px-3 text-xs">
                 <FolderKanban className="size-3.5" />
                 <span>Plantillas ACL</span>
@@ -269,15 +270,10 @@ export function CatalogosPage() {
           </div>
 
           <TabsContent value="tipos" className="mt-0">
-            <TiposDocumentalesTab />
-          </TabsContent>
-
-          <TabsContent value="metadatos" className="mt-0">
-            <MetadatosTab />
-          </TabsContent>
-
-          <TabsContent value="correlativos" className="mt-0">
-            <CorrelativosTab />
+            <TiposDocumentalesTab
+              globalPanel={activeGlobalPanel}
+              onGlobalPanelChange={handleGlobalPanelChange}
+            />
           </TabsContent>
 
           <TabsContent value="plantillas" className="mt-0">
