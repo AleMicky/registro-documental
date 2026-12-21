@@ -1,16 +1,20 @@
 import {
-  BadRequestException,
   Injectable,
   InternalServerErrorException,
-  NotFoundException,
   Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { decodeJwt, type JWTPayload } from 'jose';
-import { KeycloakAdminService } from '../../integrations/keycloak';
-import type { LoginDto, LogoutDto, RefreshTokenDto } from './dto/auth.dto';
-import type { AuthenticatedUser } from './types/auth.types';
+import { KeycloakAdminService } from '../../../integrations/keycloak';
+import type { LoginDto } from '../dto/login.dto';
+import type { LogoutDto } from '../dto/logout.dto';
+import type { RefreshTokenDto } from '../dto/refresh-token.dto';
+import type { AuthenticatedUser } from '../types/auth.types';
+import type {
+  AuthLoginErrorCode,
+  AuthSessionResponse,
+} from '../types/session.types';
 
 interface KeycloakTokenResponse {
   access_token: string;
@@ -35,46 +39,8 @@ interface KeycloakJwtPayload extends JWTPayload {
   resource_access?: Record<string, { roles?: string[] }>;
 }
 
-export interface AuthSessionResponse {
-  accessToken: string;
-  refreshToken: string;
-  expiresIn: number;
-  refreshExpiresIn: number;
-  user: AuthenticatedUser;
-}
-
-export type AuthLoginErrorCode =
-  | 'TOTP_REQUIRED'
-  | 'TOTP_SETUP_REQUIRED'
-  | 'ACCOUNT_SETUP_REQUIRED'
-  | 'INVALID_TOTP_OR_CREDENTIALS';
-
-export interface MyTwoFactorCredential {
-  id: string;
-  label: string;
-  createdAt: string | null;
-}
-
-export interface MyTwoFactorStatus {
-  enabled: boolean;
-  setupRequired: boolean;
-  credentials: MyTwoFactorCredential[];
-  accountConsoleUrl: string;
-  adminApiAvailable: boolean;
-}
-
-export interface MyProfileResponse {
-  user: AuthenticatedUser;
-  firstName: string;
-  lastName: string;
-  emailVerified: boolean;
-  createdAt: string | null;
-  groups: { id: string; name: string; path: string }[];
-  twoFactor: MyTwoFactorStatus;
-}
-
 @Injectable()
-export class AuthService {
+export class AuthSessionService {
   private readonly tokenEndpoint: string;
   private readonly logoutEndpoint: string;
   private readonly accountConsoleUrl: string;
@@ -168,141 +134,6 @@ export class AuthService {
     }
 
     return { ok: true };
-  }
-
-  async getMyProfile(actor: AuthenticatedUser): Promise<MyProfileResponse> {
-    const fallback: MyProfileResponse = {
-      user: actor,
-      firstName: '',
-      lastName: '',
-      emailVerified: false,
-      createdAt: null,
-      groups: [],
-      twoFactor: {
-        enabled: false,
-        setupRequired: false,
-        credentials: [],
-        accountConsoleUrl: this.accountConsoleUrl,
-        adminApiAvailable: false,
-      },
-    };
-
-    if (!this.keycloakAdmin?.isAdminConfigured() || !actor.sub) {
-      return fallback;
-    }
-
-    try {
-      const [kcUser, credentials, groups] = await Promise.all([
-        this.keycloakAdmin.getUserById(actor.sub),
-        this.keycloakAdmin.getUserCredentials(actor.sub),
-        this.keycloakAdmin.getUserGroups(actor.sub),
-      ]);
-
-      const otpCredentials: MyTwoFactorCredential[] = credentials
-        .filter((cred) => cred.type.toLowerCase() === 'otp')
-        .map((cred) => ({
-          id: cred.id,
-          label: cred.userLabel?.trim() || 'Autenticador OTP',
-          createdAt:
-            typeof cred.createdDate === 'number'
-              ? new Date(cred.createdDate).toISOString()
-              : null,
-        }));
-
-      return {
-        user: {
-          ...actor,
-          email: kcUser.email ?? actor.email,
-          name:
-            [kcUser.firstName, kcUser.lastName]
-              .map((part) => part?.trim())
-              .filter(Boolean)
-              .join(' ') || actor.name,
-        },
-        firstName: kcUser.firstName ?? '',
-        lastName: kcUser.lastName ?? '',
-        emailVerified: Boolean(kcUser.emailVerified),
-        createdAt:
-          typeof kcUser.createdTimestamp === 'number'
-            ? new Date(kcUser.createdTimestamp).toISOString()
-            : null,
-        groups: groups.map((group) => ({
-          id: group.id,
-          name: group.name,
-          path: group.path,
-        })),
-        twoFactor: {
-          enabled: otpCredentials.length > 0,
-          setupRequired: (kcUser.requiredActions ?? []).includes(
-            'CONFIGURE_TOTP',
-          ),
-          credentials: otpCredentials,
-          accountConsoleUrl: this.accountConsoleUrl,
-          adminApiAvailable: true,
-        },
-      };
-    } catch {
-      return fallback;
-    }
-  }
-
-  async requestMyTwoFactorSetup(
-    actor: AuthenticatedUser,
-  ): Promise<MyProfileResponse> {
-    if (!this.keycloakAdmin?.isAdminConfigured() || !actor.sub) {
-      throw new BadRequestException(
-        'La gestión directa de 2FA requiere configurar Keycloak Admin API. Puedes activarlo directamente desde Keycloak Account.',
-      );
-    }
-
-    const current = await this.keycloakAdmin.getUserById(actor.sub);
-    const nextActions = Array.from(
-      new Set([...(current.requiredActions ?? []), 'CONFIGURE_TOTP']),
-    );
-    await this.keycloakAdmin.setUserRequiredActions(actor.sub, nextActions);
-    return this.getMyProfile(actor);
-  }
-
-  async cancelMyTwoFactorSetup(
-    actor: AuthenticatedUser,
-  ): Promise<MyProfileResponse> {
-    if (!this.keycloakAdmin?.isAdminConfigured() || !actor.sub) {
-      throw new BadRequestException(
-        'La gestión directa de 2FA requiere configurar Keycloak Admin API.',
-      );
-    }
-
-    const current = await this.keycloakAdmin.getUserById(actor.sub);
-    const nextActions = (current.requiredActions ?? []).filter(
-      (action) => action !== 'CONFIGURE_TOTP',
-    );
-    await this.keycloakAdmin.setUserRequiredActions(actor.sub, nextActions);
-    return this.getMyProfile(actor);
-  }
-
-  async removeMyTwoFactorCredential(
-    actor: AuthenticatedUser,
-    credentialId: string,
-  ): Promise<MyProfileResponse> {
-    if (!this.keycloakAdmin?.isAdminConfigured() || !actor.sub) {
-      throw new BadRequestException(
-        'La gestión directa de 2FA requiere configurar Keycloak Admin API.',
-      );
-    }
-
-    const credentials = await this.keycloakAdmin.getUserCredentials(actor.sub);
-    const target = credentials.find(
-      (cred) => cred.id === credentialId && cred.type.toLowerCase() === 'otp',
-    );
-
-    if (!target) {
-      throw new NotFoundException(
-        'No se encontró el dispositivo autenticador OTP en tu cuenta.',
-      );
-    }
-
-    await this.keycloakAdmin.deleteUserCredential(actor.sub, target.id);
-    return this.getMyProfile(actor);
   }
 
   private async requestLoginToken(

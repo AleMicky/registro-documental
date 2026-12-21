@@ -30,17 +30,3 @@ export class LoginDto {
   })
   totp?: string;
 }
-
-export class RefreshTokenDto {
-  @ApiProperty()
-  @IsString()
-  @IsNotEmpty({ message: 'El refresh token es obligatorio.' })
-  refreshToken: string;
-}
-
-export class LogoutDto {
-  @ApiProperty()
-  @IsString()
-  @IsNotEmpty({ message: 'El refresh token es obligatorio.' })
-  refreshToken: string;
-}

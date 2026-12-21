@@ -1,14 +1,14 @@
 import { Module } from '@nestjs/common';
 import { KeycloakAdminModule } from '../../integrations/keycloak';
-import { AuthController } from './auth.controller';
-import { AuthService } from './auth.service';
+import { AuthSessionController, PerfilController } from './controllers';
 import { KeycloakJwtGuard } from './guards/keycloak-jwt.guard';
 import { RolesGuard } from './guards/roles.guard';
+import { AuthSessionService, PerfilService } from './services';
 
 @Module({
   imports: [KeycloakAdminModule],
-  controllers: [AuthController],
-  providers: [AuthService, KeycloakJwtGuard, RolesGuard],
-  exports: [AuthService, KeycloakJwtGuard, RolesGuard],
+  controllers: [AuthSessionController, PerfilController],
+  providers: [AuthSessionService, PerfilService, KeycloakJwtGuard, RolesGuard],
+  exports: [AuthSessionService, PerfilService, KeycloakJwtGuard, RolesGuard],
 })
 export class AuthModule {}

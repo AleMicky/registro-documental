@@ -1,5 +1,4 @@
 import {
-  Body,
   Controller,
   Delete,
   Get,
@@ -11,57 +10,24 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { AuditoriaService } from '../auditoria/auditoria.service';
-import {
-  AuthService,
-  type AuthSessionResponse,
-  type MyProfileResponse,
-} from './auth.service';
-import { CurrentUser } from './decorators/current-user.decorator';
-import { LoginDto, LogoutDto, RefreshTokenDto } from './dto/auth.dto';
-import { KeycloakJwtGuard } from './guards/keycloak-jwt.guard';
-import type { AuthenticatedUser } from './types/auth.types';
+import { AuditoriaService } from '../../auditoria/auditoria.service';
+import { CurrentUser } from '../decorators/current-user.decorator';
+import { KeycloakJwtGuard } from '../guards/keycloak-jwt.guard';
+import { PerfilService } from '../services/perfil.service';
+import type { AuthenticatedUser } from '../types/auth.types';
+import type { MyProfileResponse } from '../types/perfil.types';
 
 @ApiTags('Auth')
+@ApiBearerAuth()
+@UseGuards(KeycloakJwtGuard)
 @Controller('auth')
-export class AuthController {
+export class PerfilController {
   constructor(
-    private readonly authService: AuthService,
+    private readonly perfilService: PerfilService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
   ) {}
 
-  @Post('login')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Iniciar sesión con credenciales contra Keycloak' })
-  login(@Body() dto: LoginDto): Promise<AuthSessionResponse> {
-    return this.authService.login(dto);
-  }
-
-  @Post('refresh')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Renovar access token usando refresh token' })
-  refresh(@Body() dto: RefreshTokenDto): Promise<AuthSessionResponse> {
-    return this.authService.refresh(dto);
-  }
-
-  @Post('logout')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Cerrar sesión y revocar refresh token en Keycloak' })
-  logout(@Body() dto: LogoutDto): Promise<{ ok: boolean }> {
-    return this.authService.logout(dto);
-  }
-
-  @Get('me')
-  @ApiBearerAuth()
-  @UseGuards(KeycloakJwtGuard)
-  @ApiOperation({ summary: 'Retorna el perfil del usuario autenticado' })
-  me(@CurrentUser() user: AuthenticatedUser): AuthenticatedUser {
-    return user;
-  }
-
   @Get('perfil')
-  @ApiBearerAuth()
-  @UseGuards(KeycloakJwtGuard)
   @ApiOperation({
     summary:
       'Retorna el perfil completo del usuario autenticado, sus grupos y su configuración 2FA',
@@ -69,12 +35,10 @@ export class AuthController {
   getMyProfile(
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<MyProfileResponse> {
-    return this.authService.getMyProfile(user);
+    return this.perfilService.getMyProfile(user);
   }
 
   @Post('mi-2fa/solicitar')
-  @ApiBearerAuth()
-  @UseGuards(KeycloakJwtGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
@@ -83,7 +47,7 @@ export class AuthController {
   async requestMyTwoFactorSetup(
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<MyProfileResponse> {
-    const profile = await this.authService.requestMyTwoFactorSetup(user);
+    const profile = await this.perfilService.requestMyTwoFactorSetup(user);
     await this.auditoriaService?.registrar({
       usuario: user.username,
       accion: 'PERFIL_2FA_SOLICITADO',
@@ -95,8 +59,6 @@ export class AuthController {
   }
 
   @Delete('mi-2fa/solicitar')
-  @ApiBearerAuth()
-  @UseGuards(KeycloakJwtGuard)
   @ApiOperation({
     summary:
       'Cancela la acción pendiente CONFIGURE_TOTP del usuario autenticado',
@@ -104,7 +66,7 @@ export class AuthController {
   async cancelMyTwoFactorSetup(
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<MyProfileResponse> {
-    const profile = await this.authService.cancelMyTwoFactorSetup(user);
+    const profile = await this.perfilService.cancelMyTwoFactorSetup(user);
     await this.auditoriaService?.registrar({
       usuario: user.username,
       accion: 'PERFIL_2FA_SOLICITUD_CANCELADA',
@@ -116,8 +78,6 @@ export class AuthController {
   }
 
   @Delete('mi-2fa/credenciales/:credentialId')
-  @ApiBearerAuth()
-  @UseGuards(KeycloakJwtGuard)
   @ApiOperation({
     summary:
       'Elimina un dispositivo autenticador OTP específico de la cuenta del usuario autenticado',
@@ -126,7 +86,7 @@ export class AuthController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('credentialId') credentialId: string,
   ): Promise<MyProfileResponse> {
-    const profile = await this.authService.removeMyTwoFactorCredential(
+    const profile = await this.perfilService.removeMyTwoFactorCredential(
       user,
       credentialId,
     );
