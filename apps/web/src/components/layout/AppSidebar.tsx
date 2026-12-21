@@ -2,6 +2,7 @@ import {
   ChevronsUpDown,
   ClipboardList,
   FileSearch,
+  FileSpreadsheet,
   FileText,
   FolderOpen,
   HardDrive,
@@ -43,6 +44,7 @@ const gestionItems = [
   { to: "/", label: "Panel principal", icon: LayoutDashboard },
   { to: "/expedientes", label: "Expedientes", icon: FolderOpen },
   { to: "/documentos", label: "Documentos", icon: FileText },
+  { to: "/carga-masiva", label: "Carga masiva", icon: FileSpreadsheet },
   { to: "/buscar", label: "Búsqueda global", icon: FileSearch },
 ];
 

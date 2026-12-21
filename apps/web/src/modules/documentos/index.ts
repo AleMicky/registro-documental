@@ -4,6 +4,7 @@ export {
 } from "./components/DocumentoPreviewDialog";
 export * from "./constants";
 export * from "./hooks";
+export { CargaMasivaPage } from "./pages/CargaMasivaPage";
 export {
   DocumentoFormPage,
   type DocumentoFormLocationState,

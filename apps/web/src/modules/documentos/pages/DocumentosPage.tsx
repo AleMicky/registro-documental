@@ -1,4 +1,4 @@
-import { FolderTree, List, RefreshCw, Upload } from "lucide-react";
+import { FileSpreadsheet, FolderTree, List, RefreshCw, Upload } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ConfirmDialog, ErrorAlert, PageContainer } from "@/components/common";
@@ -32,6 +32,7 @@ import {
 } from "../hooks";
 import { downloadDocumento } from "../services";
 import type {
+  CargaMasivaLocationState,
   Documento,
   DocumentoEstado,
   FolderDocumentItem,
@@ -404,6 +405,23 @@ export function DocumentosPage() {
                     documentosQuery.isFetching && "animate-spin",
                   )}
                 />
+              </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8 gap-1.5 px-2.5 text-xs"
+                onClick={() => {
+                  const state: CargaMasivaLocationState = {
+                    expedienteId:
+                      expedienteFilter !== "ALL" ? expedienteFilter : null,
+                  };
+                  navigate("/carga-masiva", { state });
+                }}
+              >
+                <FileSpreadsheet className="size-3.5" />
+                Carga masiva
               </Button>
 
               <Button
