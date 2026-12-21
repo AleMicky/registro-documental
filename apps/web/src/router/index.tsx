@@ -6,7 +6,7 @@ import { LoginPage } from "@/modules/auth";
 import { BusquedaPage } from "@/modules/busqueda";
 import { CatalogosPage } from "@/modules/catalogos";
 import { DashboardPage } from "@/modules/dashboard";
-import { DocumentosPage } from "@/modules/documentos";
+import { DocumentoFormPage, DocumentosPage } from "@/modules/documentos";
 import { ExpedientesPage } from "@/modules/expedientes";
 import { PerfilPage } from "@/modules/perfil";
 import { RepositorioPage } from "@/modules/repositorio";
@@ -48,6 +48,18 @@ export const router = createBrowserRouter([
           {
             path: "documentos",
             element: <DocumentosPage />,
+          },
+          {
+            path: "documentos/nuevo",
+            element: <DocumentoFormPage mode="create" />,
+          },
+          {
+            path: "documentos/:id/editar",
+            element: <DocumentoFormPage mode="edit" />,
+          },
+          {
+            path: "documentos/catalogar/:nodeId",
+            element: <DocumentoFormPage mode="catalog" />,
           },
           {
             path: "buscar",

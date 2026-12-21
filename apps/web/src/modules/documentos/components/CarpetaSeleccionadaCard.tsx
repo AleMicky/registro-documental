@@ -1,19 +1,17 @@
 import {
   FolderOpen,
+  FolderTree,
+  List,
   Loader2,
+  RefreshCw,
   ShieldAlert,
   ShieldCheck,
   Upload,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import type { AlfrescoFolderPermissions } from "@/modules/alfresco";
 import { formatAlfrescoSiteRole } from "../schemas/documento.schema";
 import type { SelectedSpaceFolder } from "../types/documento.types";
@@ -23,7 +21,10 @@ interface CarpetaSeleccionadaCardProps {
   permissions?: AlfrescoFolderPermissions;
   isCheckingPermissions: boolean;
   permissionsError?: string | null;
+  isRefreshingFolder?: boolean;
+  onRefreshFolder?: () => void;
   onUploadClick: () => void;
+  onSwitchToAll?: () => void;
 }
 
 export function CarpetaSeleccionadaCard({
@@ -31,18 +32,41 @@ export function CarpetaSeleccionadaCard({
   permissions,
   isCheckingPermissions,
   permissionsError,
+  isRefreshingFolder = false,
+  onRefreshFolder,
   onUploadClick,
+  onSwitchToAll,
 }: CarpetaSeleccionadaCardProps) {
   if (!selectedFolder) {
     return (
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Carpeta seleccionada</CardTitle>
-          <CardDescription>
-            Elige un sitio o carpeta en «Mis espacios» para verificar tus
-            permisos de carga en Alfresco y ver sus documentos.
-          </CardDescription>
-        </CardHeader>
+      <Card className="gap-0 border-dashed border-border/80 bg-muted/15 py-0 shadow-none">
+        <CardContent className="flex flex-col items-center justify-center gap-2.5 px-6 py-10 text-center">
+          <div className="flex size-11 items-center justify-center rounded-xl border border-border/80 bg-background text-muted-foreground shadow-2xs">
+            <FolderTree className="size-5" />
+          </div>
+          <div className="space-y-0.5">
+            <p className="text-sm font-medium text-foreground">
+              Selecciona un espacio o carpeta
+            </p>
+            <p className="max-w-md text-xs text-muted-foreground">
+              Explora «Mis espacios» a la izquierda para consultar archivos en
+              Alfresco, verificar permisos de carga y gestionar fichas
+              documentales.
+            </p>
+          </div>
+          {onSwitchToAll && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-1 h-8 gap-1.5 text-xs"
+              onClick={onSwitchToAll}
+            >
+              <List className="size-3.5" />
+              Ver todos los registros
+            </Button>
+          )}
+        </CardContent>
       </Card>
     );
   }
@@ -50,78 +74,107 @@ export function CarpetaSeleccionadaCard({
   const canUpload = !isCheckingPermissions && Boolean(permissions?.canUpload);
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <FolderOpen className="size-4 shrink-0 text-amber-500" />
-              <CardTitle className="truncate text-base">
-                {selectedFolder.folderName}
-              </CardTitle>
-              <Badge variant="outline" className="text-xs">
-                {selectedFolder.siteTitle}
+    <Card className="gap-0 overflow-hidden border-border/80 py-0">
+      <CardContent className="flex flex-col gap-2.5 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <FolderOpen className="size-4 shrink-0 text-amber-500" />
+            <h2
+              className="truncate text-sm font-semibold text-foreground"
+              title={selectedFolder.folderName}
+            >
+              {selectedFolder.folderName}
+            </h2>
+            <Badge variant="outline" className="h-5 px-1.5 text-[10px] font-normal">
+              {selectedFolder.siteTitle}
+            </Badge>
+            <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-normal">
+              {formatAlfrescoSiteRole(selectedFolder.siteRole)}
+            </Badge>
+
+            {/* Inline permission status pill */}
+            {isCheckingPermissions ? (
+              <Badge
+                variant="outline"
+                className="h-5 gap-1 px-1.5 text-[10px] font-normal text-muted-foreground"
+              >
+                <Loader2 className="size-2.5 animate-spin" />
+                Verificando...
               </Badge>
-              <Badge variant="secondary" className="text-xs">
-                Rol: {formatAlfrescoSiteRole(selectedFolder.siteRole)}
+            ) : permissionsError ? (
+              <Badge
+                variant="outline"
+                title={permissionsError}
+                className="h-5 gap-1 border-destructive/35 bg-destructive/10 px-1.5 text-[10px] font-medium text-destructive"
+              >
+                <ShieldAlert className="size-2.5" />
+                Error de permisos
               </Badge>
-            </div>
-            <CardDescription className="truncate font-mono text-xs">
-              {permissions?.folderPath ?? selectedFolder.displayPath}
-            </CardDescription>
+            ) : permissions ? (
+              <Badge
+                variant="outline"
+                title={permissions.reason}
+                className={cn(
+                  "h-5 gap-1 px-1.5 text-[10px] font-medium",
+                  permissions.canUpload
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                    : "border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300",
+                )}
+              >
+                {permissions.canUpload ? (
+                  <ShieldCheck className="size-2.5" />
+                ) : (
+                  <ShieldAlert className="size-2.5" />
+                )}
+                {permissions.canUpload ? "Carga habilitada" : "Solo lectura"}
+              </Badge>
+            ) : null}
           </div>
 
+          <p
+            className="truncate font-mono text-[11px] text-muted-foreground"
+            title={permissions?.folderPath ?? selectedFolder.displayPath}
+          >
+            {permissions?.folderPath ?? selectedFolder.displayPath}
+          </p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {onRefreshFolder && (
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="size-8 shrink-0"
+              title="Actualizar archivos de la carpeta"
+              aria-label="Actualizar carpeta"
+              disabled={isRefreshingFolder}
+              onClick={onRefreshFolder}
+            >
+              <RefreshCw
+                className={cn(
+                  "size-3.5",
+                  isRefreshingFolder && "animate-spin",
+                )}
+              />
+            </Button>
+          )}
           <Button
             type="button"
+            size="sm"
             onClick={onUploadClick}
             disabled={!canUpload}
-            className="shrink-0"
+            className="h-8 gap-1.5 px-3 text-xs"
+            title={
+              canUpload
+                ? "Subir nuevo documento en esta carpeta"
+                : permissions?.reason || "Sin permiso de carga en esta carpeta"
+            }
           >
-            <Upload className="mr-2 size-4" />
+            <Upload className="size-3.5" />
             Subir documento
           </Button>
         </div>
-      </CardHeader>
-
-      <CardContent className="pt-0">
-        {isCheckingPermissions && (
-          <div className="flex items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-            <span>
-              Verificando en Alfresco si tu cuenta puede cargar documentos en
-              esta carpeta...
-            </span>
-          </div>
-        )}
-
-        {!isCheckingPermissions && permissionsError && (
-          <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-            <ShieldAlert className="size-4 shrink-0" />
-            <span>{permissionsError}</span>
-          </div>
-        )}
-
-        {!isCheckingPermissions && !permissionsError && permissions && (
-          <div
-            className={
-              permissions.canUpload
-                ? "flex flex-wrap items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400"
-                : "flex flex-wrap items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300"
-            }
-          >
-            {permissions.canUpload ? (
-              <ShieldCheck className="size-4 shrink-0" />
-            ) : (
-              <ShieldAlert className="size-4 shrink-0" />
-            )}
-            <span className="font-medium">
-              {permissions.canUpload
-                ? "Puedes cargar documentos en esta carpeta."
-                : "Solo lectura: tu cuenta no tiene permiso de carga en esta carpeta."}
-            </span>
-            <span className="text-muted-foreground">({permissions.reason})</span>
-          </div>
-        )}
       </CardContent>
     </Card>
   );

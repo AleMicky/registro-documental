@@ -1,4 +1,6 @@
+import { RotateCcw } from "lucide-react";
 import { SearchInput } from "@/components/common";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -20,6 +22,7 @@ interface DocumentosFiltersProps {
   onSearchChange: (value: string) => void;
   onExpedienteChange: (value: string) => void;
   onEstadoChange: (value: string) => void;
+  onReset?: () => void;
 }
 
 export function DocumentosFilters({
@@ -30,18 +33,22 @@ export function DocumentosFilters({
   onSearchChange,
   onExpedienteChange,
   onEstadoChange,
+  onReset,
 }: DocumentosFiltersProps) {
+  const hasFilters =
+    Boolean(search.trim()) || expedienteId !== "ALL" || estado !== "ALL";
+
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+    <div className="flex flex-wrap items-center gap-2">
       <SearchInput
         value={search}
         onChange={onSearchChange}
         placeholder="Buscar código, título o archivo..."
-        className="sm:w-56"
+        className="w-full sm:w-56 [&_input]:h-8 [&_input]:text-xs [&_svg]:top-2"
       />
 
       <Select value={expedienteId} onValueChange={onExpedienteChange}>
-        <SelectTrigger className="w-full sm:w-52">
+        <SelectTrigger className="h-8 w-full text-xs sm:w-52">
           <SelectValue placeholder="Filtrar expediente" />
         </SelectTrigger>
         <SelectContent>
@@ -55,7 +62,7 @@ export function DocumentosFilters({
       </Select>
 
       <Select value={estado} onValueChange={onEstadoChange}>
-        <SelectTrigger className="w-full sm:w-36">
+        <SelectTrigger className="h-8 w-full text-xs sm:w-32">
           <SelectValue placeholder="Estado" />
         </SelectTrigger>
         <SelectContent>
@@ -67,6 +74,19 @@ export function DocumentosFilters({
           ))}
         </SelectContent>
       </Select>
+
+      {hasFilters && onReset && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-8 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+          onClick={onReset}
+        >
+          <RotateCcw className="size-3" />
+          Limpiar
+        </Button>
+      )}
     </div>
   );
 }

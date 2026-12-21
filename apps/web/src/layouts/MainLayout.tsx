@@ -31,8 +31,14 @@ export function MainLayout() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
 
-    const baseRoute = `/${pathname.split("/").filter(Boolean)[0] ?? ""}`;
-    const pageTitle = ROUTE_TITLES[baseRoute];
+    const segments = pathname.split("/").filter(Boolean);
+    const baseRoute = `/${segments[0] ?? ""}`;
+    let pageTitle = ROUTE_TITLES[baseRoute];
+    if (segments[0] === "documentos") {
+      if (segments[1] === "nuevo") pageTitle = "Nuevo documento";
+      else if (segments[2] === "editar") pageTitle = "Editar ficha documental";
+      else if (segments[1] === "catalogar") pageTitle = "Catalogar archivo";
+    }
     document.title = pageTitle
       ? `${pageTitle} · ${APP_TITLE_SUFFIX}`
       : APP_TITLE_SUFFIX;

@@ -7,12 +7,18 @@ export {
   useCatalogarDocumentoMutation,
   useCreateDocumentoMutation,
   useDeleteDocumentoMutation,
+  useDocumentoQuery,
   useDocumentosQuery,
   useDocumentoVersionsQuery,
   useMoveDocumentoMutation,
   useUpdateDocumentoMutation,
   useUploadDocumentoVersionMutation,
 } from "./hooks/useDocumentos";
+export {
+  DocumentoFormPage,
+  type DocumentoFormLocationState,
+  type DocumentoFormMode,
+} from "./pages/DocumentoFormPage";
 export { DocumentosPage } from "./pages/DocumentosPage";
 export * from "./schemas/documento.schema";
 export * from "./services/documentos.service";

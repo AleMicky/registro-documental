@@ -23,6 +23,11 @@ export async function listDocumentos(
   return data;
 }
 
+export async function getDocumentoById(id: string): Promise<Documento> {
+  const { data } = await api.get<Documento>(`/documentos/${id}`);
+  return data;
+}
+
 export async function listDocumentosByFolder(
   folderId: string,
   siteId?: string | null,

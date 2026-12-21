@@ -5,6 +5,7 @@ import {
   catalogarDocumento,
   createDocumento,
   deleteDocumento,
+  getDocumentoById,
   listDocumentos,
   listDocumentosByFolder,
   listDocumentoVersions,
@@ -15,6 +16,7 @@ import {
 import type {
   BuscarDocumentosParams,
   CatalogarDocumentoPayload,
+  Documento,
   ListDocumentosParams,
   MoveDocumentoPayload,
   UpdateDocumentoPayload,
@@ -27,6 +29,18 @@ export function useDocumentosQuery(params: ListDocumentosParams) {
   return useQuery({
     queryKey: [...DOCUMENTOS_QUERY_KEY, params],
     queryFn: () => listDocumentos(params),
+  });
+}
+
+export function useDocumentoQuery(
+  id: string | null,
+  initialData?: Documento,
+) {
+  return useQuery({
+    queryKey: [...DOCUMENTOS_QUERY_KEY, "detail", id],
+    queryFn: () => getDocumentoById(id!),
+    enabled: Boolean(id),
+    initialData,
   });
 }
 
