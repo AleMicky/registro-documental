@@ -50,12 +50,12 @@ import {
   useDeletePlantillaMutation,
   usePlantillasQuery,
   useUpdatePlantillaMutation,
-} from "../hooks/useCatalogos";
+} from "../hooks/usePlantillas";
 import {
   type PlantillaFormValues,
   plantillaFormSchema,
-} from "../schemas/catalogos.schema";
-import type { CatPlantillaCarpeta } from "../types/catalogos.types";
+} from "../schemas/plantillas.schema";
+import type { CatPlantillaCarpeta } from "../types/plantillas.types";
 import {
   type ActiveStatusFilter,
   CatalogStatusBadge,

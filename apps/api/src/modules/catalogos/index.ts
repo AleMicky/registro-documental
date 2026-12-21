@@ -1,13 +1,5 @@
 export { CatalogosModule } from './catalogos.module';
-export {
-  CatalogosService,
-  type ApplyPlantillaResult,
-  type CorrelativoEmitResult,
-  type CorrelativoPreviewResponse,
-  type CorrelativoSerieWithCounter,
-  type RetencionAlertaItem,
-  type RetencionAlertasResponse,
-} from './catalogos.service';
+export { CatalogosService } from './catalogos.service';
 export { CatCorrelativoContador } from './entities/cat-correlativo-contador.entity';
 export {
   CatCorrelativoSerie,
@@ -27,3 +19,18 @@ export {
   CatTipoDocumental,
   DisposicionFinal,
 } from './entities/cat-tipo-documental.entity';
+export {
+  CorrelativosService,
+  MetadatosService,
+  PlantillasService,
+  TiposDocumentalesService,
+} from './services';
+export type {
+  ApplyPlantillaResult,
+  CorrelativoEmitResult,
+  CorrelativoPreviewResponse,
+  CorrelativoSerieWithCounter,
+  RetencionAlertaItem,
+  RetencionAlertasResponse,
+  SugerirCodigoResponse,
+} from './types';

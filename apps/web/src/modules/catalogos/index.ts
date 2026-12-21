@@ -6,8 +6,11 @@ export {
   usePreviewCorrelativoQuery,
   useRetencionAlertasQuery,
   useTiposDocumentalesQuery,
-} from "./hooks/useCatalogos";
+} from "./hooks";
 export { CatalogosPage } from "./pages/CatalogosPage";
-export { applyPlantillaFormSchema, type ApplyPlantillaFormValues } from "./schemas/catalogos.schema";
-export { sugerirCodigoDocumental } from "./services/catalogos.service";
-export * from "./types/catalogos.types";
+export {
+  type ApplyPlantillaFormValues,
+  applyPlantillaFormSchema,
+} from "./schemas/plantillas.schema";
+export { sugerirCodigoDocumental } from "./services/tipos-documentales.service";
+export * from "./types";

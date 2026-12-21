@@ -25,11 +25,11 @@ import { toast } from "@/lib/toast";
 import {
   useDeleteMetadatoCampoMutation,
   useUpdateMetadatoCampoMutation,
-} from "../hooks/useCatalogos";
+} from "../hooks/useMetadatos";
 import {
   type CatMetadatoCampo,
   METADATO_TIPO_DATO_LABELS,
-} from "../types/catalogos.types";
+} from "../types/metadatos.types";
 import {
   type ActiveStatusFilter,
   CatalogStatusBadge,

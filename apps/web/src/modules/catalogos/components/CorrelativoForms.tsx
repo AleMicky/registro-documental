@@ -23,18 +23,18 @@ import {
 } from "@/components/ui/select";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
-import { useAjustarContadorCorrelativoMutation } from "../hooks/useCatalogos";
+import { useAjustarContadorCorrelativoMutation } from "../hooks/useCorrelativos";
 import {
   type AjustarContadorFormValues,
   ajustarContadorFormSchema,
   type CorrelativoSerieFormValues,
   correlativoSerieFormSchema,
-} from "../schemas/catalogos.schema";
+} from "../schemas/correlativos.schema";
 import type {
   CatCorrelativoSerie,
-  CatTipoDocumental,
   CorrelativoEntidad,
-} from "../types/catalogos.types";
+} from "../types/correlativos.types";
+import type { CatTipoDocumental } from "../types/tipos-documentales.types";
 import { FormSection, SwitchCard } from "./CatalogosUi";
 
 const ANY_TIPO_VALUE = "__ANY__";

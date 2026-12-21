@@ -23,11 +23,11 @@ import {
   type GlobalConfigPanel,
   TiposDocumentalesTab,
 } from "../components/TiposDocumentalesTab";
+import { usePlantillasQuery } from "../hooks/usePlantillas";
 import {
-  usePlantillasQuery,
   useRetencionAlertasQuery,
   useTiposDocumentalesQuery,
-} from "../hooks/useCatalogos";
+} from "../hooks/useTiposDocumentales";
 
 type CatalogoTabValue = "tipos" | "plantillas";
 

@@ -26,17 +26,17 @@ import { toast } from "@/lib/toast";
 import {
   useCreateMetadatoCampoMutation,
   useUpdateMetadatoCampoMutation,
-} from "../hooks/useCatalogos";
+} from "../hooks/useMetadatos";
 import {
   type MetadatoCampoFormValues,
   metadatoCampoFormSchema,
-} from "../schemas/catalogos.schema";
+} from "../schemas/metadatos.schema";
 import {
   type CatMetadatoCampo,
-  type CatTipoDocumental,
   METADATO_TIPO_DATO_LABELS,
   METADATO_TIPOS_DATO,
-} from "../types/catalogos.types";
+} from "../types/metadatos.types";
+import type { CatTipoDocumental } from "../types/tipos-documentales.types";
 import { FormSection, SwitchCard } from "./CatalogosUi";
 
 const GLOBAL_METADATO_SCOPE = "__GLOBAL__";

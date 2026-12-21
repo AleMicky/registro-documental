@@ -2,10 +2,8 @@ import { Globe, Hash, Settings2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import type {
-  CatCorrelativoSerie,
-  CatMetadatoCampo,
-} from "../types/catalogos.types";
+import type { CatCorrelativoSerie } from "../types/correlativos.types";
+import type { CatMetadatoCampo } from "../types/metadatos.types";
 
 interface GlobalConfigBarProps {
   globalMetadatos: CatMetadatoCampo[];

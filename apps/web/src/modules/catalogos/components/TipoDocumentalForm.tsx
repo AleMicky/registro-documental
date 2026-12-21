@@ -16,11 +16,11 @@ import {
 import {
   type TipoDocumentalFormValues,
   tipoDocumentalFormSchema,
-} from "../schemas/catalogos.schema";
+} from "../schemas/tipos-documentales.schema";
 import type {
   CatTipoDocumental,
   DisposicionFinal,
-} from "../types/catalogos.types";
+} from "../types/tipos-documentales.types";
 import { FormSection, SwitchCard } from "./CatalogosUi";
 
 const CURRENT_YEAR = new Date().getFullYear();

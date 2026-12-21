@@ -41,23 +41,23 @@ import { getApiErrorMessage } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { useCorrelativosSeriesQuery } from "../hooks/useCorrelativos";
+import { useMetadatosCamposQuery } from "../hooks/useMetadatos";
 import {
-  useCorrelativosSeriesQuery,
   useCreateTipoDocumentalMutation,
   useDeleteTipoDocumentalMutation,
-  useMetadatosCamposQuery,
   useRetencionAlertasQuery,
   useTiposDocumentalesQuery,
   useUpdateTipoDocumentalMutation,
-} from "../hooks/useCatalogos";
-import type { TipoDocumentalFormValues } from "../schemas/catalogos.schema";
+} from "../hooks/useTiposDocumentales";
+import type { TipoDocumentalFormValues } from "../schemas/tipos-documentales.schema";
+import type { CatCorrelativoSerie } from "../types/correlativos.types";
+import type { CatMetadatoCampo } from "../types/metadatos.types";
 import {
-  type CatCorrelativoSerie,
-  type CatMetadatoCampo,
   type CatTipoDocumental,
   DISPOSICION_FINAL_LABELS,
   type DisposicionFinal,
-} from "../types/catalogos.types";
+} from "../types/tipos-documentales.types";
 import {
   type ActiveStatusFilter,
   CatalogStatusBadge,

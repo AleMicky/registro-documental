@@ -28,13 +28,13 @@ import {
   useCreateCorrelativoSerieMutation,
   useDeleteCorrelativoSerieMutation,
   useUpdateCorrelativoSerieMutation,
-} from "../hooks/useCatalogos";
-import type { CorrelativoSerieFormValues } from "../schemas/catalogos.schema";
+} from "../hooks/useCorrelativos";
+import type { CorrelativoSerieFormValues } from "../schemas/correlativos.schema";
 import {
   type CatCorrelativoSerie,
   CORRELATIVO_REINICIO_LABELS,
   type CorrelativoEntidad,
-} from "../types/catalogos.types";
+} from "../types/correlativos.types";
 import { CatalogStatusBadge } from "./CatalogosUi";
 import { AjustarContadorDialog, CorrelativoSerieForm } from "./CorrelativoForms";
 

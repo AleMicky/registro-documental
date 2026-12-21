@@ -40,23 +40,27 @@ import { toast } from "@/lib/toast";
 import {
   useCreateCorrelativoSerieMutation,
   useDeleteCorrelativoSerieMutation,
-  useDeleteMetadatoCampoMutation,
   useUpdateCorrelativoSerieMutation,
+} from "../hooks/useCorrelativos";
+import {
+  useDeleteMetadatoCampoMutation,
   useUpdateMetadatoCampoMutation,
-  useUpdateTipoDocumentalMutation,
-} from "../hooks/useCatalogos";
-import type {
-  CorrelativoSerieFormValues,
-  TipoDocumentalFormValues,
-} from "../schemas/catalogos.schema";
+} from "../hooks/useMetadatos";
+import { useUpdateTipoDocumentalMutation } from "../hooks/useTiposDocumentales";
+import type { CorrelativoSerieFormValues } from "../schemas/correlativos.schema";
+import type { TipoDocumentalFormValues } from "../schemas/tipos-documentales.schema";
 import {
   type CatCorrelativoSerie,
-  type CatMetadatoCampo,
-  type CatTipoDocumental,
   CORRELATIVO_REINICIO_LABELS,
-  type DisposicionFinal,
+} from "../types/correlativos.types";
+import {
+  type CatMetadatoCampo,
   METADATO_TIPO_DATO_LABELS,
-} from "../types/catalogos.types";
+} from "../types/metadatos.types";
+import type {
+  CatTipoDocumental,
+  DisposicionFinal,
+} from "../types/tipos-documentales.types";
 import { CatalogStatusBadge, FormSection } from "./CatalogosUi";
 import { AjustarContadorDialog, CorrelativoSerieForm } from "./CorrelativoForms";
 import { METADATO_TIPO_DATO_ICONS } from "./metadatos.icons";

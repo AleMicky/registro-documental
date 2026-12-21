@@ -7,7 +7,7 @@ import {
   ToggleLeft,
   Type,
 } from "lucide-react";
-import type { MetadatoTipoDato } from "../types/catalogos.types";
+import type { MetadatoTipoDato } from "../types/metadatos.types";
 
 export const METADATO_TIPO_DATO_ICONS: Record<MetadatoTipoDato, typeof Type> = {
   TEXTO: Type,

@@ -4,13 +4,24 @@ import { AlfrescoModule } from '../../integrations/alfresco';
 import { AuthModule } from '../auth';
 import { Documento } from '../documentos/entities/documento.entity';
 import { SeguridadModule } from '../seguridad';
-import { CatalogosController } from './catalogos.controller';
 import { CatalogosService } from './catalogos.service';
+import {
+  CorrelativosController,
+  MetadatosController,
+  PlantillasController,
+  TiposDocumentalesController,
+} from './controllers';
 import { CatCorrelativoContador } from './entities/cat-correlativo-contador.entity';
 import { CatCorrelativoSerie } from './entities/cat-correlativo-serie.entity';
 import { CatMetadatoCampo } from './entities/cat-metadato-campo.entity';
 import { CatPlantillaCarpeta } from './entities/cat-plantilla-carpeta.entity';
 import { CatTipoDocumental } from './entities/cat-tipo-documental.entity';
+import {
+  CorrelativosService,
+  MetadatosService,
+  PlantillasService,
+  TiposDocumentalesService,
+} from './services';
 
 @Module({
   imports: [
@@ -26,8 +37,25 @@ import { CatTipoDocumental } from './entities/cat-tipo-documental.entity';
     AlfrescoModule,
     SeguridadModule,
   ],
-  controllers: [CatalogosController],
-  providers: [CatalogosService],
-  exports: [CatalogosService],
+  controllers: [
+    TiposDocumentalesController,
+    PlantillasController,
+    MetadatosController,
+    CorrelativosController,
+  ],
+  providers: [
+    CorrelativosService,
+    TiposDocumentalesService,
+    PlantillasService,
+    MetadatosService,
+    CatalogosService,
+  ],
+  exports: [
+    CatalogosService,
+    TiposDocumentalesService,
+    PlantillasService,
+    MetadatosService,
+    CorrelativosService,
+  ],
 })
 export class CatalogosModule {}
