@@ -2,13 +2,13 @@
 
 ## 1. Variables de entorno críticas
 
-Copia `infrastructure/alfresco/.env.example` a `.env` y reemplaza todas las credenciales:
+Copia `.env.example` a `.env` en la raíz del repositorio y reemplaza todas las credenciales:
 
 - `ALFRESCO_DB_PASSWORD`: contraseña de PostgreSQL interno de Alfresco.
 - `ALFRESCO_SHARED_SECRET`: secreto compartido entre Alfresco y `batch-indexer`.
 - `ACTIVEMQ_ADMIN_PASSWORD`: contraseña del broker ActiveMQ.
 - `BIND_IP_OPENSEARCH_DASHBOARDS=127.0.0.1`: evita exponer el panel de OpenSearch (`:5601`) fuera del servidor.
-- En `apps/api/.env`:
+- Variables de la API (en el mismo `.env` raíz):
   - `SEGURIDAD_ADMIN_ROLES=registro_admin`
   - `CONFIDENCIALIDAD_RESERVADA_ROLES=registro_admin,registro_reservado`
 

@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -18,6 +19,12 @@ import { SeguridadModule } from './modules/seguridad';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      envFilePath: [
+        resolve(__dirname, '..', '..', '..', '.env.local'),
+        resolve(__dirname, '..', '..', '..', '.env'),
+        resolve(process.cwd(), '.env.local'),
+        resolve(process.cwd(), '.env'),
+      ],
     }),
 
     TypeOrmModule.forRootAsync({

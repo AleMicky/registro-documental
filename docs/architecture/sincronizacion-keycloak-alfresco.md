@@ -460,5 +460,5 @@ bun run build:web
 
 ## 9. Alcance y notas operativas
 
-- **Requisitos de red y credenciales**: la sincronización usa las variables `ALFRESCO_URL`, `ALFRESCO_USERNAME` y `ALFRESCO_PASSWORD` en `apps/api/.env`, y los permisos del *Service Account* de Keycloak documentados en [keycloak.md](../deployment/keycloak.md).
+- **Requisitos de red y credenciales**: la sincronización usa las variables `ALFRESCO_URL`, `ALFRESCO_USERNAME` y `ALFRESCO_PASSWORD` en el archivo `.env` de la raíz, y los permisos del *Service Account* de Keycloak documentados en [keycloak.md](../deployment/keycloak.md).
 - **Autenticación en Alfresco Share / ACA**: esta integración sincroniza cuentas, contraseñas y grupos a través de la API. No configura SSO/OIDC nativo (*Alfresco Identity Service*) en el contenedor de Alfresco Share; si en el futuro se requiere inicio de sesión único directo en Alfresco Share, se deberá habilitar el subsistema `identity-service` en la infraestructura de Alfresco.

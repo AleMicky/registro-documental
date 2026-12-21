@@ -10,6 +10,15 @@ set -euo pipefail
 #   3. Respaldar PostgreSQL de la aplicación (registro_documental)
 # =============================================================================
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+if [[ -f "${REPO_ROOT}/.env" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "${REPO_ROOT}/.env"
+  set +a
+fi
+
 BACKUP_ROOT="${BACKUP_ROOT:-./backups}"
 RETENTION_DAYS="${RETENTION_DAYS:-14}"
 TIMESTAMP="$(date +%Y%m%d_%H%M%S)"
@@ -21,8 +30,8 @@ ALFRESCO_DB_USER="${ALFRESCO_DB_USER:-alfresco}"
 ALFRESCO_DB_NAME="${ALFRESCO_DB_NAME:-alfresco}"
 
 APP_PG_CONTAINER="${APP_PG_CONTAINER:-registro-documental-postgres}"
-APP_DB_USER="${APP_DB_USER:-registro_app}"
-APP_DB_NAME="${APP_DB_NAME:-registro_documental}"
+APP_DB_USER="${APP_DB_USER:-${DATABASE_USER:-registro_app}}"
+APP_DB_NAME="${APP_DB_NAME:-${DATABASE_NAME:-registro_documental}}"
 
 mkdir -p "${TARGET_DIR}"
 

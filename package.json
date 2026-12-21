@@ -13,6 +13,10 @@
     "check:web": "bun run --cwd apps/web build",
     "check:api": "bun run --cwd apps/api build",
     "db:migrate": "bun run --cwd apps/api db:migrate",
-    "db:migrate:status": "bun run --cwd apps/api db:migrate:status"
+    "db:migrate:status": "bun run --cwd apps/api db:migrate:status",
+    "infra:db:up": "docker compose up -d",
+    "infra:db:down": "docker compose down",
+    "infra:alfresco:up": "docker compose --env-file .env -f infrastructure/alfresco/docker-compose.yml up -d",
+    "infra:alfresco:down": "docker compose --env-file .env -f infrastructure/alfresco/docker-compose.yml down"
   }
 }

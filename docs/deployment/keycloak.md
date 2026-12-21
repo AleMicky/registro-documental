@@ -26,13 +26,13 @@ En la consola de administración de Keycloak, seleccione su realm (ej. `ende-and
 
 ### Paso 1: General Settings
 - **Client type**: `OpenID Connect`
-- **Client ID**: `registro-documental-web` *(debe coincidir con `KEYCLOAK_CLIENT_ID` en `apps/api/.env`)*
+- **Client ID**: `registro-documental-web` *(debe coincidir con `KEYCLOAK_CLIENT_ID` en `.env` en la raíz)*
 - **Name**: `Registro Documental`
 
 ### Paso 2: Capability config
 - **Client authentication**:
   - `Off` si lo usa como cliente público *(más rápido para empezar)*, o
-  - `On` si prefiere cliente confidencial *(en ese caso copie el **Client secret** de la pestaña **Credentials** y agréguelo en `KEYCLOAK_CLIENT_SECRET` en `apps/api/.env`)*.
+  - `On` si prefiere cliente confidencial *(en ese caso copie el **Client secret** de la pestaña **Credentials** y agréguelo en `KEYCLOAK_CLIENT_SECRET` en `.env` en la raíz)*.
 - **Authentication flow**:
   - **`Direct access grants`**: **Activado (`On`)** *(obligatorio para login desde formulario propio sin redirección)*
   - `Standard flow`: opcional (`Off` si no usará pantalla de login de Keycloak)
@@ -64,7 +64,7 @@ Uso en controladores de NestJS:
 
 El módulo **Seguridad** (`/api/v1/seguridad/*` y `/seguridad` en el frontend) utiliza la **Keycloak Admin REST API** mediante un **Service Account** (`grant_type=client_credentials`) para crear y administrar usuarios, roles y grupos desde la aplicación.
 
-### Variables a configurar en `apps/api/.env`
+### Variables a configurar en `.env` (raíz del repositorio)
 
 | Variable | Ejemplo | Para qué sirve / de dónde se obtiene |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ En la pantalla **Capability config**:
 1. Dentro del cliente `registro-documental-admin`, abra la pestaña **Credentials**.
 2. En **Client Authenticator**, verifique que esté en `Client Id and Secret`.
 3. Copie el valor del campo **Client Secret** *(puede usar el botón de copiar)*.
-4. Ese valor irá en `KEYCLOAK_ADMIN_CLIENT_SECRET` dentro de `apps/api/.env`.
+4. Ese valor irá en `KEYCLOAK_ADMIN_CLIENT_SECRET` dentro de `.env` (raíz del repositorio).
 
 ### Paso 4: Asignar permisos de `realm-management` al Service Account
 Sin este paso, Keycloak responderá `403 Forbidden` al intentar listar o crear usuarios, roles o grupos.
@@ -123,8 +123,8 @@ Sin este paso, Keycloak responderá `403 Forbidden` al intentar listar o crear u
 4. Haga clic en **Assign role** -> **Filter by realm roles** -> marque `registro_admin` -> **Assign**.
 5. Si ya había iniciado sesión en `apps/web`, **cierre sesión y vuelva a iniciar sesión** para que el nuevo JWT incluya el rol `registro_admin`.
 
-### Paso 6: Configurar `apps/api/.env` y reiniciar la API
-Agregue (o actualice) el siguiente bloque en `apps/api/.env`:
+### Paso 6: Configurar `.env` (raíz) y reiniciar la API
+Agregue (o actualice) el siguiente bloque en `.env` (en la raíz del repositorio):
 
 ```env
 # Service Account para administración de usuarios, roles y grupos (Módulo Seguridad)
@@ -141,7 +141,7 @@ Puede validar que el Service Account obtiene token y tiene permisos de lectura a
 
 ```bash
 # 1. Obtener access token del Service Account
-TOKEN=$(curl -s -X POST "http://10.245.30.240/realms/ende-andina-dev/protocol/openid-connect/token" \
+TOKEN=$(curl -s -X POST "https://autenticacion.endeandina.bo/realms/ende-andina/protocol/openid-connect/token" \
   -H "Content-Type: application/x-www-form-urlencoded" \
   -d "grant_type=client_credentials" \
   -d "client_id=registro-documental-admin" \
@@ -149,7 +149,7 @@ TOKEN=$(curl -s -X POST "http://10.245.30.240/realms/ende-andina-dev/protocol/op
 
 # 2. Probar acceso a Keycloak Admin REST API (debe devolver un número)
 curl -s -H "Authorization: Bearer $TOKEN" \
-  "http://10.245.30.240/admin/realms/ende-andina-dev/users/count"
+  "https://autenticacion.endeandina.bo/admin/realms/ende-andina/users/count"
 ```
 
 Si el segundo comando devuelve un número (ej. `15`), la integración del Service Account está lista. Si devuelve `403`, revise el **Paso 4**.
@@ -158,11 +158,11 @@ Si el segundo comando devuelve un número (ej. `15`), la integración del Servic
 
 ## 5. Variables de entorno
 
-### Backend (`apps/api/.env`)
+### Backend y Frontend (`.env` centralizado en raíz)
 ```env
 WEB_ORIGIN=http://localhost:5173
-KEYCLOAK_URL=http://10.245.30.240
-KEYCLOAK_REALM=ende-andina-dev
+KEYCLOAK_URL=https://autenticacion.endeandina.bo
+KEYCLOAK_REALM=ende-andina
 KEYCLOAK_CLIENT_ID=registro-documental-web
 # Solo si activó "Client authentication: On" en Keycloak:
 # KEYCLOAK_CLIENT_SECRET=tu-client-secret
@@ -175,10 +175,8 @@ KEYCLOAK_ADMIN_CLIENT_SECRET=tu-admin-client-secret
 KEYCLOAK_ADMIN_TIMEOUT_MS=15000
 # Roles autorizados para administrar Seguridad (separados por coma):
 SEGURIDAD_ADMIN_ROLES=registro_admin
-```
 
-### Frontend (`apps/web/.env`)
-```env
+# Frontend (Vite lee el mismo `.env` raíz vía `envDir`):
 VITE_API_URL=http://localhost:3000/api/v1
 ```
 
@@ -212,7 +210,7 @@ VITE_API_URL=http://localhost:3000/api/v1
 | Síntoma | Causa probable | Solución |
 | --- | --- | --- |
 | `Client not allowed for direct access grants` | No se activó el flujo de credenciales directas | Activar **Direct access grants: On** en **Settings -> Capability config** del cliente en Keycloak. |
-| `Invalid client credentials` | El cliente tiene **Client authentication: On** pero falta el secreto | Copiar el secreto desde la pestaña **Credentials** en Keycloak y configurarlo en `KEYCLOAK_CLIENT_SECRET` en `apps/api/.env` (o poner `Client authentication: Off`). |
+| `Invalid client credentials` | El cliente tiene **Client authentication: On** pero falta el secreto | Copiar el secreto desde la pestaña **Credentials** en Keycloak y configurarlo en `KEYCLOAK_CLIENT_SECRET` en `.env` (raíz) (o poner `Client authentication: Off`). |
 | `Invalid user credentials` | Usuario o contraseña incorrectos, o usuario deshabilitado / con acción pendiente (*Update Password*) | Verificar en Keycloak -> **Users** que el usuario esté habilitado, con contraseña permanente (no temporal) y sin *Required Actions* pendientes. |
 | `El cliente de servicio no tiene permisos suficientes en Keycloak (403)` | Al Service Account le faltan roles de `realm-management` | Asignar `manage-users`, `view-users`, `query-users`, `query-groups` y `manage-realm` en **Service accounts roles** del cliente administrativo. |
 | `No se pudo conectar con el servidor de autenticación` | `apps/api` no alcanza `KEYCLOAK_URL` | Verificar conectividad de red y puerto hacia `KEYCLOAK_URL`. |

@@ -34,6 +34,9 @@ function loadEnvFile(filePath) {
 async function run() {
   const scriptDir = dirname(fileURLToPath(import.meta.url));
   const apiRoot = resolve(scriptDir, '..');
+  const repoRoot = resolve(apiRoot, '..', '..');
+  loadEnvFile(join(repoRoot, '.env.local'));
+  loadEnvFile(join(repoRoot, '.env'));
   loadEnvFile(join(apiRoot, '.env'));
 
   const isStatusOnly = process.argv.includes('--status');

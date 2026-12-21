@@ -4,15 +4,15 @@ services:
     container_name: registro-documental-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: registro_documental
-      POSTGRES_USER: registro_app
-      POSTGRES_PASSWORD: registro_dev_2026
+      POSTGRES_DB: ${DATABASE_NAME:-registro_documental}
+      POSTGRES_USER: ${DATABASE_USER:-registro_app}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-registro_dev_2026}
     ports:
-      - "5434:5432"
+      - "${DATABASE_PORT:-5434}:5432"
     volumes:
       - registro_documental_data:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U registro_app -d registro_documental" ]
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-registro_app} -d ${DATABASE_NAME:-registro_documental}"]
       interval: 10s
       timeout: 5s
       retries: 5

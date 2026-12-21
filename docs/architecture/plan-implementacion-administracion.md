@@ -45,9 +45,9 @@ La suite de **Administración** está restringida a cuentas con rol administrado
 | Paso | Actividad | Comando / Referencia | Responsable |
 | --- | --- | --- | --- |
 | 0.1 | Levantar PostgreSQL de la aplicación (`:5434`) | `docker compose up -d` | Infra / DevOps |
-| 0.2 | Levantar stack de Alfresco (`:8080`) con variables seguras (`.env` basado en `.env.example`) | `cd infrastructure/alfresco && docker compose up -d` | Infra / DevOps |
+| 0.2 | Levantar stack de Alfresco (`:8080`) con variables seguras (`.env` en raíz basado en `.env.example`) | `bun run infra:alfresco:up` | Infra / DevOps |
 | 0.3 | Verificar Keycloak y cuenta de servicio Admin API | Ver [keycloak.md](../deployment/keycloak.md) | Seguridad / TI |
-| 0.4 | Configurar variables en `apps/api/.env` (`ALFRESCO_*`, `KEYCLOAK_*`, `DATABASE_*`, `SEGURIDAD_ADMIN_ROLES`, `CONFIDENCIALIDAD_RESERVADA_ROLES`) | Archivo `apps/api/.env` | Backend |
+| 0.4 | Configurar variables en `.env` raíz (`ALFRESCO_*`, `KEYCLOAK_*`, `DATABASE_*`, `SEGURIDAD_ADMIN_ROLES`, `CONFIDENCIALIDAD_RESERVADA_ROLES`) | Archivo `.env` (raíz) | Backend |
 | 0.5 | Ejecutar migraciones de base de datos (esquema base + `001` + `002_create_auditoria_logs.sql`) | `bun run db:migrate` y verificar con `bun run db:migrate:status` | Backend / DBA |
 
 **Criterio de salida Fase 0**:
@@ -205,7 +205,7 @@ bun run build:web
 
 ## 8. Checklist de Salida a Producción (Go-Live)
 
-- [ ] Credenciales de desarrollo reemplazadas en `infrastructure/alfresco/.env` y `apps/api/.env`.
+- [ ] Credenciales de desarrollo reemplazadas en `.env` (raíz del repositorio).
 - [ ] Puerto `5601` (OpenSearch Dashboards) limitado a `127.0.0.1` (`BIND_IP_OPENSEARCH_DASHBOARDS=127.0.0.1`).
 - [ ] HTTPS/TLS y cabeceras CSRF configurados en el proxy de producción.
 - [ ] Migraciones aplicadas con `bun run db:migrate` y validadas con `bun run db:migrate:status`.

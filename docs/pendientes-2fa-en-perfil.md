@@ -59,7 +59,7 @@ Permitir que cualquier usuario pueda **activar, escanear el código QR, verifica
     - `consumed_at` (TIMESTAMPTZ NULL)
 
 ### 3.2 Configuración y variables de entorno (`apps/api`)
-- [ ] Documentar en `apps/api/.env.example`:
+- [ ] Documentar en `.env.example` (raíz):
   - `TWO_FACTOR_ENCRYPTION_KEY` (clave de 32 bytes en hex/base64 para AES-256-GCM)
   - `TWO_FACTOR_ISSUER` (ej. `ENDE Corani - Registro Documental`)
   - `TWO_FACTOR_CHALLENGE_TTL_SECONDS` (por defecto `300`)
