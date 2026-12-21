@@ -33,6 +33,16 @@ interface DocumentoPreviewDialogProps {
   onClose: () => void;
 }
 
+function isPreviewableMimeType(mimeType?: string): boolean {
+  if (!mimeType) return true;
+  const normalized = mimeType.toLowerCase();
+  return (
+    normalized.startsWith("image/") ||
+    normalized.includes("pdf") ||
+    normalized.startsWith("text/")
+  );
+}
+
 export function DocumentoPreviewDialog({
   target,
   onClose,
@@ -42,17 +52,24 @@ export function DocumentoPreviewDialog({
     blobUrl: string | null;
     contentType: string;
     error: string | null;
-    loading: boolean;
   }>({
     nodeId: null,
     blobUrl: null,
     contentType: "",
     error: null,
-    loading: false,
   });
+  const [isDownloadingOnDemand, setIsDownloadingOnDemand] = useState(false);
+  const [downloadError, setDownloadError] = useState<{
+    nodeId: string;
+    message: string;
+  } | null>(null);
+
+  const shouldFetchPreview = Boolean(
+    target && isPreviewableMimeType(target.mimeType),
+  );
 
   useEffect(() => {
-    if (!target) return;
+    if (!target || !shouldFetchPreview) return;
     let active = true;
     let createdUrl: string | null = null;
 
@@ -65,7 +82,6 @@ export function DocumentoPreviewDialog({
           blobUrl: createdUrl,
           contentType,
           error: null,
-          loading: false,
         });
       })
       .catch((error) => {
@@ -75,7 +91,6 @@ export function DocumentoPreviewDialog({
           blobUrl: null,
           contentType: "",
           error: getApiErrorMessage(error),
-          loading: false,
         });
       });
 
@@ -85,18 +100,23 @@ export function DocumentoPreviewDialog({
         URL.revokeObjectURL(createdUrl);
       }
     };
-  }, [target]);
+  }, [shouldFetchPreview, target]);
 
-  const isCurrentTarget = target && state.nodeId === target.nodeId;
-  const isLoading = Boolean(target) && !isCurrentTarget;
+  const isCurrentTarget = Boolean(target && state.nodeId === target.nodeId);
+  const isLoading = shouldFetchPreview && !isCurrentTarget;
   const blobUrl = isCurrentTarget ? state.blobUrl : null;
   const contentType =
     (isCurrentTarget && state.contentType) || target?.mimeType || "";
-  const error = isCurrentTarget ? state.error : null;
+  const activeDownloadError =
+    target && downloadError?.nodeId === target.nodeId
+      ? downloadError.message
+      : null;
+  const error = (isCurrentTarget ? state.error : null) ?? activeDownloadError;
 
   const isImage = contentType.startsWith("image/");
   const isPdf = contentType.includes("pdf");
   const isText = contentType.startsWith("text/");
+  const canRenderInline = isImage || isPdf || isText;
 
   const hasMetadatos = Boolean(
     target?.metadatos && Object.keys(target.metadatos).length > 0,
@@ -121,14 +141,37 @@ export function DocumentoPreviewDialog({
       )
     : [];
 
-  const handleDownload = () => {
-    if (!blobUrl || !target) return;
+  const triggerDownload = (url: string, fileName: string) => {
     const link = document.createElement("a");
-    link.href = blobUrl;
-    link.download = target.fileName;
+    link.href = url;
+    link.download = fileName;
     document.body.appendChild(link);
     link.click();
     link.remove();
+  };
+
+  const handleDownload = async () => {
+    if (!target) return;
+    if (blobUrl) {
+      triggerDownload(blobUrl, target.fileName);
+      return;
+    }
+
+    setDownloadError(null);
+    setIsDownloadingOnDemand(true);
+    try {
+      const { blob } = await fetchNodePreviewBlob(target.nodeId);
+      const tempUrl = URL.createObjectURL(blob);
+      triggerDownload(tempUrl, target.fileName);
+      window.setTimeout(() => URL.revokeObjectURL(tempUrl), 1000);
+    } catch (err) {
+      setDownloadError({
+        nodeId: target.nodeId,
+        message: getApiErrorMessage(err),
+      });
+    } finally {
+      setIsDownloadingOnDemand(false);
+    }
   };
 
   return (
@@ -151,24 +194,45 @@ export function DocumentoPreviewDialog({
               </DialogDescription>
             </div>
             <div className="flex items-center gap-2">
-              {blobUrl && (
-                <>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      window.open(blobUrl, "_blank", "noopener,noreferrer")
-                    }
+              {target?.shareUrl && (
+                <Button asChild size="sm" variant="outline">
+                  <a
+                    href={target.shareUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
                   >
                     <ExternalLink className="mr-1.5 size-3.5" />
-                    Abrir pestaña
-                  </Button>
-                  <Button type="button" size="sm" onClick={handleDownload}>
+                    Abrir en Share
+                  </a>
+                </Button>
+              )}
+              {blobUrl && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    window.open(blobUrl, "_blank", "noopener,noreferrer")
+                  }
+                >
+                  <ExternalLink className="mr-1.5 size-3.5" />
+                  Abrir pestaña
+                </Button>
+              )}
+              {(blobUrl || !shouldFetchPreview) && (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={isDownloadingOnDemand}
+                  onClick={() => void handleDownload()}
+                >
+                  {isDownloadingOnDemand ? (
+                    <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                  ) : (
                     <Download className="mr-1.5 size-3.5" />
-                    Descargar
-                  </Button>
-                </>
+                  )}
+                  Descargar
+                </Button>
               )}
             </div>
           </div>
@@ -204,21 +268,7 @@ export function DocumentoPreviewDialog({
             <div className="p-6">
               <ErrorAlert message={error} />
             </div>
-          ) : !blobUrl ? null : isImage ? (
-            <div className="flex h-[68vh] items-center justify-center overflow-auto p-4">
-              <img
-                src={blobUrl}
-                alt={target?.fileName}
-                className="max-h-full max-w-full rounded object-contain"
-              />
-            </div>
-          ) : isPdf || isText ? (
-            <iframe
-              src={blobUrl}
-              title={target?.fileName ?? "Vista previa"}
-              className="h-[68vh] w-full rounded-md border-0"
-            />
-          ) : (
+          ) : !canRenderInline ? (
             <div className="flex h-[50vh] flex-col items-center justify-center gap-3 p-6 text-center">
               <FileText className="size-10 text-muted-foreground" />
               <div className="space-y-1">
@@ -230,11 +280,33 @@ export function DocumentoPreviewDialog({
                   puede renderizar directamente en el navegador.
                 </p>
               </div>
-              <Button type="button" onClick={handleDownload}>
-                <Download className="mr-2 size-4" />
+              <Button
+                type="button"
+                disabled={isDownloadingOnDemand}
+                onClick={() => void handleDownload()}
+              >
+                {isDownloadingOnDemand ? (
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                ) : (
+                  <Download className="mr-2 size-4" />
+                )}
                 Descargar archivo
               </Button>
             </div>
+          ) : !blobUrl ? null : isImage ? (
+            <div className="flex h-[68vh] items-center justify-center overflow-auto p-4">
+              <img
+                src={blobUrl}
+                alt={target?.fileName}
+                className="max-h-full max-w-full rounded object-contain"
+              />
+            </div>
+          ) : (
+            <iframe
+              src={blobUrl}
+              title={target?.fileName ?? "Vista previa"}
+              className="h-[68vh] w-full rounded-md border-0"
+            />
           )}
         </div>
       </DialogContent>

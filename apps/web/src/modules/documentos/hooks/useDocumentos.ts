@@ -14,10 +14,14 @@ import type {
 } from "../types/documento.types";
 import { documentosKeys } from "./documentos.keys";
 
-export function useDocumentosQuery(params: ListDocumentosParams) {
+export function useDocumentosQuery(
+  params: ListDocumentosParams,
+  enabled = true,
+) {
   return useQuery({
     queryKey: documentosKeys.list(params),
     queryFn: () => listDocumentos(params),
+    enabled,
   });
 }
 

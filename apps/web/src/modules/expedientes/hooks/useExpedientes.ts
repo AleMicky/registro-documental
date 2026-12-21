@@ -20,11 +20,12 @@ export function useExpedientesQuery(params: ListExpedientesParams) {
   });
 }
 
-export function useExpedientesSelectorQuery() {
+export function useExpedientesSelectorQuery(enabled = true) {
   return useQuery({
     queryKey: [...EXPEDIENTES_QUERY_KEY, "selector"],
     queryFn: () => listExpedientes({ page: 1, limit: 100 }),
     staleTime: 60_000,
+    enabled,
   });
 }
 

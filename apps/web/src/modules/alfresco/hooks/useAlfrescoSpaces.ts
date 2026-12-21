@@ -37,11 +37,12 @@ export function useAlfrescoSubfolders(
 export function useAlfrescoFolderPermissions(
   folderId: string | null,
   siteId?: string | null,
+  enabled = true,
 ) {
   return useQuery({
     queryKey: alfrescoSpaceKeys.folderPermissions(folderId ?? "", siteId),
     queryFn: () => checkAlfrescoFolderPermissions(folderId!, siteId),
-    enabled: Boolean(folderId),
+    enabled: Boolean(folderId) && enabled,
     staleTime: 30_000,
   });
 }

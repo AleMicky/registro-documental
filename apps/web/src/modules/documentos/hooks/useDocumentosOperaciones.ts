@@ -14,11 +14,12 @@ import { documentosKeys } from "./documentos.keys";
 export function useFolderDocumentosQuery(
   folderId: string | null,
   siteId?: string | null,
+  enabled = true,
 ) {
   return useQuery({
     queryKey: documentosKeys.byFolder(folderId, siteId),
     queryFn: () => listDocumentosByFolder(folderId!, siteId),
-    enabled: Boolean(folderId),
+    enabled: Boolean(folderId) && enabled,
   });
 }
 

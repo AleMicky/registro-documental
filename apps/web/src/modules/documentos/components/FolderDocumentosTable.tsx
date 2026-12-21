@@ -47,6 +47,8 @@ interface FolderDocumentosTableProps {
   items: FolderDocumentItem[];
   isLoading: boolean;
   errorMessage?: string | null;
+  canModify?: boolean;
+  readOnlyReason?: string;
   downloadingId: string | null;
   isDeleting: boolean;
   onView: (item: FolderDocumentItem) => void;
@@ -64,6 +66,8 @@ export function FolderDocumentosTable({
   items,
   isLoading,
   errorMessage,
+  canModify = true,
+  readOnlyReason,
   downloadingId,
   isDeleting,
   onView,
@@ -314,6 +318,12 @@ export function FolderDocumentosTable({
                     type="button"
                     variant="secondary"
                     size="sm"
+                    disabled={!canModify}
+                    title={
+                      canModify
+                        ? "Catalogar archivo"
+                        : (readOnlyReason ?? "Carpeta de solo lectura")
+                    }
                     className="h-7 gap-1 px-2 text-[11px]"
                     onClick={() => onCatalogar(item)}
                   >
@@ -343,8 +353,13 @@ export function FolderDocumentosTable({
                     type="button"
                     variant="ghost"
                     size="icon"
+                    disabled={!canModify}
                     className="size-7 text-muted-foreground hover:text-foreground"
-                    title="Editar ficha"
+                    title={
+                      canModify
+                        ? "Editar ficha"
+                        : (readOnlyReason ?? "Carpeta de solo lectura")
+                    }
                     aria-label="Editar ficha"
                     onClick={() => onEditFicha(doc)}
                   >
@@ -364,7 +379,10 @@ export function FolderDocumentosTable({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48">
-                      <DropdownMenuItem onClick={() => onEditFicha(doc)}>
+                      <DropdownMenuItem
+                        disabled={!canModify}
+                        onClick={() => onEditFicha(doc)}
+                      >
                         <Pencil className="mr-2 size-3.5" />
                         Editar ficha
                       </DropdownMenuItem>
@@ -386,11 +404,17 @@ export function FolderDocumentosTable({
                         </a>
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => onMove(doc)}>
+                      <DropdownMenuItem
+                        disabled={!canModify}
+                        onClick={() => onMove(doc)}
+                      >
                         <FolderInput className="mr-2 size-3.5" />
                         Mover documento
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => onUploadVersion(doc)}>
+                      <DropdownMenuItem
+                        disabled={!canModify}
+                        onClick={() => onUploadVersion(doc)}
+                      >
                         <FileUp className="mr-2 size-3.5" />
                         Subir nueva versión
                       </DropdownMenuItem>
@@ -400,7 +424,7 @@ export function FolderDocumentosTable({
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
-                        disabled={isDeleting}
+                        disabled={!canModify || isDeleting}
                         className="text-destructive focus:text-destructive"
                         onClick={() => onDelete(doc)}
                       >
@@ -417,6 +441,7 @@ export function FolderDocumentosTable({
       },
     ],
     [
+      canModify,
       downloadingId,
       isDeleting,
       onCatalogar,
@@ -427,6 +452,7 @@ export function FolderDocumentosTable({
       onUploadVersion,
       onView,
       onViewVersions,
+      readOnlyReason,
     ],
   );
 
@@ -505,20 +531,30 @@ export function FolderDocumentosTable({
 
             if (downloadable.length === 0) return null;
 
+            const skippedCount = selectedRows.length - downloadable.length;
+
             return (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-6 gap-1 px-2 text-xs"
-                onClick={() => {
-                  onBatchDownload(downloadable);
-                  clearSelection();
-                }}
-              >
-                <Download className="size-3" />
-                Descargar ({downloadable.length})
-              </Button>
+              <div className="flex items-center gap-2">
+                {skippedCount > 0 && (
+                  <span className="text-[11px] text-muted-foreground">
+                    ({skippedCount} sin ficha omitido
+                    {skippedCount === 1 ? "" : "s"})
+                  </span>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-6 gap-1 px-2 text-xs"
+                  onClick={() => {
+                    onBatchDownload(downloadable);
+                    clearSelection();
+                  }}
+                >
+                  <Download className="size-3" />
+                  Descargar ({downloadable.length})
+                </Button>
+              </div>
             );
           }}
           emptyState={

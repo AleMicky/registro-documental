@@ -50,7 +50,7 @@ export async function downloadDocumento(
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(blobUrl);
+  window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 }
 
 export async function fetchNodePreviewBlob(nodeId: string): Promise<{

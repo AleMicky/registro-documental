@@ -1,8 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { FormField } from "@/components/common";
+import { ErrorAlert, FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,16 +22,24 @@ import type { Documento, UploadVersionPayload } from "../types";
 interface UploadVersionDialogProps {
   documento: Documento | null;
   isSubmitting: boolean;
+  errorMessage?: string | null;
   onClose: () => void;
   onSubmit: (id: string, payload: UploadVersionPayload) => void;
 }
 
-export function UploadVersionDialog({
+function UploadVersionFormBody({
   documento,
   isSubmitting,
+  errorMessage,
   onClose,
   onSubmit,
-}: UploadVersionDialogProps) {
+}: {
+  documento: Documento;
+  isSubmitting: boolean;
+  errorMessage?: string | null;
+  onClose: () => void;
+  onSubmit: (id: string, payload: UploadVersionPayload) => void;
+}) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
 
@@ -43,20 +51,7 @@ export function UploadVersionDialog({
     },
   });
 
-  useEffect(() => {
-    if (documento) {
-      form.reset({ comment: "", majorVersion: false });
-    }
-  }, [documento, form]);
-
-  const handleClose = () => {
-    setSelectedFile(null);
-    setFileError(null);
-    onClose();
-  };
-
   const handleFormSubmit = (values: UploadVersionFormValues) => {
-    if (!documento) return;
     if (!selectedFile) {
       setFileError("Seleccione el archivo de la nueva versión.");
       return;
@@ -71,10 +66,79 @@ export function UploadVersionDialog({
   };
 
   return (
+    <form
+      onSubmit={form.handleSubmit(handleFormSubmit)}
+      className="space-y-4"
+      noValidate
+    >
+      {errorMessage && <ErrorAlert message={errorMessage} />}
+
+      <FormField
+        label="Archivo actualizado"
+        htmlFor="ver-file"
+        required
+        error={fileError ?? undefined}
+      >
+        <Input
+          id="ver-file"
+          type="file"
+          disabled={isSubmitting}
+          onChange={(e) => {
+            setSelectedFile(e.target.files?.[0] ?? null);
+            setFileError(null);
+          }}
+        />
+      </FormField>
+
+      <FormField label="Comentario de versión" htmlFor="ver-comment">
+        <Input
+          id="ver-comment"
+          placeholder="Ej. Versión firmada digitalmente"
+          disabled={isSubmitting}
+          {...form.register("comment")}
+        />
+      </FormField>
+
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          disabled={isSubmitting}
+          {...form.register("majorVersion")}
+          className="size-4 rounded border-input"
+        />
+        <span>Incrementar versión mayor (ej. 1.0 → 2.0)</span>
+      </label>
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+          disabled={isSubmitting}
+        >
+          Cancelar
+        </Button>
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
+          Subir versión
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+export function UploadVersionDialog({
+  documento,
+  isSubmitting,
+  errorMessage,
+  onClose,
+  onSubmit,
+}: UploadVersionDialogProps) {
+  return (
     <Dialog
       open={Boolean(documento)}
       onOpenChange={(open) => {
-        if (!open) handleClose();
+        if (!open && !isSubmitting) onClose();
       }}
     >
       <DialogContent>
@@ -86,56 +150,16 @@ export function UploadVersionDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form
-          onSubmit={form.handleSubmit(handleFormSubmit)}
-          className="space-y-4"
-          noValidate
-        >
-          <FormField
-            label="Archivo actualizado"
-            htmlFor="ver-file"
-            required
-            error={fileError ?? undefined}
-          >
-            <Input
-              id="ver-file"
-              type="file"
-              onChange={(e) => {
-                setSelectedFile(e.target.files?.[0] ?? null);
-                setFileError(null);
-              }}
-            />
-          </FormField>
-
-          <FormField label="Comentario de versión" htmlFor="ver-comment">
-            <Input
-              id="ver-comment"
-              placeholder="Ej. Versión firmada digitalmente"
-              {...form.register("comment")}
-            />
-          </FormField>
-
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              {...form.register("majorVersion")}
-              className="size-4 rounded border-input"
-            />
-            <span>Incrementar versión mayor (ej. 1.0 → 2.0)</span>
-          </label>
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleClose}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting && (
-                <Loader2 className="mr-2 size-4 animate-spin" />
-              )}
-              Subir versión
-            </Button>
-          </DialogFooter>
-        </form>
+        {documento && (
+          <UploadVersionFormBody
+            key={documento.id}
+            documento={documento}
+            isSubmitting={isSubmitting}
+            errorMessage={errorMessage}
+            onClose={onClose}
+            onSubmit={onSubmit}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

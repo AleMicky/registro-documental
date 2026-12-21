@@ -1,11 +1,13 @@
 import { FolderTree, List, RefreshCw, Upload } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ConfirmDialog, ErrorAlert, PageContainer } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { getApiErrorMessage } from "@/lib/api";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useAlfrescoFolderPermissions } from "@/modules/alfresco";
 import { useExpedientesSelectorQuery } from "@/modules/expedientes";
@@ -48,12 +50,12 @@ export function DocumentosPage() {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const initialExpedienteId = searchParams.get("expedienteId") ?? "ALL";
-  const initialViewParam = searchParams.get("view");
-  const initialView: DocumentosViewMode =
-    initialViewParam === "todos" || initialViewParam === "espacios"
-      ? initialViewParam
-      : initialExpedienteId !== "ALL"
+  const expedienteFilter = searchParams.get("expedienteId") ?? "ALL";
+  const viewParam = searchParams.get("view");
+  const viewMode: DocumentosViewMode =
+    viewParam === "todos" || viewParam === "espacios"
+      ? viewParam
+      : expedienteFilter !== "ALL"
         ? "todos"
         : "espacios";
 
@@ -61,43 +63,54 @@ export function DocumentosPage() {
     ((location.state ?? null) as DocumentosLocationState | null)
       ?.restoreFolder ?? null;
 
-  const [viewMode, setViewMode] = useState<DocumentosViewMode>(initialView);
   const [selectedFolder, setSelectedFolder] =
     useState<SelectedSpaceFolder | null>(restoredFolder);
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search.trim(), 300);
   const [estadoFilter, setEstadoFilter] = useState("ALL");
-  const [expedienteFilter, setExpedienteFilter] = useState(initialExpedienteId);
   const [actionError, setActionError] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const isBatchDownloadingRef = useRef(false);
 
   const [moveTarget, setMoveTarget] = useState<Documento | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
   const [previewTarget, setPreviewTarget] =
     useState<PreviewDocumentTarget | null>(null);
   const [versionTarget, setVersionTarget] = useState<Documento | null>(null);
+  const [versionError, setVersionError] = useState<string | null>(null);
   const [historyTarget, setHistoryTarget] = useState<Documento | null>(null);
   const [deleting, setDeleting] = useState<Documento | null>(null);
 
-  const expedientesQuery = useExpedientesSelectorQuery();
-  const documentosQuery = useDocumentosQuery({
-    page,
-    limit: 15,
-    search: search.trim() || undefined,
-    estado:
-      estadoFilter === "ALL" ? undefined : (estadoFilter as DocumentoEstado),
-    expedienteId: expedienteFilter === "ALL" ? undefined : expedienteFilter,
-  });
+  const isEspaciosView = viewMode === "espacios";
+  const isTodosView = viewMode === "todos";
+
+  const expedientesQuery = useExpedientesSelectorQuery(
+    isTodosView || Boolean(moveTarget),
+  );
+  const documentosQuery = useDocumentosQuery(
+    {
+      page,
+      limit: 15,
+      search: debouncedSearch || undefined,
+      estado:
+        estadoFilter === "ALL" ? undefined : (estadoFilter as DocumentoEstado),
+      expedienteId: expedienteFilter === "ALL" ? undefined : expedienteFilter,
+    },
+    isTodosView,
+  );
 
   const folderPermissionsQuery = useAlfrescoFolderPermissions(
     selectedFolder?.folderId ?? null,
     selectedFolder?.siteId ?? null,
+    isEspaciosView,
   );
 
   const folderDocsQuery = useFolderDocumentosQuery(
     selectedFolder?.folderId ?? null,
     selectedFolder?.siteId ?? null,
+    isEspaciosView,
   );
 
   const moveMutation = useMoveDocumentoMutation();
@@ -114,107 +127,156 @@ export function DocumentosPage() {
     return qs ? `/documentos?${qs}` : "/documentos";
   }, [expedienteFilter, viewMode]);
 
-  const handleViewModeChange = (nextMode: DocumentosViewMode) => {
-    setViewMode(nextMode);
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.set("view", nextMode);
-        return next;
-      },
-      { replace: true },
-    );
-  };
+  const handleViewModeChange = useCallback(
+    (nextMode: DocumentosViewMode) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set("view", nextMode);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
 
-  const handleExpedienteFilterChange = (value: string) => {
-    setExpedienteFilter(value);
-    setPage(1);
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (value === "ALL") {
-          next.delete("expedienteId");
-        } else {
-          next.set("expedienteId", value);
-        }
-        return next;
-      },
-      { replace: true },
-    );
-  };
+  const handleExpedienteFilterChange = useCallback(
+    (value: string) => {
+      setPage(1);
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (value === "ALL") {
+            next.delete("expedienteId");
+          } else {
+            next.set("expedienteId", value);
+          }
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
 
-  const handleResetFilters = () => {
+  const handleResetFilters = useCallback(() => {
     setSearch("");
     setEstadoFilter("ALL");
     handleExpedienteFilterChange("ALL");
-  };
+  }, [handleExpedienteFilterChange]);
 
-  const handleNavigateNew = (targetFolder?: SelectedSpaceFolder | null) => {
-    setActionError(null);
-    const query =
-      !targetFolder && expedienteFilter !== "ALL"
-        ? `?expedienteId=${encodeURIComponent(expedienteFilter)}`
-        : "";
-    const state: DocumentoFormLocationState = {
-      targetFolder: targetFolder ?? null,
-      returnTo: buildReturnUrl(),
-      returnFolder: selectedFolder,
-    };
-    navigate(`/documentos/nuevo${query}`, { state });
-  };
+  const handleNavigateNew = useCallback(
+    (targetFolder?: SelectedSpaceFolder | null) => {
+      setActionError(null);
+      const query =
+        !targetFolder && expedienteFilter !== "ALL"
+          ? `?expedienteId=${encodeURIComponent(expedienteFilter)}`
+          : "";
+      const state: DocumentoFormLocationState = {
+        targetFolder: targetFolder ?? null,
+        returnTo: buildReturnUrl(),
+        returnFolder: selectedFolder,
+      };
+      navigate(`/documentos/nuevo${query}`, { state });
+    },
+    [buildReturnUrl, expedienteFilter, navigate, selectedFolder],
+  );
 
-  const handleNavigateEdit = (doc: Documento) => {
-    setActionError(null);
-    const state: DocumentoFormLocationState = {
-      documento: doc,
-      returnTo: buildReturnUrl(),
-      returnFolder: selectedFolder,
-    };
-    navigate(`/documentos/${doc.id}/editar`, { state });
-  };
+  const handleNavigateEdit = useCallback(
+    (doc: Documento) => {
+      setActionError(null);
+      const state: DocumentoFormLocationState = {
+        documento: doc,
+        returnTo: buildReturnUrl(),
+        returnFolder: selectedFolder,
+      };
+      navigate(`/documentos/${doc.id}/editar`, { state });
+    },
+    [buildReturnUrl, navigate, selectedFolder],
+  );
 
-  const handleNavigateCatalog = (item: FolderDocumentItem) => {
-    setActionError(null);
-    const state: DocumentoFormLocationState = {
-      catalogItem: item,
-      targetFolder: selectedFolder,
-      returnTo: buildReturnUrl(),
-      returnFolder: selectedFolder,
-    };
-    navigate(`/documentos/catalogar/${encodeURIComponent(item.alfrescoNodeId)}`, {
-      state,
-    });
-  };
+  const handleNavigateCatalog = useCallback(
+    (item: FolderDocumentItem) => {
+      setActionError(null);
+      const state: DocumentoFormLocationState = {
+        catalogItem: item,
+        targetFolder: selectedFolder,
+        returnTo: buildReturnUrl(),
+        returnFolder: selectedFolder,
+      };
+      navigate(
+        `/documentos/catalogar/${encodeURIComponent(item.alfrescoNodeId)}`,
+        {
+          state,
+        },
+      );
+    },
+    [buildReturnUrl, navigate, selectedFolder],
+  );
 
-  const handleDownload = async (doc: Documento) => {
+  const handleDownload = useCallback((doc: Documento) => {
     setActionError(null);
     setDownloadingId(doc.id);
-    try {
-      await downloadDocumento(doc);
-    } catch (error) {
-      setActionError(getApiErrorMessage(error));
-    } finally {
-      setDownloadingId(null);
-    }
-  };
-
-  const handleBatchDownload = (docs: Documento[]) => {
-    setActionError(null);
     void (async () => {
-      for (const doc of docs) {
-        setDownloadingId(doc.id);
-        try {
-          await downloadDocumento(doc);
-        } catch (err) {
-          setActionError(getApiErrorMessage(err));
-          break;
-        }
+      try {
+        await downloadDocumento(doc);
+      } catch (error) {
+        const message = getApiErrorMessage(error);
+        setActionError(message);
+        toast.error("Error al descargar", message);
+      } finally {
+        setDownloadingId(null);
       }
-      setDownloadingId(null);
     })();
-  };
+  }, []);
 
-  const handleViewNode = (item: FolderDocumentItem) => {
+  const handleBatchDownload = useCallback((docs: Documento[]) => {
+    if (docs.length === 0) return;
+    if (isBatchDownloadingRef.current) {
+      toast.info("Ya hay una descarga en lote en progreso.");
+      return;
+    }
+
+    isBatchDownloadingRef.current = true;
+    setActionError(null);
+
+    void (async () => {
+      let downloaded = 0;
+      const failedNames: string[] = [];
+
+      try {
+        for (let i = 0; i < docs.length; i += 1) {
+          const doc = docs[i];
+          setDownloadingId(doc.id);
+          try {
+            await downloadDocumento(doc);
+            downloaded += 1;
+          } catch {
+            failedNames.push(doc.titulo || doc.nombreArchivo);
+          }
+
+          if (i < docs.length - 1) {
+            await new Promise((resolve) => window.setTimeout(resolve, 150));
+          }
+        }
+
+        if (failedNames.length > 0) {
+          const summary =
+            downloaded > 0
+              ? `Se descargaron ${downloaded} de ${docs.length} archivos. Fallaron: ${failedNames.join(", ")}.`
+              : `No se pudieron descargar los archivos seleccionados (${failedNames.join(", ")}).`;
+          setActionError(summary);
+          toast.error("Descarga en lote incompleta", summary);
+        }
+      } finally {
+        setDownloadingId(null);
+        isBatchDownloadingRef.current = false;
+      }
+    })();
+  }, []);
+
+  const handleViewNode = useCallback((item: FolderDocumentItem) => {
     setActionError(null);
     setPreviewTarget({
       nodeId: item.alfrescoNodeId,
@@ -225,9 +287,9 @@ export function DocumentosPage() {
       tipoDocumental: item.documento?.tipoDocumental,
       metadatos: item.documento?.metadatos,
     });
-  };
+  }, []);
 
-  const handlePreviewDocumento = (doc: Documento) => {
+  const handlePreviewDocumento = useCallback((doc: Documento) => {
     setActionError(null);
     setPreviewTarget({
       nodeId: doc.alfrescoNodeId,
@@ -237,11 +299,36 @@ export function DocumentosPage() {
       tipoDocumental: doc.tipoDocumental,
       metadatos: doc.metadatos,
     });
-  };
+  }, []);
+
+  const handleOpenMove = useCallback((doc: Documento) => {
+    setActionError(null);
+    setMoveError(null);
+    setMoveTarget(doc);
+  }, []);
+
+  const handleOpenVersion = useCallback((doc: Documento) => {
+    setActionError(null);
+    setVersionError(null);
+    setVersionTarget(doc);
+  }, []);
+
+  const handleOpenDelete = useCallback((doc: Documento) => {
+    setActionError(null);
+    setDeleting(doc);
+  }, []);
 
   const items = documentosQuery.data?.data ?? [];
   const meta = documentosQuery.data?.meta;
   const expedientes = expedientesQuery.data?.data ?? [];
+
+  const canModifyFolder =
+    !folderPermissionsQuery.isFetching &&
+    !folderPermissionsQuery.isError &&
+    Boolean(folderPermissionsQuery.data?.canUpload);
+  const folderReadOnlyReason = folderPermissionsQuery.isError
+    ? "No se pudieron verificar los permisos de esta carpeta"
+    : folderPermissionsQuery.data?.reason;
 
   return (
     <PageContainer className="space-y-3 sm:space-y-3.5">
@@ -252,7 +339,7 @@ export function DocumentosPage() {
             <h1 className="text-xl font-semibold tracking-tight text-foreground">
               Documentos
             </h1>
-            {viewMode === "todos" && meta && (
+            {isTodosView && meta && (
               <Badge
                 variant="secondary"
                 className="h-5 px-2 font-mono text-[11px] font-medium tabular-nums"
@@ -260,7 +347,7 @@ export function DocumentosPage() {
                 {meta.total} registro(s)
               </Badge>
             )}
-            {viewMode === "espacios" && selectedFolder && folderDocsQuery.data && (
+            {isEspaciosView && selectedFolder && folderDocsQuery.data && (
               <Badge
                 variant="secondary"
                 className="h-5 px-2 font-mono text-[11px] font-medium tabular-nums"
@@ -280,7 +367,7 @@ export function DocumentosPage() {
             <Button
               type="button"
               size="sm"
-              variant={viewMode === "espacios" ? "secondary" : "ghost"}
+              variant={isEspaciosView ? "secondary" : "ghost"}
               className="h-7.5 gap-1.5 rounded-md px-2.5 text-xs"
               onClick={() => handleViewModeChange("espacios")}
             >
@@ -290,7 +377,7 @@ export function DocumentosPage() {
             <Button
               type="button"
               size="sm"
-              variant={viewMode === "todos" ? "secondary" : "ghost"}
+              variant={isTodosView ? "secondary" : "ghost"}
               className="h-7.5 gap-1.5 rounded-md px-2.5 text-xs"
               onClick={() => handleViewModeChange("todos")}
             >
@@ -299,7 +386,7 @@ export function DocumentosPage() {
             </Button>
           </div>
 
-          {viewMode === "todos" && (
+          {isTodosView && (
             <>
               <Button
                 type="button"
@@ -333,9 +420,14 @@ export function DocumentosPage() {
         </div>
       </div>
 
-      {actionError && <ErrorAlert message={actionError} />}
+      {actionError && (
+        <ErrorAlert
+          message={actionError}
+          onDismiss={() => setActionError(null)}
+        />
+      )}
 
-      {viewMode === "espacios" ? (
+      {isEspaciosView ? (
         <div className="grid items-start gap-3.5 lg:grid-cols-[270px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)]">
           <MisEspaciosTree
             selectedFolderId={selectedFolder?.folderId ?? null}
@@ -355,8 +447,13 @@ export function DocumentosPage() {
                   ? getApiErrorMessage(folderPermissionsQuery.error)
                   : null
               }
-              isRefreshingFolder={folderDocsQuery.isFetching}
-              onRefreshFolder={() => void folderDocsQuery.refetch()}
+              isRefreshingFolder={
+                folderDocsQuery.isFetching || folderPermissionsQuery.isFetching
+              }
+              onRefreshFolder={() => {
+                void folderDocsQuery.refetch();
+                void folderPermissionsQuery.refetch();
+              }}
               onUploadClick={() => {
                 if (!selectedFolder) return;
                 handleNavigateNew(selectedFolder);
@@ -366,6 +463,7 @@ export function DocumentosPage() {
 
             {selectedFolder && (
               <FolderDocumentosTable
+                key={selectedFolder.folderId}
                 items={folderDocsQuery.data?.items ?? []}
                 isLoading={folderDocsQuery.isLoading}
                 errorMessage={
@@ -373,27 +471,19 @@ export function DocumentosPage() {
                     ? getApiErrorMessage(folderDocsQuery.error)
                     : null
                 }
+                canModify={canModifyFolder}
+                readOnlyReason={folderReadOnlyReason}
                 downloadingId={downloadingId}
                 isDeleting={deleteMutation.isPending}
                 onView={handleViewNode}
-                onDownload={(doc) => void handleDownload(doc)}
+                onDownload={handleDownload}
                 onBatchDownload={handleBatchDownload}
                 onEditFicha={handleNavigateEdit}
                 onCatalogar={handleNavigateCatalog}
-                onMove={(doc) => {
-                  setActionError(null);
-                  setMoveError(null);
-                  setMoveTarget(doc);
-                }}
-                onUploadVersion={(doc) => {
-                  setActionError(null);
-                  setVersionTarget(doc);
-                }}
+                onMove={handleOpenMove}
+                onUploadVersion={handleOpenVersion}
                 onViewVersions={setHistoryTarget}
-                onDelete={(doc) => {
-                  setActionError(null);
-                  setDeleting(doc);
-                }}
+                onDelete={handleOpenDelete}
               />
             )}
           </div>
@@ -442,22 +532,12 @@ export function DocumentosPage() {
               isDeleting={deleteMutation.isPending}
               onPreview={handlePreviewDocumento}
               onEditFicha={handleNavigateEdit}
-              onMove={(doc) => {
-                setActionError(null);
-                setMoveError(null);
-                setMoveTarget(doc);
-              }}
-              onDownload={(doc) => void handleDownload(doc)}
+              onMove={handleOpenMove}
+              onDownload={handleDownload}
               onBatchDownload={handleBatchDownload}
-              onUploadVersion={(doc) => {
-                setActionError(null);
-                setVersionTarget(doc);
-              }}
+              onUploadVersion={handleOpenVersion}
               onViewVersions={setHistoryTarget}
-              onDelete={(doc) => {
-                setActionError(null);
-                setDeleting(doc);
-              }}
+              onDelete={handleOpenDelete}
             />
           </CardContent>
         </Card>
@@ -466,19 +546,25 @@ export function DocumentosPage() {
       <UploadVersionDialog
         documento={versionTarget}
         isSubmitting={versionMutation.isPending}
-        onClose={() => setVersionTarget(null)}
-        onSubmit={(id, payload) =>
+        errorMessage={versionError}
+        onClose={() => {
+          setVersionTarget(null);
+          setVersionError(null);
+        }}
+        onSubmit={(id, payload) => {
+          setVersionError(null);
           versionMutation.mutate(
             { id, payload },
             {
               onSuccess: () => {
                 setVersionTarget(null);
+                setVersionError(null);
                 setActionError(null);
               },
-              onError: (error) => setActionError(getApiErrorMessage(error)),
+              onError: (error) => setVersionError(getApiErrorMessage(error)),
             },
-          )
-        }
+          );
+        }}
       />
 
       <DocumentoVersionsDialog
@@ -491,7 +577,10 @@ export function DocumentosPage() {
         expedientes={expedientes}
         isSubmitting={moveMutation.isPending}
         errorMessage={moveError}
-        onClose={() => setMoveTarget(null)}
+        onClose={() => {
+          setMoveTarget(null);
+          setMoveError(null);
+        }}
         onSubmit={(id, payload) => {
           setMoveError(null);
           moveMutation.mutate(
@@ -499,6 +588,7 @@ export function DocumentosPage() {
             {
               onSuccess: () => {
                 setMoveTarget(null);
+                setMoveError(null);
                 setActionError(null);
               },
               onError: (err) => setMoveError(getApiErrorMessage(err)),
@@ -525,10 +615,15 @@ export function DocumentosPage() {
             onSuccess: () => {
               setDeleting(null);
               setActionError(null);
+              if (isTodosView && page > 1 && items.length <= 1) {
+                setPage((prev) => Math.max(1, prev - 1));
+              }
             },
             onError: (error) => {
+              const message = getApiErrorMessage(error);
               setDeleting(null);
-              setActionError(getApiErrorMessage(error));
+              setActionError(message);
+              toast.error("No se pudo eliminar el documento", message);
             },
           });
         }}
