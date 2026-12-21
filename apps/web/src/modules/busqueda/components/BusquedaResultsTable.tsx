@@ -137,7 +137,6 @@ export function BusquedaResultsTable({
         accessorFn: (item) =>
           item.documento
             ? [
-                item.documento.area,
                 item.documento.tipoDocumental,
                 item.documento.confidencialidad,
               ]
@@ -155,15 +154,6 @@ export function BusquedaResultsTable({
           const doc = row.original.documento;
           return doc ? (
             <div className="flex flex-wrap items-center gap-1">
-              {doc.area && (
-                <Badge
-                  variant="outline"
-                  className="h-5 max-w-[120px] truncate px-1.5 text-[10px] font-normal"
-                  title={doc.area}
-                >
-                  {doc.area}
-                </Badge>
-              )}
               {doc.tipoDocumental && (
                 <Badge
                   variant="outline"

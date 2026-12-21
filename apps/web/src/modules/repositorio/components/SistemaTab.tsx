@@ -118,26 +118,26 @@ export function SistemaTab() {
 
   const totalStorageBytes = useMemo(
     () =>
-      (data?.storageByArea ?? []).reduce((acc, row) => acc + row.bytes, 0),
-    [data?.storageByArea],
+      (data?.storageByTipo ?? []).reduce((acc, row) => acc + row.bytes, 0),
+    [data?.storageByTipo],
   );
 
-  type StorageByAreaRow =
-    RepositorioSistemaEstadoResponse["storageByArea"][number];
+  type StorageByTipoRow =
+    RepositorioSistemaEstadoResponse["storageByTipo"][number];
 
-  const storageColumns = useMemo<DataTableColumnDef<StorageByAreaRow>[]>(
+  const storageColumns = useMemo<DataTableColumnDef<StorageByTipoRow>[]>(
     () => [
       {
-        accessorKey: "area",
+        accessorKey: "tipoDocumental",
         meta: {
-          label: "Área",
+          label: "Tipo documental",
           headerClassName: "h-8 text-xs",
           cellClassName: "py-2.5 text-xs font-medium text-foreground",
         },
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Área" />
+          <DataTableColumnHeader column={column} title="Tipo documental" />
         ),
-        cell: ({ row }) => row.original.area,
+        cell: ({ row }) => row.original.tipoDocumental,
       },
       {
         id: "share",
@@ -468,25 +468,25 @@ export function SistemaTab() {
             </div>
           </div>
 
-          {/* Almacenamiento por área */}
+          {/* Almacenamiento por tipo documental */}
           <Card className="gap-0 border-border/80 py-0">
             <CardHeader className="gap-0.5 border-b border-border/70 px-4 py-3.5 sm:px-5">
               <CardTitle className="text-sm font-semibold">
-                Uso de almacenamiento por área
+                Uso de almacenamiento por tipo documental
               </CardTitle>
               <CardDescription className="text-xs">
-                Distribución del espacio ocupado en Alfresco por unidad
-                organizacional
+                Distribución del espacio ocupado en Alfresco según tipo
+                documental
               </CardDescription>
             </CardHeader>
             <CardContent className="p-4 sm:p-5">
               <DataTable
                 columns={storageColumns}
-                data={data.storageByArea}
-                getRowId={(row) => row.area}
+                data={data.storageByTipo}
+                getRowId={(row) => row.tipoDocumental}
                 showColumnToggle={false}
-                searchable={data.storageByArea.length > 5}
-                searchPlaceholder="Filtrar área..."
+                searchable={data.storageByTipo.length > 5}
+                searchPlaceholder="Filtrar tipo documental..."
                 emptyState={
                   <p className="py-4 text-center text-xs text-muted-foreground">
                     Sin datos de almacenamiento registrados.

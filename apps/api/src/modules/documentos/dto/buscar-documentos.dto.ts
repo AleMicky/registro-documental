@@ -21,12 +21,6 @@ export class BuscarDocumentosQueryDto {
   @MaxLength(200)
   q?: string;
 
-  @ApiPropertyOptional({ example: 'Gerencia Legal' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(120)
-  area?: string;
-
   @ApiPropertyOptional({ example: 'RESOLUCION' })
   @IsOptional()
   @IsString()

@@ -194,7 +194,6 @@ function DocumentoFormWorkspace({
       titulo: initialTitle,
       codigo: documento?.codigo ?? "",
       tipoDocumental: documento?.tipoDocumental ?? NONE_VALUE,
-      area: documento?.area ?? "",
       confidencialidad: documento?.confidencialidad ?? "INTERNA",
       estado: documento?.estado ?? "ACTIVO",
       expedienteId:
@@ -208,7 +207,6 @@ function DocumentoFormWorkspace({
   const watchedTitulo = useWatch({ control: form.control, name: "titulo" });
   const watchedCodigo = useWatch({ control: form.control, name: "codigo" });
   const watchedTipo = useWatch({ control: form.control, name: "tipoDocumental" });
-  const watchedArea = useWatch({ control: form.control, name: "area" });
   const watchedConfidencialidad = useWatch({
     control: form.control,
     name: "confidencialidad",
@@ -350,7 +348,6 @@ function DocumentoFormWorkspace({
             ? undefined
             : values.codigo.trim() || undefined,
           tipoDocumental,
-          area: values.area.trim() || undefined,
           confidencialidad,
           expedienteId,
           parentFolderId: targetFolder?.folderId,
@@ -373,7 +370,6 @@ function DocumentoFormWorkspace({
             titulo: values.titulo,
             descripcion: values.descripcion,
             tipoDocumental,
-            area: values.area,
             confidencialidad,
             estado: values.estado,
             metadatos: metaValidation.normalized,
@@ -402,7 +398,6 @@ function DocumentoFormWorkspace({
             : values.codigo.trim() || undefined,
           descripcion: values.descripcion.trim() || undefined,
           tipoDocumental,
-          area: values.area.trim() || undefined,
           confidencialidad,
           expedienteId,
           metadatos: metaValidation.normalized,
@@ -1003,67 +998,39 @@ function DocumentoFormWorkspace({
                 )}
               </div>
 
-              {/* Área + Expediente (cuando aplica) */}
-              <div
-                className={cn(
-                  "grid gap-3",
-                  !isEdit && !targetFolder ? "sm:grid-cols-2" : "sm:grid-cols-1",
-                )}
-              >
+              {/* Expediente asociado (cuando aplica) */}
+              {!isEdit && !targetFolder && (
                 <div className="space-y-1">
-                  <Label
-                    htmlFor="doc-area"
-                    className="text-xs font-medium text-foreground"
-                  >
-                    Área / Gerencia
+                  <Label className="text-xs font-medium text-foreground">
+                    Expediente asociado (opcional)
                   </Label>
-                  <Input
-                    id="doc-area"
-                    placeholder="Ej. Gerencia Legal"
-                    disabled={isSubmitting}
-                    className="h-8.5 text-xs"
-                    {...form.register("area")}
-                  />
-                  {form.formState.errors.area?.message && (
-                    <p className="text-[11px] font-medium text-destructive">
-                      {form.formState.errors.area.message}
-                    </p>
-                  )}
-                </div>
-
-                {!isEdit && !targetFolder && (
-                  <div className="space-y-1">
-                    <Label className="text-xs font-medium text-foreground">
-                      Expediente asociado (opcional)
-                    </Label>
-                    <Controller
-                      control={form.control}
-                      name="expedienteId"
-                      render={({ field }) => (
-                        <Select
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          disabled={isSubmitting}
-                        >
-                          <SelectTrigger className="h-8.5 w-full text-xs">
-                            <SelectValue placeholder="Sin expediente asociado" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value={NONE_VALUE}>
-                              Sin expediente asociado
+                  <Controller
+                    control={form.control}
+                    name="expedienteId"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={isSubmitting}
+                      >
+                        <SelectTrigger className="h-8.5 w-full text-xs">
+                          <SelectValue placeholder="Sin expediente asociado" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={NONE_VALUE}>
+                            Sin expediente asociado
+                          </SelectItem>
+                          {expedientes.map((exp) => (
+                            <SelectItem key={exp.id} value={exp.id}>
+                              {exp.codigo} — {exp.titulo}
                             </SelectItem>
-                            {expedientes.map((exp) => (
-                              <SelectItem key={exp.id} value={exp.id}>
-                                {exp.codigo} — {exp.titulo}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      )}
-                    />
-                  </div>
-                )}
-              </div>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </div>
+              )}
 
               {/* Confidencialidad — selector visual compacto */}
               <div className="space-y-1.5">
@@ -1276,17 +1243,6 @@ function DocumentoFormWorkspace({
                           correlativoPreview.proximoCodigo
                             ? `${correlativoPreview.proximoCodigo} (auto)`
                             : "Opcional")}
-                  </dd>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="shrink-0 text-[11px] text-muted-foreground">
-                    Área
-                  </dt>
-                  <dd className="truncate text-[11px] text-foreground">
-                    {watchedArea?.trim() || (
-                      <span className="text-muted-foreground">—</span>
-                    )}
                   </dd>
                 </div>
 

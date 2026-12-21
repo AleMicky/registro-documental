@@ -260,7 +260,6 @@ export class TiposDocumentalesService {
         documentoId: doc.id,
         codigo: doc.codigo,
         titulo: doc.titulo,
-        area: doc.area,
         tipoDocumental: tipo.nombre,
         createdAt: createdDate.toISOString(),
         fechaVencimiento: expirationDate.toISOString(),

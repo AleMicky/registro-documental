@@ -28,13 +28,13 @@ export interface DashboardResumenResponse {
   };
   expedientesPorEstado: DashboardCountItem[];
   documentosPorConfidencialidad: DashboardCountItem[];
-  documentosPorArea: DashboardCountItem[];
+  documentosPorTipo: DashboardCountItem[];
   recentDocumentos: Array<{
     id: string;
     codigo: string | null;
     titulo: string;
     nombreArchivo: string;
-    area: string | null;
+    tipoDocumental: string | null;
     confidencialidad: DocumentoConfidencialidad | null;
     estado: DocumentoEstado;
     versionLabel: string;
@@ -94,7 +94,7 @@ export class DashboardService {
       expEstadoRows,
       docTotalsRaw,
       docConfRows,
-      docAreaRows,
+      docTipoRows,
       recentDocs,
       recentAuditoria,
     ] = await Promise.all([
@@ -134,9 +134,14 @@ export class DashboardService {
       applyScope(
         this.documentoRepo
           .createQueryBuilder('documento')
-          .select("COALESCE(NULLIF(TRIM(documento.area), ''), 'Sin área')", 'key')
+          .select(
+            "COALESCE(NULLIF(TRIM(documento.tipoDocumental), ''), 'Sin tipo')",
+            'key',
+          )
           .addSelect('COUNT(*)::int', 'count')
-          .groupBy("COALESCE(NULLIF(TRIM(documento.area), ''), 'Sin área')")
+          .groupBy(
+            "COALESCE(NULLIF(TRIM(documento.tipoDocumental), ''), 'Sin tipo')",
+          )
           .orderBy('count', 'DESC')
           .limit(6),
         'documento',
@@ -180,7 +185,7 @@ export class DashboardService {
         key: row.key,
         count: Number(row.count) || 0,
       })),
-      documentosPorArea: docAreaRows.map((row) => ({
+      documentosPorTipo: docTipoRows.map((row) => ({
         key: row.key,
         count: Number(row.count) || 0,
       })),
@@ -189,7 +194,7 @@ export class DashboardService {
         codigo: doc.codigo,
         titulo: doc.titulo,
         nombreArchivo: doc.nombreArchivo,
-        area: doc.area,
+        tipoDocumental: doc.tipoDocumental,
         confidencialidad: doc.confidencialidad,
         estado: doc.estado,
         versionLabel: doc.versionLabel,

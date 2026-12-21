@@ -63,9 +63,6 @@ export async function createDocumento(
   if (payload.tipoDocumental) {
     formData.append("tipoDocumental", payload.tipoDocumental);
   }
-  if (payload.area) {
-    formData.append("area", payload.area);
-  }
   if (payload.confidencialidad) {
     formData.append("confidencialidad", payload.confidencialidad);
   }

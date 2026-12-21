@@ -107,7 +107,6 @@ export function BusquedaPage() {
   const hasAnyInput =
     hasSearched ||
     Boolean(watchedValues.q?.trim()) ||
-    Boolean(watchedValues.area?.trim()) ||
     (watchedValues.tipoDocumental ?? ALL_VALUE) !== ALL_VALUE ||
     (watchedValues.confidencialidad ?? ALL_VALUE) !== ALL_VALUE ||
     (watchedValues.estado ?? ALL_VALUE) !== ALL_VALUE ||
@@ -152,10 +151,7 @@ export function BusquedaPage() {
         setMetaFilterValues(nextMeta);
       } else {
         const key = chip.key as keyof BuscarDocumentosFormValues;
-        form.setValue(
-          key,
-          key === "q" || key === "area" ? "" : ALL_VALUE,
-        );
+        form.setValue(key, key === "q" ? "" : ALL_VALUE);
       }
 
       const nextValues = form.getValues();
@@ -285,7 +281,7 @@ export function BusquedaPage() {
             <EmptyState
               icon={<FileSearch className="size-9" />}
               title="Inicia una búsqueda global"
-              description="Ingresa palabras clave (busca incluso dentro de PDFs escaneados con OCR) o combina filtros de área, tipo documental, confidencialidad y metadatos."
+              description="Ingresa palabras clave (busca incluso dentro de PDFs escaneados con OCR) o combina filtros de tipo documental, confidencialidad, estado y metadatos."
             />
           ) : (
             <BusquedaResultsTable

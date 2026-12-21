@@ -85,7 +85,6 @@ describe('TiposDocumentalesService', () => {
         id: 'doc-old',
         codigo: 'MEM-2023-0001',
         titulo: 'Memo vencido',
-        area: 'Gerencia Legal',
         tipoDocumental: 'MEMORANDUM',
         estado: DocumentoEstado.ACTIVO,
         createdAt: oldDate,

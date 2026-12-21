@@ -9,7 +9,7 @@ import { Expediente } from '../../expedientes/entities/expediente.entity';
 import type {
   RepositorioSistemaEstadoResponse,
   SistemaServiceHealth,
-  SistemaStorageByArea,
+  SistemaStorageByTipo,
 } from '../types/repositorio.types';
 
 @Injectable()
@@ -105,13 +105,22 @@ export class SistemaService {
       this.documentoRepo
         ? this.documentoRepo
             .createQueryBuilder('doc')
-            .select("COALESCE(NULLIF(TRIM(doc.area), ''), 'Sin área')", 'area')
+            .select(
+              "COALESCE(NULLIF(TRIM(doc.tipoDocumental), ''), 'Sin tipo')",
+              'tipoDocumental',
+            )
             .addSelect('COUNT(*)::int', 'documentos')
             .addSelect('COALESCE(SUM(doc.tamanoBytes), 0)::bigint', 'bytes')
-            .groupBy("COALESCE(NULLIF(TRIM(doc.area), ''), 'Sin área')")
+            .groupBy(
+              "COALESCE(NULLIF(TRIM(doc.tipoDocumental), ''), 'Sin tipo')",
+            )
             .orderBy('bytes', 'DESC')
             .limit(10)
-            .getRawMany<{ area: string; documentos: number; bytes: string }>()
+            .getRawMany<{
+              tipoDocumental: string;
+              documentos: number;
+              bytes: string;
+            }>()
             .catch(() => [])
         : [],
     ]);
@@ -183,8 +192,8 @@ export class SistemaService {
       0,
     );
 
-    const storageByArea: SistemaStorageByArea[] = storageRows.map((row) => ({
-      area: row.area,
+    const storageByTipo: SistemaStorageByTipo[] = storageRows.map((row) => ({
+      tipoDocumental: row.tipoDocumental,
       documentos: Number(row.documentos) || 0,
       bytes: Number(row.bytes) || 0,
     }));
@@ -208,7 +217,7 @@ export class SistemaService {
         retencionVencidos: retencionRes.totalVencidos,
         retencionProximos: retencionRes.totalProximos,
       },
-      storageByArea,
+      storageByTipo,
     };
   }
 }

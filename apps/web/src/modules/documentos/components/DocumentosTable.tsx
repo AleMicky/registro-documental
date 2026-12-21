@@ -158,7 +158,7 @@ export function DocumentosTable({
       {
         id: "ficha",
         accessorFn: (doc) =>
-          [doc.area, doc.tipoDocumental, doc.confidencialidad]
+          [doc.tipoDocumental, doc.confidencialidad]
             .filter(Boolean)
             .join(" "),
         meta: {
@@ -184,15 +184,6 @@ export function DocumentosTable({
           return (
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-1">
-                {doc.area && (
-                  <Badge
-                    variant="outline"
-                    className="h-5 max-w-[125px] truncate px-1.5 text-[10px] font-normal"
-                    title={doc.area}
-                  >
-                    {doc.area}
-                  </Badge>
-                )}
                 {doc.tipoDocumental && (
                   <Badge
                     variant="outline"
@@ -211,7 +202,7 @@ export function DocumentosTable({
                     {DOCUMENTO_CONFIDENCIALIDAD_LABELS[doc.confidencialidad]}
                   </Badge>
                 )}
-                {!doc.area && !doc.tipoDocumental && !doc.confidencialidad && (
+                {!doc.tipoDocumental && !doc.confidencialidad && (
                   <span className="text-[11px] text-muted-foreground">—</span>
                 )}
               </div>

@@ -122,7 +122,6 @@ describe('DocumentosOperacionesService', () => {
       {
         id: 'doc-uuid-1',
         titulo: 'Resolución 045/2026',
-        area: 'Gerencia Legal',
         tipoDocumental: 'RESOLUCION',
         confidencialidad: DocumentoConfidencialidad.CONFIDENCIAL,
         estado: DocumentoEstado.ACTIVO,
@@ -140,7 +139,7 @@ describe('DocumentosOperacionesService', () => {
 
     expect(result.total).toBe(2);
     expect(result.items[0].hasFicha).toBe(true);
-    expect(result.items[0].documento?.area).toBe('Gerencia Legal');
+    expect(result.items[0].documento?.tipoDocumental).toBe('RESOLUCION');
     expect(result.items[0].documento?.confidencialidad).toBe(
       DocumentoConfidencialidad.CONFIDENCIAL,
     );
@@ -170,7 +169,6 @@ describe('DocumentosOperacionesService', () => {
         alfrescoNodeId: 'alf-existing-1',
         titulo: 'Acta de Directorio 05/2026',
         codigo: 'ACT-2026-005',
-        area: 'Gerencia Legal',
         confidencialidad: DocumentoConfidencialidad.CONFIDENCIAL,
       },
       mockUser,
@@ -178,7 +176,9 @@ describe('DocumentosOperacionesService', () => {
 
     expect(created.alfrescoNodeId).toBe('alf-existing-1');
     expect(created.versionLabel).toBe('1.2');
-    expect(created.area).toBe('Gerencia Legal');
+    expect(created.confidencialidad).toBe(
+      DocumentoConfidencialidad.CONFIDENCIAL,
+    );
   });
 
   it('mueve un documento a otro expediente en Alfresco y actualiza su ficha', async () => {

@@ -72,10 +72,10 @@ export function DashboardPage() {
     0,
   );
 
-  const areaItems = [...(resumen?.documentosPorArea ?? [])]
+  const tipoItems = [...(resumen?.documentosPorTipo ?? [])]
     .sort((a, b) => b.count - a.count)
     .slice(0, 6);
-  const totalAreas = areaItems.reduce((acc, item) => acc + item.count, 0);
+  const totalTipos = tipoItems.reduce((acc, item) => acc + item.count, 0);
 
   return (
     <PageContainer>
@@ -299,7 +299,8 @@ export function DashboardPage() {
                         </p>
                         <p className="truncate text-xs text-muted-foreground">
                           {doc.codigo ? `${doc.codigo} · ` : ""}
-                          {doc.area ?? "Sin área"} · por {doc.creadoPor}
+                          {doc.tipoDocumental ?? "Sin tipo"} · por{" "}
+                          {doc.creadoPor}
                         </p>
                       </div>
                     </div>
@@ -323,10 +324,11 @@ export function DashboardPage() {
             <Card className="border-border/80">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">
-                  Distribución por clasificación y áreas
+                  Distribución por clasificación y tipos
                 </CardTitle>
                 <CardDescription>
-                  Proporción de documentos según confidencialidad y unidad
+                  Proporción de documentos según confidencialidad y tipo
+                  documental
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-5">
@@ -380,18 +382,18 @@ export function DashboardPage() {
 
                 <div className="space-y-2.5 border-t border-border/70 pt-4">
                   <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    Principales áreas
+                    Principales tipos documentales
                   </p>
-                  {areaItems.length === 0 ? (
+                  {tipoItems.length === 0 ? (
                     <p className="text-xs text-muted-foreground">
-                      Sin áreas asignadas aún.
+                      Sin tipos asignados aún.
                     </p>
                   ) : (
                     <div className="space-y-2">
-                      {areaItems.map((item) => {
+                      {tipoItems.map((item) => {
                         const pct =
-                          totalAreas > 0
-                            ? Math.round((item.count / totalAreas) * 100)
+                          totalTipos > 0
+                            ? Math.round((item.count / totalTipos) * 100)
                             : 0;
 
                         return (

@@ -24,8 +24,8 @@ export interface RepositorioSistemaEstadoResponse {
     retencionVencidos: number;
     retencionProximos: number;
   };
-  storageByArea: Array<{
-    area: string;
+  storageByTipo: Array<{
+    tipoDocumental: string;
     documentos: number;
     bytes: number;
   }>;

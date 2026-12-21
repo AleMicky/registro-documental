@@ -152,14 +152,7 @@ export function BusquedaSearchBar({
         </div>
 
         {/* Fila compacta de filtros de ficha documental */}
-        <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-5">
-          <Input
-            aria-label="Filtrar por área"
-            placeholder="Área (ej. Gerencia Legal)"
-            className="h-8 bg-background text-xs md:text-xs"
-            {...form.register("area")}
-          />
-
+        <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
           <Controller
             control={form.control}
             name="tipoDocumental"

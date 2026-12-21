@@ -42,7 +42,6 @@ export interface RetencionAlertaItem {
   documentoId: string;
   codigo: string | null;
   titulo: string;
-  area: string | null;
   tipoDocumental: string;
   createdAt: string;
   fechaVencimiento: string;

@@ -49,7 +49,6 @@ export class DocumentosController {
         codigo: { type: 'string' },
         descripcion: { type: 'string' },
         tipoDocumental: { type: 'string' },
-        area: { type: 'string' },
         confidencialidad: { type: 'string' },
         nombreArchivo: { type: 'string' },
         parentFolderId: { type: 'string' },

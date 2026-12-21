@@ -17,7 +17,6 @@ export interface Documento {
   titulo: string;
   descripcion: string | null;
   tipoDocumental: string | null;
-  area: string | null;
   confidencialidad: DocumentoConfidencialidad | null;
   nombreArchivo: string;
   mimeType: string;
@@ -81,7 +80,6 @@ export interface CreateDocumentoPayload {
   codigo?: string;
   descripcion?: string;
   tipoDocumental?: string;
-  area?: string;
   confidencialidad?: DocumentoConfidencialidad;
   comment?: string;
   metadatos?: Record<string, unknown>;
@@ -97,7 +95,6 @@ export interface UpdateDocumentoPayload {
   titulo?: string;
   descripcion?: string;
   tipoDocumental?: string;
-  area?: string;
   confidencialidad?: DocumentoConfidencialidad;
   estado?: DocumentoEstado;
   nombreArchivo?: string;
@@ -110,7 +107,6 @@ export interface CatalogarDocumentoPayload {
   codigo?: string;
   descripcion?: string;
   tipoDocumental?: string;
-  area?: string;
   confidencialidad?: DocumentoConfidencialidad;
   expedienteId?: string;
   metadatos?: Record<string, unknown>;
@@ -123,7 +119,6 @@ export interface MoveDocumentoPayload {
 
 export interface BuscarDocumentosParams {
   q?: string;
-  area?: string;
   tipoDocumental?: string;
   confidencialidad?: DocumentoConfidencialidad;
   estado?: DocumentoEstado;

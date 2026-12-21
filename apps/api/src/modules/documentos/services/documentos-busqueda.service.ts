@@ -149,11 +149,6 @@ export class DocumentosBusquedaService {
       }
     }
 
-    if (query.area?.trim()) {
-      qb.andWhere('documento.area ILIKE :area', {
-        area: `%${query.area.trim()}%`,
-      });
-    }
     if (query.tipoDocumental?.trim()) {
       qb.andWhere('documento.tipoDocumental = :tipoDocumental', {
         tipoDocumental: query.tipoDocumental.trim(),
@@ -194,8 +189,7 @@ export class DocumentosBusquedaService {
     });
 
     const hasMetadataFilters = Boolean(
-      query.area?.trim() ||
-        query.tipoDocumental?.trim() ||
+      query.tipoDocumental?.trim() ||
         query.confidencialidad ||
         query.estado ||
         query.expedienteId ||

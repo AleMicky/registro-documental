@@ -24,8 +24,8 @@ export interface SistemaServiceHealth {
   message: string;
 }
 
-export interface SistemaStorageByArea {
-  area: string;
+export interface SistemaStorageByTipo {
+  tipoDocumental: string;
   documentos: number;
   bytes: number;
 }
@@ -49,5 +49,5 @@ export interface RepositorioSistemaEstadoResponse {
     retencionVencidos: number;
     retencionProximos: number;
   };
-  storageByArea: SistemaStorageByArea[];
+  storageByTipo: SistemaStorageByTipo[];
 }

@@ -46,13 +46,6 @@ export class Documento extends AuditableEntity {
 
   @Column({
     type: 'varchar',
-    length: 120,
-    nullable: true,
-  })
-  area: string | null;
-
-  @Column({
-    type: 'varchar',
     length: 40,
     nullable: true,
   })

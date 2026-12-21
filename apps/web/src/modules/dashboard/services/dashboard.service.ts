@@ -19,13 +19,13 @@ export interface DashboardResumenResponse {
   };
   expedientesPorEstado: DashboardCountItem[];
   documentosPorConfidencialidad: DashboardCountItem[];
-  documentosPorArea: DashboardCountItem[];
+  documentosPorTipo: DashboardCountItem[];
   recentDocumentos: Array<{
     id: string;
     codigo: string | null;
     titulo: string;
     nombreArchivo: string;
-    area: string | null;
+    tipoDocumental: string | null;
     confidencialidad: DocumentoConfidencialidad | null;
     estado: DocumentoEstado;
     versionLabel: string;

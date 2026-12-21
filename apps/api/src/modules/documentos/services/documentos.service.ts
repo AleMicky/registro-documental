@@ -161,7 +161,6 @@ export class DocumentosService {
       titulo: dto.titulo.trim(),
       descripcion: dto.descripcion?.trim() ?? null,
       tipoDocumental: dto.tipoDocumental?.trim() ?? null,
-      area: dto.area?.trim() ?? null,
       confidencialidad: dto.confidencialidad ?? null,
       nombreArchivo: uploadedNode.name,
       mimeType:
@@ -353,9 +352,6 @@ export class DocumentosService {
     }
     if (dto.tipoDocumental !== undefined) {
       documento.tipoDocumental = nextTipoDocumental;
-    }
-    if (dto.area !== undefined) {
-      documento.area = dto.area.trim() || null;
     }
     if (dto.confidencialidad !== undefined) {
       documento.confidencialidad = dto.confidencialidad;

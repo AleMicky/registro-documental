@@ -50,12 +50,6 @@ export class CatalogarDocumentoDto {
   @MaxLength(100)
   tipoDocumental?: string;
 
-  @ApiPropertyOptional({ example: 'Gerencia Legal' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(120)
-  area?: string;
-
   @ApiPropertyOptional({ enum: DocumentoConfidencialidad })
   @IsOptional()
   @IsEnum(DocumentoConfidencialidad)

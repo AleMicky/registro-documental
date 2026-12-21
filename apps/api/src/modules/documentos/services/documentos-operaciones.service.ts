@@ -221,7 +221,6 @@ export class DocumentosOperacionesService {
       titulo: dto.titulo.trim(),
       descripcion: dto.descripcion?.trim() ?? null,
       tipoDocumental: dto.tipoDocumental?.trim() ?? null,
-      area: dto.area?.trim() ?? null,
       confidencialidad: dto.confidencialidad ?? null,
       nombreArchivo: node.name,
       mimeType: node.content?.mimeType || 'application/octet-stream',

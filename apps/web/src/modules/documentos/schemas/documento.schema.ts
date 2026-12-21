@@ -82,7 +82,6 @@ export const uploadDocumentoSchema = z.object({
     .max(255, "Máximo 255 caracteres."),
   codigo: z.string().trim().max(80, "Máximo 80 caracteres.").optional(),
   tipoDocumental: z.string().optional(),
-  area: z.string().trim().max(120, "Máximo 120 caracteres.").optional(),
   confidencialidad: z.string().optional(),
   expedienteId: z.string().optional(),
   descripcion: z.string().trim().optional(),
@@ -105,7 +104,6 @@ export const documentoFichaSchema = z.object({
     .max(255, "Máximo 255 caracteres."),
   codigo: z.string().trim().max(80, "Máximo 80 caracteres."),
   tipoDocumental: z.string(),
-  area: z.string().trim().max(120, "Máximo 120 caracteres."),
   confidencialidad: z.string(),
   estado: z.enum(["ACTIVO", "ARCHIVADO", "ANULADO"]),
   expedienteId: z.string(),
@@ -135,7 +133,6 @@ export type MoveDocumentoFormValues = z.infer<typeof moveDocumentoSchema>;
 
 export const buscarDocumentosSchema = z.object({
   q: z.string().trim().max(200, "Máximo 200 caracteres."),
-  area: z.string().trim().max(120, "Máximo 120 caracteres."),
   tipoDocumental: z.string(),
   confidencialidad: z.string(),
   estado: z.string(),

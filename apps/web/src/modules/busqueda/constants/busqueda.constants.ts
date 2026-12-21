@@ -13,7 +13,6 @@ export const ALL_VALUE = "ALL";
 
 export const DEFAULT_BUSQUEDA_FORM_VALUES: BuscarDocumentosFormValues = {
   q: "",
-  area: "",
   tipoDocumental: ALL_VALUE,
   confidencialidad: ALL_VALUE,
   estado: ALL_VALUE,
@@ -57,7 +56,6 @@ export function buildBusquedaParams(
 
   return {
     q: values.q.trim() || undefined,
-    area: values.area.trim() || undefined,
     tipoDocumental:
       values.tipoDocumental !== ALL_VALUE ? values.tipoDocumental : undefined,
     confidencialidad:
@@ -92,16 +90,6 @@ export function buildActiveFilterChips(
       key: "q",
       label: "Texto",
       value: params.q,
-    });
-  }
-
-  if (params.area) {
-    chips.push({
-      id: "field:area",
-      kind: "field",
-      key: "area",
-      label: "Área",
-      value: params.area,
     });
   }
 
