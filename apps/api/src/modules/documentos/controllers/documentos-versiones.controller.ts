@@ -93,4 +93,24 @@ export class DocumentosVersionesController {
   ): Promise<AlfrescoVersionList> {
     return this.versionesService.listVersions(id, user);
   }
+
+  @Get(':id/versions/:versionId/download')
+  @ApiOperation({
+    summary: 'Descargar o visualizar una versión histórica específica desde Alfresco',
+  })
+  async downloadVersion(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('versionId') versionId: string,
+    @Query() query: DownloadAttachmentQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<StreamableFile> {
+    const attachment = query.attachment ?? true;
+    const downloaded = await this.versionesService.downloadVersion(
+      id,
+      versionId,
+      attachment,
+      user,
+    );
+    return buildStreamableFile({ ...downloaded, attachment });
+  }
 }

@@ -8,16 +8,22 @@ import {
   CodificacionController,
   DocumentosBusquedaController,
   DocumentosController,
+  DocumentosFlujoController,
   DocumentosOperacionesController,
   DocumentosVersionesController,
 } from './controllers';
+import { CatFlujoTransicion } from './entities/cat-flujo-transicion.entity';
 import { DocumentoAdjunto } from './entities/documento-adjunto.entity';
+import { DocumentoFlujoEvento } from './entities/documento-flujo-evento.entity';
+import { DocumentoHistorialResponsable } from './entities/documento-historial-responsable.entity';
+import { DocumentoRevision } from './entities/documento-revision.entity';
 import { Documento } from './entities/documento.entity';
 import {
   AlfrescoMetadatosSyncService,
   CodificacionService,
   DocumentosAccessService,
   DocumentosBusquedaService,
+  DocumentosFlujoService,
   DocumentosOperacionesService,
   DocumentosService,
   DocumentosVersionesService,
@@ -25,7 +31,14 @@ import {
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Documento, DocumentoAdjunto]),
+    TypeOrmModule.forFeature([
+      Documento,
+      DocumentoAdjunto,
+      CatFlujoTransicion,
+      DocumentoRevision,
+      DocumentoFlujoEvento,
+      DocumentoHistorialResponsable,
+    ]),
     AuthModule,
     AlfrescoModule,
     CatalogosModule,
@@ -36,6 +49,7 @@ import {
     CodificacionController,
     DocumentosBusquedaController,
     DocumentosOperacionesController,
+    DocumentosFlujoController,
     DocumentosVersionesController,
     DocumentosController,
   ],
@@ -44,6 +58,7 @@ import {
     CodificacionService,
     DocumentosAccessService,
     DocumentosService,
+    DocumentosFlujoService,
     DocumentosOperacionesService,
     DocumentosVersionesService,
     DocumentosBusquedaService,
@@ -53,6 +68,7 @@ import {
     CodificacionService,
     DocumentosAccessService,
     DocumentosService,
+    DocumentosFlujoService,
     DocumentosOperacionesService,
     DocumentosVersionesService,
     DocumentosBusquedaService,

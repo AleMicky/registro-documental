@@ -1,7 +1,7 @@
 import { ForbiddenException, Injectable, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { buildUpdateAudit } from '../../../common';
+import { buildCreateAudit, buildUpdateAudit } from '../../../common';
 import {
   AlfrescoService,
   type AlfrescoVersionList,
@@ -10,9 +10,13 @@ import {
 } from '../../../integrations/alfresco';
 import { AuditoriaService } from '../../auditoria';
 import type { AuthenticatedUser } from '../../auth';
+import { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
 import type { UploadNewVersionDto } from '../dto/version-documento.dto';
+import { DocumentoRevision } from '../entities/documento-revision.entity';
 import { Documento, DocumentoEstado } from '../entities/documento.entity';
 import { extractVersionLabel } from '../utils/documentos.helpers';
+import { AlfrescoMetadatosSyncService } from './alfresco-metadatos-sync.service';
+import { CodificacionService } from './codificacion.service';
 import { DocumentosAccessService } from './documentos-access.service';
 
 @Injectable()
@@ -23,6 +27,14 @@ export class DocumentosVersionesService {
     private readonly alfrescoService: AlfrescoService,
     private readonly accessService: DocumentosAccessService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
+    @Optional()
+    @InjectRepository(DocumentoRevision)
+    private readonly revisionRepo?: Repository<DocumentoRevision>,
+    @Optional() private readonly codificacionService?: CodificacionService,
+    @Optional()
+    private readonly parametrosService?: ParametrosRepositorioService,
+    @Optional()
+    private readonly alfrescoSyncService?: AlfrescoMetadatosSyncService,
   ) {}
 
   async download(
@@ -79,6 +91,31 @@ export class DocumentosVersionesService {
       { ownerUsername: documento.creadoPor },
     );
 
+    const revPrefijo =
+      (await this.parametrosService
+        ?.getValor('REVISION_PREFIJO', 'RV')
+        .catch(() => 'RV')) ?? 'RV';
+    const revDigitos =
+      (await this.parametrosService
+        ?.getNumero('REVISION_DIGITOS', 2)
+        .catch(() => 2)) ?? 2;
+
+    const currentRev =
+      documento.revision || `${revPrefijo}${'0'.repeat(revDigitos)}`;
+    const nextRev = this.codificacionService
+      ? this.codificacionService.nextRevision(currentRev, revPrefijo, revDigitos)
+      : `${revPrefijo}${String(Number.parseInt(currentRev.slice(revPrefijo.length), 10) + 1 || 1).padStart(revDigitos, '0')}`;
+
+    const nextName =
+      dto.nombreArchivo?.trim() ||
+      (documento.codigoBase && this.codificacionService
+        ? this.codificacionService.normalizarNombreArchivo(
+            documento.codigoBase,
+            nextRev,
+            file.originalname,
+          )
+        : undefined);
+
     const updatedNode = await this.alfrescoService.updateContent(
       documento.alfrescoNodeId,
       file.buffer,
@@ -86,7 +123,7 @@ export class DocumentosVersionesService {
         mimeType: file.mimetype,
         majorVersion: dto.majorVersion ?? false,
         comment: dto.comment?.trim(),
-        name: dto.nombreArchivo?.trim(),
+        name: nextName,
       },
     );
 
@@ -100,19 +137,49 @@ export class DocumentosVersionesService {
       updatedNode.properties,
       documento.versionLabel,
     );
+    documento.revision = nextRev;
+    if (documento.codigoBase) {
+      documento.codigo = `${documento.codigoBase}-${nextRev}`;
+    }
     if (updatedNode.path?.name) {
       documento.alfrescoPath = `${updatedNode.path.name}/${updatedNode.name}`;
     }
     Object.assign(documento, buildUpdateAudit(user));
 
     const saved = await this.documentoRepo.save(documento);
+
+    if (this.revisionRepo) {
+      await this.revisionRepo.save(
+        this.revisionRepo.create({
+          documentoId: saved.id,
+          revision: nextRev,
+          alfrescoVersionId: saved.versionLabel,
+          nombreArchivo: saved.nombreArchivo,
+          estado: saved.estado,
+          motivoCambio: dto.comment?.trim() || null,
+          responsable: saved.responsable,
+          esVigente: false,
+          ...buildCreateAudit(user),
+        }),
+      );
+    }
+
+    await this.alfrescoSyncService?.syncDocumentoFicha(saved, {
+      codigo: saved.expediente?.codigo,
+      titulo: saved.expediente?.titulo,
+    });
+
     await this.auditoriaService?.registrar({
       usuario: user.username,
       accion: 'DOCUMENTO_VERSIONADO',
       recursoTipo: 'DOCUMENTO',
       recursoId: saved.id,
       recursoNombre: saved.titulo,
-      detalle: { versionLabel: saved.versionLabel, comment: dto.comment },
+      detalle: {
+        versionLabel: saved.versionLabel,
+        revision: nextRev,
+        comment: dto.comment,
+      },
     });
     return saved;
   }
@@ -123,5 +190,35 @@ export class DocumentosVersionesService {
   ): Promise<AlfrescoVersionList> {
     const documento = await this.accessService.findOne(id, user);
     return this.alfrescoService.listVersions(documento.alfrescoNodeId);
+  }
+
+  async downloadVersion(
+    id: string,
+    versionId: string,
+    attachment = true,
+    user?: AuthenticatedUser,
+  ): Promise<DownloadedContent & { fileName: string }> {
+    const documento = await this.accessService.findOne(id, user);
+    const content = await this.alfrescoService.downloadVersionContent(
+      documento.alfrescoNodeId,
+      versionId,
+      attachment,
+    );
+
+    if (user) {
+      await this.auditoriaService?.registrar({
+        usuario: user.username,
+        accion: 'DOCUMENTO_VERSION_DESCARGADA',
+        recursoTipo: 'DOCUMENTO',
+        recursoId: documento.id,
+        recursoNombre: documento.titulo,
+        detalle: { versionId, alfrescoNodeId: documento.alfrescoNodeId },
+      });
+    }
+
+    return {
+      ...content,
+      fileName: content.fileName || `${versionId}-${documento.nombreArchivo}`,
+    };
   }
 }

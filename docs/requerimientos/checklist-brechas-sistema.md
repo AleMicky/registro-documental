@@ -87,16 +87,8 @@
 - [x] **Subida de nuevas versiones en Alfresco:** `PUT /documentos/:id/version` con comentario y control mayor/menor.
 - [x] **Listado de historial de versiones:** `GET /documentos/:id/versions`.
 - [x] **Bloqueo básico por estado:** Impide subir nuevas versiones si el documento está `ANULADO` o `ARCHIVADO` (salvo admin).
-- [ ] **❌ Falta — Motor de flujo de aprobación documental:**
-  - [ ] Transiciones controladas: `Carga (Borrador) → En revisión → Observado → Corregido → Aprobado → Vigente → Sustituido / Obsoleto / Rechazado / Archivado`.
-  - [ ] Registro de **observaciones** del revisor y respuestas/correcciones.
-  - [ ] Separación explícita entre estado **Aprobado** (requiere evidencia/registro formal) y **Vigente** (publicado para consulta oficial).
-  - [ ] Protección de documentos `APROBADO` / `VIGENTE` contra edición o eliminación por usuarios no autorizados.
-- [ ] **❌ Falta — Control de revisiones `RV00`, `RV01`, `RV02`...:**
-  - [ ] Cada revisión guarda fecha, responsable, motivo del cambio y registro de aprobación.
-  - [ ] Marcado inequívoco de cuál es la **última revisión aprobada y vigente**.
-  - [ ] Conservación obligatoria de revisiones anteriores (prohibir borrado físico de versiones históricas aprobadas).
-  - [ ] Descarga/visualización directa de cualquier versión histórica desde la API y UI (para usuarios autorizados).
+- [x] **Motor de flujo de aprobación documental parametrizable (`Sprint 3`):** Transiciones configuradas en `cat_flujo_transiciones` (`BORRADOR → EN_REVISION → OBSERVADO → CORREGIDO → APROBADO → VIGENTE → SUSTITUIDO / OBSOLETO / RECHAZADO / ARCHIVADO`), observaciones/evidencia condicional, separación `APROBADO` vs `VIGENTE` y sincronización automática con Alfresco (`ende:fichaDocumental`) y auditoría.
+- [x] **Control de revisiones `RV00`, `RV01`, `RV02`... (`Sprint 3`):** Historial inmutable en `documento_revisiones`, incremento parametrizado (`REVISION_PREFIJO` / `REVISION_DIGITOS`), marcado inequívoco de versión vigente (sustituyendo previas) y descarga de versiones históricas (`GET /documentos/:id/versions/:versionId/download`).
 
 ---
 

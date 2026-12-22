@@ -472,6 +472,46 @@ export class AlfrescoService {
     };
   }
 
+  async downloadVersionContent(
+    nodeId: string,
+    versionId: string,
+    attachment = true,
+  ): Promise<DownloadedContent> {
+    const targetId = this.resolveNodeId(nodeId);
+    const url = this.buildCoreUrl(
+      `/nodes/${encodeURIComponent(targetId)}/versions/${encodeURIComponent(versionId)}/content`,
+      { attachment },
+    );
+
+    const response = await this.executeFetch(url, {
+      method: 'GET',
+      headers: { Authorization: this.authHeader },
+    });
+
+    if (!response.ok) {
+      await this.throwMappedError(response);
+    }
+
+    const arrayBuffer = await response.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    const contentType =
+      response.headers.get('content-type') || 'application/octet-stream';
+    const contentDisposition = response.headers.get('content-disposition');
+    const contentLengthHeader = response.headers.get('content-length');
+    const parsedLength = contentLengthHeader
+      ? Number(contentLengthHeader)
+      : buffer.length;
+
+    return {
+      buffer,
+      contentType,
+      fileName: this.extractFileName(contentDisposition),
+      contentLength: Number.isFinite(parsedLength)
+        ? parsedLength
+        : buffer.length,
+    };
+  }
+
   async updateNode(
     nodeId: string,
     params: UpdateNodeParams,
