@@ -10,6 +10,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -42,9 +43,12 @@ export class EsquemaCodificacionController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Listar esquemas de codificación configurados' })
-  list(): Promise<CatEsquemaCodificacion[]> {
-    return this.service.list();
+  @ApiOperation({
+    summary:
+      'Listar esquemas de codificación configurados (opcionalmente filtrados por sitio + globales)',
+  })
+  list(@Query('siteId') siteId?: string): Promise<CatEsquemaCodificacion[]> {
+    return this.service.list(siteId);
   }
 
   @Post()

@@ -53,7 +53,7 @@ export function SitioParametrosTab({
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const esquemasQuery = useEsquemasCodificacionQuery(true);
+  const esquemasQuery = useEsquemasCodificacionQuery(true, siteId);
   const correlativosQuery = useSitioCorrelativosQuery(siteId);
   const upsertMutation = useUpsertSitioConfigMutation();
   const resetMutation = useResetSitioConfigMutation();

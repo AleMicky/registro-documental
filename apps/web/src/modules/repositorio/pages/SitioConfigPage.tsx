@@ -3,6 +3,7 @@ import {
   Building2,
   Check,
   Copy,
+  FileCode2,
   FolderLock,
   Mail,
   Pencil,
@@ -22,6 +23,7 @@ import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { useMiAccesoQuery } from "@/modules/seguridad";
 import { SitioCarpetasTab } from "../components/SitioCarpetasTab";
+import { SitioEstructuraCodigoTab } from "../components/SitioEstructuraCodigoTab";
 import { SitioFormDialog } from "../components/SitioFormDialog";
 import { SitioMetadatosTab } from "../components/SitioMetadatosTab";
 import { SitioMiembrosPanel } from "../components/SitioMiembrosPanel";
@@ -40,6 +42,7 @@ type SitioTabValue =
   | "carpetas"
   | "miembros"
   | "metadatos"
+  | "estructura"
   | "parametros"
   | "notificaciones";
 
@@ -47,6 +50,7 @@ const VALID_TABS: readonly SitioTabValue[] = [
   "carpetas",
   "miembros",
   "metadatos",
+  "estructura",
   "parametros",
   "notificaciones",
 ];
@@ -226,6 +230,13 @@ export function SitioConfigPage() {
                   Metadatos del Sitio
                 </TabsTrigger>
                 <TabsTrigger
+                  value="estructura"
+                  className="gap-1.5 px-3 text-xs"
+                >
+                  <FileCode2 className="size-3.5" />
+                  Estructura Código
+                </TabsTrigger>
+                <TabsTrigger
                   value="parametros"
                   className="gap-1.5 px-3 text-xs"
                 >
@@ -260,6 +271,20 @@ export function SitioConfigPage() {
 
             <TabsContent value="metadatos" className="mt-0 min-w-0">
               <SitioMetadatosTab sitio={sitio} />
+            </TabsContent>
+
+            <TabsContent value="estructura" className="mt-0 min-w-0">
+              {configQuery.isLoading ? (
+                <Skeleton className="h-72 w-full rounded-xl" />
+              ) : configQuery.isError ? (
+                <ErrorAlert message={getApiErrorMessage(configQuery.error)} />
+              ) : configQuery.data ? (
+                <SitioEstructuraCodigoTab
+                  siteId={sitio.id}
+                  siteTitle={sitio.title}
+                  detalle={configQuery.data}
+                />
+              ) : null}
             </TabsContent>
 
             <TabsContent value="parametros" className="mt-0 min-w-0">

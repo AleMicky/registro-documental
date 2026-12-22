@@ -26,6 +26,7 @@ export interface CatEsquemaCodificacionItem {
   prefijoRevision: string;
   digitosRevision: number;
   correlativoPorCarpeta: boolean;
+  siteId: string | null;
   segmentos: SegmentoCodificacionItem[];
   esPredeterminado: boolean;
   activo: boolean;
@@ -40,6 +41,7 @@ export interface CreateEsquemaCodificacionPayload {
   prefijoRevision?: string;
   digitosRevision?: number;
   correlativoPorCarpeta?: boolean;
+  siteId?: string | null;
   segmentos: SegmentoCodificacionItem[];
 }
 
@@ -61,11 +63,12 @@ export async function getEsquemaCodificacionActivo(): Promise<CatEsquemaCodifica
   return data ?? null;
 }
 
-export async function listEsquemasCodificacion(): Promise<
-  CatEsquemaCodificacionItem[]
-> {
+export async function listEsquemasCodificacion(
+  siteId?: string,
+): Promise<CatEsquemaCodificacionItem[]> {
   const { data } = await api.get<CatEsquemaCodificacionItem[]>(
     "/catalogos/esquema-codificacion",
+    { params: siteId ? { siteId } : undefined },
   );
   return data;
 }

@@ -51,6 +51,9 @@ export class CatEsquemaCodificacion extends AuditableEntity {
   @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
   segmentos: SegmentoCodificacion[];
 
+  @Column({ name: 'site_id', type: 'varchar', length: 120, nullable: true })
+  siteId: string | null;
+
   @Column({ name: 'es_predeterminado', type: 'boolean', default: false })
   esPredeterminado: boolean;
 

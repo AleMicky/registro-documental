@@ -13,7 +13,8 @@ import {
 export const esquemaCodificacionKeys = {
   all: ["catalogos", "esquema-codificacion"] as const,
   activo: ["catalogos", "esquema-codificacion", "activo"] as const,
-  list: ["catalogos", "esquema-codificacion", "list"] as const,
+  list: (siteId?: string) =>
+    ["catalogos", "esquema-codificacion", "list", siteId ?? "all"] as const,
 };
 
 export function useEsquemaCodificacionActivoQuery(enabled = true) {
@@ -25,10 +26,13 @@ export function useEsquemaCodificacionActivoQuery(enabled = true) {
   });
 }
 
-export function useEsquemasCodificacionQuery(enabled = true) {
+export function useEsquemasCodificacionQuery(
+  enabled = true,
+  siteId?: string,
+) {
   return useQuery({
-    queryKey: esquemaCodificacionKeys.list,
-    queryFn: listEsquemasCodificacion,
+    queryKey: esquemaCodificacionKeys.list(siteId),
+    queryFn: () => listEsquemasCodificacion(siteId),
     enabled,
     staleTime: 60_000,
   });

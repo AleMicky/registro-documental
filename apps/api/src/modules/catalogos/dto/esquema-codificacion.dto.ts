@@ -110,6 +110,16 @@ export class CreateEsquemaCodificacionDto {
   @IsBoolean()
   correlativoPorCarpeta?: boolean;
 
+  @ApiPropertyOptional({
+    description: 'Sitio Alfresco al que pertenece este esquema (null = global)',
+    maxLength: 120,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  siteId?: string | null;
+
   @ApiProperty({ type: [SegmentoCodificacionDto] })
   @IsArray()
   @ArrayMinSize(1)

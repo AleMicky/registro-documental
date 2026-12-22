@@ -6,7 +6,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import {
   buildCreateAudit,
   buildUpdateAudit,
@@ -76,7 +76,14 @@ export class EsquemaCodificacionService {
     @Optional() private readonly auditoriaService?: AuditoriaService,
   ) {}
 
-  list(): Promise<CatEsquemaCodificacion[]> {
+  list(siteId?: string): Promise<CatEsquemaCodificacion[]> {
+    const cleanSiteId = siteId?.trim();
+    if (cleanSiteId) {
+      return this.repo.find({
+        where: [{ siteId: cleanSiteId }, { siteId: IsNull() }],
+        order: { esPredeterminado: 'DESC', nombre: 'ASC' },
+      });
+    }
     return this.repo.find({
       order: { esPredeterminado: 'DESC', nombre: 'ASC' },
     });
@@ -117,6 +124,7 @@ export class EsquemaCodificacionService {
         prefijoRevision: dto.prefijoRevision?.trim().toUpperCase() || 'RV',
         digitosRevision: dto.digitosRevision ?? 2,
         correlativoPorCarpeta: dto.correlativoPorCarpeta ?? false,
+        siteId: dto.siteId?.trim() || null,
         segmentos,
         esPredeterminado: false,
         activo: true,
