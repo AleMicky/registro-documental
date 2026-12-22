@@ -4,6 +4,7 @@ import { AlfrescoModule } from '../../integrations/alfresco';
 import { AuthModule } from '../auth';
 import { CatalogosModule } from '../catalogos';
 import { ExpedientesModule } from '../expedientes';
+import { RepositorioModule } from '../repositorio';
 import { SeguridadModule } from '../seguridad';
 import {
   CodificacionController,
@@ -44,6 +45,7 @@ import {
     AlfrescoModule,
     CatalogosModule,
     ExpedientesModule,
+    RepositorioModule,
     SeguridadModule,
   ],
   controllers: [

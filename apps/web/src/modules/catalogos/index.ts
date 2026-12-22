@@ -1,5 +1,11 @@
 export {
   useApplyPlantillaMutation,
+  useCamposDocumentoQuery,
+  useEspecialidadesQuery,
+  useEstadosDocumentalesQuery,
+  useEtapasQuery,
+  useNivelesConfidencialidadQuery,
+  usePalabrasClaveQuery,
   usePlantillasQuery,
   useRetencionAlertasQuery,
   useTiposDocumentalesQuery,
@@ -9,5 +15,6 @@ export {
   type ApplyPlantillaFormValues,
   applyPlantillaFormSchema,
 } from "./schemas/plantillas.schema";
+export type { CatCampoDocumentoItem } from "./services/campos-documento.service";
 export { sugerirCodigoDocumental } from "./services/tipos-documentales.service";
 export * from "./types";

@@ -6,6 +6,7 @@ import {
   IsDateString,
   IsEnum,
   IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
   MaxLength,
@@ -16,6 +17,7 @@ import {
 } from '../entities/documento.entity';
 import {
   parseBooleanInput,
+  parseJsonObjectInput,
   parseStringArrayInput,
 } from '../utils/metadatos-transform.util';
 
@@ -137,4 +139,14 @@ export class UpdateDocumentoDto {
   @IsNotEmpty({ message: 'El nombre de archivo no puede estar vacío.' })
   @MaxLength(255)
   nombreArchivo?: string;
+
+  @ApiPropertyOptional({
+    description: 'Metadatos dinámicos parametrizables del documento',
+    type: 'object',
+    additionalProperties: true,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseJsonObjectInput(value))
+  @IsObject()
+  metadatosExtra?: Record<string, unknown>;
 }

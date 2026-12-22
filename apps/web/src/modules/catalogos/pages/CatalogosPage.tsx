@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Settings2,
   ShieldAlert,
+  SlidersHorizontal,
   Tags,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -24,6 +25,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useMiAccesoQuery } from "@/modules/seguridad";
+import { CamposDocumentoTab } from "../components/CamposDocumentoTab";
 import { EspecialidadesTab } from "../components/EspecialidadesTab";
 import { EtapasTab } from "../components/EtapasTab";
 import { FormatosArchivoTab } from "../components/FormatosArchivoTab";
@@ -45,6 +47,7 @@ type CatalogoTabValue =
   | "palabras-clave"
   | "formatos"
   | "matriz"
+  | "campos"
   | "parametros"
   | "plantillas";
 
@@ -55,6 +58,7 @@ const VALID_TABS: readonly CatalogoTabValue[] = [
   "palabras-clave",
   "formatos",
   "matriz",
+  "campos",
   "parametros",
   "plantillas",
 ];
@@ -266,6 +270,11 @@ export function CatalogosPage() {
                 <span>Matriz Codificación</span>
               </TabsTrigger>
 
+              <TabsTrigger value="campos" className="gap-1.5 px-3 text-xs">
+                <SlidersHorizontal className="size-3.5" />
+                <span>Campos y Metadatos</span>
+              </TabsTrigger>
+
               <TabsTrigger value="parametros" className="gap-1.5 px-3 text-xs">
                 <Settings2 className="size-3.5" />
                 <span>Parámetros</span>
@@ -305,6 +314,10 @@ export function CatalogosPage() {
 
           <TabsContent value="matriz" className="mt-0">
             <MatrizCodificacionTab />
+          </TabsContent>
+
+          <TabsContent value="campos" className="mt-0">
+            <CamposDocumentoTab />
           </TabsContent>
 
           <TabsContent value="parametros" className="mt-0">

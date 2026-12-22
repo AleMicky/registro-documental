@@ -20,6 +20,7 @@ import {
   Plus,
   RotateCcw,
   Save,
+  Tags,
   Trash2,
   User,
   Users,
@@ -101,6 +102,7 @@ import {
   AuthorityAutocomplete,
   type AuthorityAutocompleteOption,
 } from "./AuthorityAutocomplete";
+import { CarpetaMetadatosPanel } from "./CarpetaMetadatosPanel";
 import { FolderFormDialog } from "./FolderFormDialog";
 
 interface SelectedRepoFolder {
@@ -372,6 +374,7 @@ export function CarpetasPermisosTab({
 
   const [draft, setDraft] = useState<PermissionsDraft | null>(null);
   const [showInherited, setShowInherited] = useState(true);
+  const [folderSubTab, setFolderSubTab] = useState<"acl" | "metadatos">("acl");
 
   const selectFolder = (folder: SelectedRepoFolder | null) => {
     setManualSelection({
@@ -1099,7 +1102,42 @@ export function CarpetasPermisosTab({
               </CardContent>
             </Card>
 
-            {permissionsQuery.isLoading ? (
+            {/* Sub-navegación de la carpeta seleccionada: Permisos ACL vs Metadatos */}
+            <div className="flex items-center gap-1 rounded-lg bg-muted/70 p-1 w-fit">
+              <button
+                type="button"
+                onClick={() => setFolderSubTab("acl")}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                  folderSubTab === "acl"
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <FolderLock className="size-3.5" />
+                Permisos ACL
+              </button>
+              <button
+                type="button"
+                onClick={() => setFolderSubTab("metadatos")}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                  folderSubTab === "metadatos"
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Tags className="size-3.5" />
+                Metadatos
+              </button>
+            </div>
+
+            {folderSubTab === "metadatos" ? (
+              <CarpetaMetadatosPanel
+                nodeId={selectedFolder.nodeId}
+                folderName={permissionsQuery.data?.name ?? selectedFolder.label}
+              />
+            ) : permissionsQuery.isLoading ? (
               <div className="space-y-3">
                 <Skeleton className="h-20 w-full rounded-xl" />
                 <Skeleton className="h-64 w-full rounded-xl" />

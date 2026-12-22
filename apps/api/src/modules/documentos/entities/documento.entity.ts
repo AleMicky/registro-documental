@@ -134,6 +134,13 @@ export class Documento extends AuditableEntity {
   proyectosRelacionados: string[];
 
   @Column({
+    name: 'metadatos_extra',
+    type: 'jsonb',
+    default: () => "'{}'::jsonb",
+  })
+  metadatosExtra: Record<string, unknown>;
+
+  @Column({
     name: 'alfresco_consulta_node_id',
     type: 'varchar',
     length: 128,

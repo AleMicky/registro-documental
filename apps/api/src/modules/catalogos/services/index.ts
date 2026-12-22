@@ -1,3 +1,4 @@
+export { CamposDocumentoService } from './campos-documento.service';
 export { EspecialidadesService } from './especialidades.service';
 export { EstadosDocumentalesService } from './estados-documentales.service';
 export { EtapasService } from './etapas.service';

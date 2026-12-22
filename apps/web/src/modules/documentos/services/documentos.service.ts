@@ -66,6 +66,12 @@ export async function createDocumento(
       JSON.stringify(payload.proyectosRelacionados),
     );
   }
+  if (
+    payload.metadatosExtra &&
+    Object.keys(payload.metadatosExtra).length > 0
+  ) {
+    formData.append("metadatosExtra", JSON.stringify(payload.metadatosExtra));
+  }
 
   const { data } = await api.post<Documento>("/documentos", formData, {
     headers: { "Content-Type": "multipart/form-data" },

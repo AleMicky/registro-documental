@@ -27,7 +27,7 @@ export const documentoFichaSchema = z.object({
   especialidadCodigo: z.string().optional(),
   etapaCodigo: z.string().optional(),
   confidencialidad: z.string(),
-  estado: z.enum(["ACTIVO", "ARCHIVADO", "ANULADO"]),
+  estado: z.string().min(1),
   expedienteId: z.string(),
   descripcion: z.string().trim().max(2000, "Máximo 2000 caracteres."),
   fechaDocumento: z.string().optional(),
@@ -43,6 +43,7 @@ export const documentoFichaSchema = z.object({
     .optional(),
   palabrasClave: z.array(z.string()).optional(),
   proyectosRelacionadosTexto: z.string().trim().max(300).optional(),
+  metadatosExtra: z.record(z.string(), z.string()).optional(),
 });
 
 export type DocumentoFichaFormValues = z.infer<typeof documentoFichaSchema>;

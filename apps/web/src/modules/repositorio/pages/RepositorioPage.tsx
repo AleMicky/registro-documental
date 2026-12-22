@@ -143,7 +143,7 @@ export function RepositorioPage() {
 
               <TabsTrigger value="permisos" className="gap-1.5 px-3 text-xs">
                 <FolderLock className="size-3.5" />
-                <span>Carpetas y ACL</span>
+                <span>Carpetas, ACL y Metadatos</span>
               </TabsTrigger>
 
               <TabsTrigger value="papelera" className="gap-1.5 px-3 text-xs">

@@ -1,0 +1,208 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { type FindOptionsWhere, Repository } from 'typeorm';
+import {
+  buildCreateAudit,
+  buildUpdateAudit,
+  resolveActor,
+  type AuditActor,
+} from '../../../common';
+import {
+  AlfrescoCmmService,
+  type CmmSyncResult,
+} from '../../../integrations/alfresco';
+import { AuditoriaService } from '../../auditoria';
+import type {
+  CreateCampoDocumentoDto,
+  UpdateCampoDocumentoDto,
+} from '../dto/campos-documento.dto';
+import { CatCampoDocumento } from '../entities/cat-campo-documento.entity';
+import { ParametrosRepositorioService } from './parametros-repositorio.service';
+
+export interface CampoDocumentoWithSync extends CatCampoDocumento {
+  alfrescoSync?: CmmSyncResult;
+}
+
+@Injectable()
+export class CamposDocumentoService {
+  constructor(
+    @InjectRepository(CatCampoDocumento)
+    private readonly repo: Repository<CatCampoDocumento>,
+    @Optional() private readonly auditoriaService?: AuditoriaService,
+    @Optional() private readonly alfrescoCmmService?: AlfrescoCmmService,
+    @Optional()
+    private readonly parametrosService?: ParametrosRepositorioService,
+  ) {}
+
+  list(
+    soloActivos = false,
+    ambito?: 'DOCUMENTO' | 'CARPETA',
+  ): Promise<CatCampoDocumento[]> {
+    const where: FindOptionsWhere<CatCampoDocumento> = {};
+    if (soloActivos) where.activo = true;
+    if (ambito) where.ambito = ambito;
+
+    return this.repo.find({
+      where: Object.keys(where).length > 0 ? where : undefined,
+      order: { ambito: 'ASC', orden: 'ASC', etiqueta: 'ASC' },
+    });
+  }
+
+  async create(
+    dto: CreateCampoDocumentoDto,
+    user: AuditActor,
+  ): Promise<CampoDocumentoWithSync> {
+    const clave = dto.clave.trim();
+    const existing = await this.repo.findOne({ where: { clave } });
+    if (existing) {
+      throw new ConflictException(
+        `Ya existe un campo de metadatos con la clave "${clave}".`,
+      );
+    }
+
+    const saved = await this.repo.save(
+      this.repo.create({
+        clave,
+        etiqueta: dto.etiqueta.trim(),
+        alfrescoPropiedad: dto.alfrescoPropiedad.trim(),
+        ambito: dto.ambito ?? 'DOCUMENTO',
+        tipoControl: dto.tipoControl ?? 'TEXTO',
+        catalogoFuente: dto.catalogoFuente?.trim() || null,
+        grupo: dto.grupo?.trim().toUpperCase() || 'METADATOS',
+        visiblePorDefecto: dto.visiblePorDefecto ?? true,
+        obligatorioPorDefecto: dto.obligatorioPorDefecto ?? false,
+        orden: dto.orden ?? 100,
+        esSistema: false,
+        activo: true,
+        ...buildCreateAudit(user),
+      }),
+    );
+
+    const alfrescoSync = await this.syncEntityWithAlfresco(saved);
+
+    await this.auditoriaService?.registrar({
+      usuario: resolveActor(user),
+      accion: 'CAMPO_DOCUMENTO_CREADO',
+      recursoTipo: 'CATALOGO',
+      recursoId: saved.id,
+      recursoNombre: `${saved.clave} (${saved.alfrescoPropiedad})`,
+      detalle: alfrescoSync ? { alfrescoSync } : undefined,
+    });
+
+    return { ...saved, alfrescoSync };
+  }
+
+  async update(
+    id: string,
+    dto: UpdateCampoDocumentoDto,
+    user: AuditActor,
+  ): Promise<CatCampoDocumento> {
+    const existing = await this.repo.findOne({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`Campo de documento ${id} no encontrado.`);
+    }
+
+    if (dto.etiqueta !== undefined) existing.etiqueta = dto.etiqueta.trim();
+    if (dto.alfrescoPropiedad !== undefined) {
+      existing.alfrescoPropiedad = dto.alfrescoPropiedad.trim();
+    }
+    if (dto.ambito !== undefined) existing.ambito = dto.ambito;
+    if (dto.tipoControl !== undefined) existing.tipoControl = dto.tipoControl;
+    if (dto.catalogoFuente !== undefined) {
+      existing.catalogoFuente = dto.catalogoFuente?.trim() || null;
+    }
+    if (dto.visiblePorDefecto !== undefined) {
+      existing.visiblePorDefecto = dto.visiblePorDefecto;
+    }
+    if (dto.obligatorioPorDefecto !== undefined) {
+      existing.obligatorioPorDefecto = dto.obligatorioPorDefecto;
+    }
+    if (dto.orden !== undefined) existing.orden = dto.orden;
+    if (dto.activo !== undefined) existing.activo = dto.activo;
+    Object.assign(existing, buildUpdateAudit(user));
+
+    const saved = await this.repo.save(existing);
+    await this.auditoriaService?.registrar({
+      usuario: resolveActor(user),
+      accion: 'CAMPO_DOCUMENTO_ACTUALIZADO',
+      recursoTipo: 'CATALOGO',
+      recursoId: saved.id,
+      recursoNombre: `${saved.clave} (${saved.alfrescoPropiedad})`,
+    });
+    return saved;
+  }
+
+  async syncToAlfresco(
+    id: string,
+    user: AuditActor,
+  ): Promise<CmmSyncResult> {
+    const existing = await this.repo.findOne({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`Campo de documento ${id} no encontrado.`);
+    }
+
+    const result = await this.syncEntityWithAlfresco(existing);
+    await this.auditoriaService?.registrar({
+      usuario: resolveActor(user),
+      accion: 'CAMPO_DOCUMENTO_SYNC_ALFRESCO',
+      recursoTipo: 'CATALOGO',
+      recursoId: existing.id,
+      recursoNombre: `${existing.clave} (${existing.alfrescoPropiedad})`,
+      detalle: { synced: result.synced, message: result.message },
+    });
+    return result;
+  }
+
+  private async syncEntityWithAlfresco(
+    campo: CatCampoDocumento,
+  ): Promise<CmmSyncResult> {
+    if (!this.alfrescoCmmService) {
+      return {
+        synced: false,
+        message: 'Servicio Alfresco CMM no configurado.',
+      };
+    }
+
+    const modelName = await this.getParam(
+      'ALFRESCO_CMM_MODEL_NAME',
+      'endeDinamico',
+    );
+    const namespaceUri = await this.getParam(
+      'ALFRESCO_CMM_NAMESPACE_URI',
+      'http://www.endeandina.bo/model/dinamico/1.0',
+    );
+    const prefix = await this.getParam('ALFRESCO_CMM_PREFIX', 'endedin');
+    const aspectParamKey =
+      campo.ambito === 'CARPETA'
+        ? 'ALFRESCO_CMM_ASPECT_CARPETA'
+        : 'ALFRESCO_CMM_ASPECT_DOCUMENTO';
+    const aspectFallback =
+      campo.ambito === 'CARPETA'
+        ? `${prefix}:metadatosExtraCarpeta`
+        : `${prefix}:metadatosExtraDocumento`;
+    const aspectName = await this.getParam(aspectParamKey, aspectFallback);
+
+    return this.alfrescoCmmService.ensurePropertyInCustomModel({
+      modelName,
+      namespaceUri,
+      prefix,
+      aspectName,
+      propertyName: campo.alfrescoPropiedad,
+      title: campo.etiqueta,
+      tipoControl: campo.tipoControl,
+    });
+  }
+
+  private async getParam(clave: string, fallback: string): Promise<string> {
+    return (
+      (await this.parametrosService
+        ?.getValor(clave, fallback)
+        .catch(() => fallback)) ?? fallback
+    );
+  }
+}

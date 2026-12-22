@@ -9,13 +9,16 @@ import { Expediente } from '../expedientes/entities/expediente.entity';
 import { SeguridadModule } from '../seguridad';
 import {
   AutoridadesController,
+  CarpetaMetadatosController,
   NodosController,
   PapeleraController,
   SistemaController,
   SitiosController,
 } from './controllers';
+import { CarpetaMetadatosConfig } from './entities';
 import {
   AutoridadesService,
+  CarpetaMetadatosService,
   NodosService,
   PapeleraService,
   SistemaService,
@@ -24,7 +27,7 @@ import {
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Documento, Expediente]),
+    TypeOrmModule.forFeature([Documento, Expediente, CarpetaMetadatosConfig]),
     AuthModule,
     AlfrescoModule,
     KeycloakAdminModule,
@@ -34,6 +37,7 @@ import {
   controllers: [
     SitiosController,
     NodosController,
+    CarpetaMetadatosController,
     AutoridadesController,
     PapeleraController,
     SistemaController,
@@ -41,6 +45,7 @@ import {
   providers: [
     SitiosService,
     NodosService,
+    CarpetaMetadatosService,
     AutoridadesService,
     PapeleraService,
     SistemaService,
@@ -48,6 +53,7 @@ import {
   exports: [
     SitiosService,
     NodosService,
+    CarpetaMetadatosService,
     AutoridadesService,
     PapeleraService,
     SistemaService,

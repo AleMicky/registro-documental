@@ -1,0 +1,98 @@
+import { api } from "@/lib/api";
+
+export type CampoAmbito = "DOCUMENTO" | "CARPETA";
+
+export interface CatCampoDocumentoItem {
+  id: string;
+  clave: string;
+  etiqueta: string;
+  alfrescoPropiedad: string;
+  ambito: CampoAmbito;
+  tipoControl: string;
+  catalogoFuente: string | null;
+  grupo: string;
+  visiblePorDefecto: boolean;
+  obligatorioPorDefecto: boolean;
+  orden: number;
+  esSistema: boolean;
+  activo: boolean;
+}
+
+export interface CmmSyncResult {
+  synced: boolean;
+  message: string;
+}
+
+export interface CampoDocumentoWithSync extends CatCampoDocumentoItem {
+  alfrescoSync?: CmmSyncResult;
+}
+
+export interface CreateCampoDocumentoPayload {
+  clave: string;
+  etiqueta: string;
+  alfrescoPropiedad: string;
+  ambito?: CampoAmbito;
+  tipoControl?: string;
+  catalogoFuente?: string | null;
+  grupo?: string;
+  visiblePorDefecto?: boolean;
+  obligatorioPorDefecto?: boolean;
+  orden?: number;
+}
+
+export interface UpdateCampoDocumentoPayload {
+  etiqueta?: string;
+  alfrescoPropiedad?: string;
+  ambito?: CampoAmbito;
+  tipoControl?: string;
+  catalogoFuente?: string | null;
+  visiblePorDefecto?: boolean;
+  obligatorioPorDefecto?: boolean;
+  orden?: number;
+  activo?: boolean;
+}
+
+export async function listCamposDocumento(
+  soloActivos = true,
+  ambito?: CampoAmbito,
+): Promise<CatCampoDocumentoItem[]> {
+  const params: Record<string, unknown> = {};
+  if (soloActivos) params.soloActivos = true;
+  if (ambito) params.ambito = ambito;
+
+  const { data } = await api.get<CatCampoDocumentoItem[]>(
+    "/catalogos/campos-documento",
+    { params: Object.keys(params).length > 0 ? params : undefined },
+  );
+  return data;
+}
+
+export async function createCampoDocumento(
+  payload: CreateCampoDocumentoPayload,
+): Promise<CampoDocumentoWithSync> {
+  const { data } = await api.post<CampoDocumentoWithSync>(
+    "/catalogos/campos-documento",
+    payload,
+  );
+  return data;
+}
+
+export async function updateCampoDocumento(
+  id: string,
+  payload: UpdateCampoDocumentoPayload,
+): Promise<CatCampoDocumentoItem> {
+  const { data } = await api.patch<CatCampoDocumentoItem>(
+    `/catalogos/campos-documento/${encodeURIComponent(id)}`,
+    payload,
+  );
+  return data;
+}
+
+export async function syncCampoDocumentoToAlfresco(
+  id: string,
+): Promise<CmmSyncResult> {
+  const { data } = await api.post<CmmSyncResult>(
+    `/catalogos/campos-documento/${encodeURIComponent(id)}/sync-alfresco`,
+  );
+  return data;
+}

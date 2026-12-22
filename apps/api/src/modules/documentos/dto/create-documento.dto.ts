@@ -6,6 +6,7 @@ import {
   IsDateString,
   IsEnum,
   IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -14,6 +15,7 @@ import {
 import { DocumentoConfidencialidad } from '../entities/documento.entity';
 import {
   parseBooleanInput,
+  parseJsonObjectInput,
   parseStringArrayInput,
 } from '../utils/metadatos-transform.util';
 
@@ -170,4 +172,15 @@ export class CreateDocumentoDto {
   @IsOptional()
   @IsString()
   comment?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Valores de campos dinámicos creados en cat_campos_documento (JSON)',
+    type: 'object',
+    additionalProperties: true,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseJsonObjectInput(value))
+  @IsObject()
+  metadatosExtra?: Record<string, unknown>;
 }

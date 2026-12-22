@@ -1,3 +1,4 @@
+export { CamposDocumentoController } from './campos-documento.controller';
 export { EspecialidadesController } from './especialidades.controller';
 export { EstadosDocumentalesController } from './estados-documentales.controller';
 export { EtapasController } from './etapas.controller';

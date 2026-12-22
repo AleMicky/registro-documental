@@ -1,5 +1,6 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { AlfrescoService } from '../../../integrations/alfresco';
+import { CamposDocumentoService } from '../../catalogos/services/campos-documento.service';
 import { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
 import type { Documento } from '../entities/documento.entity';
 
@@ -11,6 +12,8 @@ export class AlfrescoMetadatosSyncService {
     private readonly alfrescoService: AlfrescoService,
     @Optional()
     private readonly parametrosService?: ParametrosRepositorioService,
+    @Optional()
+    private readonly camposDocumentoService?: CamposDocumentoService,
   ) {}
 
   async syncDocumentoFicha(
@@ -90,17 +93,75 @@ export class AlfrescoMetadatosSyncService {
         documento.proyectosRelacionados;
     }
 
+    const aspectNames = [aspectName];
+    const hasExtraSynced = await this.appendDynamicProperties(
+      documento.metadatosExtra,
+      properties,
+    );
+    if (hasExtraSynced) {
+      const dynamicAspect =
+        (await this.parametrosService
+          ?.getValor(
+            'ALFRESCO_CMM_ASPECT_DOCUMENTO',
+            'endedin:metadatosExtraDocumento',
+          )
+          .catch(() => 'endedin:metadatosExtraDocumento')) ??
+        'endedin:metadatosExtraDocumento';
+      if (!aspectNames.includes(dynamicAspect)) {
+        aspectNames.push(dynamicAspect);
+      }
+    }
+
     try {
       await this.alfrescoService.updateNode(documento.alfrescoNodeId, {
-        aspectNames: [aspectName],
+        aspectNames,
         properties,
       });
     } catch (error) {
       this.logger.warn(
-        `No se pudieron sincronizar metadatos ${aspectName} en Alfresco para nodo ${documento.alfrescoNodeId}: ${
+        `No se pudieron sincronizar metadatos ${aspectNames.join(', ')} en Alfresco para nodo ${documento.alfrescoNodeId}: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
     }
+  }
+
+  private async appendDynamicProperties(
+    metadatosExtra: Record<string, unknown> | undefined,
+    targetProperties: Record<string, unknown>,
+  ): Promise<boolean> {
+    if (!metadatosExtra || !this.camposDocumentoService) return false;
+    const campos = await this.camposDocumentoService
+      .list(true, 'DOCUMENTO')
+      .catch(() => []);
+    const dynamicCampos = campos.filter((c) => !c.esSistema);
+    if (dynamicCampos.length === 0) return false;
+
+    let added = false;
+    for (const campo of dynamicCampos) {
+      const raw = metadatosExtra[campo.clave];
+      if (raw === undefined || raw === null || raw === '') continue;
+
+      if (campo.tipoControl === 'LISTA') {
+        const list = Array.isArray(raw)
+          ? raw.map((v) => String(v).trim()).filter(Boolean)
+          : String(raw)
+              .split(',')
+              .map((v) => v.trim())
+              .filter(Boolean);
+        if (list.length > 0) {
+          targetProperties[campo.alfrescoPropiedad] = list;
+          added = true;
+        }
+      } else {
+        const strVal = String(raw).trim();
+        if (strVal) {
+          targetProperties[campo.alfrescoPropiedad] = strVal;
+          added = true;
+        }
+      }
+    }
+
+    return added;
   }
 }

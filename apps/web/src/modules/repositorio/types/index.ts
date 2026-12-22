@@ -1,4 +1,5 @@
 export * from "./autoridades.types";
+export * from "./carpeta-metadatos.types";
 export * from "./common.types";
 export * from "./nodos.types";
 export * from "./papelera.types";

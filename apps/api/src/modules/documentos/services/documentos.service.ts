@@ -22,6 +22,7 @@ import {
 import { AuditoriaService } from '../../auditoria';
 import type { AuthenticatedUser } from '../../auth';
 import { ExpedienteEstado, ExpedientesService } from '../../expedientes';
+import { CarpetaMetadatosService } from '../../repositorio';
 import type { CreateDocumentoDto } from '../dto/create-documento.dto';
 import type { ListDocumentosQueryDto } from '../dto/list-documentos.dto';
 import type { UpdateDocumentoDto } from '../dto/update-documento.dto';
@@ -49,6 +50,8 @@ export class DocumentosService {
     @Optional() private readonly codificacionService?: CodificacionService,
     @Optional()
     private readonly alfrescoSyncService?: AlfrescoMetadatosSyncService,
+    @Optional()
+    private readonly carpetaMetadatosService?: CarpetaMetadatosService,
   ) {}
 
   async create(
@@ -118,19 +121,54 @@ export class DocumentosService {
       targetRelativePath = `Documentos/${currentYear}`;
     }
 
+    const folderMetaDefaults =
+      targetParentId && this.carpetaMetadatosService
+        ? await this.carpetaMetadatosService
+            .getEffectiveConfig(targetParentId)
+            .catch(() => null)
+        : null;
+
+    const resolvedTipoDocumental =
+      dto.tipoDocumental?.trim().toUpperCase() ||
+      folderMetaDefaults?.defaultTipoDocumental?.trim().toUpperCase() ||
+      null;
+    const resolvedEspecialidadCodigo =
+      dto.especialidadCodigo?.trim().toUpperCase() ||
+      folderMetaDefaults?.defaultEspecialidadCodigo?.trim().toUpperCase() ||
+      null;
+    const resolvedEtapaCodigo =
+      dto.etapaCodigo?.trim().toUpperCase() ||
+      folderMetaDefaults?.defaultEtapaCodigo?.trim().toUpperCase() ||
+      null;
+    const resolvedConfidencialidad =
+      dto.confidencialidad ??
+      (folderMetaDefaults?.defaultConfidencialidad as DocumentoConfidencialidad | null) ??
+      null;
+    const resolvedEstado =
+      (folderMetaDefaults?.defaultEstado as DocumentoEstado | null) ??
+      DocumentoEstado.ACTIVO;
+    const resolvedResponsable =
+      dto.responsable?.trim() ||
+      folderMetaDefaults?.defaultResponsable?.trim() ||
+      user.username;
+    const resolvedPalabrasClave =
+      dto.palabrasClave && dto.palabrasClave.length > 0
+        ? dto.palabrasClave
+        : (folderMetaDefaults?.defaultPalabrasClave ?? []);
+
     if (
       !codigo &&
       this.codificacionService &&
       proyectoCodigo &&
-      dto.etapaCodigo &&
-      dto.especialidadCodigo &&
-      dto.tipoDocumental
+      resolvedEtapaCodigo &&
+      resolvedEspecialidadCodigo &&
+      resolvedTipoDocumental
     ) {
       const generated = await this.codificacionService.reservarCodigo({
         proyectoCodigo,
-        etapaCodigo: dto.etapaCodigo,
-        especialidadCodigo: dto.especialidadCodigo,
-        tipoDocumentalCodigo: dto.tipoDocumental,
+        etapaCodigo: resolvedEtapaCodigo,
+        especialidadCodigo: resolvedEspecialidadCodigo,
+        tipoDocumentalCodigo: resolvedTipoDocumental,
       });
       codigoBase = generated.codigoBase;
       revision = generated.revision;
@@ -181,22 +219,26 @@ export class DocumentosService {
       codigoOrigen: dto.codigoOrigen?.trim() || null,
       titulo: dto.titulo.trim(),
       descripcion: dto.descripcion?.trim() ?? null,
-      tipoDocumental: dto.tipoDocumental?.trim().toUpperCase() ?? null,
-      especialidadCodigo: dto.especialidadCodigo?.trim().toUpperCase() ?? null,
-      etapaCodigo: dto.etapaCodigo?.trim().toUpperCase() ?? null,
-      confidencialidad: dto.confidencialidad ?? null,
+      tipoDocumental: resolvedTipoDocumental,
+      especialidadCodigo: resolvedEspecialidadCodigo,
+      etapaCodigo: resolvedEtapaCodigo,
+      confidencialidad: resolvedConfidencialidad,
       fechaDocumento: dto.fechaNoIdentificada
         ? null
         : (dto.fechaDocumento ?? null),
       fechaNoIdentificada: dto.fechaNoIdentificada ?? false,
-      responsable: dto.responsable?.trim() || user.username,
+      responsable: resolvedResponsable,
       elaboro: dto.elaboro?.trim() || null,
       reviso: dto.reviso ?? [],
       aprobo: dto.aprobo?.trim() || null,
       evidenciaAprobacion: dto.evidenciaAprobacion?.trim() || null,
       formatoExtension,
-      palabrasClave: dto.palabrasClave ?? [],
+      palabrasClave: resolvedPalabrasClave,
       proyectosRelacionados: dto.proyectosRelacionados ?? [],
+      metadatosExtra: {
+        ...(folderMetaDefaults?.valoresPorDefecto ?? {}),
+        ...(dto.metadatosExtra ?? {}),
+      },
       nombreArchivo: uploadedNode.name,
       mimeType:
         uploadedNode.content?.mimeType ||
@@ -206,7 +248,7 @@ export class DocumentosService {
       alfrescoNodeId: uploadedNode.id,
       alfrescoPath,
       versionLabel,
-      estado: DocumentoEstado.ACTIVO,
+      estado: resolvedEstado,
       ...buildCreateAudit(user),
     });
 
@@ -427,6 +469,12 @@ export class DocumentosService {
     }
     if (dto.proyectosRelacionados !== undefined) {
       documento.proyectosRelacionados = dto.proyectosRelacionados;
+    }
+    if (dto.metadatosExtra !== undefined) {
+      documento.metadatosExtra = {
+        ...(documento.metadatosExtra ?? {}),
+        ...dto.metadatosExtra,
+      };
     }
 
     Object.assign(documento, buildUpdateAudit(user));

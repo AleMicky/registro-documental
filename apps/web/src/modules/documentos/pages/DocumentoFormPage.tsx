@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ArrowLeft, Tags } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import {
   useLocation,
@@ -13,9 +13,16 @@ import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api";
 import {
   sugerirCodigoDocumental,
+  useCamposDocumentoQuery,
   useTiposDocumentalesQuery,
 } from "@/modules/catalogos";
 import { type Expediente, useExpedientesSelectorQuery } from "@/modules/expedientes";
+import { useCarpetaMetadatosEfectivaQuery } from "@/modules/repositorio";
+import {
+  applyFolderDefaultsToForm,
+  findMissingFolderRequiredFields,
+} from "../components/form/carpeta-defaults.util";
+import { DocumentoMetadatosDinamicosSection } from "../components/form/DocumentoMetadatosDinamicosSection";
 import {
   DocumentoPreviewDialog,
   type PreviewDocumentTarget,
@@ -48,6 +55,7 @@ import {
 import type {
   Documento,
   DocumentoConfidencialidad,
+  DocumentoEstado,
   FolderDocumentItem,
   SelectedSpaceFolder,
 } from "../types";
@@ -99,6 +107,16 @@ function DocumentoFormWorkspace({
 
   const tiposQuery = useTiposDocumentalesQuery(true);
   const catalogTipos = useMemo(() => tiposQuery.data ?? [], [tiposQuery.data]);
+  const camposDocQuery = useCamposDocumentoQuery(true, true, "DOCUMENTO");
+  const dynamicCamposDoc = useMemo(
+    () => (camposDocQuery.data ?? []).filter((c) => !c.esSistema),
+    [camposDocQuery.data],
+  );
+  const folderMetaQuery = useCarpetaMetadatosEfectivaQuery(
+    targetFolder?.folderId ?? null,
+    (isCreate || isCatalog) && Boolean(targetFolder?.folderId),
+  );
+  const appliedFolderConfigIdRef = useRef<string | null>(null);
 
   const initialTitle = isEdit
     ? (documento?.titulo ?? "")
@@ -132,10 +150,29 @@ function DocumentoFormWorkspace({
       proyectosRelacionadosTexto: (documento?.proyectosRelacionados ?? []).join(
         ", ",
       ),
+      metadatosExtra: Object.fromEntries(
+        Object.entries(documento?.metadatosExtra ?? {}).map(([k, v]) => [
+          k,
+          typeof v === "string"
+            ? v
+            : Array.isArray(v)
+              ? v.join(", ")
+              : v != null
+                ? String(v)
+                : "",
+        ]),
+      ),
     },
   });
 
   const watchedTitulo = useWatch({ control: form.control, name: "titulo" });
+
+  useEffect(() => {
+    const cfg = folderMetaQuery.data;
+    if (!cfg || appliedFolderConfigIdRef.current === cfg.id) return;
+    appliedFolderConfigIdRef.current = cfg.id;
+    applyFolderDefaultsToForm(form, cfg);
+  }, [folderMetaQuery.data, form]);
   const watchedCodigo = useWatch({ control: form.control, name: "codigo" });
   const watchedTipo = useWatch({ control: form.control, name: "tipoDocumental" });
   const watchedConfidencialidad = useWatch({
@@ -245,6 +282,21 @@ function DocumentoFormWorkspace({
       return;
     }
 
+    const folderRequired = folderMetaQuery.data?.camposObligatorios ?? [];
+    if ((isCreate || isCatalog) && folderRequired.length > 0) {
+      const missingFields = findMissingFolderRequiredFields(
+        values,
+        folderRequired,
+        camposDocQuery.data ?? [],
+      );
+      if (missingFields.length > 0) {
+        setSubmitError(
+          `Esta carpeta exige completar los siguientes metadatos obligatorios: ${missingFields.join(", ")}.`,
+        );
+        return;
+      }
+    }
+
     setFileError(null);
 
     const tipoDocumental =
@@ -279,6 +331,12 @@ function DocumentoFormWorkspace({
       .map((s) => s.trim().toUpperCase())
       .filter(Boolean);
 
+    const cleanExtra: Record<string, string> = {};
+    for (const [k, raw] of Object.entries(values.metadatosExtra ?? {})) {
+      const trimmed = raw.trim();
+      if (trimmed) cleanExtra[k] = trimmed;
+    }
+
     if (isCreate && selectedFile) {
       createMutation.mutate(
         {
@@ -308,6 +366,8 @@ function DocumentoFormWorkspace({
           proyectosRelacionados: proyectosRelacionados.length
             ? proyectosRelacionados
             : undefined,
+          metadatosExtra:
+            Object.keys(cleanExtra).length > 0 ? cleanExtra : undefined,
         },
         {
           onSuccess,
@@ -329,7 +389,7 @@ function DocumentoFormWorkspace({
             especialidadCodigo,
             etapaCodigo,
             confidencialidad,
-            estado: values.estado,
+            estado: values.estado as DocumentoEstado,
             fechaDocumento: values.fechaNoIdentificada
               ? undefined
               : values.fechaDocumento || undefined,
@@ -342,6 +402,7 @@ function DocumentoFormWorkspace({
               values.evidenciaAprobacion?.trim() || undefined,
             palabrasClave: values.palabrasClave ?? [],
             proyectosRelacionados,
+            metadatosExtra: cleanExtra,
           },
         },
         {
@@ -387,6 +448,26 @@ function DocumentoFormWorkspace({
 
       {submitError && <ErrorAlert message={submitError} />}
 
+      {(isCreate || isCatalog) && folderMetaQuery.data && (
+        <div className="flex items-start gap-2.5 rounded-lg border border-primary/25 bg-primary/5 px-3.5 py-2.5 text-xs text-foreground">
+          <Tags className="mt-0.5 size-4 shrink-0 text-primary" />
+          <div className="space-y-0.5">
+            <p className="font-medium">
+              Metadatos por carpeta activos
+              {folderMetaQuery.data.inheritedFromName
+                ? ` (heredados de "${folderMetaQuery.data.inheritedFromName}")`
+                : ""}
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              Se precargaron los valores por defecto configurados para esta
+              carpeta.
+              {folderMetaQuery.data.camposObligatorios.length > 0 &&
+                ` Campos obligatorios: ${folderMetaQuery.data.camposObligatorios.length}.`}
+            </p>
+          </div>
+        </div>
+      )}
+
       <form
         id="documento-page-form"
         onSubmit={form.handleSubmit(handleSubmitForm)}
@@ -425,6 +506,14 @@ function DocumentoFormWorkspace({
             proyectoCodigo={selectedExpediente?.codigo}
             tipoDocumentalCodigo={activeTipoCodigo}
           />
+
+          <DocumentoMetadatosDinamicosSection
+            form={form}
+            camposDinamicos={dynamicCamposDoc}
+            camposVisibles={folderMetaQuery.data?.camposVisibles}
+            camposObligatorios={folderMetaQuery.data?.camposObligatorios}
+            isSubmitting={isSubmitting}
+          />
         </div>
 
         <DocumentoFormSummary
@@ -438,7 +527,7 @@ function DocumentoFormWorkspace({
           activeTipoCodigo={activeTipoCodigo}
           watchedCodigo={watchedCodigo}
           watchedConfidencialidad={watchedConfidencialidad}
-          watchedEstado={watchedEstado}
+          watchedEstado={watchedEstado as DocumentoEstado}
           checklist={checklist}
           onBack={onBack}
         />

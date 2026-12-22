@@ -6,6 +6,7 @@ import { Documento } from '../documentos/entities/documento.entity';
 import { SeguridadModule } from '../seguridad';
 import { CatalogosService } from './catalogos.service';
 import {
+  CamposDocumentoController,
   EspecialidadesController,
   EstadosDocumentalesController,
   EtapasController,
@@ -17,6 +18,7 @@ import {
   PlantillasController,
   TiposDocumentalesController,
 } from './controllers';
+import { CatCampoDocumento } from './entities/cat-campo-documento.entity';
 import { CatEspecialidad } from './entities/cat-especialidad.entity';
 import { CatEstadoDocumental } from './entities/cat-estado-documental.entity';
 import { CatEtapa } from './entities/cat-etapa.entity';
@@ -28,6 +30,7 @@ import { CatParametroRepositorio } from './entities/cat-parametro-repositorio.en
 import { CatPlantillaCarpeta } from './entities/cat-plantilla-carpeta.entity';
 import { CatTipoDocumental } from './entities/cat-tipo-documental.entity';
 import {
+  CamposDocumentoService,
   EspecialidadesService,
   EstadosDocumentalesService,
   EtapasService,
@@ -43,6 +46,7 @@ import {
 @Module({
   imports: [
     TypeOrmModule.forFeature([
+      CatCampoDocumento,
       CatTipoDocumental,
       CatPlantillaCarpeta,
       CatEspecialidad,
@@ -60,6 +64,7 @@ import {
     SeguridadModule,
   ],
   controllers: [
+    CamposDocumentoController,
     TiposDocumentalesController,
     PlantillasController,
     EspecialidadesController,
@@ -72,6 +77,7 @@ import {
     ParametrosRepositorioController,
   ],
   providers: [
+    CamposDocumentoService,
     TiposDocumentalesService,
     PlantillasService,
     EspecialidadesService,
@@ -86,6 +92,7 @@ import {
   ],
   exports: [
     CatalogosService,
+    CamposDocumentoService,
     TiposDocumentalesService,
     PlantillasService,
     EspecialidadesService,
