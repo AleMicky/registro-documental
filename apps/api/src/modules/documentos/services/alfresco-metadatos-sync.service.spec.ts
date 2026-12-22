@@ -1,0 +1,60 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { AlfrescoService } from '../../../integrations/alfresco';
+import type { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
+import type { Documento } from '../entities/documento.entity';
+import { AlfrescoMetadatosSyncService } from './alfresco-metadatos-sync.service';
+
+describe('AlfrescoMetadatosSyncService', () => {
+  it('sincroniza aspecto parametrizado y los 18 metadatos hacia Alfresco', async () => {
+    const alfresco = { updateNode: vi.fn().mockResolvedValue({}) };
+    const parametros = {
+      getValor: vi.fn().mockResolvedValue('ende:fichaDocumental'),
+    };
+    const service = new AlfrescoMetadatosSyncService(
+      alfresco as unknown as AlfrescoService,
+      parametros as unknown as ParametrosRepositorioService,
+    );
+
+    const doc = {
+      id: 'doc-1',
+      alfrescoNodeId: 'node-1',
+      expedienteId: 'exp-1',
+      codigo: 'EC-PRY-001-ET04-CIV-MEM-001-RV00',
+      codigoBase: 'EC-PRY-001-ET04-CIV-MEM-001',
+      revision: 'RV00',
+      tipoDocumental: 'MEM',
+      especialidadCodigo: 'CIV',
+      etapaCodigo: 'ET04',
+      confidencialidad: 'INTERNO',
+      estado: 'BORRADOR',
+      responsable: 'GPP',
+      elaboro: 'Juan Pérez',
+      reviso: ['María López'],
+      palabrasClave: ['Caudal', 'Central Corani'],
+      proyectosRelacionados: ['PRY-002'],
+      creadoPor: 'admin',
+    } as unknown as Documento;
+
+    await service.syncDocumentoFicha(doc, {
+      codigo: 'PRY-001',
+      titulo: 'Ampliación Corani',
+    });
+
+    expect(parametros.getValor).toHaveBeenCalledWith(
+      'ALFRESCO_ASPECT_DOCUMENTO',
+      'ende:fichaDocumental',
+    );
+    expect(alfresco.updateNode).toHaveBeenCalledWith('node-1', {
+      aspectNames: ['ende:fichaDocumental'],
+      properties: expect.objectContaining({
+        'ende:codigo': 'EC-PRY-001-ET04-CIV-MEM-001-RV00',
+        'ende:especialidad': 'CIV',
+        'ende:etapa': 'ET04',
+        'ende:confidencialidad': 'INTERNO',
+        'ende:estado': 'BORRADOR',
+        'ende:codigoProyecto': 'PRY-001',
+        'ende:palabrasClave': ['Caudal', 'Central Corani'],
+      }),
+    });
+  });
+});

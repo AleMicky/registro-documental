@@ -1,7 +1,10 @@
 export { EspecialidadesController } from './especialidades.controller';
+export { EstadosDocumentalesController } from './estados-documentales.controller';
 export { EtapasController } from './etapas.controller';
 export { FormatosArchivoController } from './formatos-archivo.controller';
 export { MatrizCodificacionController } from './matriz-codificacion.controller';
+export { NivelesConfidencialidadController } from './niveles-confidencialidad.controller';
 export { PalabrasClaveController } from './palabras-clave.controller';
+export { ParametrosRepositorioController } from './parametros-repositorio.controller';
 export { PlantillasController } from './plantillas.controller';
 export { TiposDocumentalesController } from './tipos-documentales.controller';

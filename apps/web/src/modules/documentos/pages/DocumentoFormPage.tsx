@@ -29,6 +29,7 @@ import {
   type DocumentoFormMode,
   DocumentoFormSkeleton,
   DocumentoFormSummary,
+  DocumentoMetadatosCoraniSection,
   focusElementById,
   getFormPageMeta,
   type LinkedFileInfo,
@@ -110,13 +111,27 @@ function DocumentoFormWorkspace({
     defaultValues: {
       titulo: initialTitle,
       codigo: documento?.codigo ?? "",
+      codigoOrigen: documento?.codigoOrigen ?? "",
       tipoDocumental: documento?.tipoDocumental ?? NONE_VALUE,
+      especialidadCodigo: documento?.especialidadCodigo ?? NONE_VALUE,
+      etapaCodigo: documento?.etapaCodigo ?? NONE_VALUE,
       confidencialidad: documento?.confidencialidad ?? "INTERNA",
       estado: documento?.estado ?? "ACTIVO",
       expedienteId: targetFolder
         ? NONE_VALUE
         : (documento?.expedienteId ?? (defaultExpedienteId || NONE_VALUE)),
       descripcion: documento?.descripcion ?? "",
+      fechaDocumento: documento?.fechaDocumento ?? "",
+      fechaNoIdentificada: documento?.fechaNoIdentificada ?? false,
+      responsable: documento?.responsable ?? "",
+      elaboro: documento?.elaboro ?? "",
+      revisoTexto: (documento?.reviso ?? []).join(", "),
+      aprobo: documento?.aprobo ?? "",
+      evidenciaAprobacion: documento?.evidenciaAprobacion ?? "",
+      palabrasClave: documento?.palabrasClave ?? [],
+      proyectosRelacionadosTexto: (documento?.proyectosRelacionados ?? []).join(
+        ", ",
+      ),
     },
   });
 
@@ -247,17 +262,52 @@ function DocumentoFormWorkspace({
         ? values.expedienteId
         : undefined;
 
+    const especialidadCodigo =
+      values.especialidadCodigo && values.especialidadCodigo !== NONE_VALUE
+        ? values.especialidadCodigo
+        : undefined;
+    const etapaCodigo =
+      values.etapaCodigo && values.etapaCodigo !== NONE_VALUE
+        ? values.etapaCodigo
+        : undefined;
+    const reviso = (values.revisoTexto ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const proyectosRelacionados = (values.proyectosRelacionadosTexto ?? "")
+      .split(",")
+      .map((s) => s.trim().toUpperCase())
+      .filter(Boolean);
+
     if (isCreate && selectedFile) {
       createMutation.mutate(
         {
           file: selectedFile,
           titulo: values.titulo,
           codigo: values.codigo.trim() || undefined,
+          codigoOrigen: values.codigoOrigen?.trim() || undefined,
           tipoDocumental,
+          especialidadCodigo,
+          etapaCodigo,
           confidencialidad,
           expedienteId,
           parentFolderId: targetFolder?.folderId,
           descripcion: values.descripcion.trim() || undefined,
+          fechaDocumento: values.fechaNoIdentificada
+            ? undefined
+            : values.fechaDocumento || undefined,
+          fechaNoIdentificada: values.fechaNoIdentificada ?? false,
+          responsable: values.responsable?.trim() || undefined,
+          elaboro: values.elaboro?.trim() || undefined,
+          reviso: reviso.length ? reviso : undefined,
+          aprobo: values.aprobo?.trim() || undefined,
+          evidenciaAprobacion: values.evidenciaAprobacion?.trim() || undefined,
+          palabrasClave: values.palabrasClave?.length
+            ? values.palabrasClave
+            : undefined,
+          proyectosRelacionados: proyectosRelacionados.length
+            ? proyectosRelacionados
+            : undefined,
         },
         {
           onSuccess,
@@ -274,9 +324,24 @@ function DocumentoFormWorkspace({
           payload: {
             titulo: values.titulo,
             descripcion: values.descripcion,
+            codigoOrigen: values.codigoOrigen?.trim() || undefined,
             tipoDocumental,
+            especialidadCodigo,
+            etapaCodigo,
             confidencialidad,
             estado: values.estado,
+            fechaDocumento: values.fechaNoIdentificada
+              ? undefined
+              : values.fechaDocumento || undefined,
+            fechaNoIdentificada: values.fechaNoIdentificada ?? false,
+            responsable: values.responsable?.trim() || undefined,
+            elaboro: values.elaboro?.trim() || undefined,
+            reviso,
+            aprobo: values.aprobo?.trim() || undefined,
+            evidenciaAprobacion:
+              values.evidenciaAprobacion?.trim() || undefined,
+            palabrasClave: values.palabrasClave ?? [],
+            proyectosRelacionados,
           },
         },
         {
@@ -352,6 +417,13 @@ function DocumentoFormWorkspace({
             expedientes={expedientes}
             descripcionLength={(watchedDescripcion ?? "").length}
             onSuggestCode={() => void handleSuggestCode()}
+          />
+
+          <DocumentoMetadatosCoraniSection
+            form={form}
+            isSubmitting={isSubmitting}
+            proyectoCodigo={selectedExpediente?.codigo}
+            tipoDocumentalCodigo={activeTipoCodigo}
           />
         </div>
 

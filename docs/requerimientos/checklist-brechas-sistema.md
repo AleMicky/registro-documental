@@ -52,14 +52,8 @@
 
 ## 3. Sistema de Codificación Documental (RF-02 / Paso 4)
 
-- [ ] **🟡 Parcial — Campo código documental:** Existe `documentos.codigo` (`VARCHAR(80)`, único, opcional), pero es texto libre sin validación ni generación automática.
-- [ ] **❌ Falta — Generador y validador de estructura oficial `EC-PRY-PPP-ETEE-ESP-TD-NNN-RVXX`:**
-  - [ ] Validación estricta: solo alfanuméricos en mayúsculas, sin espacios, sin tildes ni caracteres especiales (salvo guiones).
-  - [ ] Almacenamiento separado de **código base permanente** (`EC-PRY-PPP-ETEE-ESP-TD-NNN`) y **revisión** (`RVXX`), combinados para el identificador visible.
-- [ ] **❌ Falta — Correlativo automático (`NNN`) sin reutilización:** Reimplementar tabla/servicio de secuencias por combinación `(proyecto, etapa, especialidad, tipo_documental)` iniciando en `001` *(nota: la migración `007` eliminó `cat_correlativos_*`)*.
-- [ ] **❌ Falta — Código de origen para documentos históricos:** Campo adicional `codigo_origen` para conservar la codificación previa cuando exista.
-- [ ] **❌ Falta — Normalización del nombre de archivo digital:** Incluir automáticamente el código documental y la revisión (`RVXX`) en el nombre del archivo al almacenar/descargar.
-- [ ] **❌ Falta — Matriz Maestra de Codificación administrable:** Registro con segmento, código, descripción, regla de aplicación, responsable, vigencia y fecha de aprobación.
+- [x] **Generador y validador de estructura oficial `EC-PRY-PPP-ETEE-ESP-TD-NNN-RVXX` (`Sprint 2`):** `CodificacionService` con validación estricta en mayúsculas sin espacios/tildes, almacenamiento separado de `codigo_base` y `revision` (`RV00`), correlativo atómico sin reutilización (`correlativos_documentos`), `codigo_origen` para históricos y renombrado normalizado del archivo digital.
+- [x] **Matriz Maestra de Codificación administrable (`Sprint 1`):** Tabla `cat_matriz_codificacion`, API y tab en `/catalogos`.
 
 ---
 

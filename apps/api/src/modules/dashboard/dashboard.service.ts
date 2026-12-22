@@ -35,8 +35,8 @@ export interface DashboardResumenResponse {
     titulo: string;
     nombreArchivo: string;
     tipoDocumental: string | null;
-    confidencialidad: DocumentoConfidencialidad | null;
-    estado: DocumentoEstado;
+    confidencialidad: DocumentoConfidencialidad | string | null;
+    estado: DocumentoEstado | string;
     versionLabel: string;
     creadoPor: string;
     createdAt: Date;

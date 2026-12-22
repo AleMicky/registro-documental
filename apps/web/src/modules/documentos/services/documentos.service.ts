@@ -28,26 +28,43 @@ export async function createDocumento(
   formData.append("file", payload.file);
   formData.append("titulo", payload.titulo);
 
-  if (payload.expedienteId) {
-    formData.append("expedienteId", payload.expedienteId);
+  const simpleFields: Array<[string, string | undefined]> = [
+    ["expedienteId", payload.expedienteId],
+    ["parentFolderId", payload.parentFolderId],
+    ["codigo", payload.codigo],
+    ["revision", payload.revision],
+    ["codigoOrigen", payload.codigoOrigen],
+    ["descripcion", payload.descripcion],
+    ["tipoDocumental", payload.tipoDocumental],
+    ["especialidadCodigo", payload.especialidadCodigo],
+    ["etapaCodigo", payload.etapaCodigo],
+    ["confidencialidad", payload.confidencialidad],
+    ["fechaDocumento", payload.fechaDocumento],
+    ["responsable", payload.responsable],
+    ["elaboro", payload.elaboro],
+    ["aprobo", payload.aprobo],
+    ["evidenciaAprobacion", payload.evidenciaAprobacion],
+    ["comment", payload.comment],
+  ];
+
+  for (const [key, value] of simpleFields) {
+    if (value) formData.append(key, value);
   }
-  if (payload.parentFolderId) {
-    formData.append("parentFolderId", payload.parentFolderId);
+
+  if (payload.fechaNoIdentificada !== undefined) {
+    formData.append("fechaNoIdentificada", String(payload.fechaNoIdentificada));
   }
-  if (payload.codigo) {
-    formData.append("codigo", payload.codigo);
+  if (payload.reviso?.length) {
+    formData.append("reviso", JSON.stringify(payload.reviso));
   }
-  if (payload.descripcion) {
-    formData.append("descripcion", payload.descripcion);
+  if (payload.palabrasClave?.length) {
+    formData.append("palabrasClave", JSON.stringify(payload.palabrasClave));
   }
-  if (payload.tipoDocumental) {
-    formData.append("tipoDocumental", payload.tipoDocumental);
-  }
-  if (payload.confidencialidad) {
-    formData.append("confidencialidad", payload.confidencialidad);
-  }
-  if (payload.comment) {
-    formData.append("comment", payload.comment);
+  if (payload.proyectosRelacionados?.length) {
+    formData.append(
+      "proyectosRelacionados",
+      JSON.stringify(payload.proyectosRelacionados),
+    );
   }
 
   const { data } = await api.post<Documento>("/documentos", formData, {

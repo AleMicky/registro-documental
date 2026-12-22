@@ -31,6 +31,8 @@ import {
   DocumentoEstado,
 } from '../entities/documento.entity';
 import { extractVersionLabel } from '../utils/documentos.helpers';
+import { AlfrescoMetadatosSyncService } from './alfresco-metadatos-sync.service';
+import { CodificacionService } from './codificacion.service';
 import { DocumentosAccessService } from './documentos-access.service';
 
 @Injectable()
@@ -44,6 +46,9 @@ export class DocumentosService {
     private readonly alfrescoService: AlfrescoService,
     private readonly accessService: DocumentosAccessService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
+    @Optional() private readonly codificacionService?: CodificacionService,
+    @Optional()
+    private readonly alfrescoSyncService?: AlfrescoMetadatosSyncService,
   ) {}
 
   async create(
@@ -51,7 +56,9 @@ export class DocumentosService {
     dto: CreateDocumentoDto,
     user: AuthenticatedUser,
   ): Promise<Documento> {
-    const codigo = dto.codigo?.trim() || null;
+    let codigo = dto.codigo?.trim().toUpperCase() || null;
+    let codigoBase: string | null = null;
+    let revision = dto.revision?.trim().toUpperCase() || 'RV00';
 
     if (codigo) {
       const existing = await this.documentoRepo.findOne({ where: { codigo } });
@@ -64,12 +71,16 @@ export class DocumentosService {
 
     let targetParentId = dto.parentFolderId;
     let targetRelativePath = dto.relativePath;
+    let proyectoCodigo: string | null = null;
+    let proyectoNombre: string | null = null;
 
     if (dto.expedienteId) {
       const expediente = await this.expedientesService.findOne(
         dto.expedienteId,
         user,
       );
+      proyectoCodigo = expediente.codigo;
+      proyectoNombre = expediente.titulo;
       if (
         (expediente.estado === ExpedienteEstado.CERRADO ||
           expediente.estado === ExpedienteEstado.ARCHIVADO) &&
@@ -107,12 +118,45 @@ export class DocumentosService {
       targetRelativePath = `Documentos/${currentYear}`;
     }
 
+    if (
+      !codigo &&
+      this.codificacionService &&
+      proyectoCodigo &&
+      dto.etapaCodigo &&
+      dto.especialidadCodigo &&
+      dto.tipoDocumental
+    ) {
+      const generated = await this.codificacionService.reservarCodigo({
+        proyectoCodigo,
+        etapaCodigo: dto.etapaCodigo,
+        especialidadCodigo: dto.especialidadCodigo,
+        tipoDocumentalCodigo: dto.tipoDocumental,
+      });
+      codigoBase = generated.codigoBase;
+      revision = generated.revision;
+      codigo = generated.codigoCompleto;
+    }
+
+    const formatoExtension = this.codificacionService
+      ? this.codificacionService.extractExtension(file.originalname)
+      : file.originalname.split('.').pop()?.toUpperCase().slice(0, 20) || 'BIN';
+
+    const resolvedFileName =
+      dto.nombreArchivo?.trim() ||
+      (codigoBase && this.codificacionService
+        ? this.codificacionService.normalizarNombreArchivo(
+            codigoBase,
+            revision,
+            file.originalname,
+          )
+        : file.originalname);
+
     const uploadedNode = await this.alfrescoService.uploadDocument({
       buffer: file.buffer,
       originalName: file.originalname,
       mimeType: file.mimetype,
       parentId: targetParentId,
-      name: dto.nombreArchivo?.trim() || file.originalname,
+      name: resolvedFileName,
       relativePath: targetRelativePath,
       title: dto.titulo.trim(),
       description: dto.descripcion?.trim(),
@@ -132,10 +176,27 @@ export class DocumentosService {
     const entity = this.documentoRepo.create({
       expedienteId: dto.expedienteId ?? null,
       codigo,
+      codigoBase,
+      revision,
+      codigoOrigen: dto.codigoOrigen?.trim() || null,
       titulo: dto.titulo.trim(),
       descripcion: dto.descripcion?.trim() ?? null,
-      tipoDocumental: dto.tipoDocumental?.trim() ?? null,
+      tipoDocumental: dto.tipoDocumental?.trim().toUpperCase() ?? null,
+      especialidadCodigo: dto.especialidadCodigo?.trim().toUpperCase() ?? null,
+      etapaCodigo: dto.etapaCodigo?.trim().toUpperCase() ?? null,
       confidencialidad: dto.confidencialidad ?? null,
+      fechaDocumento: dto.fechaNoIdentificada
+        ? null
+        : (dto.fechaDocumento ?? null),
+      fechaNoIdentificada: dto.fechaNoIdentificada ?? false,
+      responsable: dto.responsable?.trim() || user.username,
+      elaboro: dto.elaboro?.trim() || null,
+      reviso: dto.reviso ?? [],
+      aprobo: dto.aprobo?.trim() || null,
+      evidenciaAprobacion: dto.evidenciaAprobacion?.trim() || null,
+      formatoExtension,
+      palabrasClave: dto.palabrasClave ?? [],
+      proyectosRelacionados: dto.proyectosRelacionados ?? [],
       nombreArchivo: uploadedNode.name,
       mimeType:
         uploadedNode.content?.mimeType ||
@@ -151,6 +212,10 @@ export class DocumentosService {
 
     try {
       const saved = await this.documentoRepo.save(entity);
+      await this.alfrescoSyncService?.syncDocumentoFicha(saved, {
+        codigo: proyectoCodigo,
+        titulo: proyectoNombre,
+      });
       await this.auditoriaService?.registrar({
         usuario: user.username,
         accion: 'DOCUMENTO_CREADO',
@@ -160,6 +225,10 @@ export class DocumentosService {
         detalle: {
           alfrescoNodeId: saved.alfrescoNodeId,
           nombreArchivo: saved.nombreArchivo,
+          codigo: saved.codigo,
+          especialidadCodigo: saved.especialidadCodigo,
+          etapaCodigo: saved.etapaCodigo,
+          proyectoNombre,
           confidencialidad: saved.confidencialidad,
         },
       });
@@ -312,8 +381,18 @@ export class DocumentosService {
     if (dto.descripcion !== undefined) {
       documento.descripcion = dto.descripcion.trim();
     }
+    if (dto.codigoOrigen !== undefined) {
+      documento.codigoOrigen = dto.codigoOrigen.trim() || null;
+    }
     if (dto.tipoDocumental !== undefined) {
       documento.tipoDocumental = nextTipoDocumental;
+    }
+    if (dto.especialidadCodigo !== undefined) {
+      documento.especialidadCodigo =
+        dto.especialidadCodigo.trim().toUpperCase() || null;
+    }
+    if (dto.etapaCodigo !== undefined) {
+      documento.etapaCodigo = dto.etapaCodigo.trim().toUpperCase() || null;
     }
     if (dto.confidencialidad !== undefined) {
       documento.confidencialidad = dto.confidencialidad;
@@ -321,10 +400,42 @@ export class DocumentosService {
     if (dto.estado !== undefined) {
       documento.estado = dto.estado;
     }
+    if (dto.fechaNoIdentificada !== undefined) {
+      documento.fechaNoIdentificada = dto.fechaNoIdentificada;
+      if (dto.fechaNoIdentificada) documento.fechaDocumento = null;
+    }
+    if (dto.fechaDocumento !== undefined && !documento.fechaNoIdentificada) {
+      documento.fechaDocumento = dto.fechaDocumento || null;
+    }
+    if (dto.responsable !== undefined) {
+      documento.responsable = dto.responsable.trim() || null;
+    }
+    if (dto.elaboro !== undefined) {
+      documento.elaboro = dto.elaboro.trim() || null;
+    }
+    if (dto.reviso !== undefined) {
+      documento.reviso = dto.reviso;
+    }
+    if (dto.aprobo !== undefined) {
+      documento.aprobo = dto.aprobo.trim() || null;
+    }
+    if (dto.evidenciaAprobacion !== undefined) {
+      documento.evidenciaAprobacion = dto.evidenciaAprobacion.trim() || null;
+    }
+    if (dto.palabrasClave !== undefined) {
+      documento.palabrasClave = dto.palabrasClave;
+    }
+    if (dto.proyectosRelacionados !== undefined) {
+      documento.proyectosRelacionados = dto.proyectosRelacionados;
+    }
 
     Object.assign(documento, buildUpdateAudit(user));
 
     const saved = await this.documentoRepo.save(documento);
+    await this.alfrescoSyncService?.syncDocumentoFicha(saved, {
+      codigo: saved.expediente?.codigo,
+      titulo: saved.expediente?.titulo,
+    });
     await this.auditoriaService?.registrar({
       usuario: user.username,
       accion: 'DOCUMENTO_ACTUALIZADO',

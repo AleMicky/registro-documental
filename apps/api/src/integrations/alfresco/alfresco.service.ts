@@ -495,6 +495,9 @@ export class AlfrescoService {
     if (params.name !== undefined) {
       body.name = params.name.trim();
     }
+    if (params.aspectNames?.length) {
+      body.aspectNames = params.aspectNames;
+    }
     if (Object.keys(properties).length > 0) {
       body.properties = properties;
     }

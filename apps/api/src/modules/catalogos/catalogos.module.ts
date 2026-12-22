@@ -7,26 +7,35 @@ import { SeguridadModule } from '../seguridad';
 import { CatalogosService } from './catalogos.service';
 import {
   EspecialidadesController,
+  EstadosDocumentalesController,
   EtapasController,
   FormatosArchivoController,
   MatrizCodificacionController,
+  NivelesConfidencialidadController,
   PalabrasClaveController,
+  ParametrosRepositorioController,
   PlantillasController,
   TiposDocumentalesController,
 } from './controllers';
 import { CatEspecialidad } from './entities/cat-especialidad.entity';
+import { CatEstadoDocumental } from './entities/cat-estado-documental.entity';
 import { CatEtapa } from './entities/cat-etapa.entity';
 import { CatFormatoArchivo } from './entities/cat-formato-archivo.entity';
 import { CatMatrizCodificacion } from './entities/cat-matriz-codificacion.entity';
+import { CatNivelConfidencialidad } from './entities/cat-nivel-confidencialidad.entity';
 import { CatPalabraClave } from './entities/cat-palabra-clave.entity';
+import { CatParametroRepositorio } from './entities/cat-parametro-repositorio.entity';
 import { CatPlantillaCarpeta } from './entities/cat-plantilla-carpeta.entity';
 import { CatTipoDocumental } from './entities/cat-tipo-documental.entity';
 import {
   EspecialidadesService,
+  EstadosDocumentalesService,
   EtapasService,
   FormatosArchivoService,
   MatrizCodificacionService,
+  NivelesConfidencialidadService,
   PalabrasClaveService,
+  ParametrosRepositorioService,
   PlantillasService,
   TiposDocumentalesService,
 } from './services';
@@ -41,6 +50,9 @@ import {
       CatPalabraClave,
       CatFormatoArchivo,
       CatMatrizCodificacion,
+      CatEstadoDocumental,
+      CatNivelConfidencialidad,
+      CatParametroRepositorio,
       Documento,
     ]),
     AuthModule,
@@ -55,6 +67,9 @@ import {
     PalabrasClaveController,
     FormatosArchivoController,
     MatrizCodificacionController,
+    EstadosDocumentalesController,
+    NivelesConfidencialidadController,
+    ParametrosRepositorioController,
   ],
   providers: [
     TiposDocumentalesService,
@@ -64,6 +79,9 @@ import {
     PalabrasClaveService,
     FormatosArchivoService,
     MatrizCodificacionService,
+    EstadosDocumentalesService,
+    NivelesConfidencialidadService,
+    ParametrosRepositorioService,
     CatalogosService,
   ],
   exports: [
@@ -75,6 +93,9 @@ import {
     PalabrasClaveService,
     FormatosArchivoService,
     MatrizCodificacionService,
+    EstadosDocumentalesService,
+    NivelesConfidencialidadService,
+    ParametrosRepositorioService,
   ],
 })
 export class CatalogosModule {}

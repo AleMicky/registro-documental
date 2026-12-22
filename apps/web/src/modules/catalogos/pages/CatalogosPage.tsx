@@ -9,6 +9,7 @@ import {
   HardDrive,
   Layers,
   RefreshCw,
+  Settings2,
   ShieldAlert,
   Tags,
 } from "lucide-react";
@@ -28,6 +29,7 @@ import { EtapasTab } from "../components/EtapasTab";
 import { FormatosArchivoTab } from "../components/FormatosArchivoTab";
 import { MatrizCodificacionTab } from "../components/MatrizCodificacionTab";
 import { PalabrasClaveTab } from "../components/PalabrasClaveTab";
+import { ParametrosRepositorioTab } from "../components/ParametrosRepositorioTab";
 import { PlantillasTab } from "../components/PlantillasTab";
 import { TiposDocumentalesTab } from "../components/TiposDocumentalesTab";
 import { usePlantillasQuery } from "../hooks/usePlantillas";
@@ -43,6 +45,7 @@ type CatalogoTabValue =
   | "palabras-clave"
   | "formatos"
   | "matriz"
+  | "parametros"
   | "plantillas";
 
 const VALID_TABS: readonly CatalogoTabValue[] = [
@@ -52,6 +55,7 @@ const VALID_TABS: readonly CatalogoTabValue[] = [
   "palabras-clave",
   "formatos",
   "matriz",
+  "parametros",
   "plantillas",
 ];
 
@@ -262,6 +266,11 @@ export function CatalogosPage() {
                 <span>Matriz Codificación</span>
               </TabsTrigger>
 
+              <TabsTrigger value="parametros" className="gap-1.5 px-3 text-xs">
+                <Settings2 className="size-3.5" />
+                <span>Parámetros</span>
+              </TabsTrigger>
+
               <TabsTrigger value="plantillas" className="gap-1.5 px-3 text-xs">
                 <FolderKanban className="size-3.5" />
                 <span>Plantillas ACL</span>
@@ -296,6 +305,10 @@ export function CatalogosPage() {
 
           <TabsContent value="matriz" className="mt-0">
             <MatrizCodificacionTab />
+          </TabsContent>
+
+          <TabsContent value="parametros" className="mt-0">
+            <ParametrosRepositorioTab />
           </TabsContent>
 
           <TabsContent value="plantillas" className="mt-0">

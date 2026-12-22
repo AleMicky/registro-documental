@@ -25,10 +25,10 @@ export const DOCUMENTO_ESTADO_VARIANTS: Record<
 };
 
 export const DOCUMENTO_CONFIDENCIALIDADES: DocumentoConfidencialidad[] = [
-  "PUBLICA",
-  "INTERNA",
+  "PUBLICO",
+  "INTERNO",
   "CONFIDENCIAL",
-  "RESERVADA",
+  "RESTRINGIDO",
 ];
 
 export const DOCUMENTO_CONFIDENCIALIDAD_LABELS: Record<
@@ -39,6 +39,9 @@ export const DOCUMENTO_CONFIDENCIALIDAD_LABELS: Record<
   INTERNA: "Interna",
   CONFIDENCIAL: "Confidencial",
   RESERVADA: "Reservada",
+  PUBLICO: "Público",
+  INTERNO: "Interno",
+  RESTRINGIDO: "Restringido",
 };
 
 export const DOCUMENTO_CONFIDENCIALIDAD_VARIANTS: Record<
@@ -49,6 +52,9 @@ export const DOCUMENTO_CONFIDENCIALIDAD_VARIANTS: Record<
   INTERNA: "secondary",
   CONFIDENCIAL: "default",
   RESERVADA: "destructive",
+  PUBLICO: "outline",
+  INTERNO: "secondary",
+  RESTRINGIDO: "destructive",
 };
 
 export const ALFRESCO_SITE_ROLE_LABELS: Record<string, string> = {

@@ -6,17 +6,37 @@ export type DocumentoConfidencialidad =
   | "PUBLICA"
   | "INTERNA"
   | "CONFIDENCIAL"
-  | "RESERVADA";
+  | "RESERVADA"
+  | "PUBLICO"
+  | "INTERNO"
+  | "RESTRINGIDO";
 
 export interface Documento {
   id: string;
   expedienteId: string | null;
   expediente?: Pick<Expediente, "id" | "codigo" | "titulo"> | null;
   codigo: string | null;
+  codigoBase?: string | null;
+  revision?: string;
+  codigoOrigen?: string | null;
   titulo: string;
   descripcion: string | null;
   tipoDocumental: string | null;
+  especialidadCodigo?: string | null;
+  etapaCodigo?: string | null;
   confidencialidad: DocumentoConfidencialidad | null;
+  fechaDocumento?: string | null;
+  fechaNoIdentificada?: boolean;
+  fechaUltimaRevision?: string | null;
+  fechaAprobacion?: string | null;
+  responsable?: string | null;
+  elaboro?: string | null;
+  reviso?: string[];
+  aprobo?: string | null;
+  evidenciaAprobacion?: string | null;
+  formatoExtension?: string | null;
+  palabrasClave?: string[];
+  proyectosRelacionados?: string[];
   nombreArchivo: string;
   mimeType: string;
   tamanoBytes: number;
@@ -45,17 +65,42 @@ export interface CreateDocumentoPayload {
   expedienteId?: string;
   parentFolderId?: string;
   codigo?: string;
+  revision?: string;
+  codigoOrigen?: string;
   descripcion?: string;
   tipoDocumental?: string;
+  especialidadCodigo?: string;
+  etapaCodigo?: string;
   confidencialidad?: DocumentoConfidencialidad;
+  fechaDocumento?: string;
+  fechaNoIdentificada?: boolean;
+  responsable?: string;
+  elaboro?: string;
+  reviso?: string[];
+  aprobo?: string;
+  evidenciaAprobacion?: string;
+  palabrasClave?: string[];
+  proyectosRelacionados?: string[];
   comment?: string;
 }
 
 export interface UpdateDocumentoPayload {
   titulo?: string;
   descripcion?: string;
+  codigoOrigen?: string;
   tipoDocumental?: string;
+  especialidadCodigo?: string;
+  etapaCodigo?: string;
   confidencialidad?: DocumentoConfidencialidad;
   estado?: DocumentoEstado;
+  fechaDocumento?: string;
+  fechaNoIdentificada?: boolean;
+  responsable?: string;
+  elaboro?: string;
+  reviso?: string[];
+  aprobo?: string;
+  evidenciaAprobacion?: string;
+  palabrasClave?: string[];
+  proyectosRelacionados?: string[];
   nombreArchivo?: string;
 }

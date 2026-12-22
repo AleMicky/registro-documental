@@ -328,6 +328,7 @@ export interface UpdateNodeParams {
   name?: string;
   title?: string;
   description?: string;
+  aspectNames?: string[];
   properties?: Record<string, unknown>;
 }
 

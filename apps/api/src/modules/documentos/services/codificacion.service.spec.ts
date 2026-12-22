@@ -1,0 +1,76 @@
+import { BadRequestException } from '@nestjs/common';
+import { describe, expect, it, vi } from 'vitest';
+import type { DataSource } from 'typeorm';
+import { CodificacionService } from './codificacion.service';
+
+describe('CodificacionService', () => {
+  it('genera vista previa institucional EC-PRY-001-ET04-CIV-MEM-001-RV00', async () => {
+    const dataSource = {
+      query: vi.fn().mockResolvedValue([]),
+    };
+    const service = new CodificacionService(
+      dataSource as unknown as DataSource,
+    );
+
+    const result = await service.previewCodigo({
+      proyectoCodigo: 'pry-001',
+      etapaCodigo: 'et04',
+      especialidadCodigo: 'civ',
+      tipoDocumentalCodigo: 'mem',
+    });
+
+    expect(result.codigoBase).toBe('EC-PRY-001-ET04-CIV-MEM-001');
+    expect(result.revision).toBe('RV00');
+    expect(result.codigoCompleto).toBe('EC-PRY-001-ET04-CIV-MEM-001-RV00');
+  });
+
+  it('reserva correlativo atómicamente en transacción sin reutilizar', async () => {
+    const manager = {
+      query: vi
+        .fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ ultimo_numero: 7 }]),
+    };
+    const dataSource = {
+      transaction: vi.fn(async (cb: (m: typeof manager) => Promise<number>) =>
+        cb(manager),
+      ),
+    };
+    const service = new CodificacionService(
+      dataSource as unknown as DataSource,
+    );
+
+    const result = await service.reservarCodigo({
+      proyectoCodigo: 'PRY-001',
+      etapaCodigo: 'ET04',
+      especialidadCodigo: 'HID',
+      tipoDocumentalCodigo: 'PLN',
+    });
+
+    expect(result.correlativo).toBe('007');
+    expect(result.codigoCompleto).toBe('EC-PRY-001-ET04-HID-PLN-007-RV00');
+  });
+
+  it('rechaza espacios o caracteres inválidos en segmentos y revisiones inválidas', () => {
+    const service = new CodificacionService();
+
+    expect(() => service.normalizeSegment('CIV 01', 'especialidad')).toThrow(
+      BadRequestException,
+    );
+    expect(() => service.validarRevision('R00')).toThrow(BadRequestException);
+    expect(service.nextRevision('RV00')).toBe('RV01');
+    expect(service.nextRevision('RV09')).toBe('RV10');
+  });
+
+  it('normaliza el nombre del archivo digital con código base y revisión', () => {
+    const service = new CodificacionService();
+    const fileName = service.normalizarNombreArchivo(
+      'EC-PRY-001-ET04-CIV-MEM-001',
+      'RV02',
+      'Memoria Calculo Final.PDF',
+    );
+
+    expect(fileName).toBe('EC-PRY-001-ET04-CIV-MEM-001-RV02.pdf');
+    expect(service.extractExtension('plano-tunel.dwg')).toBe('DWG');
+  });
+});

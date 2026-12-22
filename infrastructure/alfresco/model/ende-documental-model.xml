@@ -143,18 +143,16 @@
         <property name="ende:confidencialidad">
           <title>Nivel de Confidencialidad</title>
           <type>d:text</type>
-          <default>INTERNO</default>
-          <constraints>
-            <constraint ref="ende:confidencialidadLista" />
-          </constraints>
+          <index enabled="true">
+            <tokenised>false</tokenised>
+          </index>
         </property>
         <property name="ende:estado">
           <title>Estado Documental</title>
           <type>d:text</type>
-          <default>BORRADOR</default>
-          <constraints>
-            <constraint ref="ende:estadoDocumentoLista" />
-          </constraints>
+          <index enabled="true">
+            <tokenised>false</tokenised>
+          </index>
         </property>
         <property name="ende:fechaDocumento">
           <title>Fecha del Documento</title>

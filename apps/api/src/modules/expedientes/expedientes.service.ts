@@ -18,6 +18,7 @@ import {
 import { AlfrescoService } from '../../integrations/alfresco';
 import { AuditoriaService } from '../auditoria';
 import type { AuthenticatedUser } from '../auth';
+import { ParametrosRepositorioService } from '../catalogos/services/parametros-repositorio.service';
 import { PlantillasService } from '../catalogos/services/plantillas.service';
 import type {
   CreateExpedienteDto,
@@ -46,20 +47,43 @@ export class ExpedientesService {
     private readonly relacionadoRepo?: Repository<ProyectoRelacionado>,
     @Optional() private readonly plantillasService?: PlantillasService,
     @Optional() private readonly dataSource?: DataSource,
+    @Optional()
+    private readonly parametrosService?: ParametrosRepositorioService,
   ) {}
 
   async previewNextCodigo(): Promise<{ codigoSugerido: string }> {
+    const prefijo =
+      (await this.parametrosService
+        ?.getValor('PROYECTO_PREFIJO', 'PRY')
+        .catch(() => 'PRY')) ?? 'PRY';
+    const digitos =
+      (await this.parametrosService
+        ?.getNumero('PROYECTO_CORRELATIVO_DIGITOS', 3)
+        .catch(() => 3)) ?? 3;
+
     if (!this.dataSource) {
-      return { codigoSugerido: 'PRY-001' };
+      return { codigoSugerido: `${prefijo}-${'1'.padStart(digitos, '0')}` };
     }
     const rows = await this.dataSource.query<Array<{ ultimo_numero: number }>>(
-      `SELECT ultimo_numero FROM correlativos_proyectos WHERE prefijo = 'PRY'`,
+      `SELECT ultimo_numero FROM correlativos_proyectos WHERE prefijo = $1`,
+      [prefijo],
     );
     const next = (rows[0]?.ultimo_numero ?? 0) + 1;
-    return { codigoSugerido: `PRY-${String(next).padStart(3, '0')}` };
+    return {
+      codigoSugerido: `${prefijo}-${String(next).padStart(digitos, '0')}`,
+    };
   }
 
   private async reserveNextProyectoCodigo(): Promise<string> {
+    const prefijo =
+      (await this.parametrosService
+        ?.getValor('PROYECTO_PREFIJO', 'PRY')
+        .catch(() => 'PRY')) ?? 'PRY';
+    const digitos =
+      (await this.parametrosService
+        ?.getNumero('PROYECTO_CORRELATIVO_DIGITOS', 3)
+        .catch(() => 3)) ?? 3;
+
     if (!this.dataSource) {
       throw new BadRequestException(
         'El código del proyecto es obligatorio cuando no hay generador de correlativos disponible.',
@@ -68,17 +92,19 @@ export class ExpedientesService {
     return this.dataSource.transaction(async (manager) => {
       await manager.query(
         `INSERT INTO correlativos_proyectos (prefijo, ultimo_numero)
-         VALUES ('PRY', 0)
+         VALUES ($1, 0)
          ON CONFLICT (prefijo) DO NOTHING`,
+        [prefijo],
       );
       const rows = await manager.query<Array<{ ultimo_numero: number }>>(
         `UPDATE correlativos_proyectos
          SET ultimo_numero = ultimo_numero + 1, updated_at = NOW()
-         WHERE prefijo = 'PRY'
+         WHERE prefijo = $1
          RETURNING ultimo_numero`,
+        [prefijo],
       );
       const num = rows[0]?.ultimo_numero ?? 1;
-      return `PRY-${String(num).padStart(3, '0')}`;
+      return `${prefijo}-${String(num).padStart(digitos, '0')}`;
     });
   }
 

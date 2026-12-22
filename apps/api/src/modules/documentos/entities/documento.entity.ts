@@ -13,6 +13,9 @@ export enum DocumentoConfidencialidad {
   INTERNA = 'INTERNA',
   CONFIDENCIAL = 'CONFIDENCIAL',
   RESERVADA = 'RESERVADA',
+  PUBLICO = 'PUBLICO',
+  INTERNO = 'INTERNO',
+  RESTRINGIDO = 'RESTRINGIDO',
 }
 
 @Entity({ name: 'documentos' })
@@ -30,6 +33,20 @@ export class Documento extends AuditableEntity {
   @Column({ type: 'varchar', length: 80, unique: true, nullable: true })
   codigo: string | null;
 
+  @Column({ name: 'codigo_base', type: 'varchar', length: 80, nullable: true })
+  codigoBase: string | null;
+
+  @Column({ type: 'varchar', length: 10, default: 'RV00' })
+  revision: string;
+
+  @Column({
+    name: 'codigo_origen',
+    type: 'varchar',
+    length: 120,
+    nullable: true,
+  })
+  codigoOrigen: string | null;
+
   @Column({ type: 'varchar', length: 255 })
   titulo: string;
 
@@ -45,11 +62,84 @@ export class Documento extends AuditableEntity {
   tipoDocumental: string | null;
 
   @Column({
+    name: 'especialidad_codigo',
+    type: 'varchar',
+    length: 20,
+    nullable: true,
+  })
+  especialidadCodigo: string | null;
+
+  @Column({
+    name: 'etapa_codigo',
+    type: 'varchar',
+    length: 20,
+    nullable: true,
+  })
+  etapaCodigo: string | null;
+
+  @Column({
     type: 'varchar',
     length: 40,
     nullable: true,
   })
-  confidencialidad: DocumentoConfidencialidad | null;
+  confidencialidad: DocumentoConfidencialidad | string | null;
+
+  @Column({ name: 'fecha_documento', type: 'date', nullable: true })
+  fechaDocumento: string | null;
+
+  @Column({ name: 'fecha_no_identificada', type: 'boolean', default: false })
+  fechaNoIdentificada: boolean;
+
+  @Column({
+    name: 'fecha_ultima_revision',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  fechaUltimaRevision: Date | null;
+
+  @Column({ name: 'fecha_aprobacion', type: 'timestamptz', nullable: true })
+  fechaAprobacion: Date | null;
+
+  @Column({ type: 'varchar', length: 160, nullable: true })
+  responsable: string | null;
+
+  @Column({ type: 'varchar', length: 200, nullable: true })
+  elaboro: string | null;
+
+  @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
+  reviso: string[];
+
+  @Column({ type: 'varchar', length: 160, nullable: true })
+  aprobo: string | null;
+
+  @Column({ name: 'evidencia_aprobacion', type: 'text', nullable: true })
+  evidenciaAprobacion: string | null;
+
+  @Column({
+    name: 'formato_extension',
+    type: 'varchar',
+    length: 20,
+    nullable: true,
+  })
+  formatoExtension: string | null;
+
+  @Column({ name: 'palabras_clave', type: 'jsonb', default: () => "'[]'::jsonb" })
+  palabrasClave: string[];
+
+  @Column({
+    name: 'proyectos_relacionados',
+    type: 'jsonb',
+    default: () => "'[]'::jsonb",
+  })
+  proyectosRelacionados: string[];
+
+  @Column({
+    name: 'alfresco_consulta_node_id',
+    type: 'varchar',
+    length: 128,
+    nullable: true,
+  })
+  alfrescoConsultaNodeId: string | null;
 
   @Column({ name: 'nombre_archivo', type: 'varchar', length: 255 })
   nombreArchivo: string;
@@ -91,8 +181,8 @@ export class Documento extends AuditableEntity {
 
   @Column({
     type: 'varchar',
-    length: 30,
+    length: 40,
     default: DocumentoEstado.ACTIVO,
   })
-  estado: DocumentoEstado;
+  estado: DocumentoEstado | string;
 }

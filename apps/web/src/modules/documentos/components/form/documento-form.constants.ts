@@ -65,6 +65,21 @@ export const CONFIDENCIALIDAD_STYLES: Record<
     active:
       "border-rose-500/45 bg-rose-500/10 text-rose-800 dark:text-rose-300",
   },
+  PUBLICO: {
+    dot: "bg-emerald-500",
+    active:
+      "border-emerald-500/45 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300",
+  },
+  INTERNO: {
+    dot: "bg-sky-500",
+    active:
+      "border-sky-500/45 bg-sky-500/10 text-sky-800 dark:text-sky-300",
+  },
+  RESTRINGIDO: {
+    dot: "bg-rose-500",
+    active:
+      "border-rose-500/45 bg-rose-500/10 text-rose-800 dark:text-rose-300",
+  },
 };
 
 export function getFormPageMeta(

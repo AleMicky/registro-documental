@@ -42,7 +42,8 @@ Dentro de cada módulo (`apps/api/src/modules/<modulo>/`), separar siempre por c
   - `updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`
 - Al crear o actualizar registros, poblar siempre con `buildCreateAudit(user)` y `buildUpdateAudit(user)` (`apps/api/src/common/utils/audit.util.ts`) y registrar el evento relevante en `AuditoriaService`.
 
-### 2.3 Seguridad, Migraciones y Verificación
+### 2.3 Seguridad, Parametrización, Alfresco y Migraciones
+- **Cero valores quemados (hardcoded):** Nunca quemar prefijos de codificación (`EC`, `PRY`, `RV`), listas cerradas de estados, niveles de confidencialidad, especialidades, etapas o tipos documentales en código rígido. Todo debe ser parametrizable mediante catálogos en PostgreSQL (`cat_parametros_repositorio`, `cat_estados_documentales`, `cat_niveles_confidencialidad`, etc.) y **sincronizado dinámicamente con las propiedades de Alfresco** (`ende:fichaDocumental` / `ende:fichaExpediente`).
 - Toda migración SQL en `apps/api/src/database/migrations/` debe ser idempotente (`IF NOT EXISTS`, `ON CONFLICT DO NOTHING`) y compatible hacia atrás.
 - Verificar siempre con `bun run build:api` y `bun run --cwd apps/api test`.
 
