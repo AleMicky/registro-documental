@@ -1,0 +1,24 @@
+# Git & editor
+.git
+.gitignore
+.vscode
+.idea
+
+# Dependencies & build outputs
+node_modules
+apps/*/node_modules
+packages/*/node_modules
+apps/*/dist
+packages/*/dist
+*.tsbuildinfo
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+
+# Logs, tests & docs
+*.log
+coverage
+docs
+infrastructure/alfresco

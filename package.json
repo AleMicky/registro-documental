@@ -17,6 +17,10 @@
     "infra:db:up": "docker compose up -d",
     "infra:db:down": "docker compose down",
     "infra:alfresco:up": "docker compose --env-file .env -f infrastructure/alfresco/docker-compose.yml up -d",
-    "infra:alfresco:down": "docker compose --env-file .env -f infrastructure/alfresco/docker-compose.yml down"
+    "infra:alfresco:down": "docker compose --env-file .env -f infrastructure/alfresco/docker-compose.yml down",
+    "docker:prod:build": "docker compose -f docker-compose.prod.yml build",
+    "docker:prod:up": "docker compose -f docker-compose.prod.yml up -d --build",
+    "docker:prod:down": "docker compose -f docker-compose.prod.yml down",
+    "docker:prod:logs": "docker compose -f docker-compose.prod.yml logs -f"
   }
 }
