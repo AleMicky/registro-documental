@@ -2,10 +2,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   CheckCircle2,
+  FileCode2,
   FileType,
   FolderKanban,
+  GitBranch,
+  HardDrive,
+  Layers,
   RefreshCw,
   ShieldAlert,
+  Tags,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -18,6 +23,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useMiAccesoQuery } from "@/modules/seguridad";
+import { EspecialidadesTab } from "../components/EspecialidadesTab";
+import { EtapasTab } from "../components/EtapasTab";
+import { FormatosArchivoTab } from "../components/FormatosArchivoTab";
+import { MatrizCodificacionTab } from "../components/MatrizCodificacionTab";
+import { PalabrasClaveTab } from "../components/PalabrasClaveTab";
 import { PlantillasTab } from "../components/PlantillasTab";
 import { TiposDocumentalesTab } from "../components/TiposDocumentalesTab";
 import { usePlantillasQuery } from "../hooks/usePlantillas";
@@ -26,9 +36,24 @@ import {
   useTiposDocumentalesQuery,
 } from "../hooks/useTiposDocumentales";
 
-type CatalogoTabValue = "tipos" | "plantillas";
+type CatalogoTabValue =
+  | "tipos"
+  | "especialidades"
+  | "etapas"
+  | "palabras-clave"
+  | "formatos"
+  | "matriz"
+  | "plantillas";
 
-const VALID_TABS: readonly CatalogoTabValue[] = ["tipos", "plantillas"];
+const VALID_TABS: readonly CatalogoTabValue[] = [
+  "tipos",
+  "especialidades",
+  "etapas",
+  "palabras-clave",
+  "formatos",
+  "matriz",
+  "plantillas",
+];
 
 function parseTabParam(raw: string | null): CatalogoTabValue {
   if (raw && (VALID_TABS as readonly string[]).includes(raw)) {
@@ -212,6 +237,31 @@ export function CatalogosPage() {
                 )}
               </TabsTrigger>
 
+              <TabsTrigger value="especialidades" className="gap-1.5 px-3 text-xs">
+                <Layers className="size-3.5" />
+                <span>Especialidades</span>
+              </TabsTrigger>
+
+              <TabsTrigger value="etapas" className="gap-1.5 px-3 text-xs">
+                <GitBranch className="size-3.5" />
+                <span>Etapas</span>
+              </TabsTrigger>
+
+              <TabsTrigger value="palabras-clave" className="gap-1.5 px-3 text-xs">
+                <Tags className="size-3.5" />
+                <span>Palabras Clave</span>
+              </TabsTrigger>
+
+              <TabsTrigger value="formatos" className="gap-1.5 px-3 text-xs">
+                <HardDrive className="size-3.5" />
+                <span>Formatos</span>
+              </TabsTrigger>
+
+              <TabsTrigger value="matriz" className="gap-1.5 px-3 text-xs">
+                <FileCode2 className="size-3.5" />
+                <span>Matriz Codificación</span>
+              </TabsTrigger>
+
               <TabsTrigger value="plantillas" className="gap-1.5 px-3 text-xs">
                 <FolderKanban className="size-3.5" />
                 <span>Plantillas ACL</span>
@@ -226,6 +276,26 @@ export function CatalogosPage() {
 
           <TabsContent value="tipos" className="mt-0">
             <TiposDocumentalesTab />
+          </TabsContent>
+
+          <TabsContent value="especialidades" className="mt-0">
+            <EspecialidadesTab />
+          </TabsContent>
+
+          <TabsContent value="etapas" className="mt-0">
+            <EtapasTab />
+          </TabsContent>
+
+          <TabsContent value="palabras-clave" className="mt-0">
+            <PalabrasClaveTab />
+          </TabsContent>
+
+          <TabsContent value="formatos" className="mt-0">
+            <FormatosArchivoTab />
+          </TabsContent>
+
+          <TabsContent value="matriz" className="mt-0">
+            <MatrizCodificacionTab />
           </TabsContent>
 
           <TabsContent value="plantillas" className="mt-0">

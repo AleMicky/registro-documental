@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <model name="ende:modeloDocumental" xmlns="http://www.alfresco.org/model/dictionary/1.0">
-  <description>Modelo de metadatos de negocio - ENDE Registro Documental</description>
-  <author>Equipo de Arquitectura</author>
-  <version>1.0</version>
+  <description>Modelo de metadatos de negocio - Repositorio Digital de Proyectos ENDE CORANI</description>
+  <author>ENDE CORANI - DTIC / GPP</author>
+  <version>2.0</version>
 
   <imports>
     <import uri="http://www.alfresco.org/model/dictionary/1.0" prefix="d" />
@@ -17,9 +17,12 @@
     <constraint name="ende:confidencialidadLista" type="LIST">
       <parameter name="allowedValues">
         <list>
+          <value>PUBLICO</value>
+          <value>INTERNO</value>
+          <value>CONFIDENCIAL</value>
+          <value>RESTRINGIDO</value>
           <value>PUBLICA</value>
           <value>INTERNA</value>
-          <value>CONFIDENCIAL</value>
           <value>RESERVADA</value>
         </list>
       </parameter>
@@ -27,8 +30,17 @@
     <constraint name="ende:estadoDocumentoLista" type="LIST">
       <parameter name="allowedValues">
         <list>
-          <value>ACTIVO</value>
+          <value>BORRADOR</value>
+          <value>EN_REVISION</value>
+          <value>OBSERVADO</value>
+          <value>CORREGIDO</value>
+          <value>APROBADO</value>
+          <value>VIGENTE</value>
+          <value>SUSTITUIDO</value>
+          <value>OBSOLETO</value>
+          <value>RECHAZADO</value>
           <value>ARCHIVADO</value>
+          <value>ACTIVO</value>
           <value>ANULADO</value>
         </list>
       </parameter>
@@ -47,7 +59,7 @@
 
   <aspects>
     <aspect name="ende:fichaDocumental">
-      <title>Ficha Documental</title>
+      <title>Ficha Documental - ENDE CORANI</title>
       <properties>
         <property name="ende:documentoId">
           <title>ID Documento (App)</title>
@@ -57,14 +69,48 @@
           </index>
         </property>
         <property name="ende:expedienteId">
-          <title>ID Expediente (App)</title>
+          <title>ID Proyecto / Expediente (App)</title>
           <type>d:text</type>
           <index enabled="true">
             <tokenised>false</tokenised>
           </index>
         </property>
+        <property name="ende:codigoProyecto">
+          <title>Código del Proyecto</title>
+          <type>d:text</type>
+          <index enabled="true">
+            <tokenised>false</tokenised>
+          </index>
+        </property>
+        <property name="ende:nombreProyecto">
+          <title>Nombre del Proyecto</title>
+          <type>d:text</type>
+          <index enabled="true" />
+        </property>
         <property name="ende:codigo">
-          <title>Código Documental</title>
+          <title>Código Documental Completo</title>
+          <type>d:text</type>
+          <index enabled="true">
+            <tokenised>false</tokenised>
+          </index>
+        </property>
+        <property name="ende:codigoBase">
+          <title>Código Documental Base</title>
+          <type>d:text</type>
+          <index enabled="true">
+            <tokenised>false</tokenised>
+          </index>
+        </property>
+        <property name="ende:revision">
+          <title>Revisión (RVXX)</title>
+          <type>d:text</type>
+          <default>RV00</default>
+          <index enabled="true">
+            <tokenised>false</tokenised>
+          </index>
+        </property>
+        <property name="ende:codigoOrigen">
+          <title>Código de Origen (Histórico)</title>
           <type>d:text</type>
           <index enabled="true">
             <tokenised>false</tokenised>
@@ -75,26 +121,85 @@
           <type>d:text</type>
           <index enabled="true" />
         </property>
+        <property name="ende:especialidad">
+          <title>Especialidad</title>
+          <type>d:text</type>
+          <index enabled="true">
+            <tokenised>false</tokenised>
+          </index>
+        </property>
+        <property name="ende:etapa">
+          <title>Etapa del Proyecto</title>
+          <type>d:text</type>
+          <index enabled="true">
+            <tokenised>false</tokenised>
+          </index>
+        </property>
         <property name="ende:area">
           <title>Área / Gerencia</title>
           <type>d:text</type>
           <index enabled="true" />
         </property>
         <property name="ende:confidencialidad">
-          <title>Confidencialidad</title>
+          <title>Nivel de Confidencialidad</title>
           <type>d:text</type>
-          <default>INTERNA</default>
+          <default>INTERNO</default>
           <constraints>
             <constraint ref="ende:confidencialidadLista" />
           </constraints>
         </property>
         <property name="ende:estado">
-          <title>Estado</title>
+          <title>Estado Documental</title>
           <type>d:text</type>
-          <default>ACTIVO</default>
+          <default>BORRADOR</default>
           <constraints>
             <constraint ref="ende:estadoDocumentoLista" />
           </constraints>
+        </property>
+        <property name="ende:fechaDocumento">
+          <title>Fecha del Documento</title>
+          <type>d:date</type>
+          <index enabled="true" />
+        </property>
+        <property name="ende:fechaAprobacion">
+          <title>Fecha de Aprobación</title>
+          <type>d:datetime</type>
+          <index enabled="true" />
+        </property>
+        <property name="ende:responsable">
+          <title>Responsable / Custodio</title>
+          <type>d:text</type>
+          <index enabled="true" />
+        </property>
+        <property name="ende:elaboro">
+          <title>Elaboró</title>
+          <type>d:text</type>
+          <index enabled="true" />
+        </property>
+        <property name="ende:reviso">
+          <title>Revisó</title>
+          <type>d:text</type>
+          <multiple>true</multiple>
+          <index enabled="true" />
+        </property>
+        <property name="ende:aprobo">
+          <title>Aprobó</title>
+          <type>d:text</type>
+          <index enabled="true" />
+        </property>
+        <property name="ende:palabrasClave">
+          <title>Palabras Clave</title>
+          <type>d:text</type>
+          <multiple>true</multiple>
+          <index enabled="true" />
+        </property>
+        <property name="ende:proyectosRelacionados">
+          <title>Proyectos Relacionados</title>
+          <type>d:text</type>
+          <multiple>true</multiple>
+          <index enabled="true">
+            <tokenised>false</tokenised>
+          </index>
         </property>
         <property name="ende:creadoPorApp">
           <title>Registrado por</title>
@@ -104,29 +209,39 @@
     </aspect>
 
     <aspect name="ende:fichaExpediente">
-      <title>Ficha de Expediente</title>
+      <title>Ficha de Proyecto / Expediente</title>
       <properties>
         <property name="ende:expId">
-          <title>ID Expediente (App)</title>
+          <title>ID Proyecto (App)</title>
           <type>d:text</type>
           <index enabled="true">
             <tokenised>false</tokenised>
           </index>
         </property>
         <property name="ende:expCodigo">
-          <title>Código de Expediente</title>
+          <title>Código de Proyecto</title>
           <type>d:text</type>
           <index enabled="true">
             <tokenised>false</tokenised>
           </index>
         </property>
         <property name="ende:expEstado">
-          <title>Estado de Expediente</title>
+          <title>Estado de Proyecto</title>
           <type>d:text</type>
           <default>BORRADOR</default>
           <constraints>
             <constraint ref="ende:estadoExpedienteLista" />
           </constraints>
+        </property>
+        <property name="ende:expTipoProyecto">
+          <title>Tipo de Proyecto</title>
+          <type>d:text</type>
+          <index enabled="true" />
+        </property>
+        <property name="ende:expResponsableUnidad">
+          <title>Gerencia / Unidad Responsable</title>
+          <type>d:text</type>
+          <index enabled="true" />
         </property>
       </properties>
     </aspect>

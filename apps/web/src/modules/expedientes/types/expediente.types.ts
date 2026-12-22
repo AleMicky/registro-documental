@@ -9,6 +9,9 @@ export interface Expediente {
   codigo: string;
   titulo: string;
   descripcion: string | null;
+  tipoProyecto: string | null;
+  responsableUnidad: string | null;
+  plantillaCarpetaId: string | null;
   estado: ExpedienteEstado;
   alfrescoFolderId: string | null;
   alfrescoPath: string | null;
@@ -29,11 +32,17 @@ export interface CreateExpedientePayload {
   codigo?: string;
   titulo: string;
   descripcion?: string;
+  tipoProyecto?: string;
+  responsableUnidad?: string;
+  plantillaCarpetaId?: string;
   estado?: ExpedienteEstado;
 }
 
 export interface UpdateExpedientePayload {
   titulo?: string;
+  motivoCambioNombre?: string;
   descripcion?: string;
+  tipoProyecto?: string;
+  responsableUnidad?: string;
   estado?: ExpedienteEstado;
 }

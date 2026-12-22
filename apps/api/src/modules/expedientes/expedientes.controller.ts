@@ -21,9 +21,12 @@ import { CurrentUser, type AuthenticatedUser } from '../auth';
 import {
   CreateExpedienteDto,
   ListExpedientesQueryDto,
+  RelacionarProyectoDto,
   UpdateExpedienteDto,
 } from './dto/expediente.dto';
 import type { Expediente } from './entities/expediente.entity';
+import type { ProyectoHistorialNombre } from './entities/proyecto-historial-nombre.entity';
+import type { ProyectoRelacionado } from './entities/proyecto-relacionado.entity';
 import { ExpedientesService } from './expedientes.service';
 
 @ApiTags('Expedientes')
@@ -32,9 +35,18 @@ import { ExpedientesService } from './expedientes.service';
 export class ExpedientesController {
   constructor(private readonly expedientesService: ExpedientesService) {}
 
+  @Get('siguiente-codigo')
+  @ApiOperation({
+    summary: 'Previsualizar el siguiente código correlativo de proyecto (PRY-PPP)',
+  })
+  previewNextCodigo(): Promise<{ codigoSugerido: string }> {
+    return this.expedientesService.previewNextCodigo();
+  }
+
   @Post()
   @ApiOperation({
-    summary: 'Crear un expediente y su carpeta asociada en Alfresco',
+    summary:
+      'Crear un proyecto/expediente (con código PRY-PPP automático opcional) y su carpeta en Alfresco',
   })
   create(
     @Body() dto: CreateExpedienteDto,
@@ -59,6 +71,45 @@ export class ExpedientesController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<Expediente> {
     return this.expedientesService.findOne(id, user);
+  }
+
+  @Get(':id/historial-nombres')
+  @ApiOperation({
+    summary: 'Consultar historial de cambios de denominación oficial del proyecto',
+  })
+  getHistorialNombres(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ProyectoHistorialNombre[]> {
+    return this.expedientesService.getHistorialNombres(id);
+  }
+
+  @Get(':id/relacionados')
+  @ApiOperation({ summary: 'Listar proyectos relacionados al proyecto' })
+  listRelacionados(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ProyectoRelacionado[]> {
+    return this.expedientesService.listRelacionados(id);
+  }
+
+  @Post(':id/relacionados')
+  @ApiOperation({ summary: 'Vincular un proyecto relacionado' })
+  addRelacionado(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RelacionarProyectoDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ProyectoRelacionado> {
+    return this.expedientesService.addRelacionado(id, dto, user);
+  }
+
+  @Delete(':id/relacionados/:relacionadoId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Desvincular un proyecto relacionado' })
+  removeRelacionado(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('relacionadoId', ParseUUIDPipe) relacionadoId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<void> {
+    return this.expedientesService.removeRelacionado(id, relacionadoId, user);
   }
 
   @Patch(':id')

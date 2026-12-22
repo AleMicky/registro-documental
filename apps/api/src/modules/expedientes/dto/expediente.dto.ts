@@ -4,33 +4,62 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../common';
 import { ExpedienteEstado } from '../entities/expediente.entity';
 
 export class CreateExpedienteDto {
-  @ApiProperty({
-    example: 'EXP-2026-0001',
-    description: 'Código único del expediente.',
+  @ApiPropertyOptional({
+    example: 'PRY-001',
+    description:
+      'Código único del proyecto/expediente. Si se omite, se genera automáticamente el siguiente correlativo PRY-PPP.',
   })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty({ message: 'El código del expediente es obligatorio.' })
   @MaxLength(80)
-  codigo: string;
+  codigo?: string;
 
-  @ApiProperty({ example: 'Contratación de Servicios de Mantenimiento 2026' })
+  @ApiProperty({ example: 'Construcción de infraestructura complementaria Central Corani' })
   @IsString()
-  @IsNotEmpty({ message: 'El título del expediente es obligatorio.' })
+  @IsNotEmpty({ message: 'El título del proyecto/expediente es obligatorio.' })
   @MaxLength(255)
   titulo: string;
 
   @ApiPropertyOptional({
-    example: 'Documentación técnica, legal y administrativa del proceso.',
+    example: 'Documentación técnica, legal y administrativa del proyecto.',
   })
   @IsOptional()
   @IsString()
   descripcion?: string;
+
+  @ApiPropertyOptional({
+    example: 'Central Hidroeléctrica',
+    description: 'Categoría o tipo de proyecto institucional.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  tipoProyecto?: string;
+
+  @ApiPropertyOptional({
+    example: 'GPP - Gerencia de Planificación y Proyectos',
+    description: 'Gerencia o unidad organizacional responsable.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  responsableUnidad?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'ID de plantilla de carpetas (cat_plantillas_carpetas) a aplicar automáticamente al crear el proyecto.',
+  })
+  @IsOptional()
+  @IsUUID('4')
+  plantillaCarpetaId?: string;
 
   @ApiPropertyOptional({
     enum: ExpedienteEstado,
@@ -50,17 +79,37 @@ export class CreateExpedienteDto {
 }
 
 export class UpdateExpedienteDto {
-  @ApiPropertyOptional({ example: 'Contratación de Servicios 2026 (Actualizado)' })
+  @ApiPropertyOptional({ example: 'Proyecto Ampliación Corani (Actualizado)' })
   @IsOptional()
   @IsString()
   @IsNotEmpty({ message: 'El título no puede estar vacío.' })
   @MaxLength(255)
   titulo?: string;
 
-  @ApiPropertyOptional({ example: 'Descripción actualizada del expediente.' })
+  @ApiPropertyOptional({
+    example: 'Actualización de denominación oficial según resolución.',
+    description: 'Motivo del cambio de nombre oficial (para historial).',
+  })
+  @IsOptional()
+  @IsString()
+  motivoCambioNombre?: string;
+
+  @ApiPropertyOptional({ example: 'Descripción actualizada del proyecto.' })
   @IsOptional()
   @IsString()
   descripcion?: string;
+
+  @ApiPropertyOptional({ example: 'Central Hidroeléctrica' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  tipoProyecto?: string;
+
+  @ApiPropertyOptional({ example: 'GPP' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  responsableUnidad?: string;
 
   @ApiPropertyOptional({ enum: ExpedienteEstado })
   @IsOptional()
@@ -68,10 +117,27 @@ export class UpdateExpedienteDto {
   estado?: ExpedienteEstado;
 }
 
+export class RelacionarProyectoDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID('4')
+  proyectoRelacionadoId: string;
+
+  @ApiPropertyOptional({ example: 'ANTECEDENTE' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  tipoRelacion?: string;
+
+  @ApiPropertyOptional({ example: 'Estudio base utilizado para ampliación.' })
+  @IsOptional()
+  @IsString()
+  descripcion?: string;
+}
+
 export class ListExpedientesQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({
     description: 'Búsqueda por código o título',
-    example: 'EXP-2026',
+    example: 'PRY-001',
   })
   @IsOptional()
   @IsString()

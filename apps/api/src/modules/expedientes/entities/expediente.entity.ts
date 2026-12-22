@@ -44,6 +44,29 @@ export class Expediente extends AuditableEntity {
   })
   alfrescoPath: string | null;
 
+  @Column({
+    name: 'tipo_proyecto',
+    type: 'varchar',
+    length: 80,
+    nullable: true,
+  })
+  tipoProyecto: string | null;
+
+  @Column({
+    name: 'responsable_unidad',
+    type: 'varchar',
+    length: 120,
+    nullable: true,
+  })
+  responsableUnidad: string | null;
+
+  @Column({
+    name: 'plantilla_carpeta_id',
+    type: 'uuid',
+    nullable: true,
+  })
+  plantillaCarpetaId: string | null;
+
   @OneToMany(() => Documento, (documento) => documento.expediente)
   documentos: Documento[];
 }

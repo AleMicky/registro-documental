@@ -8,7 +8,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import {
   buildCreateAudit,
   buildPaginatedResponse,
@@ -18,12 +18,16 @@ import {
 import { AlfrescoService } from '../../integrations/alfresco';
 import { AuditoriaService } from '../auditoria';
 import type { AuthenticatedUser } from '../auth';
+import { PlantillasService } from '../catalogos/services/plantillas.service';
 import type {
   CreateExpedienteDto,
   ListExpedientesQueryDto,
+  RelacionarProyectoDto,
   UpdateExpedienteDto,
 } from './dto/expediente.dto';
 import { Expediente, ExpedienteEstado } from './entities/expediente.entity';
+import { ProyectoHistorialNombre } from './entities/proyecto-historial-nombre.entity';
+import { ProyectoRelacionado } from './entities/proyecto-relacionado.entity';
 
 @Injectable()
 export class ExpedientesService {
@@ -34,18 +38,58 @@ export class ExpedientesService {
     private readonly expedienteRepo: Repository<Expediente>,
     private readonly alfrescoService: AlfrescoService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
+    @Optional()
+    @InjectRepository(ProyectoHistorialNombre)
+    private readonly historialNombreRepo?: Repository<ProyectoHistorialNombre>,
+    @Optional()
+    @InjectRepository(ProyectoRelacionado)
+    private readonly relacionadoRepo?: Repository<ProyectoRelacionado>,
+    @Optional() private readonly plantillasService?: PlantillasService,
+    @Optional() private readonly dataSource?: DataSource,
   ) {}
+
+  async previewNextCodigo(): Promise<{ codigoSugerido: string }> {
+    if (!this.dataSource) {
+      return { codigoSugerido: 'PRY-001' };
+    }
+    const rows = await this.dataSource.query<Array<{ ultimo_numero: number }>>(
+      `SELECT ultimo_numero FROM correlativos_proyectos WHERE prefijo = 'PRY'`,
+    );
+    const next = (rows[0]?.ultimo_numero ?? 0) + 1;
+    return { codigoSugerido: `PRY-${String(next).padStart(3, '0')}` };
+  }
+
+  private async reserveNextProyectoCodigo(): Promise<string> {
+    if (!this.dataSource) {
+      throw new BadRequestException(
+        'El código del proyecto es obligatorio cuando no hay generador de correlativos disponible.',
+      );
+    }
+    return this.dataSource.transaction(async (manager) => {
+      await manager.query(
+        `INSERT INTO correlativos_proyectos (prefijo, ultimo_numero)
+         VALUES ('PRY', 0)
+         ON CONFLICT (prefijo) DO NOTHING`,
+      );
+      const rows = await manager.query<Array<{ ultimo_numero: number }>>(
+        `UPDATE correlativos_proyectos
+         SET ultimo_numero = ultimo_numero + 1, updated_at = NOW()
+         WHERE prefijo = 'PRY'
+         RETURNING ultimo_numero`,
+      );
+      const num = rows[0]?.ultimo_numero ?? 1;
+      return `PRY-${String(num).padStart(3, '0')}`;
+    });
+  }
 
   async create(
     dto: CreateExpedienteDto,
     user: AuthenticatedUser,
   ): Promise<Expediente> {
-    const codigo = dto.codigo?.trim() || null;
+    let codigo = dto.codigo?.trim().toUpperCase() || null;
 
     if (!codigo) {
-      throw new BadRequestException(
-        'El código del expediente es obligatorio.',
-      );
+      codigo = await this.reserveNextProyectoCodigo();
     }
 
     const existing = await this.expedienteRepo.findOne({ where: { codigo } });
@@ -81,6 +125,9 @@ export class ExpedientesService {
       codigo,
       titulo: dto.titulo.trim(),
       descripcion: dto.descripcion?.trim() ?? null,
+      tipoProyecto: dto.tipoProyecto?.trim() ?? null,
+      responsableUnidad: dto.responsableUnidad?.trim() ?? null,
+      plantillaCarpetaId: dto.plantillaCarpetaId ?? null,
       estado: dto.estado ?? ExpedienteEstado.BORRADOR,
       alfrescoFolderId: folder.id,
       alfrescoPath,
@@ -89,12 +136,34 @@ export class ExpedientesService {
 
     try {
       const saved = await this.expedienteRepo.save(entity);
+
+      if (dto.plantillaCarpetaId && this.plantillasService) {
+        try {
+          await this.plantillasService.applyPlantilla(
+            dto.plantillaCarpetaId,
+            { targetFolderId: folder.id },
+            user.username,
+          );
+        } catch (tplError) {
+          this.logger.warn(
+            `Proyecto ${saved.codigo} creado, pero falló aplicar plantilla ${dto.plantillaCarpetaId}: ${
+              tplError instanceof Error ? tplError.message : String(tplError)
+            }`,
+          );
+        }
+      }
+
       await this.auditoriaService?.registrar({
         usuario: user.username,
         accion: 'EXPEDIENTE_CREADO',
         recursoTipo: 'EXPEDIENTE',
         recursoId: saved.id,
         recursoNombre: `${saved.codigo} - ${saved.titulo}`,
+        detalle: {
+          tipoProyecto: saved.tipoProyecto,
+          responsableUnidad: saved.responsableUnidad,
+          plantillaCarpetaId: saved.plantillaCarpetaId,
+        },
       });
       return saved;
     } catch (error) {
@@ -208,11 +277,18 @@ export class ExpedientesService {
       );
     }
 
+    const nombreAnterior = expediente.titulo;
     if (dto.titulo !== undefined) {
       expediente.titulo = dto.titulo.trim();
     }
     if (dto.descripcion !== undefined) {
       expediente.descripcion = dto.descripcion.trim();
+    }
+    if (dto.tipoProyecto !== undefined) {
+      expediente.tipoProyecto = dto.tipoProyecto.trim() || null;
+    }
+    if (dto.responsableUnidad !== undefined) {
+      expediente.responsableUnidad = dto.responsableUnidad.trim() || null;
     }
     if (dto.estado !== undefined) {
       expediente.estado = dto.estado;
@@ -231,6 +307,23 @@ export class ExpedientesService {
     }
 
     const saved = await this.expedienteRepo.save(expediente);
+
+    if (
+      dto.titulo !== undefined &&
+      nombreAnterior !== saved.titulo &&
+      this.historialNombreRepo
+    ) {
+      await this.historialNombreRepo.save(
+        this.historialNombreRepo.create({
+          expedienteId: saved.id,
+          nombreAnterior,
+          nombreNuevo: saved.titulo,
+          motivo: dto.motivoCambioNombre?.trim() || null,
+          ...buildCreateAudit(user),
+        }),
+      );
+    }
+
     await this.auditoriaService?.registrar({
       usuario: user.username,
       accion: 'EXPEDIENTE_ACTUALIZADO',
@@ -240,6 +333,107 @@ export class ExpedientesService {
       detalle: { estado: saved.estado },
     });
     return saved;
+  }
+
+  async getHistorialNombres(id: string): Promise<ProyectoHistorialNombre[]> {
+    await this.findOne(id);
+    if (!this.historialNombreRepo) return [];
+    return this.historialNombreRepo.find({
+      where: { expedienteId: id },
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  async listRelacionados(id: string): Promise<ProyectoRelacionado[]> {
+    await this.findOne(id);
+    if (!this.relacionadoRepo) return [];
+    return this.relacionadoRepo.find({
+      where: [{ proyectoId: id }, { proyectoRelacionadoId: id }],
+      relations: { proyecto: true, proyectoRelacionado: true },
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  async addRelacionado(
+    id: string,
+    dto: RelacionarProyectoDto,
+    user: AuthenticatedUser,
+  ): Promise<ProyectoRelacionado> {
+    if (id === dto.proyectoRelacionadoId) {
+      throw new BadRequestException(
+        'Un proyecto no puede relacionarse consigo mismo.',
+      );
+    }
+    const [origen, destino] = await Promise.all([
+      this.findOne(id),
+      this.findOne(dto.proyectoRelacionadoId),
+    ]);
+
+    if (!this.relacionadoRepo) {
+      throw new BadRequestException(
+        'Repositorio de proyectos relacionados no disponible.',
+      );
+    }
+
+    const existing = await this.relacionadoRepo.findOne({
+      where: [
+        { proyectoId: origen.id, proyectoRelacionadoId: destino.id },
+        { proyectoId: destino.id, proyectoRelacionadoId: origen.id },
+      ],
+    });
+    if (existing) {
+      throw new ConflictException(
+        `Los proyectos "${origen.codigo}" y "${destino.codigo}" ya están relacionados.`,
+      );
+    }
+
+    const saved = await this.relacionadoRepo.save(
+      this.relacionadoRepo.create({
+        proyectoId: origen.id,
+        proyectoRelacionadoId: destino.id,
+        tipoRelacion: dto.tipoRelacion?.trim() || null,
+        descripcion: dto.descripcion?.trim() || null,
+        ...buildCreateAudit(user),
+      }),
+    );
+
+    await this.auditoriaService?.registrar({
+      usuario: user.username,
+      accion: 'PROYECTO_RELACIONADO_CREADO',
+      recursoTipo: 'EXPEDIENTE',
+      recursoId: origen.id,
+      recursoNombre: `${origen.codigo} <-> ${destino.codigo}`,
+      detalle: { tipoRelacion: saved.tipoRelacion },
+    });
+
+    return saved;
+  }
+
+  async removeRelacionado(
+    id: string,
+    relacionadoId: string,
+    user: AuthenticatedUser,
+  ): Promise<void> {
+    if (!this.relacionadoRepo) return;
+    const relation = await this.relacionadoRepo.findOne({
+      where: [
+        { proyectoId: id, proyectoRelacionadoId: relacionadoId },
+        { proyectoId: relacionadoId, proyectoRelacionadoId: id },
+      ],
+    });
+    if (!relation) {
+      throw new NotFoundException(
+        'No se encontró la relación entre los proyectos indicados.',
+      );
+    }
+    await this.relacionadoRepo.remove(relation);
+    await this.auditoriaService?.registrar({
+      usuario: user.username,
+      accion: 'PROYECTO_RELACIONADO_ELIMINADO',
+      recursoTipo: 'EXPEDIENTE',
+      recursoId: id,
+      recursoNombre: `${id} <-> ${relacionadoId}`,
+    });
   }
 
   async remove(

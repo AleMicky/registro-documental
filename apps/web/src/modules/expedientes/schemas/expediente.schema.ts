@@ -26,13 +26,20 @@ export const EXPEDIENTE_ESTADO_VARIANTS: Record<
 };
 
 export const createExpedienteSchema = z.object({
-  codigo: z.string().trim().max(80, "Máximo 80 caracteres."),
+  codigo: z.string().trim().max(80, "Máximo 80 caracteres.").optional(),
   titulo: z
     .string()
     .trim()
     .min(1, "El título es obligatorio.")
     .max(255, "Máximo 255 caracteres."),
   descripcion: z.string().trim().optional(),
+  tipoProyecto: z.string().trim().max(80, "Máximo 80 caracteres.").optional(),
+  responsableUnidad: z
+    .string()
+    .trim()
+    .max(120, "Máximo 120 caracteres.")
+    .optional(),
+  plantillaCarpetaId: z.string().trim().optional(),
   estado: z.enum(["BORRADOR", "EN_TRAMITE", "ARCHIVADO", "CERRADO"]),
 });
 

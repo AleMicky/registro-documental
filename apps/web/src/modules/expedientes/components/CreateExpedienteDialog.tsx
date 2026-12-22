@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { usePlantillasQuery } from "@/modules/catalogos/hooks/usePlantillas";
 import {
   type CreateExpedienteFormValues,
   createExpedienteSchema,
@@ -41,12 +42,17 @@ export function CreateExpedienteDialog({
   onOpenChange,
   onSubmit,
 }: CreateExpedienteDialogProps) {
+  const plantillasQuery = usePlantillasQuery(true, open);
+
   const form = useForm<CreateExpedienteFormValues>({
     resolver: zodResolver(createExpedienteSchema),
     defaultValues: {
       codigo: "",
       titulo: "",
       descripcion: "",
+      tipoProyecto: "",
+      responsableUnidad: "GPP",
+      plantillaCarpetaId: "",
       estado: "BORRADOR",
     },
   });
@@ -58,19 +64,19 @@ export function CreateExpedienteDialog({
   }, [open, form]);
 
   const handleFormSubmit = (values: CreateExpedienteFormValues) => {
-    const cleanCode = values.codigo.trim();
-    if (!cleanCode) {
-      form.setError("codigo", {
-        type: "manual",
-        message: "El código es obligatorio.",
-      });
-      return;
-    }
+    const cleanCode = values.codigo?.trim() || undefined;
+    const cleanPlantilla =
+      values.plantillaCarpetaId && values.plantillaCarpetaId !== "__NONE__"
+        ? values.plantillaCarpetaId
+        : undefined;
 
     onSubmit({
       codigo: cleanCode,
       titulo: values.titulo,
       descripcion: values.descripcion || undefined,
+      tipoProyecto: values.tipoProyecto || undefined,
+      responsableUnidad: values.responsableUnidad || undefined,
+      plantillaCarpetaId: cleanPlantilla,
       estado: values.estado,
     });
   };
@@ -79,9 +85,11 @@ export function CreateExpedienteDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Nuevo expediente</DialogTitle>
+          <DialogTitle>Nuevo proyecto / expediente</DialogTitle>
           <DialogDescription>
-            Se registrará en PostgreSQL y se creará su carpeta en Alfresco.
+            Si dejas el código vacío, se generará automáticamente el correlativo
+            maestro PRY-XXX. También puedes aplicar una plantilla de carpetas en
+            Alfresco.
           </DialogDescription>
         </DialogHeader>
 
@@ -91,36 +99,81 @@ export function CreateExpedienteDialog({
           noValidate
         >
           <FormField
-            label="Código"
+            label="Código del proyecto (opcional — automático PRY-XXX)"
             htmlFor="exp-codigo"
-            required
             error={form.formState.errors.codigo?.message}
           >
             <Input
               id="exp-codigo"
-              placeholder="EXP-2026-0001"
+              placeholder="Dejar vacío para PRY-001 automático"
               disabled={isSubmitting}
               {...form.register("codigo")}
             />
           </FormField>
 
           <FormField
-            label="Título"
+            label="Nombre oficial del proyecto"
             htmlFor="exp-titulo"
             required
             error={form.formState.errors.titulo?.message}
           >
             <Input
               id="exp-titulo"
-              placeholder="Contratación de servicios..."
+              placeholder="Construcción de infraestructura complementaria Central Corani"
               {...form.register("titulo")}
+            />
+          </FormField>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField label="Tipo de proyecto (opcional)" htmlFor="exp-tipo">
+              <Input
+                id="exp-tipo"
+                placeholder="Central Hidroeléctrica, Eólica, Civil..."
+                {...form.register("tipoProyecto")}
+              />
+            </FormField>
+
+            <FormField
+              label="Gerencia / Unidad responsable"
+              htmlFor="exp-unidad"
+            >
+              <Input
+                id="exp-unidad"
+                placeholder="GPP, GOM, GAF..."
+                {...form.register("responsableUnidad")}
+              />
+            </FormField>
+          </div>
+
+          <FormField label="Plantilla de estructura documental (opcional)">
+            <Controller
+              control={form.control}
+              name="plantillaCarpetaId"
+              render={({ field }) => (
+                <Select
+                  value={field.value || "__NONE__"}
+                  onValueChange={field.onChange}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Sin plantilla" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__NONE__">Sin plantilla</SelectItem>
+                    {(plantillasQuery.data ?? []).map((tpl) => (
+                      <SelectItem key={tpl.id} value={tpl.id}>
+                        {tpl.nombre}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             />
           </FormField>
 
           <FormField label="Descripción (opcional)" htmlFor="exp-descripcion">
             <Input
               id="exp-descripcion"
-              placeholder="Detalle del expediente"
+              placeholder="Detalle del proyecto"
               {...form.register("descripcion")}
             />
           </FormField>
@@ -158,7 +211,7 @@ export function CreateExpedienteDialog({
               {isSubmitting && (
                 <Loader2 className="mr-2 size-4 animate-spin" />
               )}
-              Crear expediente
+              Crear proyecto
             </Button>
           </DialogFooter>
         </form>
