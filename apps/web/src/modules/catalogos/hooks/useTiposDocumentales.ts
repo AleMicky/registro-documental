@@ -9,10 +9,14 @@ import {
 import type { UpdateTipoDocumentalPayload } from "../types/tipos-documentales.types";
 import { catalogosKeys } from "./catalogos.keys";
 
-export function useTiposDocumentalesQuery(soloActivos = false, enabled = true) {
+export function useTiposDocumentalesQuery(
+  soloActivos = false,
+  enabled = true,
+  siteId?: string,
+) {
   return useQuery({
-    queryKey: catalogosKeys.tipos(soloActivos),
-    queryFn: () => listTiposDocumentales(soloActivos),
+    queryKey: catalogosKeys.tipos(soloActivos, siteId),
+    queryFn: () => listTiposDocumentales(soloActivos, siteId),
     enabled,
     staleTime: 60_000,
   });

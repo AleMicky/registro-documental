@@ -5,7 +5,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import {
   buildCreateAudit,
   buildUpdateAudit,
@@ -27,9 +27,18 @@ export class EspecialidadesService {
     @Optional() private readonly auditoriaService?: AuditoriaService,
   ) {}
 
-  list(soloActivos = false): Promise<CatEspecialidad[]> {
+  list(soloActivos = false, siteId?: string): Promise<CatEspecialidad[]> {
+    const cleanSiteId = siteId?.trim();
+    const base = soloActivos ? { activo: true } : {};
     return this.repo.find({
-      where: soloActivos ? { activo: true } : undefined,
+      where: cleanSiteId
+        ? [
+            { ...base, siteId: cleanSiteId },
+            { ...base, siteId: IsNull() },
+          ]
+        : soloActivos
+          ? { activo: true }
+          : undefined,
       order: { orden: 'ASC', nombre: 'ASC' },
     });
   }
@@ -40,8 +49,15 @@ export class EspecialidadesService {
   ): Promise<CatEspecialidad> {
     const codigo = dto.codigo.trim().toUpperCase();
     const nombre = dto.nombre.trim();
+    const siteId = dto.siteId?.trim() || null;
+    const siteScope = siteId ?? IsNull();
 
-    const dup = await this.repo.findOne({ where: [{ codigo }, { nombre }] });
+    const dup = await this.repo.findOne({
+      where: [
+        { codigo, siteId: siteScope },
+        { nombre, siteId: siteScope },
+      ],
+    });
     if (dup) {
       throw new ConflictException(
         `Ya existe una especialidad con código "${codigo}" o nombre "${nombre}".`,
@@ -50,6 +66,7 @@ export class EspecialidadesService {
 
     const saved = await this.repo.save(
       this.repo.create({
+        siteId,
         codigo,
         nombre,
         descripcion: dto.descripcion?.trim() || null,

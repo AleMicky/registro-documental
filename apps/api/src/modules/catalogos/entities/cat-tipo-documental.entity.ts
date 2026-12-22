@@ -17,10 +17,13 @@ export class CatTipoDocumental {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ type: 'varchar', length: 40, unique: true })
+  @Column({ name: 'site_id', type: 'varchar', length: 120, nullable: true })
+  siteId: string | null;
+
+  @Column({ type: 'varchar', length: 40 })
   codigo: string;
 
-  @Column({ type: 'varchar', length: 100, unique: true })
+  @Column({ type: 'varchar', length: 100 })
   nombre: string;
 
   @Column({ name: 'prefijo_codigo', type: 'varchar', length: 20, nullable: true })

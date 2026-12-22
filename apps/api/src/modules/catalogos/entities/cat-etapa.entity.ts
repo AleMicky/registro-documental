@@ -3,10 +3,13 @@ import { AuditableEntity } from '../../../common';
 
 @Entity({ name: 'cat_etapas' })
 export class CatEtapa extends AuditableEntity {
-  @Column({ type: 'varchar', length: 20, unique: true })
+  @Column({ name: 'site_id', type: 'varchar', length: 120, nullable: true })
+  siteId: string | null;
+
+  @Column({ type: 'varchar', length: 20 })
   codigo: string;
 
-  @Column({ type: 'varchar', length: 120, unique: true })
+  @Column({ type: 'varchar', length: 120 })
   nombre: string;
 
   @Column({ type: 'text', nullable: true })

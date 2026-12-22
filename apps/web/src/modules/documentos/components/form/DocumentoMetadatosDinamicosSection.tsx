@@ -22,6 +22,7 @@ interface DocumentoMetadatosDinamicosSectionProps {
   camposVisibles?: string[];
   camposObligatorios?: string[];
   isSubmitting: boolean;
+  siteId?: string;
 }
 
 export function DocumentoMetadatosDinamicosSection({
@@ -30,6 +31,7 @@ export function DocumentoMetadatosDinamicosSection({
   camposVisibles,
   camposObligatorios = [],
   isSubmitting,
+  siteId,
 }: DocumentoMetadatosDinamicosSectionProps) {
   const metadatosExtra =
     useWatch({ control: form.control, name: "metadatosExtra" }) ?? {};
@@ -45,9 +47,13 @@ export function DocumentoMetadatosDinamicosSection({
   const needsCatalog = visibleCampos.some(
     (c) => c.tipoControl === "SELECT_CATALOGO",
   );
-  const tiposQuery = useTiposDocumentalesQuery(true, needsCatalog);
-  const especialidadesQuery = useEspecialidadesQuery(true, needsCatalog);
-  const etapasQuery = useEtapasQuery(true, needsCatalog);
+  const tiposQuery = useTiposDocumentalesQuery(true, needsCatalog, siteId);
+  const especialidadesQuery = useEspecialidadesQuery(
+    true,
+    needsCatalog,
+    siteId,
+  );
+  const etapasQuery = useEtapasQuery(true, needsCatalog, siteId);
   const nivelesQuery = useNivelesConfidencialidadQuery(true, needsCatalog);
   const estadosQuery = useEstadosDocumentalesQuery(true, needsCatalog);
 

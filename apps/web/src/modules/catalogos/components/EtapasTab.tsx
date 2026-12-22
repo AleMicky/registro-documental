@@ -28,9 +28,9 @@ import {
   StatusFilterPills,
 } from "./CatalogosUi";
 
-export function EtapasTab() {
+export function EtapasTab({ siteId }: { siteId?: string }) {
   const [statusFilter, setStatusFilter] = useState<ActiveStatusFilter>("ALL");
-  const query = useEtapasQuery(false);
+  const query = useEtapasQuery(false, true, siteId);
   const mutations = useEtapasMutations();
 
   const form = useForm<CreateEtapaFormValues>({
@@ -47,7 +47,11 @@ export function EtapasTab() {
 
   const onSubmit = (values: CreateEtapaFormValues) => {
     mutations.create.mutate(
-      { codigo: values.codigo.toUpperCase(), nombre: values.nombre },
+      {
+        siteId: siteId ?? null,
+        codigo: values.codigo.toUpperCase(),
+        nombre: values.nombre,
+      },
       { onSuccess: () => form.reset() },
     );
   };

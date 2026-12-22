@@ -9,10 +9,13 @@ export enum PalabraClaveEstado {
 
 @Entity({ name: 'cat_palabras_clave' })
 export class CatPalabraClave extends AuditableEntity {
-  @Column({ type: 'varchar', length: 40, unique: true })
+  @Column({ name: 'site_id', type: 'varchar', length: 120, nullable: true })
+  siteId: string | null;
+
+  @Column({ type: 'varchar', length: 40 })
   codigo: string;
 
-  @Column({ name: 'nombre_normalizado', type: 'varchar', length: 120, unique: true })
+  @Column({ name: 'nombre_normalizado', type: 'varchar', length: 120 })
   nombreNormalizado: string;
 
   @Column({ type: 'varchar', length: 80 })

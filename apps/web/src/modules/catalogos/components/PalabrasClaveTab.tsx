@@ -28,8 +28,8 @@ import {
   CompactCatalogCard,
 } from "./CatalogosUi";
 
-export function PalabrasClaveTab() {
-  const query = usePalabrasClaveQuery(false);
+export function PalabrasClaveTab({ siteId }: { siteId?: string }) {
+  const query = usePalabrasClaveQuery(false, true, siteId);
   const mutations = usePalabrasClaveMutations();
 
   const form = useForm<CreatePalabraClaveFormValues>({
@@ -50,6 +50,7 @@ export function PalabrasClaveTab() {
 
     mutations.create.mutate(
       {
+        siteId: siteId ?? null,
         codigo: values.codigo.toUpperCase(),
         nombreNormalizado: values.nombreNormalizado,
         categoria: values.categoria,

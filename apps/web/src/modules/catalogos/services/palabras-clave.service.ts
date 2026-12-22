@@ -4,10 +4,10 @@ import type {
   CreatePalabraClavePayload,
 } from "../types/catalogos-maestros.types";
 
-export async function listPalabrasClave(soloActivos = false) {
+export async function listPalabrasClave(soloActivos = false, siteId?: string) {
   const { data } = await api.get<CatPalabraClave[]>(
     "/catalogos/palabras-clave",
-    { params: { soloActivos } },
+    { params: { soloActivos, ...(siteId ? { siteId } : {}) } },
   );
   return data;
 }

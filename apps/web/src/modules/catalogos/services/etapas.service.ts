@@ -4,9 +4,9 @@ import type {
   CreateEtapaPayload,
 } from "../types/catalogos-maestros.types";
 
-export async function listEtapas(soloActivos = false) {
+export async function listEtapas(soloActivos = false, siteId?: string) {
   const { data } = await api.get<CatEtapa[]>("/catalogos/etapas", {
-    params: { soloActivos },
+    params: { soloActivos, ...(siteId ? { siteId } : {}) },
   });
   return data;
 }

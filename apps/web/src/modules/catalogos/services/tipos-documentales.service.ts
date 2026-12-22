@@ -9,10 +9,11 @@ import type {
 
 export async function listTiposDocumentales(
   soloActivos = false,
+  siteId?: string,
 ): Promise<CatTipoDocumental[]> {
   const { data } = await api.get<CatTipoDocumental[]>(
     "/catalogos/tipos-documentales",
-    { params: { soloActivos } },
+    { params: { soloActivos, ...(siteId ? { siteId } : {}) } },
   );
   return data;
 }

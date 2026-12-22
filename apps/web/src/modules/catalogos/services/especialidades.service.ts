@@ -4,10 +4,10 @@ import type {
   CreateEspecialidadPayload,
 } from "../types/catalogos-maestros.types";
 
-export async function listEspecialidades(soloActivos = false) {
+export async function listEspecialidades(soloActivos = false, siteId?: string) {
   const { data } = await api.get<CatEspecialidad[]>(
     "/catalogos/especialidades",
-    { params: { soloActivos } },
+    { params: { soloActivos, ...(siteId ? { siteId } : {}) } },
   );
   return data;
 }

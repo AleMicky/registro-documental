@@ -104,16 +104,22 @@ function DocumentoFormWorkspace({
     updateMutation.isPending ||
     catalogarMutation.isPending;
 
-  const tiposQuery = useTiposDocumentalesQuery(true);
+  const folderMetaQuery = useCarpetaMetadatosEfectivaQuery(
+    targetFolder?.folderId ?? null,
+    (isCreate || isCatalog) && Boolean(targetFolder?.folderId),
+  );
+  const resolvedSiteId = useMemo(() => {
+    const rawPath =
+      folderMetaQuery.data?.alfrescoPath ?? documento?.alfrescoPath ?? "";
+    const match = rawPath.match(/\/Sites\/([^/]+)/i);
+    return match?.[1]?.trim() || undefined;
+  }, [folderMetaQuery.data?.alfrescoPath, documento?.alfrescoPath]);
+  const tiposQuery = useTiposDocumentalesQuery(true, true, resolvedSiteId);
   const catalogTipos = useMemo(() => tiposQuery.data ?? [], [tiposQuery.data]);
   const camposDocQuery = useCamposDocumentoQuery(true, true, "DOCUMENTO");
   const dynamicCamposDoc = useMemo(
     () => (camposDocQuery.data ?? []).filter((c) => !c.esSistema),
     [camposDocQuery.data],
-  );
-  const folderMetaQuery = useCarpetaMetadatosEfectivaQuery(
-    targetFolder?.folderId ?? null,
-    (isCreate || isCatalog) && Boolean(targetFolder?.folderId),
   );
   const appliedFolderConfigIdRef = useRef<string | null>(null);
 
@@ -516,6 +522,7 @@ function DocumentoFormWorkspace({
           <DocumentoMetadatosCoraniSection
             form={form}
             isSubmitting={isSubmitting}
+            siteId={resolvedSiteId}
           />
 
           <DocumentoMetadatosDinamicosSection
@@ -524,6 +531,7 @@ function DocumentoFormWorkspace({
             camposVisibles={folderMetaQuery.data?.camposVisibles}
             camposObligatorios={folderMetaQuery.data?.camposObligatorios}
             isSubmitting={isSubmitting}
+            siteId={resolvedSiteId}
           />
         </div>
 

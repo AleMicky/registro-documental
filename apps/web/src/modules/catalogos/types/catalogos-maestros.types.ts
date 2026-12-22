@@ -44,6 +44,7 @@ export interface CatFormatoArchivo extends AuditableRecord {
 }
 
 export interface CreateEspecialidadPayload {
+  siteId?: string | null;
   codigo: string;
   nombre: string;
   descripcion?: string;
@@ -52,6 +53,7 @@ export interface CreateEspecialidadPayload {
 }
 
 export interface CreateEtapaPayload {
+  siteId?: string | null;
   codigo: string;
   nombre: string;
   descripcion?: string;
@@ -60,6 +62,7 @@ export interface CreateEtapaPayload {
 }
 
 export interface CreatePalabraClavePayload {
+  siteId?: string | null;
   codigo: string;
   nombreNormalizado: string;
   categoria: string;

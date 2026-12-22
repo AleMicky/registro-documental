@@ -31,9 +31,9 @@ import {
   StatusFilterPills,
 } from "./CatalogosUi";
 
-export function EspecialidadesTab() {
+export function EspecialidadesTab({ siteId }: { siteId?: string }) {
   const [statusFilter, setStatusFilter] = useState<ActiveStatusFilter>("ALL");
-  const query = useEspecialidadesQuery(false);
+  const query = useEspecialidadesQuery(false, true, siteId);
   const mutations = useEspecialidadesMutations();
 
   const form = useForm<CreateEspecialidadFormValues>({
@@ -51,6 +51,7 @@ export function EspecialidadesTab() {
   const onSubmit = (values: CreateEspecialidadFormValues) => {
     mutations.create.mutate(
       {
+        siteId: siteId ?? null,
         codigo: values.codigo.toUpperCase(),
         nombre: values.nombre,
         descripcion: values.descripcion || undefined,

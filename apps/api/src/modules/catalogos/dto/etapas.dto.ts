@@ -37,6 +37,12 @@ export class CreateEtapaDto {
   @IsOptional()
   @IsBoolean()
   activo?: boolean;
+
+  @ApiPropertyOptional({ maxLength: 120, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  siteId?: string | null;
 }
 
 export class UpdateEtapaDto {

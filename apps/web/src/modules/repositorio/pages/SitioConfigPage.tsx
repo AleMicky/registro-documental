@@ -5,6 +5,7 @@ import {
   Copy,
   FileCode2,
   FolderLock,
+  Library,
   Mail,
   Pencil,
   Settings2,
@@ -23,6 +24,7 @@ import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { useMiAccesoQuery } from "@/modules/seguridad";
 import { SitioCarpetasTab } from "../components/SitioCarpetasTab";
+import { SitioCatalogosTab } from "../components/SitioCatalogosTab";
 import { SitioEstructuraCodigoTab } from "../components/SitioEstructuraCodigoTab";
 import { SitioFormDialog } from "../components/SitioFormDialog";
 import { SitioMetadatosTab } from "../components/SitioMetadatosTab";
@@ -42,6 +44,7 @@ type SitioTabValue =
   | "carpetas"
   | "miembros"
   | "metadatos"
+  | "catalogos"
   | "estructura"
   | "parametros"
   | "notificaciones";
@@ -50,6 +53,7 @@ const VALID_TABS: readonly SitioTabValue[] = [
   "carpetas",
   "miembros",
   "metadatos",
+  "catalogos",
   "estructura",
   "parametros",
   "notificaciones",
@@ -230,6 +234,13 @@ export function SitioConfigPage() {
                   Metadatos del Sitio
                 </TabsTrigger>
                 <TabsTrigger
+                  value="catalogos"
+                  className="gap-1.5 px-3 text-xs"
+                >
+                  <Library className="size-3.5" />
+                  Catálogos del Sitio
+                </TabsTrigger>
+                <TabsTrigger
                   value="estructura"
                   className="gap-1.5 px-3 text-xs"
                 >
@@ -271,6 +282,10 @@ export function SitioConfigPage() {
 
             <TabsContent value="metadatos" className="mt-0 min-w-0">
               <SitioMetadatosTab sitio={sitio} />
+            </TabsContent>
+
+            <TabsContent value="catalogos" className="mt-0 min-w-0">
+              <SitioCatalogosTab key={sitio.id} siteId={sitio.id} />
             </TabsContent>
 
             <TabsContent value="estructura" className="mt-0 min-w-0">

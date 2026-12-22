@@ -5,7 +5,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { AuditoriaService } from '../../auditoria';
 import {
   Documento,
@@ -34,9 +34,19 @@ export class TiposDocumentalesService {
 
   async listTiposDocumentales(
     soloActivos = false,
+    siteId?: string,
   ): Promise<CatTipoDocumental[]> {
+    const cleanSiteId = siteId?.trim();
+    const base = soloActivos ? { activo: true } : {};
     return this.tipoRepo.find({
-      where: soloActivos ? { activo: true } : undefined,
+      where: cleanSiteId
+        ? [
+            { ...base, siteId: cleanSiteId },
+            { ...base, siteId: IsNull() },
+          ]
+        : soloActivos
+          ? { activo: true }
+          : undefined,
       order: { nombre: 'ASC' },
     });
   }
@@ -47,9 +57,14 @@ export class TiposDocumentalesService {
   ): Promise<CatTipoDocumental> {
     const codigo = dto.codigo.trim().toUpperCase();
     const nombre = dto.nombre.trim();
+    const siteId = dto.siteId?.trim() || null;
+    const siteScope = siteId ?? IsNull();
 
     const existing = await this.tipoRepo.findOne({
-      where: [{ codigo }, { nombre }],
+      where: [
+        { codigo, siteId: siteScope },
+        { nombre, siteId: siteScope },
+      ],
     });
     if (existing) {
       throw new ConflictException(
@@ -58,6 +73,7 @@ export class TiposDocumentalesService {
     }
 
     const entity = this.tipoRepo.create({
+      siteId,
       codigo,
       nombre,
       prefijoCodigo: dto.prefijoCodigo?.trim().toUpperCase() || null,

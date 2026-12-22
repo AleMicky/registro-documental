@@ -34,7 +34,7 @@ export class EtapasController {
   @Get()
   @ApiOperation({ summary: 'Listar catálogo de etapas del proyecto (ET01–ET14)' })
   list(@Query() query: ListCatalogoQueryDto): Promise<CatEtapa[]> {
-    return this.service.list(query.soloActivos ?? false);
+    return this.service.list(query.soloActivos ?? false, query.siteId);
   }
 
   @Post()

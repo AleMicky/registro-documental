@@ -39,7 +39,7 @@ export class PalabrasClaveController {
     summary: 'Listar catálogo controlado de palabras clave y sinónimos',
   })
   list(@Query() query: ListCatalogoQueryDto): Promise<CatPalabraClave[]> {
-    return this.service.list(query.soloActivos ?? false);
+    return this.service.list(query.soloActivos ?? false, query.siteId);
   }
 
   @Post()

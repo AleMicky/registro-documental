@@ -9,14 +9,18 @@ import type { CreateEspecialidadPayload } from "../types/catalogos-maestros.type
 
 export const especialidadesKeys = {
   all: ["catalogos", "especialidades"] as const,
-  list: (soloActivos = false) =>
-    ["catalogos", "especialidades", soloActivos] as const,
+  list: (soloActivos = false, siteId?: string) =>
+    ["catalogos", "especialidades", soloActivos, siteId ?? "all"] as const,
 };
 
-export function useEspecialidadesQuery(soloActivos = false, enabled = true) {
+export function useEspecialidadesQuery(
+  soloActivos = false,
+  enabled = true,
+  siteId?: string,
+) {
   return useQuery({
-    queryKey: especialidadesKeys.list(soloActivos),
-    queryFn: () => listEspecialidades(soloActivos),
+    queryKey: especialidadesKeys.list(soloActivos, siteId),
+    queryFn: () => listEspecialidades(soloActivos, siteId),
     enabled,
     staleTime: 60_000,
   });

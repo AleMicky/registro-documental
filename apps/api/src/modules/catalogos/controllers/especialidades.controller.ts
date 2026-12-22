@@ -37,7 +37,7 @@ export class EspecialidadesController {
   @Get()
   @ApiOperation({ summary: 'Listar catálogo de especialidades técnicas' })
   list(@Query() query: ListCatalogoQueryDto): Promise<CatEspecialidad[]> {
-    return this.service.list(query.soloActivos ?? false);
+    return this.service.list(query.soloActivos ?? false, query.siteId);
   }
 
   @Post()

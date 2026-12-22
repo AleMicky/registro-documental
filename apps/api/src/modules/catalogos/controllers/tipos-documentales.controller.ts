@@ -49,6 +49,7 @@ export class TiposDocumentalesController {
   ): Promise<CatTipoDocumental[]> {
     return this.tiposDocumentalesService.listTiposDocumentales(
       query.soloActivos ?? false,
+      query.siteId,
     );
   }
 

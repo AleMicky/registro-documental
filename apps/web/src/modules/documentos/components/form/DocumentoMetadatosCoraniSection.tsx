@@ -20,15 +20,17 @@ import { NONE_VALUE } from "./documento-form.constants";
 interface DocumentoMetadatosCoraniSectionProps {
   form: UseFormReturn<DocumentoFichaFormValues>;
   isSubmitting: boolean;
+  siteId?: string;
 }
 
 export function DocumentoMetadatosCoraniSection({
   form,
   isSubmitting,
+  siteId,
 }: DocumentoMetadatosCoraniSectionProps) {
-  const especialidadesQuery = useEspecialidadesQuery(true);
-  const etapasQuery = useEtapasQuery(true);
-  const palabrasQuery = usePalabrasClaveQuery(true);
+  const especialidadesQuery = useEspecialidadesQuery(true, true, siteId);
+  const etapasQuery = useEtapasQuery(true, true, siteId);
+  const palabrasQuery = usePalabrasClaveQuery(true, true, siteId);
 
   const fechaNoIdentificada = useWatch({
     control: form.control,

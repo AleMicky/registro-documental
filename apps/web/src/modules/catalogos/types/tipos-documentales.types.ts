@@ -2,6 +2,7 @@ export type DisposicionFinal = "CONSERVAR" | "ARCHIVAR" | "ELIMINAR";
 
 export interface CatTipoDocumental {
   id: string;
+  siteId: string | null;
   codigo: string;
   nombre: string;
   prefijoCodigo: string | null;
@@ -14,6 +15,7 @@ export interface CatTipoDocumental {
 }
 
 export interface CreateTipoDocumentalPayload {
+  siteId?: string | null;
   codigo: string;
   nombre: string;
   prefijoCodigo?: string;

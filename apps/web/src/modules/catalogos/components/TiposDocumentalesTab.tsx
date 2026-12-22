@@ -66,7 +66,7 @@ import { DisposicionBadge, TipoDocumentalForm } from "./TipoDocumentalForm";
 
 type RetentionFilter = "ALL" | "WITH_RETENTION" | "NO_RETENTION";
 
-export function TiposDocumentalesTab() {
+export function TiposDocumentalesTab({ siteId }: { siteId?: string }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<ActiveStatusFilter>("ALL");
   const [retentionFilter, setRetentionFilter] =
@@ -80,7 +80,7 @@ export function TiposDocumentalesTab() {
 
   const [selectedTipoId, setSelectedTipoId] = useState<string | null>(null);
 
-  const tiposQuery = useTiposDocumentalesQuery(false);
+  const tiposQuery = useTiposDocumentalesQuery(false, true, siteId);
   const alertasQuery = useRetencionAlertasQuery();
 
   const createMutation = useCreateTipoDocumentalMutation();
@@ -170,6 +170,7 @@ export function TiposDocumentalesTab() {
 
     createMutation.mutate(
       {
+        siteId: siteId ?? null,
         codigo: values.codigo.toUpperCase(),
         nombre: values.nombre,
         prefijoCodigo: values.prefijoCodigo

@@ -9,13 +9,18 @@ import type { CreateEtapaPayload } from "../types/catalogos-maestros.types";
 
 export const etapasKeys = {
   all: ["catalogos", "etapas"] as const,
-  list: (soloActivos = false) => ["catalogos", "etapas", soloActivos] as const,
+  list: (soloActivos = false, siteId?: string) =>
+    ["catalogos", "etapas", soloActivos, siteId ?? "all"] as const,
 };
 
-export function useEtapasQuery(soloActivos = false, enabled = true) {
+export function useEtapasQuery(
+  soloActivos = false,
+  enabled = true,
+  siteId?: string,
+) {
   return useQuery({
-    queryKey: etapasKeys.list(soloActivos),
-    queryFn: () => listEtapas(soloActivos),
+    queryKey: etapasKeys.list(soloActivos, siteId),
+    queryFn: () => listEtapas(soloActivos, siteId),
     enabled,
     staleTime: 60_000,
   });

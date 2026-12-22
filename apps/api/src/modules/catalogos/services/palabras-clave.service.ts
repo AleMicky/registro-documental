@@ -5,7 +5,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import {
   buildCreateAudit,
   buildUpdateAudit,
@@ -30,11 +30,20 @@ export class PalabrasClaveService {
     @Optional() private readonly auditoriaService?: AuditoriaService,
   ) {}
 
-  list(soloActivos = false): Promise<CatPalabraClave[]> {
+  list(soloActivos = false, siteId?: string): Promise<CatPalabraClave[]> {
+    const cleanSiteId = siteId?.trim();
+    const base = soloActivos
+      ? { activo: true, estado: PalabraClaveEstado.ACTIVO }
+      : {};
     return this.repo.find({
-      where: soloActivos
-        ? { activo: true, estado: PalabraClaveEstado.ACTIVO }
-        : undefined,
+      where: cleanSiteId
+        ? [
+            { ...base, siteId: cleanSiteId },
+            { ...base, siteId: IsNull() },
+          ]
+        : soloActivos
+          ? { activo: true, estado: PalabraClaveEstado.ACTIVO }
+          : undefined,
       order: { categoria: 'ASC', nombreNormalizado: 'ASC' },
     });
   }
@@ -45,9 +54,14 @@ export class PalabrasClaveService {
   ): Promise<CatPalabraClave> {
     const codigo = dto.codigo.trim().toUpperCase();
     const nombreNormalizado = dto.nombreNormalizado.trim();
+    const siteId = dto.siteId?.trim() || null;
+    const siteScope = siteId ?? IsNull();
 
     const dup = await this.repo.findOne({
-      where: [{ codigo }, { nombreNormalizado }],
+      where: [
+        { codigo, siteId: siteScope },
+        { nombreNormalizado, siteId: siteScope },
+      ],
     });
     if (dup) {
       throw new ConflictException(
@@ -61,6 +75,7 @@ export class PalabrasClaveService {
 
     const saved = await this.repo.save(
       this.repo.create({
+        siteId,
         codigo,
         nombreNormalizado,
         categoria: dto.categoria.trim(),
