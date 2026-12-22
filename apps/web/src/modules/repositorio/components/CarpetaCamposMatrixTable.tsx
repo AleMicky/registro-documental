@@ -1,14 +1,6 @@
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -19,19 +11,14 @@ import {
 } from "@/components/ui/table";
 import {
   type CatCampoDocumentoItem,
+  DynamicCampoControl,
+  type DynamicCatalogOption,
   useEspecialidadesQuery,
   useEstadosDocumentalesQuery,
   useEtapasQuery,
   useNivelesConfidencialidadQuery,
   useTiposDocumentalesQuery,
 } from "@/modules/catalogos";
-
-const NONE_OPTION = "__none__";
-
-interface CatalogOption {
-  value: string;
-  label: string;
-}
 
 interface CarpetaCamposMatrixTableProps {
   campos: CatCampoDocumentoItem[];
@@ -60,7 +47,7 @@ export function CarpetaCamposMatrixTable({
   const nivelesQuery = useNivelesConfidencialidadQuery(true);
   const estadosQuery = useEstadosDocumentalesQuery(true);
 
-  const catalogOptionsBySource = useMemo<Record<string, CatalogOption[]>>(
+  const catalogOptionsBySource = useMemo<Record<string, DynamicCatalogOption[]>>(
     () => ({
       "tipos-documentales": (tiposQuery.data ?? []).map((t) => ({
         value: t.codigo,
@@ -95,52 +82,6 @@ export function CarpetaCamposMatrixTable({
   const visibleSet = new Set(camposVisibles);
   const requiredSet = new Set(camposObligatorios);
 
-  const renderDefaultControl = (campo: CatCampoDocumentoItem) => {
-    const val = valoresPorDefecto[campo.clave] ?? "";
-    const options = campo.catalogoFuente
-      ? catalogOptionsBySource[campo.catalogoFuente]
-      : undefined;
-
-    if (campo.tipoControl === "SELECT_CATALOGO" && options) {
-      return (
-        <Select
-          value={val || NONE_OPTION}
-          onValueChange={(next) =>
-            onChangeDefault(campo.clave, next === NONE_OPTION ? "" : next)
-          }
-          disabled={disabled}
-        >
-          <SelectTrigger className="h-7.5 text-xs">
-            <SelectValue placeholder="Sin definir" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NONE_OPTION}>Sin definir</SelectItem>
-            {options.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      );
-    }
-
-    return (
-      <Input
-        type={campo.tipoControl === "FECHA" ? "date" : "text"}
-        className="h-7.5 text-xs"
-        placeholder={
-          campo.tipoControl === "LISTA"
-            ? "Valores separados por coma"
-            : "Valor por defecto (opcional)"
-        }
-        value={val}
-        onChange={(e) => onChangeDefault(campo.clave, e.target.value)}
-        disabled={disabled}
-      />
-    );
-  };
-
   return (
     <div className="overflow-x-auto rounded-lg border border-border/70">
       <Table>
@@ -171,12 +112,17 @@ export function CarpetaCamposMatrixTable({
                     <div className="text-xs font-medium text-foreground">
                       {campo.etiqueta}
                     </div>
-                    <Badge
-                      variant="outline"
-                      className="h-4.5 px-1.5 font-mono text-[10px] font-normal text-muted-foreground"
-                    >
-                      {campo.alfrescoPropiedad}
-                    </Badge>
+                    <div className="flex flex-wrap items-center gap-1">
+                      <Badge
+                        variant="outline"
+                        className="h-4.5 px-1.5 font-mono text-[10px] font-normal text-muted-foreground"
+                      >
+                        {campo.alfrescoPropiedad}
+                      </Badge>
+                      <span className="text-[10px] text-muted-foreground">
+                        {campo.tipoControl}
+                      </span>
+                    </div>
                   </div>
                 </TableCell>
                 <TableCell className="py-2 text-center">
@@ -200,7 +146,14 @@ export function CarpetaCamposMatrixTable({
                   />
                 </TableCell>
                 <TableCell className="py-2">
-                  {renderDefaultControl(campo)}
+                  <DynamicCampoControl
+                    campo={campo}
+                    value={valoresPorDefecto[campo.clave] ?? ""}
+                    onChange={(val) => onChangeDefault(campo.clave, val)}
+                    disabled={disabled}
+                    compact
+                    catalogOptionsBySource={catalogOptionsBySource}
+                  />
                 </TableCell>
               </TableRow>
             );

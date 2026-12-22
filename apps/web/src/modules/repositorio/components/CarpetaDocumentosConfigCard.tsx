@@ -1,5 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Info, Loader2, Save, SlidersHorizontal, Trash2 } from "lucide-react";
+import {
+  Info,
+  Loader2,
+  Plus,
+  Save,
+  SlidersHorizontal,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { ConfirmDialog, ErrorAlert } from "@/components/common";
@@ -18,6 +25,7 @@ import { Switch } from "@/components/ui/switch";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import {
+  CampoMetadatoFormDialog,
   type CatCampoDocumentoItem,
   useCamposDocumentoQuery,
 } from "@/modules/catalogos";
@@ -338,6 +346,7 @@ export function CarpetaDocumentosConfigCard({
   config,
   effectiveConfig,
 }: CarpetaDocumentosConfigCardProps) {
+  const [newFieldOpen, setNewFieldOpen] = useState(false);
   const camposQuery = useCamposDocumentoQuery(true, true, "DOCUMENTO");
   const isInheritedOnly = !config && Boolean(effectiveConfig);
 
@@ -351,26 +360,39 @@ export function CarpetaDocumentosConfigCard({
               Campos de documento y metadatos por carpeta
             </CardTitle>
           </div>
-          {config ? (
-            <Badge
+          <div className="flex flex-wrap items-center gap-2">
+            {config ? (
+              <Badge
+                variant="outline"
+                className="h-5 border-emerald-500/30 bg-emerald-500/10 text-[10px] text-emerald-700 dark:text-emerald-400"
+              >
+                Configuración propia
+              </Badge>
+            ) : isInheritedOnly ? (
+              <Badge variant="secondary" className="h-5 text-[10px]">
+                Heredada de &ldquo;{effectiveConfig?.inheritedFromName}&rdquo;
+              </Badge>
+            ) : (
+              <Badge variant="outline" className="h-5 text-[10px]">
+                Sin configurar
+              </Badge>
+            )}
+            <Button
+              type="button"
               variant="outline"
-              className="h-5 border-emerald-500/30 bg-emerald-500/10 text-[10px] text-emerald-700 dark:text-emerald-400"
+              size="sm"
+              className="h-7 gap-1 text-[11px]"
+              onClick={() => setNewFieldOpen(true)}
             >
-              Configuración propia
-            </Badge>
-          ) : isInheritedOnly ? (
-            <Badge variant="secondary" className="h-5 text-[10px]">
-              Heredada de &ldquo;{effectiveConfig?.inheritedFromName}&rdquo;
-            </Badge>
-          ) : (
-            <Badge variant="outline" className="h-5 text-[10px]">
-              Sin configurar
-            </Badge>
-          )}
+              <Plus className="size-3" />
+              Nuevo campo
+            </Button>
+          </div>
         </div>
         <CardDescription className="text-xs">
-          Parametriza qué campos de documento (`ende:*` en Alfresco) son
-          visibles, obligatorios y sus valores por defecto en esta carpeta.
+          Parametriza qué campos de documento (`ende:*` / `endedin:*` en
+          Alfresco) son visibles, obligatorios y sus valores por defecto en esta
+          carpeta.
         </CardDescription>
       </CardHeader>
 
@@ -381,7 +403,7 @@ export function CarpetaDocumentosConfigCard({
           <ErrorAlert message={getApiErrorMessage(camposQuery.error)} />
         ) : (
           <CarpetaDocumentosConfigForm
-            key={`cfg-form-${nodeId}-${config?.updatedAt ?? effectiveConfig?.updatedAt ?? "none"}`}
+            key={`cfg-form-${nodeId}-${config?.updatedAt ?? effectiveConfig?.updatedAt ?? "none"}-${camposQuery.data?.length ?? 0}`}
             nodeId={nodeId}
             folderName={folderName}
             campos={camposQuery.data ?? []}
@@ -390,6 +412,13 @@ export function CarpetaDocumentosConfigCard({
           />
         )}
       </CardContent>
+
+      <CampoMetadatoFormDialog
+        open={newFieldOpen}
+        defaultAmbito="DOCUMENTO"
+        lockAmbito
+        onClose={() => setNewFieldOpen(false)}
+      />
     </Card>
   );
 }

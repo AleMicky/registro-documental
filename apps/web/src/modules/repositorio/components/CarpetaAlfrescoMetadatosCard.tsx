@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Save, Tags } from "lucide-react";
+import { Loader2, Plus, Save, Tags } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { ErrorAlert, FormField } from "@/components/common";
@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import {
+  CampoMetadatoFormDialog,
   type CatCampoDocumentoItem,
   useCamposDocumentoQuery,
 } from "@/modules/catalogos";
@@ -223,6 +224,7 @@ interface CarpetaAlfrescoMetadatosCardProps {
 export function CarpetaAlfrescoMetadatosCard({
   alfresco,
 }: CarpetaAlfrescoMetadatosCardProps) {
+  const [newFieldOpen, setNewFieldOpen] = useState(false);
   const camposCarpetaQuery = useCamposDocumentoQuery(true, true, "CARPETA");
 
   return (
@@ -235,9 +237,21 @@ export function CarpetaAlfrescoMetadatosCard({
               Propiedades del nodo en Alfresco
             </CardTitle>
           </div>
-          <Badge variant="outline" className="h-5 font-mono text-[10px]">
-            {alfresco.nodeType}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="h-5 font-mono text-[10px]">
+              {alfresco.nodeType}
+            </Badge>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1 text-[11px]"
+              onClick={() => setNewFieldOpen(true)}
+            >
+              <Plus className="size-3" />
+              Nuevo campo
+            </Button>
+          </div>
         </div>
         <CardDescription className="text-xs">
           Edita propiedades nativas (`cm:title`, `cm:description`) y campos
@@ -252,12 +266,19 @@ export function CarpetaAlfrescoMetadatosCard({
           <ErrorAlert message={getApiErrorMessage(camposCarpetaQuery.error)} />
         ) : (
           <CarpetaAlfrescoMetadatosForm
-            key={`alf-form-${alfresco.nodeId}-${alfresco.modifiedAt ?? ""}`}
+            key={`alf-form-${alfresco.nodeId}-${alfresco.modifiedAt ?? ""}-${camposCarpetaQuery.data?.length ?? 0}`}
             alfresco={alfresco}
             camposCarpeta={camposCarpetaQuery.data ?? []}
           />
         )}
       </CardContent>
+
+      <CampoMetadatoFormDialog
+        open={newFieldOpen}
+        defaultAmbito="CARPETA"
+        lockAmbito
+        onClose={() => setNewFieldOpen(false)}
+      />
     </Card>
   );
 }

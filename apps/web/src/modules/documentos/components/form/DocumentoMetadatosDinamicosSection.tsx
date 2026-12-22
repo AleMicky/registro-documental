@@ -1,10 +1,19 @@
 import { SlidersHorizontal } from "lucide-react";
+import { useMemo } from "react";
 import { type UseFormReturn, useWatch } from "react-hook-form";
 import { FormField } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import type { CatCampoDocumentoItem } from "@/modules/catalogos";
+import {
+  type CatCampoDocumentoItem,
+  DynamicCampoControl,
+  type DynamicCatalogOption,
+  useEspecialidadesQuery,
+  useEstadosDocumentalesQuery,
+  useEtapasQuery,
+  useNivelesConfidencialidadQuery,
+  useTiposDocumentalesQuery,
+} from "@/modules/catalogos";
 import type { DocumentoFichaFormValues } from "../../schemas";
 
 interface DocumentoMetadatosDinamicosSectionProps {
@@ -31,6 +40,47 @@ export function DocumentoMetadatosDinamicosSection({
 
   const visibleCampos = camposDinamicos.filter((campo) =>
     visibleSet ? visibleSet.has(campo.clave) : campo.visiblePorDefecto,
+  );
+
+  const needsCatalog = visibleCampos.some(
+    (c) => c.tipoControl === "SELECT_CATALOGO",
+  );
+  const tiposQuery = useTiposDocumentalesQuery(true, needsCatalog);
+  const especialidadesQuery = useEspecialidadesQuery(true, needsCatalog);
+  const etapasQuery = useEtapasQuery(true, needsCatalog);
+  const nivelesQuery = useNivelesConfidencialidadQuery(true, needsCatalog);
+  const estadosQuery = useEstadosDocumentalesQuery(true, needsCatalog);
+
+  const catalogOptionsBySource = useMemo<Record<string, DynamicCatalogOption[]>>(
+    () => ({
+      "tipos-documentales": (tiposQuery.data ?? []).map((t) => ({
+        value: t.codigo,
+        label: `${t.codigo} — ${t.nombre}`,
+      })),
+      especialidades: (especialidadesQuery.data ?? []).map((e) => ({
+        value: e.codigo,
+        label: `${e.codigo} — ${e.nombre}`,
+      })),
+      etapas: (etapasQuery.data ?? []).map((et) => ({
+        value: et.codigo,
+        label: `${et.codigo} — ${et.nombre}`,
+      })),
+      "niveles-confidencialidad": (nivelesQuery.data ?? []).map((n) => ({
+        value: n.codigo,
+        label: n.nombre,
+      })),
+      "estados-documentales": (estadosQuery.data ?? []).map((est) => ({
+        value: est.codigo,
+        label: est.nombre,
+      })),
+    }),
+    [
+      tiposQuery.data,
+      especialidadesQuery.data,
+      etapasQuery.data,
+      nivelesQuery.data,
+      estadosQuery.data,
+    ],
   );
 
   if (visibleCampos.length === 0) return null;
@@ -64,7 +114,6 @@ export function DocumentoMetadatosDinamicosSection({
         {visibleCampos.map((campo) => {
           const isRequired =
             requiredSet.has(campo.clave) || campo.obligatorioPorDefecto;
-          const val = metadatosExtra[campo.clave] ?? "";
           const fieldId = `doc-extra-${campo.clave}`;
 
           return (
@@ -73,36 +122,16 @@ export function DocumentoMetadatosDinamicosSection({
               label={campo.etiqueta}
               htmlFor={fieldId}
               required={isRequired}
-              hint={campo.alfrescoPropiedad}
+              hint={campo.descripcion || campo.alfrescoPropiedad}
             >
-              {campo.tipoControl === "TEXTAREA" ? (
-                <textarea
-                  id={fieldId}
-                  rows={2}
-                  className="flex w-full rounded-md border border-input bg-transparent px-3 py-1.5 text-xs shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                  value={val}
-                  onChange={(e) =>
-                    handleFieldChange(campo.clave, e.target.value)
-                  }
-                  disabled={isSubmitting}
-                />
-              ) : (
-                <Input
-                  id={fieldId}
-                  type={campo.tipoControl === "FECHA" ? "date" : "text"}
-                  className="h-8 text-xs"
-                  placeholder={
-                    campo.tipoControl === "LISTA"
-                      ? "Valores separados por coma"
-                      : undefined
-                  }
-                  value={val}
-                  onChange={(e) =>
-                    handleFieldChange(campo.clave, e.target.value)
-                  }
-                  disabled={isSubmitting}
-                />
-              )}
+              <DynamicCampoControl
+                id={fieldId}
+                campo={campo}
+                value={metadatosExtra[campo.clave] ?? ""}
+                onChange={(val) => handleFieldChange(campo.clave, val)}
+                disabled={isSubmitting}
+                catalogOptionsBySource={catalogOptionsBySource}
+              />
             </FormField>
           );
         })}

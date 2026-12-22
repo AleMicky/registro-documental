@@ -9,7 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import type { CatCampoDocumentoItem } from "@/modules/catalogos";
+import {
+  type CatCampoDocumentoItem,
+  DynamicCampoControl,
+} from "@/modules/catalogos";
 import type { CarpetaAlfrescoMetadatosFormValues } from "../schemas/carpeta-metadatos.schema";
 
 interface CarpetaAlfrescoAspectFieldsProps {
@@ -87,16 +90,12 @@ export function CarpetaAlfrescoAspectFields({
                     label={`${campo.etiqueta} (${campo.alfrescoPropiedad})`}
                     htmlFor={`meta-folder-prop-${campo.clave}`}
                   >
-                    <Input
+                    <DynamicCampoControl
                       id={`meta-folder-prop-${campo.clave}`}
-                      type={campo.tipoControl === "FECHA" ? "date" : "text"}
-                      className="h-8 text-xs"
+                      campo={campo}
                       value={propsMap?.[campo.alfrescoPropiedad] ?? ""}
-                      onChange={(e) =>
-                        handleParamChange(
-                          campo.alfrescoPropiedad,
-                          e.target.value,
-                        )
+                      onChange={(val) =>
+                        handleParamChange(campo.alfrescoPropiedad, val)
                       }
                       disabled={disabled}
                     />

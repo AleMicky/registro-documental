@@ -22,9 +22,14 @@ function mapTipoControlToAlfrescoType(tipoControl: string): {
   multiValued: boolean;
 } {
   switch (tipoControl.toUpperCase()) {
+    case 'NUMERO':
+      return { dataType: 'd:double', multiValued: false };
     case 'FECHA':
       return { dataType: 'd:date', multiValued: false };
+    case 'BOOLEANO':
+      return { dataType: 'd:boolean', multiValued: false };
     case 'LISTA':
+    case 'SELECCION_MULTIPLE':
       return { dataType: 'd:text', multiValued: true };
     default:
       return { dataType: 'd:text', multiValued: false };

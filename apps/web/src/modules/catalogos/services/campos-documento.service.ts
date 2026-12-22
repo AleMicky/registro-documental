@@ -10,6 +10,9 @@ export interface CatCampoDocumentoItem {
   ambito: CampoAmbito;
   tipoControl: string;
   catalogoFuente: string | null;
+  opciones: string[];
+  placeholder: string | null;
+  descripcion: string | null;
   grupo: string;
   visiblePorDefecto: boolean;
   obligatorioPorDefecto: boolean;
@@ -34,6 +37,9 @@ export interface CreateCampoDocumentoPayload {
   ambito?: CampoAmbito;
   tipoControl?: string;
   catalogoFuente?: string | null;
+  opciones?: string[];
+  placeholder?: string | null;
+  descripcion?: string | null;
   grupo?: string;
   visiblePorDefecto?: boolean;
   obligatorioPorDefecto?: boolean;

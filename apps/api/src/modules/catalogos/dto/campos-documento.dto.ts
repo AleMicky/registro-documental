@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -10,6 +12,18 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+
+export const TIPOS_CONTROL_CAMPO = [
+  'TEXTO',
+  'TEXTAREA',
+  'NUMERO',
+  'FECHA',
+  'BOOLEANO',
+  'SELECCION',
+  'SELECCION_MULTIPLE',
+  'LISTA',
+  'SELECT_CATALOGO',
+] as const;
 
 export class ListCamposDocumentoQueryDto {
   @ApiPropertyOptional({ default: false })
@@ -25,19 +39,19 @@ export class ListCamposDocumentoQueryDto {
 }
 
 export class CreateCampoDocumentoDto {
-  @ApiProperty({ example: 'codigoContrato' })
+  @ApiProperty({ example: 'prioridadDocumento' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(60)
   clave: string;
 
-  @ApiProperty({ example: 'Código de contrato' })
+  @ApiProperty({ example: 'Prioridad' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(120)
   etiqueta: string;
 
-  @ApiProperty({ example: 'ende:codigoContrato' })
+  @ApiProperty({ example: 'endedin:prioridadDocumento' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(120)
@@ -52,11 +66,11 @@ export class CreateCampoDocumentoDto {
   ambito?: 'DOCUMENTO' | 'CARPETA';
 
   @ApiPropertyOptional({
-    enum: ['TEXTO', 'TEXTAREA', 'FECHA', 'LISTA', 'SELECT_CATALOGO'],
+    enum: TIPOS_CONTROL_CAMPO,
     default: 'TEXTO',
   })
   @IsOptional()
-  @IsIn(['TEXTO', 'TEXTAREA', 'FECHA', 'LISTA', 'SELECT_CATALOGO'])
+  @IsIn(TIPOS_CONTROL_CAMPO)
   tipoControl?: string;
 
   @ApiPropertyOptional({ maxLength: 60 })
@@ -64,6 +78,28 @@ export class CreateCampoDocumentoDto {
   @IsString()
   @MaxLength(60)
   catalogoFuente?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Opciones permitidas para SELECCION y SELECCION_MULTIPLE',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @ArrayMaxSize(100)
+  opciones?: string[];
+
+  @ApiPropertyOptional({ maxLength: 160 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  placeholder?: string | null;
+
+  @ApiPropertyOptional({ maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  descripcion?: string | null;
 
   @ApiPropertyOptional({ maxLength: 40, default: 'METADATOS' })
   @IsOptional()
@@ -106,11 +142,9 @@ export class UpdateCampoDocumentoDto {
   @IsIn(['DOCUMENTO', 'CARPETA'])
   ambito?: 'DOCUMENTO' | 'CARPETA';
 
-  @ApiPropertyOptional({
-    enum: ['TEXTO', 'TEXTAREA', 'FECHA', 'LISTA', 'SELECT_CATALOGO'],
-  })
+  @ApiPropertyOptional({ enum: TIPOS_CONTROL_CAMPO })
   @IsOptional()
-  @IsIn(['TEXTO', 'TEXTAREA', 'FECHA', 'LISTA', 'SELECT_CATALOGO'])
+  @IsIn(TIPOS_CONTROL_CAMPO)
   tipoControl?: string;
 
   @ApiPropertyOptional({ maxLength: 60 })
@@ -118,6 +152,25 @@ export class UpdateCampoDocumentoDto {
   @IsString()
   @MaxLength(60)
   catalogoFuente?: string | null;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @ArrayMaxSize(100)
+  opciones?: string[];
+
+  @ApiPropertyOptional({ maxLength: 160 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  placeholder?: string | null;
+
+  @ApiPropertyOptional({ maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  descripcion?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()

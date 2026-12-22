@@ -142,7 +142,10 @@ export class AlfrescoMetadatosSyncService {
       const raw = metadatosExtra[campo.clave];
       if (raw === undefined || raw === null || raw === '') continue;
 
-      if (campo.tipoControl === 'LISTA') {
+      if (
+        campo.tipoControl === 'LISTA' ||
+        campo.tipoControl === 'SELECCION_MULTIPLE'
+      ) {
         const list = Array.isArray(raw)
           ? raw.map((v) => String(v).trim()).filter(Boolean)
           : String(raw)
@@ -153,6 +156,19 @@ export class AlfrescoMetadatosSyncService {
           targetProperties[campo.alfrescoPropiedad] = list;
           added = true;
         }
+      } else if (campo.tipoControl === 'NUMERO') {
+        const num = Number(raw);
+        if (Number.isFinite(num)) {
+          targetProperties[campo.alfrescoPropiedad] = num;
+          added = true;
+        }
+      } else if (campo.tipoControl === 'BOOLEANO') {
+        const boolVal =
+          typeof raw === 'boolean'
+            ? raw
+            : String(raw).trim().toLowerCase() === 'true';
+        targetProperties[campo.alfrescoPropiedad] = boolVal;
+        added = true;
       } else {
         const strVal = String(raw).trim();
         if (strVal) {

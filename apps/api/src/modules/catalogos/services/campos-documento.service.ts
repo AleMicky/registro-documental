@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -65,14 +66,30 @@ export class CamposDocumentoService {
       );
     }
 
+    const tipoControl = dto.tipoControl ?? 'TEXTO';
+    const opciones = Array.from(
+      new Set((dto.opciones ?? []).map((o) => o.trim()).filter(Boolean)),
+    );
+    if (
+      (tipoControl === 'SELECCION' || tipoControl === 'SELECCION_MULTIPLE') &&
+      opciones.length === 0
+    ) {
+      throw new BadRequestException(
+        'Los campos de tipo selección requieren al menos una opción.',
+      );
+    }
+
     const saved = await this.repo.save(
       this.repo.create({
         clave,
         etiqueta: dto.etiqueta.trim(),
         alfrescoPropiedad: dto.alfrescoPropiedad.trim(),
         ambito: dto.ambito ?? 'DOCUMENTO',
-        tipoControl: dto.tipoControl ?? 'TEXTO',
+        tipoControl,
         catalogoFuente: dto.catalogoFuente?.trim() || null,
+        opciones,
+        placeholder: dto.placeholder?.trim() || null,
+        descripcion: dto.descripcion?.trim() || null,
         grupo: dto.grupo?.trim().toUpperCase() || 'METADATOS',
         visiblePorDefecto: dto.visiblePorDefecto ?? true,
         obligatorioPorDefecto: dto.obligatorioPorDefecto ?? false,
@@ -115,6 +132,17 @@ export class CamposDocumentoService {
     if (dto.tipoControl !== undefined) existing.tipoControl = dto.tipoControl;
     if (dto.catalogoFuente !== undefined) {
       existing.catalogoFuente = dto.catalogoFuente?.trim() || null;
+    }
+    if (dto.opciones !== undefined) {
+      existing.opciones = Array.from(
+        new Set(dto.opciones.map((o) => o.trim()).filter(Boolean)),
+      );
+    }
+    if (dto.placeholder !== undefined) {
+      existing.placeholder = dto.placeholder?.trim() || null;
+    }
+    if (dto.descripcion !== undefined) {
+      existing.descripcion = dto.descripcion?.trim() || null;
     }
     if (dto.visiblePorDefecto !== undefined) {
       existing.visiblePorDefecto = dto.visiblePorDefecto;

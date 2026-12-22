@@ -1,3 +1,8 @@
+export { CampoMetadatoFormDialog } from "./components/CampoMetadatoFormDialog";
+export {
+  DynamicCampoControl,
+  type DynamicCatalogOption,
+} from "./components/DynamicCampoControl";
 export {
   useApplyPlantillaMutation,
   useCamposDocumentoQuery,
