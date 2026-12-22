@@ -13,8 +13,20 @@ export interface RepoNodeItem {
   nodeType: string;
   isFolder: boolean;
   isFile: boolean;
+  isLocked?: boolean;
+  parentId?: string;
   createdAt?: string;
   modifiedAt?: string;
+  modifiedByUser?: {
+    id: string;
+    displayName: string;
+  };
+  content?: {
+    mimeType: string;
+    mimeTypeName?: string;
+    sizeInBytes: number;
+  };
+  aspectNames?: string[];
   path?: {
     name?: string;
   };

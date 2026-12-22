@@ -1,4 +1,5 @@
 import type {
+  AlfrescoDiscoveryInfo,
   AlfrescoGroup,
   AlfrescoPerson,
   AlfrescoSite,
@@ -50,4 +51,5 @@ export interface RepositorioSistemaEstadoResponse {
     retencionProximos: number;
   };
   storageByTipo: SistemaStorageByTipo[];
+  discovery?: AlfrescoDiscoveryInfo | null;
 }

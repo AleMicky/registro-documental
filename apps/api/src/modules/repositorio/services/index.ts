@@ -1,6 +1,13 @@
+export { AuditoriaAlfrescoService } from './auditoria-alfresco.service';
 export { AutoridadesService } from './autoridades.service';
+export { BusquedaAftsService } from './busqueda-afts.service';
 export { CarpetaMetadatosService } from './carpeta-metadatos.service';
+export { ComentariosService } from './comentarios.service';
+export { EnlacesCompartidosService } from './enlaces-compartidos.service';
+export { ModelosCmmService } from './modelos-cmm.service';
+export { NodosAccionesService } from './nodos-acciones.service';
 export { NodosService } from './nodos.service';
 export { PapeleraService } from './papelera.service';
 export { SistemaService } from './sistema.service';
 export { SitiosService } from './sitios.service';
+export { TagsService } from './tags.service';

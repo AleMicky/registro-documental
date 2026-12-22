@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Delete,
   Get,
@@ -11,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type {
+  AlfrescoDeletedNode,
   AlfrescoDeletedNodeList,
   AlfrescoNode,
 } from '../../../integrations/alfresco';
@@ -20,8 +22,15 @@ import {
   type AuthenticatedUser,
 } from '../../auth';
 import { SeguridadAdminGuard } from '../../seguridad';
-import { ListPapeleraQueryDto } from '../dto/papelera.dto';
-import { PapeleraService } from '../services/papelera.service';
+import {
+  BatchPapeleraDto,
+  ListPapeleraQueryDto,
+  RestoreDeletedNodeDto,
+} from '../dto/papelera.dto';
+import {
+  type BatchPapeleraResult,
+  PapeleraService,
+} from '../services/papelera.service';
 
 @ApiTags('Repositorio (Administración Alfresco)')
 @ApiBearerAuth()
@@ -40,13 +49,46 @@ export class PapeleraController {
     return this.papeleraService.listPapelera(query);
   }
 
+  @Get(':nodeId')
+  @ApiOperation({ summary: 'Obtener detalle de un nodo en la papelera' })
+  getDeletedNode(@Param('nodeId') nodeId: string): Promise<AlfrescoDeletedNode> {
+    return this.papeleraService.getDeletedNode(nodeId);
+  }
+
+  @Post('restaurar-lote')
+  @ApiOperation({ summary: 'Restaurar múltiples nodos de la papelera por lote' })
+  restoreBatch(
+    @Body() dto: BatchPapeleraDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<BatchPapeleraResult> {
+    return this.papeleraService.restoreBatch(
+      dto.nodeIds,
+      user.username,
+      dto.targetParentId,
+    );
+  }
+
+  @Post('purgar-lote')
+  @ApiOperation({ summary: 'Purgar múltiples nodos de la papelera por lote' })
+  purgeBatch(
+    @Body() dto: BatchPapeleraDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<BatchPapeleraResult> {
+    return this.papeleraService.purgeBatch(dto.nodeIds, user.username);
+  }
+
   @Post(':nodeId/restaurar')
   @ApiOperation({ summary: 'Restaurar un nodo desde la papelera de Alfresco' })
   restoreDeletedNode(
     @Param('nodeId') nodeId: string,
+    @Body() dto: RestoreDeletedNodeDto,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<AlfrescoNode> {
-    return this.papeleraService.restoreDeletedNode(nodeId, user.username);
+    return this.papeleraService.restoreDeletedNode(
+      nodeId,
+      user.username,
+      dto?.targetParentId,
+    );
   }
 
   @Delete(':nodeId')

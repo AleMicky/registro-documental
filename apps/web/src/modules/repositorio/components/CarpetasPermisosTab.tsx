@@ -104,6 +104,9 @@ import {
 } from "./AuthorityAutocomplete";
 import { CarpetaMetadatosPanel } from "./CarpetaMetadatosPanel";
 import { FolderFormDialog } from "./FolderFormDialog";
+import { NodoComentariosPanel } from "./NodoComentariosPanel";
+import { NodoContenidoList } from "./NodoContenidoList";
+import { NodoTagsPanel } from "./NodoTagsPanel";
 
 interface SelectedRepoFolder {
   nodeId: string;
@@ -374,7 +377,9 @@ export function CarpetasPermisosTab({
 
   const [draft, setDraft] = useState<PermissionsDraft | null>(null);
   const [showInherited, setShowInherited] = useState(true);
-  const [folderSubTab, setFolderSubTab] = useState<"acl" | "metadatos">("acl");
+  const [folderSubTab, setFolderSubTab] = useState<
+    "acl" | "metadatos" | "contenido" | "colaboracion"
+  >("acl");
 
   const selectFolder = (folder: SelectedRepoFolder | null) => {
     setManualSelection({
@@ -1130,9 +1135,45 @@ export function CarpetasPermisosTab({
                 <Tags className="size-3.5" />
                 Metadatos
               </button>
+              <button
+                type="button"
+                onClick={() => setFolderSubTab("contenido")}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                  folderSubTab === "contenido"
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <FolderOpen className="size-3.5" />
+                Contenido y Versiones
+              </button>
+              <button
+                type="button"
+                onClick={() => setFolderSubTab("colaboracion")}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                  folderSubTab === "colaboracion"
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Info className="size-3.5" />
+                Tags y Comentarios
+              </button>
             </div>
 
-            {folderSubTab === "metadatos" ? (
+            {folderSubTab === "colaboracion" ? (
+              <div className="space-y-3">
+                <NodoTagsPanel nodeId={selectedFolder.nodeId} />
+                <NodoComentariosPanel nodeId={selectedFolder.nodeId} />
+              </div>
+            ) : folderSubTab === "contenido" ? (
+              <NodoContenidoList
+                folderId={selectedFolder.nodeId}
+                folderName={permissionsQuery.data?.name ?? selectedFolder.label}
+              />
+            ) : folderSubTab === "metadatos" ? (
               <CarpetaMetadatosPanel
                 nodeId={selectedFolder.nodeId}
                 folderName={permissionsQuery.data?.name ?? selectedFolder.label}

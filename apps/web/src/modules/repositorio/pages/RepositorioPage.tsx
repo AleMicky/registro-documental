@@ -1,7 +1,9 @@
 import {
   Activity,
+  Boxes,
   Building2,
   FolderLock,
+  Search,
   ShieldAlert,
   Trash2,
 } from "lucide-react";
@@ -15,7 +17,9 @@ import { getApiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { AlfrescoStatusBadge } from "@/modules/alfresco";
 import { useMiAccesoQuery } from "@/modules/seguridad";
+import { BusquedaAftsTab } from "../components/BusquedaAftsTab";
 import { CarpetasPermisosTab } from "../components/CarpetasPermisosTab";
+import { ModelosYRecursosTab } from "../components/ModelosYRecursosTab";
 import { PapeleraTab } from "../components/PapeleraTab";
 import { SistemaTab } from "../components/SistemaTab";
 import { SitiosTab } from "../components/SitiosTab";
@@ -25,7 +29,13 @@ import { useSistemaEstadoQuery } from "../hooks/useSistema";
 import { useSitiosQuery } from "../hooks/useSitios";
 import type { RepositorioSitio } from "../types/sitios.types";
 
-type RepositorioTabValue = "sitios" | "permisos" | "papelera" | "sistema";
+type RepositorioTabValue =
+  | "sitios"
+  | "permisos"
+  | "busqueda"
+  | "modelos"
+  | "papelera"
+  | "sistema";
 
 export function RepositorioPage() {
   const [activeTab, setActiveTab] = useState<RepositorioTabValue>("sitios");
@@ -143,7 +153,17 @@ export function RepositorioPage() {
 
               <TabsTrigger value="permisos" className="gap-1.5 px-3 text-xs">
                 <FolderLock className="size-3.5" />
-                <span>Carpetas, ACL y Metadatos</span>
+                <span>Explorador, ACL y Metadatos</span>
+              </TabsTrigger>
+
+              <TabsTrigger value="busqueda" className="gap-1.5 px-3 text-xs">
+                <Search className="size-3.5" />
+                <span>Búsqueda AFTS</span>
+              </TabsTrigger>
+
+              <TabsTrigger value="modelos" className="gap-1.5 px-3 text-xs">
+                <Boxes className="size-3.5" />
+                <span>Modelos y Recursos</span>
               </TabsTrigger>
 
               <TabsTrigger value="papelera" className="gap-1.5 px-3 text-xs">
@@ -199,6 +219,14 @@ export function RepositorioPage() {
               autoridades={autoridadesQuery.data}
               initialFolder={selectedFolderFromSite}
             />
+          </TabsContent>
+
+          <TabsContent value="busqueda" className="mt-0">
+            <BusquedaAftsTab />
+          </TabsContent>
+
+          <TabsContent value="modelos" className="mt-0">
+            <ModelosYRecursosTab />
           </TabsContent>
 
           <TabsContent value="papelera" className="mt-0">

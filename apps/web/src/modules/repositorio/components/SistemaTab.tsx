@@ -37,6 +37,8 @@ import { getApiErrorMessage } from "@/lib/api";
 import { formatBytes, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useSistemaEstadoQuery } from "../hooks/useSistema";
+import { AuditoriaAlfrescoPanel } from "./AuditoriaAlfrescoPanel";
+import { SistemaDiscoveryCard } from "./SistemaDiscoveryCard";
 import type {
   RepositorioSistemaEstadoResponse,
   SistemaServiceHealth,
@@ -495,6 +497,10 @@ export function SistemaTab() {
               />
             </CardContent>
           </Card>
+
+          {data.discovery && <SistemaDiscoveryCard discovery={data.discovery} />}
+
+          <AuditoriaAlfrescoPanel />
         </>
       ) : null}
     </div>

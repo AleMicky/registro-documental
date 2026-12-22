@@ -1,7 +1,10 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
-import { AlfrescoService } from '../../../integrations/alfresco';
+import {
+  AlfrescoAuditDiscoveryService,
+  AlfrescoService,
+} from '../../../integrations/alfresco';
 import { KeycloakAdminService } from '../../../integrations/keycloak';
 import { CatalogosService } from '../../catalogos';
 import { Documento } from '../../documentos/entities/documento.entity';
@@ -25,6 +28,8 @@ export class SistemaService {
     @Optional()
     @InjectRepository(Expediente)
     private readonly expedienteRepo?: Repository<Expediente>,
+    @Optional()
+    private readonly auditDiscoveryService?: AlfrescoAuditDiscoveryService,
   ) {}
 
   async getSistemaEstado(): Promise<RepositorioSistemaEstadoResponse> {
@@ -55,6 +60,7 @@ export class SistemaService {
       sitesRes,
       trashRes,
       retencionRes,
+      discoveryInfo,
     ] = await Promise.all([
       measure(async () => {
         if (!this.dataSource) return { sizeBytes: 0 };
@@ -90,6 +96,9 @@ export class SistemaService {
             .getRetencionAlertas(90)
             .catch(() => ({ totalVencidos: 0, totalProximos: 0, items: [] }))
         : Promise.resolve({ totalVencidos: 0, totalProximos: 0, items: [] }),
+      this.auditDiscoveryService
+        ? this.auditDiscoveryService.getDiscoveryInfo().catch(() => null)
+        : Promise.resolve(null),
     ]);
 
     const [totalExpedientes, docTotalsRaw, storageRows] = await Promise.all([
@@ -218,6 +227,7 @@ export class SistemaService {
         retencionProximos: retencionRes.totalProximos,
       },
       storageByTipo,
+      discovery: discoveryInfo,
     };
   }
 }

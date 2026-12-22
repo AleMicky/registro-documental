@@ -5,6 +5,30 @@ export interface SistemaServiceHealth {
   message: string;
 }
 
+export interface AlfrescoDiscoveryInfo {
+  id: string;
+  edition: string;
+  version: {
+    major: string;
+    minor: string;
+    patch: string;
+    hotfix?: string;
+    display: string;
+  };
+  status?: {
+    isReadOnly?: boolean;
+    isAuditEnabled?: boolean;
+    isQuickShareEnabled?: boolean;
+    isThumbnailGenerationEnabled?: boolean;
+  };
+  modules: Array<{
+    id: string;
+    title?: string;
+    version?: string;
+    installState?: string;
+  }>;
+}
+
 export interface RepositorioSistemaEstadoResponse {
   checkedAt: string;
   services: {
@@ -29,4 +53,5 @@ export interface RepositorioSistemaEstadoResponse {
     documentos: number;
     bytes: number;
   }>;
+  discovery?: AlfrescoDiscoveryInfo | null;
 }

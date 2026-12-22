@@ -1,6 +1,13 @@
+export { AuditoriaAlfrescoController } from './auditoria-alfresco.controller';
 export { AutoridadesController } from './autoridades.controller';
+export { BusquedaAftsController } from './busqueda-afts.controller';
 export { CarpetaMetadatosController } from './carpeta-metadatos.controller';
+export { ComentariosController } from './comentarios.controller';
+export { EnlacesCompartidosController } from './enlaces-compartidos.controller';
+export { ModelosCmmController } from './modelos-cmm.controller';
+export { NodosAccionesController } from './nodos-acciones.controller';
 export { NodosController } from './nodos.controller';
 export { PapeleraController } from './papelera.controller';
 export { SistemaController } from './sistema.controller';
 export { SitiosController } from './sitios.controller';
+export { TagsController } from './tags.controller';

@@ -14,10 +14,33 @@ export async function listPapelera(params?: {
 
 export async function restoreDeletedNode(
   nodeId: string,
+  targetParentId?: string,
 ): Promise<RepoNodeItem> {
   const { data } = await api.post<RepoNodeItem>(
     `/repositorio/papelera/${encodeURIComponent(nodeId)}/restaurar`,
+    targetParentId ? { targetParentId } : {},
   );
+  return data;
+}
+
+export async function restoreDeletedNodesBatch(
+  nodeIds: string[],
+  targetParentId?: string,
+): Promise<{ processed: number; failed: Array<{ nodeId: string; error: string }> }> {
+  const { data } = await api.post<{
+    processed: number;
+    failed: Array<{ nodeId: string; error: string }>;
+  }>("/repositorio/papelera/restaurar-lote", { nodeIds, targetParentId });
+  return data;
+}
+
+export async function purgeDeletedNodesBatch(
+  nodeIds: string[],
+): Promise<{ processed: number; failed: Array<{ nodeId: string; error: string }> }> {
+  const { data } = await api.post<{
+    processed: number;
+    failed: Array<{ nodeId: string; error: string }>;
+  }>("/repositorio/papelera/purgar-lote", { nodeIds });
   return data;
 }
 
