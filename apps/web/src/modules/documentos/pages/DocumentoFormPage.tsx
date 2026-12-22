@@ -92,7 +92,6 @@ function DocumentoFormWorkspace({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [useManualCode, setUseManualCode] = useState(false);
   const [previewTarget, setPreviewTarget] =
     useState<PreviewDocumentTarget | null>(null);
 
@@ -188,6 +187,14 @@ function DocumentoFormWorkspace({
   const watchedExpedienteId = useWatch({
     control: form.control,
     name: "expedienteId",
+  });
+  const watchedResponsable = useWatch({
+    control: form.control,
+    name: "responsable",
+  });
+  const watchedMetadatosExtra = useWatch({
+    control: form.control,
+    name: "metadatosExtra",
   });
   const watchedDescripcion = useWatch({
     control: form.control,
@@ -336,7 +343,6 @@ function DocumentoFormWorkspace({
         {
           file: selectedFile,
           titulo: values.titulo,
-          codigo: useManualCode ? values.codigo.trim() || undefined : undefined,
           codigoOrigen: values.codigoOrigen?.trim() || undefined,
           tipoDocumental,
           especialidadCodigo,
@@ -483,15 +489,16 @@ function DocumentoFormWorkspace({
 
           {!isEdit && (
             <DocumentoCodigoPreviewCard
-              form={form}
+              folderId={targetFolder?.folderId}
               proyectoCodigo={selectedExpediente?.codigo}
               etapaCodigo={watchedEtapa}
               especialidadCodigo={watchedEspecialidad}
               tipoDocumentalCodigo={activeTipoCodigo}
+              confidencialidad={watchedConfidencialidad}
+              estado={watchedEstado}
+              responsable={watchedResponsable}
+              metadatosExtra={watchedMetadatosExtra}
               selectedFileName={selectedFile?.name ?? linkedFile.fileName ?? undefined}
-              useManualCode={useManualCode}
-              onToggleManualCode={setUseManualCode}
-              disabled={isSubmitting}
             />
           )}
 

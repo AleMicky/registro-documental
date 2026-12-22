@@ -1,0 +1,107 @@
+import { api } from "@/lib/api";
+
+export type SegmentoCodificacionTipo =
+  | "PREFIJO_FIJO"
+  | "METADATO"
+  | "CORRELATIVO"
+  | "REVISION";
+
+export interface SegmentoCodificacionItem {
+  orden: number;
+  tipo: SegmentoCodificacionTipo;
+  etiqueta: string;
+  valorFijo?: string | null;
+  campoClave?: string | null;
+  usaEnCorrelativo: boolean;
+  obligatorio: boolean;
+}
+
+export interface CatEsquemaCodificacionItem {
+  id: string;
+  codigo: string;
+  nombre: string;
+  descripcion: string | null;
+  separador: string;
+  digitosCorrelativo: number;
+  prefijoRevision: string;
+  digitosRevision: number;
+  correlativoPorCarpeta: boolean;
+  segmentos: SegmentoCodificacionItem[];
+  esPredeterminado: boolean;
+  activo: boolean;
+}
+
+export interface CreateEsquemaCodificacionPayload {
+  codigo: string;
+  nombre: string;
+  descripcion?: string | null;
+  separador?: string;
+  digitosCorrelativo?: number;
+  prefijoRevision?: string;
+  digitosRevision?: number;
+  correlativoPorCarpeta?: boolean;
+  segmentos: SegmentoCodificacionItem[];
+}
+
+export interface UpdateEsquemaCodificacionPayload {
+  nombre?: string;
+  descripcion?: string | null;
+  separador?: string;
+  digitosCorrelativo?: number;
+  prefijoRevision?: string;
+  digitosRevision?: number;
+  correlativoPorCarpeta?: boolean;
+  segmentos?: SegmentoCodificacionItem[];
+}
+
+export async function getEsquemaCodificacionActivo(): Promise<CatEsquemaCodificacionItem | null> {
+  const { data } = await api.get<CatEsquemaCodificacionItem | null>(
+    "/catalogos/esquema-codificacion/activo",
+  );
+  return data ?? null;
+}
+
+export async function listEsquemasCodificacion(): Promise<
+  CatEsquemaCodificacionItem[]
+> {
+  const { data } = await api.get<CatEsquemaCodificacionItem[]>(
+    "/catalogos/esquema-codificacion",
+  );
+  return data;
+}
+
+export async function createEsquemaCodificacion(
+  payload: CreateEsquemaCodificacionPayload,
+): Promise<CatEsquemaCodificacionItem> {
+  const { data } = await api.post<CatEsquemaCodificacionItem>(
+    "/catalogos/esquema-codificacion",
+    payload,
+  );
+  return data;
+}
+
+export async function updateEsquemaCodificacion(
+  id: string,
+  payload: UpdateEsquemaCodificacionPayload,
+): Promise<CatEsquemaCodificacionItem> {
+  const { data } = await api.put<CatEsquemaCodificacionItem>(
+    `/catalogos/esquema-codificacion/${encodeURIComponent(id)}`,
+    payload,
+  );
+  return data;
+}
+
+export async function setEsquemaCodificacionPredeterminado(
+  id: string,
+): Promise<CatEsquemaCodificacionItem> {
+  const { data } = await api.patch<CatEsquemaCodificacionItem>(
+    `/catalogos/esquema-codificacion/${encodeURIComponent(id)}/predeterminado`,
+  );
+  return data;
+}
+
+export async function deleteEsquemaCodificacion(id: string): Promise<void> {
+  await api.delete(
+    `/catalogos/esquema-codificacion/${encodeURIComponent(id)}`,
+  );
+}

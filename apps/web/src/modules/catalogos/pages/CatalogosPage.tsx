@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { useMiAccesoQuery } from "@/modules/seguridad";
 import { CamposDocumentoTab } from "../components/CamposDocumentoTab";
 import { EspecialidadesTab } from "../components/EspecialidadesTab";
+import { EsquemaCodificacionTab } from "../components/EsquemaCodificacionTab";
 import { EtapasTab } from "../components/EtapasTab";
 import { FormatosArchivoTab } from "../components/FormatosArchivoTab";
 import { MatrizCodificacionTab } from "../components/MatrizCodificacionTab";
@@ -47,6 +48,7 @@ type CatalogoTabValue =
   | "palabras-clave"
   | "formatos"
   | "matriz"
+  | "esquema"
   | "campos"
   | "parametros"
   | "plantillas";
@@ -58,6 +60,7 @@ const VALID_TABS: readonly CatalogoTabValue[] = [
   "palabras-clave",
   "formatos",
   "matriz",
+  "esquema",
   "campos",
   "parametros",
   "plantillas",
@@ -270,6 +273,11 @@ export function CatalogosPage() {
                 <span>Matriz Codificación</span>
               </TabsTrigger>
 
+              <TabsTrigger value="esquema" className="gap-1.5 px-3 text-xs">
+                <FileCode2 className="size-3.5" />
+                <span>Estructura Código</span>
+              </TabsTrigger>
+
               <TabsTrigger value="campos" className="gap-1.5 px-3 text-xs">
                 <SlidersHorizontal className="size-3.5" />
                 <span>Campos y Metadatos</span>
@@ -314,6 +322,10 @@ export function CatalogosPage() {
 
           <TabsContent value="matriz" className="mt-0">
             <MatrizCodificacionTab />
+          </TabsContent>
+
+          <TabsContent value="esquema" className="mt-0">
+            <EsquemaCodificacionTab />
           </TabsContent>
 
           <TabsContent value="campos" className="mt-0">

@@ -82,6 +82,7 @@ export function toCarpetaConfigItem(
     camposObligatorios: entity.camposObligatorios ?? [],
     camposVisibles: entity.camposVisibles ?? [],
     valoresPorDefecto: entity.valoresPorDefecto ?? {},
+    esquemaCodificacionId: entity.esquemaCodificacionId ?? null,
     creadoPor: entity.creadoPor,
     actualizadoPor: entity.actualizadoPor,
     createdAt: entity.createdAt,

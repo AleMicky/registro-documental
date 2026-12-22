@@ -27,6 +27,7 @@ export type CarpetaAlfrescoMetadatosFormValues = z.infer<
 
 export const carpetaMetadatosConfigSchema = z.object({
   heredarASubcarpetas: z.boolean(),
+  esquemaCodificacionId: z.string(),
   camposVisibles: z.array(z.string()),
   camposObligatorios: z.array(z.string()),
   valoresPorDefecto: z.record(z.string(), z.string()),

@@ -27,6 +27,7 @@ export interface CarpetaMetadatosConfigItem {
   camposObligatorios: string[];
   camposVisibles: string[];
   valoresPorDefecto: Record<string, unknown>;
+  esquemaCodificacionId: string | null;
   creadoPor: string;
   actualizadoPor: string | null;
   createdAt: Date;

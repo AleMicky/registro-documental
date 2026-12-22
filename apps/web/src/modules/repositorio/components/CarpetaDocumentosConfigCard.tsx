@@ -8,8 +8,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
-import { ConfirmDialog, ErrorAlert } from "@/components/common";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { ConfirmDialog, ErrorAlert, FormField } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +20,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { getApiErrorMessage } from "@/lib/api";
@@ -29,6 +36,7 @@ import {
   type CatCampoDocumentoItem,
   useCamposDocumentoMutations,
   useCamposDocumentoQuery,
+  useEsquemasCodificacionQuery,
 } from "@/modules/catalogos";
 import {
   useDeleteCarpetaMetadatosConfigMutation,
@@ -100,6 +108,7 @@ function CarpetaDocumentosConfigForm({
   const upsertMutation = useUpsertCarpetaMetadatosConfigMutation();
   const deleteMutation = useDeleteCarpetaMetadatosConfigMutation();
   const { remove: removeCampoMutation } = useCamposDocumentoMutations();
+  const esquemasQuery = useEsquemasCodificacionQuery(true);
 
   const source = config ?? effectiveConfig;
   const isInheritedOnly = !config && Boolean(effectiveConfig);
@@ -115,6 +124,7 @@ function CarpetaDocumentosConfigForm({
     resolver: zodResolver(carpetaMetadatosConfigSchema),
     defaultValues: {
       heredarASubcarpetas: config?.heredarASubcarpetas ?? true,
+      esquemaCodificacionId: source?.esquemaCodificacionId ?? "__default__",
       camposVisibles:
         source && source.camposVisibles.length > 0
           ? source.camposVisibles
@@ -209,6 +219,11 @@ function CarpetaDocumentosConfigForm({
           camposVisibles: values.camposVisibles,
           camposObligatorios: values.camposObligatorios,
           valoresPorDefecto: cleanDefaults,
+          esquemaCodificacionId:
+            values.esquemaCodificacionId &&
+            values.esquemaCodificacionId !== "__default__"
+              ? values.esquemaCodificacionId
+              : null,
         },
       },
       {
@@ -279,6 +294,38 @@ function CarpetaDocumentosConfigForm({
           disabled={upsertMutation.isPending}
         />
       </div>
+
+      <FormField
+        label="Esquema de codificación automática para esta carpeta"
+        hint="Se heredará a subcarpetas si la herencia está activa. Si no eliges uno, aplica el esquema predeterminado global."
+      >
+        <Controller
+          control={form.control}
+          name="esquemaCodificacionId"
+          render={({ field }) => (
+            <Select
+              value={field.value}
+              onValueChange={field.onChange}
+              disabled={upsertMutation.isPending}
+            >
+              <SelectTrigger className="h-8.5 text-xs">
+                <SelectValue placeholder="Usar esquema predeterminado global" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__default__">
+                  Usar esquema predeterminado global
+                </SelectItem>
+                {(esquemasQuery.data ?? []).map((esq) => (
+                  <SelectItem key={esq.id} value={esq.id}>
+                    {esq.nombre}
+                    {esq.correlativoPorCarpeta ? " · Correlativo por carpeta" : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+      </FormField>
 
       <CarpetaCamposMatrixTable
         campos={campos}

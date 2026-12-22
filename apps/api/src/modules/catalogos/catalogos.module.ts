@@ -8,6 +8,7 @@ import { CatalogosService } from './catalogos.service';
 import {
   CamposDocumentoController,
   EspecialidadesController,
+  EsquemaCodificacionController,
   EstadosDocumentalesController,
   EtapasController,
   FormatosArchivoController,
@@ -19,6 +20,7 @@ import {
   TiposDocumentalesController,
 } from './controllers';
 import { CatCampoDocumento } from './entities/cat-campo-documento.entity';
+import { CatEsquemaCodificacion } from './entities/cat-esquema-codificacion.entity';
 import { CatEspecialidad } from './entities/cat-especialidad.entity';
 import { CatEstadoDocumental } from './entities/cat-estado-documental.entity';
 import { CatEtapa } from './entities/cat-etapa.entity';
@@ -32,6 +34,7 @@ import { CatTipoDocumental } from './entities/cat-tipo-documental.entity';
 import {
   CamposDocumentoService,
   EspecialidadesService,
+  EsquemaCodificacionService,
   EstadosDocumentalesService,
   EtapasService,
   FormatosArchivoService,
@@ -47,6 +50,7 @@ import {
   imports: [
     TypeOrmModule.forFeature([
       CatCampoDocumento,
+      CatEsquemaCodificacion,
       CatTipoDocumental,
       CatPlantillaCarpeta,
       CatEspecialidad,
@@ -65,6 +69,7 @@ import {
   ],
   controllers: [
     CamposDocumentoController,
+    EsquemaCodificacionController,
     TiposDocumentalesController,
     PlantillasController,
     EspecialidadesController,
@@ -78,6 +83,7 @@ import {
   ],
   providers: [
     CamposDocumentoService,
+    EsquemaCodificacionService,
     TiposDocumentalesService,
     PlantillasService,
     EspecialidadesService,
@@ -93,6 +99,8 @@ import {
   exports: [
     CatalogosService,
     CamposDocumentoService,
+    EsquemaCodificacionService,
+    EsquemaCodificacionService,
     TiposDocumentalesService,
     PlantillasService,
     EspecialidadesService,

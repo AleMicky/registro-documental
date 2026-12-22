@@ -22,6 +22,7 @@ import { DocumentoRevision } from './entities/documento-revision.entity';
 import { Documento } from './entities/documento.entity';
 import {
   AlfrescoMetadatosSyncService,
+  CodificacionDinamicaService,
   CodificacionService,
   DocumentosAccessService,
   DocumentosBusquedaService,
@@ -59,6 +60,7 @@ import {
   ],
   providers: [
     AlfrescoMetadatosSyncService,
+    CodificacionDinamicaService,
     CodificacionService,
     DocumentosAccessService,
     DocumentosService,
@@ -69,6 +71,7 @@ import {
   ],
   exports: [
     AlfrescoMetadatosSyncService,
+    CodificacionDinamicaService,
     CodificacionService,
     DocumentosAccessService,
     DocumentosService,

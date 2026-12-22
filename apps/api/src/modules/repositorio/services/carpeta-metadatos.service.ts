@@ -227,6 +227,10 @@ export class CarpetaMetadatosService {
       camposObligatorios,
       camposVisibles,
       valoresPorDefecto,
+      esquemaCodificacionId:
+        dto.esquemaCodificacionId !== undefined
+          ? cleanNullableText(dto.esquemaCodificacionId)
+          : (existing?.esquemaCodificacionId ?? null),
     };
 
     const saved = existing

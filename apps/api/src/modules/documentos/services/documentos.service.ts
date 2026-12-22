@@ -33,6 +33,7 @@ import {
 } from '../entities/documento.entity';
 import { extractVersionLabel } from '../utils/documentos.helpers';
 import { AlfrescoMetadatosSyncService } from './alfresco-metadatos-sync.service';
+import { CodificacionDinamicaService } from './codificacion-dinamica.service';
 import { CodificacionService } from './codificacion.service';
 import { DocumentosAccessService } from './documentos-access.service';
 
@@ -52,6 +53,8 @@ export class DocumentosService {
     private readonly alfrescoSyncService?: AlfrescoMetadatosSyncService,
     @Optional()
     private readonly carpetaMetadatosService?: CarpetaMetadatosService,
+    @Optional()
+    private readonly codificacionDinamicaService?: CodificacionDinamicaService,
   ) {}
 
   async create(
@@ -157,7 +160,46 @@ export class DocumentosService {
         ? dto.palabrasClave
         : (folderMetaDefaults?.defaultPalabrasClave ?? []);
 
-    if (
+    const resolvedMetadatosExtra = {
+      ...(folderMetaDefaults?.valoresPorDefecto ?? {}),
+      ...(dto.metadatosExtra ?? {}),
+    };
+
+    if (this.codificacionDinamicaService) {
+      const codOptions = {
+        folderId: targetParentId,
+        esquemaId: folderMetaDefaults?.esquemaCodificacionId ?? undefined,
+      };
+      const esquemaActivo =
+        await this.codificacionDinamicaService.getEsquemaActivo(codOptions);
+      if (esquemaActivo) {
+        const valoresCodificacion: Record<string, unknown> = {
+          ...resolvedMetadatosExtra,
+          proyectoCodigo,
+          etapaCodigo: resolvedEtapaCodigo,
+          especialidadCodigo: resolvedEspecialidadCodigo,
+          tipoDocumental: resolvedTipoDocumental,
+          confidencialidad: resolvedConfidencialidad,
+          estado: resolvedEstado,
+          responsable: resolvedResponsable,
+        };
+        const previewCheck =
+          await this.codificacionDinamicaService.previewDinamico(
+            valoresCodificacion,
+            codOptions,
+          );
+        if (previewCheck.listoParaGenerar) {
+          const generated =
+            await this.codificacionDinamicaService.reservarDinamico(
+              valoresCodificacion,
+              codOptions,
+            );
+          codigoBase = generated.codigoBase;
+          revision = generated.revision;
+          codigo = generated.codigoCompleto;
+        }
+      }
+    } else if (
       !codigo &&
       this.codificacionService &&
       proyectoCodigo &&
@@ -236,10 +278,7 @@ export class DocumentosService {
       formatoExtension,
       palabrasClave: resolvedPalabrasClave,
       proyectosRelacionados: dto.proyectosRelacionados ?? [],
-      metadatosExtra: {
-        ...(folderMetaDefaults?.valoresPorDefecto ?? {}),
-        ...(dto.metadatosExtra ?? {}),
-      },
+      metadatosExtra: resolvedMetadatosExtra,
       nombreArchivo: uploadedNode.name,
       mimeType:
         uploadedNode.content?.mimeType ||

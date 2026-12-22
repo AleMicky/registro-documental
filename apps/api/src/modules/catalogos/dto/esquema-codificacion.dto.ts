@@ -1,0 +1,179 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+
+export class SegmentoCodificacionDto {
+  @ApiProperty({ example: 1 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  orden: number;
+
+  @ApiProperty({
+    enum: ['PREFIJO_FIJO', 'METADATO', 'CORRELATIVO', 'REVISION'],
+  })
+  @IsIn(['PREFIJO_FIJO', 'METADATO', 'CORRELATIVO', 'REVISION'])
+  tipo: 'PREFIJO_FIJO' | 'METADATO' | 'CORRELATIVO' | 'REVISION';
+
+  @ApiProperty({ example: 'Proyecto' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(80)
+  etiqueta: string;
+
+  @ApiPropertyOptional({ example: 'EC' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  valorFijo?: string | null;
+
+  @ApiPropertyOptional({ example: 'proyectoCodigo' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  campoClave?: string | null;
+
+  @ApiProperty({ default: false })
+  @IsBoolean()
+  usaEnCorrelativo: boolean;
+
+  @ApiProperty({ default: true })
+  @IsBoolean()
+  obligatorio: boolean;
+}
+
+export class CreateEsquemaCodificacionDto {
+  @ApiProperty({ example: 'CONTRATOS_LEGAL' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(60)
+  codigo: string;
+
+  @ApiProperty({ example: 'Codificación Contratos Legal' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  nombre: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  descripcion?: string | null;
+
+  @ApiPropertyOptional({ example: '-', default: '-' })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(5)
+  separador?: string;
+
+  @ApiPropertyOptional({ example: 3, default: 3 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(8)
+  digitosCorrelativo?: number;
+
+  @ApiPropertyOptional({ example: 'RV', default: 'RV' })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(20)
+  prefijoRevision?: string;
+
+  @ApiPropertyOptional({ example: 2, default: 2 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(4)
+  digitosRevision?: number;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  correlativoPorCarpeta?: boolean;
+
+  @ApiProperty({ type: [SegmentoCodificacionDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(15)
+  @ValidateNested({ each: true })
+  @Type(() => SegmentoCodificacionDto)
+  segmentos: SegmentoCodificacionDto[];
+}
+
+export class UpdateEsquemaCodificacionDto {
+  @ApiPropertyOptional({ maxLength: 120 })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  nombre?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  descripcion?: string | null;
+
+  @ApiPropertyOptional({ example: '-' })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(5)
+  separador?: string;
+
+  @ApiPropertyOptional({ example: 3 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(8)
+  digitosCorrelativo?: number;
+
+  @ApiPropertyOptional({ example: 'RV' })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(20)
+  prefijoRevision?: string;
+
+  @ApiPropertyOptional({ example: 2 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(4)
+  digitosRevision?: number;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  correlativoPorCarpeta?: boolean;
+
+  @ApiPropertyOptional({ type: [SegmentoCodificacionDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(15)
+  @ValidateNested({ each: true })
+  @Type(() => SegmentoCodificacionDto)
+  segmentos?: SegmentoCodificacionDto[];
+}

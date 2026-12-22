@@ -1,100 +1,83 @@
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, FileCode2, Loader2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileCode2, Loader2, Lock } from "lucide-react";
 import { useMemo } from "react";
-import type { UseFormReturn } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import {
-  useMatrizCodificacionQuery,
-  useParametrosRepositorioQuery,
-} from "@/modules/catalogos";
-import type { DocumentoFichaFormValues } from "../../schemas";
-import { previewCodigoDocumental } from "../../services/codificacion.service";
+import { useMatrizCodificacionQuery } from "@/modules/catalogos";
+import { previewCodigoDinamico } from "../../services/codificacion.service";
 import { NONE_VALUE } from "./documento-form.constants";
 
 interface DocumentoCodigoPreviewCardProps {
-  form: UseFormReturn<DocumentoFichaFormValues>;
+  folderId?: string;
   proyectoCodigo?: string;
   etapaCodigo?: string;
   especialidadCodigo?: string;
   tipoDocumentalCodigo?: string;
+  confidencialidad?: string;
+  estado?: string;
+  responsable?: string;
+  metadatosExtra?: Record<string, string>;
   selectedFileName?: string;
-  useManualCode: boolean;
-  onToggleManualCode: (manual: boolean) => void;
-  disabled: boolean;
+}
+
+function cleanSelectValue(val?: string): string | undefined {
+  if (!val || val === NONE_VALUE) return undefined;
+  const trimmed = val.trim();
+  return trimmed || undefined;
 }
 
 export function DocumentoCodigoPreviewCard({
-  form,
+  folderId,
   proyectoCodigo,
   etapaCodigo,
   especialidadCodigo,
   tipoDocumentalCodigo,
+  confidencialidad,
+  estado,
+  responsable,
+  metadatosExtra,
   selectedFileName,
-  useManualCode,
-  onToggleManualCode,
-  disabled,
 }: DocumentoCodigoPreviewCardProps) {
-  const paramsQuery = useParametrosRepositorioQuery(true);
   const matrizQuery = useMatrizCodificacionQuery(true);
 
-  const paramMap = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const p of paramsQuery.data ?? []) {
-      map.set(p.clave, p.valor);
-    }
-    return map;
-  }, [paramsQuery.data]);
-
-  const institucion = paramMap.get("INSTITUCION_PREFIJO") || "INST";
-  const docDigitos =
-    Number.parseInt(paramMap.get("DOCUMENTO_CORRELATIVO_DIGITOS") || "3", 10) ||
-    3;
-  const revPrefijo = paramMap.get("REVISION_PREFIJO") || "RV";
-  const revDigitos =
-    Number.parseInt(paramMap.get("REVISION_DIGITOS") || "2", 10) || 2;
-
-  const cleanProyecto = proyectoCodigo?.trim().toUpperCase() || "";
-  const cleanEtapa =
-    etapaCodigo && etapaCodigo !== NONE_VALUE
-      ? etapaCodigo.trim().toUpperCase()
-      : "";
-  const cleanEsp =
-    especialidadCodigo && especialidadCodigo !== NONE_VALUE
-      ? especialidadCodigo.trim().toUpperCase()
-      : "";
-  const cleanTipo =
-    tipoDocumentalCodigo && tipoDocumentalCodigo !== NONE_VALUE
-      ? tipoDocumentalCodigo.trim().toUpperCase()
-      : "";
-
-  const isComplete = Boolean(
-    cleanProyecto && cleanEtapa && cleanEsp && cleanTipo,
+  const valores = useMemo<Record<string, unknown>>(
+    () => ({
+      ...(metadatosExtra ?? {}),
+      proyectoCodigo: cleanSelectValue(proyectoCodigo),
+      etapaCodigo: cleanSelectValue(etapaCodigo),
+      especialidadCodigo: cleanSelectValue(especialidadCodigo),
+      tipoDocumental: cleanSelectValue(tipoDocumentalCodigo),
+      confidencialidad: cleanSelectValue(confidencialidad),
+      estado: cleanSelectValue(estado),
+      responsable: cleanSelectValue(responsable),
+    }),
+    [
+      metadatosExtra,
+      proyectoCodigo,
+      etapaCodigo,
+      especialidadCodigo,
+      tipoDocumentalCodigo,
+      confidencialidad,
+      estado,
+      responsable,
+    ],
   );
 
   const previewQuery = useQuery({
     queryKey: [
       "documentos",
-      "codificacion-preview",
-      cleanProyecto,
-      cleanEtapa,
-      cleanEsp,
-      cleanTipo,
+      "codificacion-preview-dinamico",
+      folderId ?? "",
+      JSON.stringify(valores),
     ],
-    queryFn: () =>
-      previewCodigoDocumental({
-        proyectoCodigo: cleanProyecto,
-        etapaCodigo: cleanEtapa,
-        especialidadCodigo: cleanEsp,
-        tipoDocumentalCodigo: cleanTipo,
-      }),
-    enabled: isComplete && !useManualCode,
+    queryFn: () => previewCodigoDinamico(valores, { folderId }),
     staleTime: 10_000,
   });
+
+  const cleanEtapa = cleanSelectValue(etapaCodigo)?.toUpperCase() ?? "";
+  const cleanEsp = cleanSelectValue(especialidadCodigo)?.toUpperCase() ?? "";
+  const cleanTipo = cleanSelectValue(tipoDocumentalCodigo)?.toUpperCase() ?? "";
 
   const matrixStatus = useMemo<"valid" | "warning" | null>(() => {
     const rows = (matrizQuery.data ?? []).filter((r) => r.vigente);
@@ -109,25 +92,7 @@ export function DocumentoCodigoPreviewCard({
     return allInMatrix ? "valid" : "warning";
   }, [matrizQuery.data, cleanEtapa, cleanEsp, cleanTipo]);
 
-  const correlativoDisplay =
-    previewQuery.data?.correlativo ?? "N".repeat(docDigitos);
-  const revisionDisplay =
-    previewQuery.data?.revision ?? `${revPrefijo}${"0".repeat(revDigitos)}`;
-
-  const segments = [
-    { label: "Institución", value: institucion, filled: true },
-    { label: "Proyecto", value: cleanProyecto || "PRY-PPP", filled: Boolean(cleanProyecto) },
-    { label: "Etapa", value: cleanEtapa || "ETEE", filled: Boolean(cleanEtapa) },
-    { label: "Especialidad", value: cleanEsp || "ESP", filled: Boolean(cleanEsp) },
-    { label: "Tipo doc.", value: cleanTipo || "TD", filled: Boolean(cleanTipo) },
-    { label: "Correlativo", value: correlativoDisplay, filled: Boolean(previewQuery.data) },
-    { label: "Revisión", value: revisionDisplay, filled: true },
-  ];
-
-  const fullPreviewCode =
-    previewQuery.data?.codigoCompleto ??
-    segments.map((s) => s.value).join("-");
-
+  const preview = previewQuery.data;
   const fileExt = selectedFileName?.includes(".")
     ? selectedFileName.split(".").pop()?.toLowerCase()
     : null;
@@ -138,7 +103,7 @@ export function DocumentoCodigoPreviewCard({
         <div className="flex items-center gap-2">
           <FileCode2 className="size-4 text-primary" />
           <CardTitle className="text-xs font-semibold tracking-tight">
-            Codificación documental automática
+            {preview?.esquemaNombre ?? "Codificación documental automática"}
           </CardTitle>
           {matrixStatus === "valid" && (
             <Badge
@@ -160,90 +125,72 @@ export function DocumentoCodigoPreviewCard({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          <Label
-            htmlFor="doc-manual-code-switch"
-            className="cursor-pointer text-[11px] text-muted-foreground"
+        <div className="flex items-center gap-1.5">
+          {preview?.correlativoPorCarpeta && (
+            <Badge variant="outline" className="h-5 px-2 text-[10px]">
+              Correlativo por carpeta
+            </Badge>
+          )}
+          <Badge
+            variant="secondary"
+            className="h-5 gap-1 px-2 text-[10px] font-medium"
           >
-            Código manual
-          </Label>
-          <Switch
-            id="doc-manual-code-switch"
-            checked={useManualCode}
-            onCheckedChange={(checked) => {
-              onToggleManualCode(checked);
-              if (!checked) {
-                form.setValue("codigo", "", { shouldDirty: true });
-              }
-            }}
-            disabled={disabled}
-          />
+            <Lock className="size-2.5" />
+            Generación automática
+          </Badge>
         </div>
       </CardHeader>
 
       <CardContent className="space-y-3 p-3.5">
-        {useManualCode ? (
-          <div className="space-y-1">
-            <Label htmlFor="doc-codigo-manual" className="text-xs font-medium">
-              Código documental manual
-            </Label>
-            <Input
-              id="doc-codigo-manual"
-              className="h-8.5 font-mono text-xs"
-              placeholder={fullPreviewCode}
-              disabled={disabled}
-              {...form.register("codigo")}
-            />
-            {form.formState.errors.codigo?.message && (
-              <p className="text-[11px] font-medium text-destructive">
-                {form.formState.errors.codigo.message}
-              </p>
-            )}
-          </div>
-        ) : (
-          <>
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-background px-3 py-2">
-              <div className="space-y-0.5">
-                <span className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
-                  {isComplete
-                    ? "Vista previa (se reservará al guardar)"
-                    : "Estructura de código (completa los segmentos faltantes)"}
-                </span>
-                <div className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-foreground">
-                  <span>{fullPreviewCode}</span>
-                  {previewQuery.isFetching && (
-                    <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
-                  )}
-                </div>
-                {isComplete && fileExt && (
-                  <p className="font-mono text-[11px] text-muted-foreground">
-                    Archivo en Alfresco: {fullPreviewCode}.{fileExt}
-                  </p>
+        <div className="rounded-lg border border-border/70 bg-background px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <span className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+                {preview?.listoParaGenerar
+                  ? "Vista previa (el correlativo se reservará automáticamente al guardar)"
+                  : "Completa los metadatos marcados para generar el código automático"}
+              </span>
+              <div className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-foreground">
+                <span>{preview?.codigoCompleto ?? "Calculando estructura..."}</span>
+                {previewQuery.isFetching && (
+                  <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
                 )}
               </div>
+              {preview?.listoParaGenerar && fileExt && (
+                <p className="font-mono text-[11px] text-muted-foreground">
+                  Archivo en Alfresco: {preview.codigoCompleto}.{fileExt}
+                </p>
+              )}
+              {preview && preview.faltantes.length > 0 && (
+                <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                  Pendientes: {preview.faltantes.join(", ")}
+                </p>
+              )}
             </div>
+          </div>
+        </div>
 
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-7">
-              {segments.map((seg) => (
-                <div
-                  key={seg.label}
-                  className={cn(
-                    "rounded-md border px-2 py-1 text-center",
-                    seg.filled
-                      ? "border-primary/25 bg-background"
-                      : "border-dashed border-amber-500/40 bg-amber-500/5",
-                  )}
-                >
-                  <div className="truncate font-mono text-[11px] font-semibold text-foreground">
-                    {seg.value}
-                  </div>
-                  <div className="truncate text-[9px] text-muted-foreground">
-                    {seg.label}
-                  </div>
+        {preview && preview.segmentosResueltos.length > 0 && (
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-7">
+            {preview.segmentosResueltos.map((seg) => (
+              <div
+                key={`${seg.orden}-${seg.etiqueta}`}
+                className={cn(
+                  "rounded-md border px-2 py-1 text-center",
+                  seg.completo
+                    ? "border-primary/25 bg-background"
+                    : "border-dashed border-amber-500/40 bg-amber-500/5",
+                )}
+              >
+                <div className="truncate font-mono text-[11px] font-semibold text-foreground">
+                  {seg.valor}
                 </div>
-              ))}
-            </div>
-          </>
+                <div className="truncate text-[9px] text-muted-foreground">
+                  {seg.etiqueta}
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </CardContent>
     </Card>

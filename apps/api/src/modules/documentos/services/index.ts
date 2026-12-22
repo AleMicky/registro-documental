@@ -1,4 +1,5 @@
 export { AlfrescoMetadatosSyncService } from './alfresco-metadatos-sync.service';
+export { CodificacionDinamicaService } from './codificacion-dinamica.service';
 export { CodificacionService } from './codificacion.service';
 export { DocumentosAccessService } from './documentos-access.service';
 export { DocumentosBusquedaService } from './documentos-busqueda.service';

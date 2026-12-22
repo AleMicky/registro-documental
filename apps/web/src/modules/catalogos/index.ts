@@ -8,6 +8,8 @@ export {
   useCamposDocumentoMutations,
   useCamposDocumentoQuery,
   useEspecialidadesQuery,
+  useEsquemaCodificacionActivoQuery,
+  useEsquemasCodificacionQuery,
   useEstadosDocumentalesQuery,
   useEtapasQuery,
   useMatrizCodificacionQuery,
