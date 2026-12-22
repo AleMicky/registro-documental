@@ -9,7 +9,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import type { CatTipoDocumental } from "@/modules/catalogos";
+import { useEspecialidadesQuery } from "@/modules/catalogos/hooks/useEspecialidades";
+import { useEtapasQuery } from "@/modules/catalogos/hooks/useEtapas";
 import {
   type BuscarDocumentosFormValues,
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
@@ -41,6 +44,8 @@ export function BusquedaSearchBar({
   onReset,
 }: BusquedaSearchBarProps) {
   const currentQuery = useWatch({ control: form.control, name: "q" }) ?? "";
+  const especialidadesQuery = useEspecialidadesQuery(true);
+  const etapasQuery = useEtapasQuery(true);
 
   return (
     <div className="border-b border-border/70 bg-muted/20 px-3 py-2.5">
@@ -200,11 +205,11 @@ export function BusquedaSearchBar({
                   aria-label="Filtrar por expediente"
                   className="h-8 w-full bg-background text-xs"
                 >
-                  <SelectValue placeholder="Expediente" />
+                  <SelectValue placeholder="Proyecto / Expediente" />
                 </SelectTrigger>
                 <SelectContent className="max-h-72">
                   <SelectItem value={ALL_VALUE} className="text-xs">
-                    Expediente: Todos
+                    Proyecto: Todos
                   </SelectItem>
                   {expedientes.map((exp) => (
                     <SelectItem key={exp.id} value={exp.id} className="text-xs">
@@ -215,6 +220,82 @@ export function BusquedaSearchBar({
               </Select>
             )}
           />
+        </div>
+
+        {/* Segunda fila: Especialidad, Etapa, Palabra clave (con sinónimos) y Solo vigentes */}
+        <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
+          <Controller
+            control={form.control}
+            name="especialidadCodigo"
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger
+                  size="sm"
+                  aria-label="Filtrar por especialidad"
+                  className="h-8 w-full bg-background text-xs"
+                >
+                  <SelectValue placeholder="Especialidad" />
+                </SelectTrigger>
+                <SelectContent className="max-h-72">
+                  <SelectItem value={ALL_VALUE} className="text-xs">
+                    Especialidad: Todas
+                  </SelectItem>
+                  {(especialidadesQuery.data ?? []).map((esp) => (
+                    <SelectItem key={esp.id} value={esp.codigo} className="text-xs">
+                      {esp.codigo} — {esp.nombre}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+
+          <Controller
+            control={form.control}
+            name="etapaCodigo"
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger
+                  size="sm"
+                  aria-label="Filtrar por etapa"
+                  className="h-8 w-full bg-background text-xs"
+                >
+                  <SelectValue placeholder="Etapa" />
+                </SelectTrigger>
+                <SelectContent className="max-h-72">
+                  <SelectItem value={ALL_VALUE} className="text-xs">
+                    Etapa: Todas
+                  </SelectItem>
+                  {(etapasQuery.data ?? []).map((et) => (
+                    <SelectItem key={et.id} value={et.codigo} className="text-xs">
+                      {et.codigo} — {et.nombre}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+
+          <Input
+            aria-label="Filtrar por palabra clave o sinónimo"
+            className="h-8 bg-background text-xs md:text-xs"
+            placeholder="Palabra clave o sinónimo..."
+            {...form.register("palabraClave")}
+          />
+
+          <label className="flex h-8 cursor-pointer items-center gap-2 rounded-md border border-border/80 bg-background px-2.5 text-xs">
+            <Controller
+              control={form.control}
+              name="soloVigentes"
+              render={({ field }) => (
+                <Switch
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                />
+              )}
+            />
+            <span>Solo vigentes</span>
+          </label>
         </div>
       </form>
     </div>

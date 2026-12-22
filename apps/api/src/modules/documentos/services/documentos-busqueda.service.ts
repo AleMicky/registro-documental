@@ -1,8 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AlfrescoService } from '../../../integrations/alfresco';
 import type { AuthenticatedUser } from '../../auth';
+import { PalabrasClaveService } from '../../catalogos/services/palabras-clave.service';
 import type { BuscarDocumentosQueryDto } from '../dto/buscar-documentos.dto';
 import {
   Documento,
@@ -24,7 +25,36 @@ export class DocumentosBusquedaService {
     private readonly documentoRepo: Repository<Documento>,
     private readonly alfrescoService: AlfrescoService,
     private readonly accessService: DocumentosAccessService,
+    @Optional() private readonly palabrasClaveService?: PalabrasClaveService,
   ) {}
+
+  async expandKeywordTerms(rawKeyword: string): Promise<string[]> {
+    const clean = rawKeyword.trim();
+    if (!clean) return [];
+    const normalizedLower = clean.toLowerCase();
+    const terms = new Set<string>([clean]);
+
+    if (!this.palabrasClaveService) return Array.from(terms);
+
+    const catalog = await this.palabrasClaveService
+      .list(true)
+      .catch(() => []);
+
+    for (const item of catalog) {
+      const nameMatch = item.nombreNormalizado.toLowerCase() === normalizedLower;
+      const synMatch = (item.sinonimos ?? []).some(
+        (s) => s.toLowerCase() === normalizedLower,
+      );
+      if (nameMatch || synMatch) {
+        terms.add(item.nombreNormalizado);
+        for (const syn of item.sinonimos ?? []) {
+          if (syn.trim()) terms.add(syn.trim());
+        }
+      }
+    }
+
+    return Array.from(terms);
+  }
 
   async buscar(
     query: BuscarDocumentosQueryDto,
@@ -137,9 +167,12 @@ export class DocumentosBusquedaService {
 
       if (!allowReservada) {
         qb.andWhere(
-          '(documento.confidencialidad IS NULL OR documento.confidencialidad <> :reservada OR documento.creadoPor = :currentUsername)',
+          '(documento.confidencialidad IS NULL OR documento.confidencialidad NOT IN (:...restringidas) OR documento.creadoPor = :currentUsername)',
           {
-            reservada: DocumentoConfidencialidad.RESERVADA,
+            restringidas: [
+              DocumentoConfidencialidad.RESERVADA,
+              DocumentoConfidencialidad.RESTRINGIDO,
+            ],
             currentUsername: user.username,
           },
         );
@@ -148,16 +181,70 @@ export class DocumentosBusquedaService {
 
     if (query.tipoDocumental?.trim()) {
       qb.andWhere('documento.tipoDocumental = :tipoDocumental', {
-        tipoDocumental: query.tipoDocumental.trim(),
+        tipoDocumental: query.tipoDocumental.trim().toUpperCase(),
       });
     }
-    if (query.confidencialidad) {
+    if (query.especialidadCodigo?.trim()) {
+      qb.andWhere('documento.especialidadCodigo = :especialidadCodigo', {
+        especialidadCodigo: query.especialidadCodigo.trim().toUpperCase(),
+      });
+    }
+    if (query.etapaCodigo?.trim()) {
+      qb.andWhere('documento.etapaCodigo = :etapaCodigo', {
+        etapaCodigo: query.etapaCodigo.trim().toUpperCase(),
+      });
+    }
+    if (query.confidencialidad?.trim()) {
       qb.andWhere('documento.confidencialidad = :confidencialidad', {
-        confidencialidad: query.confidencialidad,
+        confidencialidad: query.confidencialidad.trim().toUpperCase(),
       });
     }
-    if (query.estado) {
-      qb.andWhere('documento.estado = :estado', { estado: query.estado });
+    if (query.estado?.trim()) {
+      qb.andWhere('documento.estado = :estado', {
+        estado: query.estado.trim().toUpperCase(),
+      });
+    }
+    if (query.soloVigentes) {
+      qb.andWhere('documento.estado = :estadoVigente', {
+        estadoVigente: 'VIGENTE',
+      });
+    }
+    if (query.revision?.trim()) {
+      qb.andWhere('documento.revision = :revision', {
+        revision: query.revision.trim().toUpperCase(),
+      });
+    }
+    if (query.fechaDesde) {
+      qb.andWhere('documento.fechaDocumento >= :fechaDesde', {
+        fechaDesde: query.fechaDesde,
+      });
+    }
+    if (query.fechaHasta) {
+      qb.andWhere('documento.fechaDocumento <= :fechaHasta', {
+        fechaHasta: query.fechaHasta,
+      });
+    }
+    if (query.proyectoRelacionado?.trim()) {
+      qb.andWhere(
+        'documento.proyectosRelacionados @> :pryRel::jsonb',
+        {
+          pryRel: JSON.stringify([
+            query.proyectoRelacionado.trim().toUpperCase(),
+          ]),
+        },
+      );
+    }
+    if (query.palabraClave?.trim()) {
+      const expandedTerms = await this.expandKeywordTerms(query.palabraClave);
+      if (expandedTerms.length > 0) {
+        const kwClauses = expandedTerms.map(
+          (_, idx) => `documento.palabrasClave::text ILIKE :kwTerm${idx}`,
+        );
+        const kwParams = Object.fromEntries(
+          expandedTerms.map((term, idx) => [`kwTerm${idx}`, `%${term}%`]),
+        );
+        qb.andWhere(`(${kwClauses.join(' OR ')})`, kwParams);
+      }
     }
     if (query.expedienteId) {
       qb.andWhere('documento.expedienteId = :expedienteId', {
@@ -167,8 +254,16 @@ export class DocumentosBusquedaService {
 
     const hasMetadataFilters = Boolean(
       query.tipoDocumental?.trim() ||
-        query.confidencialidad ||
-        query.estado ||
+        query.especialidadCodigo?.trim() ||
+        query.etapaCodigo?.trim() ||
+        query.confidencialidad?.trim() ||
+        query.estado?.trim() ||
+        query.soloVigentes ||
+        query.revision?.trim() ||
+        query.fechaDesde ||
+        query.fechaHasta ||
+        query.palabraClave?.trim() ||
+        query.proyectoRelacionado?.trim() ||
         query.expedienteId,
     );
 

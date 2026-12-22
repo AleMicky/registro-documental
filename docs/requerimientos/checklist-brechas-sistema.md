@@ -106,14 +106,8 @@
 
 - [x] **Búsqueda global full-text (OCR / OpenSearch en Alfresco):** `GET /documentos/buscar` y `BusquedaPage`.
 - [x] **Filtros actuales:** Texto libre (`q`), `tipoDocumental`, `confidencialidad`, `estado`, `expedienteId`.
-- [ ] **❌ Falta — Filtros adicionales requeridos:**
-  - [ ] Código de proyecto y código documental (búsqueda exacta y parcial).
-  - [ ] Especialidad.
-  - [ ] Etapa del proyecto.
-  - [ ] Revisión (`RV00`, `RV01`...) y filtro «Solo última versión vigente».
-  - [ ] Rango de fechas (fecha del documento, fecha de carga, fecha de aprobación).
-  - [ ] Palabras clave (incluyendo resolución de **sinónimos** del catálogo).
-  - [ ] Proyectos relacionados.
+- [x] **Filtros adicionales requeridos (`Sprint 5`):** `GET /documentos/buscar` y `BusquedaPage` ampliados con Especialidad, Etapa, Revisión, «Solo vigentes», rango de fechas (`fechaDesde`/`fechaHasta`), Proyectos relacionados y Palabras clave con **expansión automática de sinónimos** desde `cat_palabras_clave`.
+- [x] **Script de verificación de respaldos (`Sprint 5`):** `infrastructure/scripts/verify-backup.sh` para validar checksums SHA-256, `tar.gz` del ContentStore y dumps de PostgreSQL.
 
 ---
 

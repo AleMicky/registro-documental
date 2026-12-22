@@ -1,15 +1,14 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
-  IsEnum,
+  IsBoolean,
+  IsDateString,
   IsOptional,
   IsString,
   IsUUID,
   MaxLength,
 } from 'class-validator';
-import {
-  DocumentoConfidencialidad,
-  DocumentoEstado,
-} from '../entities/documento.entity';
+import { parseBooleanInput } from '../utils/metadatos-transform.util';
 
 export class BuscarDocumentosQueryDto {
   @ApiPropertyOptional({
@@ -20,21 +19,75 @@ export class BuscarDocumentosQueryDto {
   @MaxLength(200)
   q?: string;
 
-  @ApiPropertyOptional({ example: 'RESOLUCION' })
+  @ApiPropertyOptional({ example: 'MEM' })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   tipoDocumental?: string;
 
-  @ApiPropertyOptional({ enum: DocumentoConfidencialidad })
+  @ApiPropertyOptional({ example: 'CIV' })
   @IsOptional()
-  @IsEnum(DocumentoConfidencialidad)
-  confidencialidad?: DocumentoConfidencialidad;
+  @IsString()
+  @MaxLength(20)
+  especialidadCodigo?: string;
 
-  @ApiPropertyOptional({ enum: DocumentoEstado })
+  @ApiPropertyOptional({ example: 'ET04' })
   @IsOptional()
-  @IsEnum(DocumentoEstado)
-  estado?: DocumentoEstado;
+  @IsString()
+  @MaxLength(20)
+  etapaCodigo?: string;
+
+  @ApiPropertyOptional({ example: 'INTERNO' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  confidencialidad?: string;
+
+  @ApiPropertyOptional({ example: 'VIGENTE' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  estado?: string;
+
+  @ApiPropertyOptional({ example: 'RV00' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  revision?: string;
+
+  @ApiPropertyOptional({
+    description: 'Si es true, filtra únicamente documentos vigentes',
+    default: false,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseBooleanInput(value))
+  @IsBoolean()
+  soloVigentes?: boolean;
+
+  @ApiPropertyOptional({ example: '2026-01-01' })
+  @IsOptional()
+  @IsDateString()
+  fechaDesde?: string;
+
+  @ApiPropertyOptional({ example: '2026-12-31' })
+  @IsOptional()
+  @IsDateString()
+  fechaHasta?: string;
+
+  @ApiPropertyOptional({
+    description: 'Palabra clave (expande automáticamente sinónimos del catálogo)',
+    example: 'Tubería de presión',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  palabraClave?: string;
+
+  @ApiPropertyOptional({ example: 'PRY-002' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  proyectoRelacionado?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()

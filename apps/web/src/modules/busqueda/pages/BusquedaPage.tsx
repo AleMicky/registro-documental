@@ -75,7 +75,11 @@ export function BusquedaPage() {
   const hasAnyInput =
     hasSearched ||
     Boolean(watchedValues.q?.trim()) ||
+    Boolean(watchedValues.palabraClave?.trim()) ||
+    Boolean(watchedValues.soloVigentes) ||
     (watchedValues.tipoDocumental ?? ALL_VALUE) !== ALL_VALUE ||
+    (watchedValues.especialidadCodigo ?? ALL_VALUE) !== ALL_VALUE ||
+    (watchedValues.etapaCodigo ?? ALL_VALUE) !== ALL_VALUE ||
     (watchedValues.confidencialidad ?? ALL_VALUE) !== ALL_VALUE ||
     (watchedValues.estado ?? ALL_VALUE) !== ALL_VALUE ||
     (watchedValues.expedienteId ?? ALL_VALUE) !== ALL_VALUE;
@@ -96,7 +100,13 @@ export function BusquedaPage() {
   const handleRemoveChip = useCallback(
     (chip: ActiveFilterChip) => {
       const key = chip.key as keyof BuscarDocumentosFormValues;
-      form.setValue(key, key === "q" ? "" : ALL_VALUE);
+      if (key === "soloVigentes") {
+        form.setValue("soloVigentes", false);
+      } else if (key === "q" || key === "palabraClave") {
+        form.setValue(key, "");
+      } else {
+        form.setValue(key, ALL_VALUE);
+      }
 
       const nextValues = form.getValues();
       setAppliedParams(buildBusquedaParams(nextValues));

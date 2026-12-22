@@ -1,14 +1,18 @@
-import type {
-  Documento,
-  DocumentoConfidencialidad,
-  DocumentoEstado,
-} from "./documento.types";
+import type { Documento } from "./documento.types";
 
 export interface BuscarDocumentosParams {
   q?: string;
   tipoDocumental?: string;
-  confidencialidad?: DocumentoConfidencialidad;
-  estado?: DocumentoEstado;
+  especialidadCodigo?: string;
+  etapaCodigo?: string;
+  confidencialidad?: string;
+  estado?: string;
+  revision?: string;
+  soloVigentes?: boolean;
+  fechaDesde?: string;
+  fechaHasta?: string;
+  palabraClave?: string;
+  proyectoRelacionado?: string;
   expedienteId?: string;
 }
 
