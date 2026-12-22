@@ -4,7 +4,6 @@ import {
   FolderPlus,
   MessageSquare,
   Pencil,
-  SlidersHorizontal,
   Tag,
   Trash2,
 } from "lucide-react";
@@ -22,7 +21,6 @@ import {
 } from "../hooks/useNodos";
 import type { RepositorioAutoridadesResponse } from "../types/autoridades.types";
 import type { RepositorioSitio } from "../types/sitios.types";
-import { CarpetaMetadatosPanel } from "./CarpetaMetadatosPanel";
 import { FolderFormDialog } from "./FolderFormDialog";
 import { NodoComentariosPanel } from "./NodoComentariosPanel";
 import { NodoContenidoList } from "./NodoContenidoList";
@@ -146,10 +144,6 @@ export function SitioCarpetasTab({
                 <FolderLock className="size-3.5" />
                 Permisos ACL
               </TabsTrigger>
-              <TabsTrigger value="metadatos" className="gap-1.5 px-2.5 text-xs">
-                <SlidersHorizontal className="size-3.5" />
-                Metadatos de Carpeta
-              </TabsTrigger>
               <TabsTrigger value="tags" className="gap-1.5 px-2.5 text-xs">
                 <Tag className="size-3.5" />
                 Etiquetas
@@ -177,14 +171,6 @@ export function SitioCarpetasTab({
               nodeId={selectedFolder.nodeId}
               folderLabel={selectedFolder.label}
               autoridades={autoridades}
-            />
-          </TabsContent>
-
-          <TabsContent value="metadatos" className="mt-0">
-            <CarpetaMetadatosPanel
-              key={selectedFolder.nodeId}
-              nodeId={selectedFolder.nodeId}
-              folderName={selectedFolder.label}
             />
           </TabsContent>
 
