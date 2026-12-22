@@ -17,6 +17,7 @@ import {
   type PreviewDocumentTarget,
 } from "../components/DocumentoPreviewDialog";
 import { DocumentosFilters } from "../components/DocumentosFilters";
+import { DocumentoFlujoDialog } from "../components/DocumentoFlujoDialog";
 import { DocumentosTable } from "../components/DocumentosTable";
 import { DocumentoVersionsDialog } from "../components/DocumentoVersionsDialog";
 import { FolderDocumentosTable } from "../components/FolderDocumentosTable";
@@ -82,6 +83,7 @@ export function DocumentosPage() {
   const [versionTarget, setVersionTarget] = useState<Documento | null>(null);
   const [versionError, setVersionError] = useState<string | null>(null);
   const [historyTarget, setHistoryTarget] = useState<Documento | null>(null);
+  const [flujoTarget, setFlujoTarget] = useState<Documento | null>(null);
   const [deleting, setDeleting] = useState<Documento | null>(null);
 
   const isEspaciosView = viewMode === "espacios";
@@ -553,6 +555,7 @@ export function DocumentosPage() {
               onBatchDownload={handleBatchDownload}
               onUploadVersion={handleOpenVersion}
               onViewVersions={setHistoryTarget}
+              onOpenFlujo={setFlujoTarget}
               onDelete={handleOpenDelete}
             />
           </CardContent>
@@ -586,6 +589,14 @@ export function DocumentosPage() {
       <DocumentoVersionsDialog
         documento={historyTarget}
         onClose={() => setHistoryTarget(null)}
+      />
+
+      <DocumentoFlujoDialog
+        documento={flujoTarget}
+        open={Boolean(flujoTarget)}
+        onOpenChange={(open) => {
+          if (!open) setFlujoTarget(null);
+        }}
       />
 
       <MoveDocumentoDialog

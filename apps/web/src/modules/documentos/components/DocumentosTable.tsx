@@ -4,6 +4,7 @@ import {
   FileText,
   FileUp,
   FolderInput,
+  GitBranch,
   History,
   Loader2,
   MoreHorizontal,
@@ -56,6 +57,7 @@ interface DocumentosTableProps {
   onBatchDownload: (documentos: Documento[]) => void;
   onUploadVersion: (documento: Documento) => void;
   onViewVersions: (documento: Documento) => void;
+  onOpenFlujo?: (documento: Documento) => void;
   onDelete: (documento: Documento) => void;
 }
 
@@ -74,6 +76,7 @@ export function DocumentosTable({
   onBatchDownload,
   onUploadVersion,
   onViewVersions,
+  onOpenFlujo,
   onDelete,
 }: DocumentosTableProps) {
   const permisosQuery = useMisPermisosQuery();
@@ -323,6 +326,12 @@ export function DocumentosTable({
                     <History className="mr-2 size-3.5" />
                     Historial de versiones
                   </DropdownMenuItem>
+                  {onOpenFlujo && (
+                    <DropdownMenuItem onClick={() => onOpenFlujo(doc)}>
+                      <GitBranch className="mr-2 size-3.5" />
+                      Flujo y revisiones
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     disabled={isDeleting}
@@ -350,6 +359,7 @@ export function DocumentosTable({
       onPreview,
       onUploadVersion,
       onViewVersions,
+      onOpenFlujo,
     ],
   );
 

@@ -144,11 +144,11 @@
 - [ ] **❌ Paso 9 — Evaluación formal de plataforma:** Informe de evaluación y recomendación (Alfresco) aprobado por DTIC.
 - [ ] **❌ Paso 11 — Depuración documental:** Eliminación de duplicados, normalización, clasificación, codificación y digitalización de documentos físicos priorizados.
 - [ ] **❌ Paso 12 — Proyecto piloto:** Carga de 2 a 3 proyectos representativos de GPP con 4 a 5 usuarios.
-- [ ] **❌ Paso 13 — Validación funcional y técnica:** Informe de pruebas con representantes de Gerencias (incluyendo recuperación de versiones y respaldo/recuperación).
-- [ ] **❌ Paso 14 — Manuales:** Manual de Administración y Manual de Usuario final.
-- [ ] **❌ Paso 15 — Capacitación:** Registro de capacitación diferenciada por perfil y usuarios habilitados.
+- [x] **Paso 13 — Suite de validación integral (`Sprint 6`):** Prueba automatizada en `apps/api/src/modules/documentos/services/validacion-piloto-paso13.spec.ts` cubriendo codificación, metadatos Alfresco, flujo, permisos Keycloak y sinónimos *(falta ejecución UAT presencial con GPP + DTIC)*.
+- [x] **Paso 14 — Manuales (`Sprint 6`):** Creados `docs/manuales/manual-administracion.md` y `docs/manuales/manual-usuario.md`.
+- [x] **Paso 15 — Guía de capacitación (`Sprint 6`):** Creada `docs/manuales/guia-capacitacion-por-perfil.md` *(falta dictar sesiones y registrar firmas)*.
 - [ ] **❌ Paso 16 — Aprobación institucional:** Acta de aprobación del piloto para despliegue institucional.
-- [ ] **❌ Paso 17–18 — Migración progresiva y operación permanente:** Plan de migración progresiva y modelo de administración/mantenimiento continuo.
+- [x] **Paso 17–18 — Modelo de migración y operación (`Sprint 6`):** Documentado en `docs/manuales/modelo-operacion-y-migracion.md`.
 
 ---
 
