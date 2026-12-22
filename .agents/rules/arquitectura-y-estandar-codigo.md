@@ -43,6 +43,7 @@ Dentro de cada módulo (`apps/api/src/modules/<modulo>/`), separar siempre por c
 - Al crear o actualizar registros, poblar siempre con `buildCreateAudit(user)` y `buildUpdateAudit(user)` (`apps/api/src/common/utils/audit.util.ts`) y registrar el evento relevante en `AuditoriaService`.
 
 ### 2.3 Seguridad, Parametrización, Alfresco y Migraciones
+- **Usuarios, roles y grupos EXCLUSIVAMENTE en Keycloak (y sincronizados con Alfresco):** **Prohibido** crear tablas extra en PostgreSQL para almacenar usuarios, perfiles, roles o grupos. Toda autenticación, autorización y gestión de identidad se resuelve contra **Keycloak** (`KeycloakAdminService` y roles del JWT `user.roles`) y se sincroniza con Alfresco mediante `SeguridadService`.
 - **Cero valores quemados (hardcoded):** Nunca quemar prefijos de codificación (`EC`, `PRY`, `RV`), listas cerradas de estados, niveles de confidencialidad, especialidades, etapas o tipos documentales en código rígido. Todo debe ser parametrizable mediante catálogos en PostgreSQL (`cat_parametros_repositorio`, `cat_estados_documentales`, `cat_niveles_confidencialidad`, etc.) y **sincronizado dinámicamente con las propiedades de Alfresco** (`ende:fichaDocumental` / `ende:fichaExpediente`).
 - Toda migración SQL en `apps/api/src/database/migrations/` debe ser idempotente (`IF NOT EXISTS`, `ON CONFLICT DO NOTHING`) y compatible hacia atrás.
 - Verificar siempre con `bun run build:api` y `bun run --cwd apps/api test`.

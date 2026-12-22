@@ -4,6 +4,7 @@ import { AlfrescoModule } from '../../integrations/alfresco';
 import { AuthModule } from '../auth';
 import { CatalogosModule } from '../catalogos';
 import { ExpedientesModule } from '../expedientes';
+import { SeguridadModule } from '../seguridad';
 import {
   CodificacionController,
   DocumentosBusquedaController,
@@ -43,6 +44,7 @@ import {
     AlfrescoModule,
     CatalogosModule,
     ExpedientesModule,
+    SeguridadModule,
   ],
   controllers: [
     // Rutas estáticas (/codificacion, /buscar, /catalogar, /by-folder/:folderId) antes de /:id

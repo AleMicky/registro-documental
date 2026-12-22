@@ -97,14 +97,8 @@
 - [x] **Administración de usuarios, grupos y roles:** Módulo `seguridad` conectado a Keycloak y sincronizado con Alfresco.
 - [x] **Permisos sobre carpetas y sitios en Alfresco:** `CarpetasPermisosTab` y `SitioMiembrosPanel`.
 - [x] **Restricción por confidencialidad en documentos:** `DocumentosAccessService.assertConfidencialidadAccess`.
-- [ ] **🟡 Parcial — Permisos granulares de 6 acciones independientes:**
-  - [ ] **Separar `Consultar` (solo visualización en línea) de `Descargar`:** Hoy quien puede consultar un documento también puede descargarlo; la matriz de GPP requiere usuarios que puedan **Consultar = Sí** y **Descargar = No** (ej. Consultores y varios Usuarios Autorizados).
-  - [ ] Agregar permiso explícito de **`Aprobar`** (hoy solo hay roles genéricos y permisos Alfresco `read`/`edit`/`delete`).
-  - [ ] Verificar permisos diferenciados de `Cargar`, `Modificar` y `Eliminar` alineados a cada perfil.
-- [ ] **❌ Falta — Configuración organizacional de ENDE CORANI:**
-  - [ ] Crear los 5 grupos base: `GG`, `GAF`, `GPP`, `GOM`, `GRS`.
-  - [ ] Configurar los perfiles definidos: *Administrador DTIC*, *Administrador de Repositorio/Biblioteca*, *Administrador*, *Responsable de Proyecto*, *Revisor Técnico*, *Aprobador*, *Usuario Autorizado*, *Usuario de Consulta / Consultor*.
-  - [ ] Provisionar la matriz de los **23 usuarios piloto de GPP** con sus permisos exactos (previa validación de las observaciones sobre *Responsable DTIC* y *Revisor Técnico*).
+- [x] **Permisos granulares sobre roles de Keycloak (`Sprint 4`):** `PermisosGranularesService` evalúa directamente los roles JWT de Keycloak (`doc_consultar`, `doc_descargar`, `doc_cargar`, `doc_modificar`, `doc_revisar`, `doc_aprobar`, `doc_eliminar`, configurables por variables `KEYCLOAK_ROLE_*`), aplicando separación estricta **Consultar (inline) vs. Descargar (attachment)** en `DocumentosVersionesService` y control de `permisoRequerido` en `DocumentosFlujoService`. Además expone `POST /seguridad/permisos/inicializar-roles-keycloak` para crear los 7 roles en Keycloak vía `KeycloakAdminService`.
+- [ ] **🟡 Pendiente operativo (en Keycloak UI / `/seguridad`):** Crear los 5 grupos (`GG`, `GAF`, `GPP`, `GOM`, `GRS`) y asignar los roles de Keycloak a los 23 usuarios piloto de GPP directamente desde `/seguridad` (sin duplicar usuarios en PostgreSQL).
 
 ---
 

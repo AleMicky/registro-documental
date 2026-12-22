@@ -1,5 +1,6 @@
 import {
   CheckCircle2,
+  KeyRound,
   Pencil,
   Plus,
   Shield,
@@ -24,6 +25,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { getApiErrorMessage } from "@/lib/api";
+import { useInicializarRolesKeycloakMutation } from "../hooks/usePermisosGranulares";
 import {
   useCreateRolMutation,
   useDeleteRolMutation,
@@ -55,6 +57,7 @@ export function RolesTab() {
   const createMutation = useCreateRolMutation();
   const updateMutation = useUpdateRolMutation();
   const deleteMutation = useDeleteRolMutation();
+  const initPermisosMutation = useInicializarRolesKeycloakMutation();
 
   const roles = rolesQuery.data ?? [];
 
@@ -246,19 +249,45 @@ export function RolesTab() {
             </div>
           </div>
 
-          <Button
-            size="sm"
-            className="h-8 text-xs"
-            onClick={() => {
-              setActionError(null);
-              setActionSuccess(null);
-              setEditingRol(null);
-              setIsFormOpen(true);
-            }}
-          >
-            <Plus className="mr-1.5 size-3.5" />
-            Nuevo rol
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 text-xs"
+              disabled={initPermisosMutation.isPending}
+              onClick={() => {
+                setActionError(null);
+                setActionSuccess(null);
+                initPermisosMutation.mutate(undefined, {
+                  onSuccess: (res) => {
+                    setActionSuccess(
+                      res.creados.length > 0
+                        ? `Roles creados en Keycloak: ${res.creados.join(", ")}.`
+                        : "Todos los roles de permisos ya existen en Keycloak.",
+                    );
+                  },
+                  onError: (err) => setActionError(getApiErrorMessage(err)),
+                });
+              }}
+            >
+              <KeyRound className="mr-1.5 size-3.5" />
+              Inicializar roles permisos
+            </Button>
+
+            <Button
+              size="sm"
+              className="h-8 text-xs"
+              onClick={() => {
+                setActionError(null);
+                setActionSuccess(null);
+                setEditingRol(null);
+                setIsFormOpen(true);
+              }}
+            >
+              <Plus className="mr-1.5 size-3.5" />
+              Nuevo rol
+            </Button>
+          </div>
         </div>
 
         <CardContent className="p-3">

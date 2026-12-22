@@ -12,6 +12,7 @@ import {
   User,
 } from "lucide-react";
 import { useMemo } from "react";
+import { useMisPermisosQuery } from "@/modules/seguridad/hooks/usePermisosGranulares";
 import {
   DataTable,
   DataTableColumnHeader,
@@ -75,6 +76,9 @@ export function DocumentosTable({
   onViewVersions,
   onDelete,
 }: DocumentosTableProps) {
+  const permisosQuery = useMisPermisosQuery();
+  const puedeDescargar = permisosQuery.data?.puedeDescargar ?? true;
+
   const columns = useMemo<DataTableColumnDef<Documento>[]>(
     () => [
       {
@@ -271,22 +275,24 @@ export function DocumentosTable({
                 <Pencil className="size-3.5" />
               </Button>
 
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-7 text-muted-foreground hover:text-foreground"
-                title="Descargar"
-                aria-label="Descargar"
-                disabled={isDownloading}
-                onClick={() => onDownload(doc)}
-              >
-                {isDownloading ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <Download className="size-3.5" />
-                )}
-              </Button>
+              {puedeDescargar && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 text-muted-foreground hover:text-foreground"
+                  title="Descargar"
+                  aria-label="Descargar"
+                  disabled={isDownloading}
+                  onClick={() => onDownload(doc)}
+                >
+                  {isDownloading ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <Download className="size-3.5" />
+                  )}
+                </Button>
+              )}
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -338,6 +344,7 @@ export function DocumentosTable({
       isDeleting,
       onDelete,
       onDownload,
+      puedeDescargar,
       onEditFicha,
       onMove,
       onPreview,
@@ -360,21 +367,25 @@ export function DocumentosTable({
       serverPagination={
         meta && onPageChange ? { meta, onPageChange } : undefined
       }
-      selectionActions={(selectedRows, clearSelection) => (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-6 gap-1 px-2 text-xs"
-          onClick={() => {
-            onBatchDownload(selectedRows);
-            clearSelection();
-          }}
-        >
-          <Download className="size-3" />
-          Descargar ({selectedRows.length})
-        </Button>
-      )}
+      selectionActions={
+        puedeDescargar
+          ? (selectedRows, clearSelection) => (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-6 gap-1 px-2 text-xs"
+                onClick={() => {
+                  onBatchDownload(selectedRows);
+                  clearSelection();
+                }}
+              >
+                <Download className="size-3" />
+                Descargar ({selectedRows.length})
+              </Button>
+            )
+          : undefined
+      }
       emptyState={
         <EmptyState
           icon={<FileText className="size-9" />}

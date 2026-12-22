@@ -11,6 +11,7 @@ import {
 import { AuditoriaService } from '../../auditoria';
 import type { AuthenticatedUser } from '../../auth';
 import { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
+import { PermisosGranularesService } from '../../seguridad/services/permisos-granulares.service';
 import type { UploadNewVersionDto } from '../dto/version-documento.dto';
 import { DocumentoRevision } from '../entities/documento-revision.entity';
 import { Documento, DocumentoEstado } from '../entities/documento.entity';
@@ -35,6 +36,8 @@ export class DocumentosVersionesService {
     private readonly parametrosService?: ParametrosRepositorioService,
     @Optional()
     private readonly alfrescoSyncService?: AlfrescoMetadatosSyncService,
+    @Optional()
+    private readonly permisosService?: PermisosGranularesService,
   ) {}
 
   async download(
@@ -42,6 +45,12 @@ export class DocumentosVersionesService {
     attachment = true,
     user?: AuthenticatedUser,
   ): Promise<DownloadedContent & { fileName: string }> {
+    if (user && this.permisosService) {
+      await this.permisosService.assertPermiso(
+        user,
+        attachment ? 'DESCARGAR' : 'CONSULTAR',
+      );
+    }
     const documento = await this.accessService.findOne(id, user);
     const content = await this.alfrescoService.downloadContent(
       documento.alfrescoNodeId,
@@ -198,6 +207,12 @@ export class DocumentosVersionesService {
     attachment = true,
     user?: AuthenticatedUser,
   ): Promise<DownloadedContent & { fileName: string }> {
+    if (user && this.permisosService) {
+      await this.permisosService.assertPermiso(
+        user,
+        attachment ? 'DESCARGAR' : 'CONSULTAR',
+      );
+    }
     const documento = await this.accessService.findOne(id, user);
     const content = await this.alfrescoService.downloadVersionContent(
       documento.alfrescoNodeId,
