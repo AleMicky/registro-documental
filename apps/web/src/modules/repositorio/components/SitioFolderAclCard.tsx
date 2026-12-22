@@ -15,13 +15,7 @@ import { Controller, useForm } from "react-hook-form";
 import { ErrorAlert, FormField } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -41,6 +35,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 import {
   type ApplyPlantillaFormValues,
   applyPlantillaFormSchema,
@@ -94,6 +89,7 @@ export function SitioFolderAclCard({
   const [dirty, setDirty] = useState(false);
   const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [authorityKind, setAuthorityKind] = useState<"group" | "user">("group");
 
   useEffect(() => {
     if (!permsQuery.data) return;
@@ -101,8 +97,6 @@ export function SitioFolderAclCard({
     setLocalEntries(permsQuery.data.locallySet);
     setDirty(false);
   }, [permsQuery.data]);
-
-  const [authorityKind, setAuthorityKind] = useState<"group" | "user">("group");
 
   const authorityOptions = useMemo<AuthorityAutocompleteOption[]>(() => {
     if (authorityKind === "group") {
@@ -210,21 +204,21 @@ export function SitioFolderAclCard({
   const inherited = permsQuery.data?.inherited ?? [];
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 space-y-3">
       {actionError && <ErrorAlert message={actionError} />}
 
-      <Card className="gap-0 border-border/80 py-0">
-        <CardHeader className="flex flex-col gap-2 border-b border-border/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle className="text-sm font-semibold">
+      <Card className="min-w-0 gap-0 overflow-hidden border-border/80 py-0">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/70 px-4 py-3">
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-foreground">
               Permisos ACL y Herencia
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Controla qué grupos y usuarios de Keycloak pueden acceder a{" "}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Controla qué grupos y usuarios de Keycloak acceden a{" "}
               <span className="font-medium text-foreground">{folderLabel}</span>.
-            </CardDescription>
+            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Button
               type="button"
               size="sm"
@@ -250,17 +244,17 @@ export function SitioFolderAclCard({
               Guardar ACL
             </Button>
           </div>
-        </CardHeader>
+        </div>
 
         <CardContent className="space-y-4 p-4">
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/35 px-3.5 py-2.5">
-            <div className="flex items-center gap-2.5">
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/30 px-3.5 py-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
               {isInheritanceEnabled ? (
-                <LockOpen className="size-4 text-emerald-600" />
+                <LockOpen className="size-4 shrink-0 text-emerald-600" />
               ) : (
-                <Lock className="size-4 text-amber-600" />
+                <Lock className="size-4 shrink-0 text-amber-600" />
               )}
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs font-medium text-foreground">
                   Heredar permisos de la carpeta padre
                 </p>
@@ -282,43 +276,61 @@ export function SitioFolderAclCard({
 
           <form
             onSubmit={handleAddRule}
-            className="grid gap-2.5 rounded-lg border border-border/70 p-3 sm:grid-cols-[minmax(0,1fr)_200px_auto]"
+            className="space-y-3 rounded-lg border border-border/70 bg-muted/15 p-3.5"
           >
-            <FormField
-              label="Grupo o usuario"
-              error={addRuleForm.formState.errors.authorityId?.message}
-            >
-              <div className="space-y-1.5">
-                <div className="flex gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthorityKind("group");
-                      addRuleForm.setValue("authorityId", "");
-                    }}
-                    className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                      authorityKind === "group"
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Grupos
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthorityKind("user");
-                      addRuleForm.setValue("authorityId", "");
-                    }}
-                    className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                      authorityKind === "user"
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Usuarios
-                  </button>
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                Agregar regla local
+              </span>
+              <div
+                role="group"
+                aria-label="Tipo de autoridad"
+                className="inline-flex h-7 items-center gap-0.5 rounded-md border border-border/80 bg-muted/50 p-0.5"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthorityKind("group");
+                    addRuleForm.setValue("authorityId", "");
+                  }}
+                  className={cn(
+                    "inline-flex h-full items-center gap-1 rounded-sm px-2 text-[11px] font-medium transition-all",
+                    authorityKind === "group"
+                      ? "bg-background text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Users className="size-3" />
+                  Grupos
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthorityKind("user");
+                    addRuleForm.setValue("authorityId", "");
+                  }}
+                  className={cn(
+                    "inline-flex h-full items-center gap-1 rounded-sm px-2 text-[11px] font-medium transition-all",
+                    authorityKind === "user"
+                      ? "bg-background text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <User className="size-3" />
+                  Usuarios
+                </button>
+              </div>
+            </div>
+
+            <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
+              <FormField
+                label={
+                  authorityKind === "group"
+                    ? "Grupo de Keycloak"
+                    : "Usuario de Keycloak"
+                }
+                error={addRuleForm.formState.errors.authorityId?.message}
+              >
                 <Controller
                   control={addRuleForm.control}
                   name="authorityId"
@@ -336,38 +348,36 @@ export function SitioFolderAclCard({
                     />
                   )}
                 />
-              </div>
-            </FormField>
+              </FormField>
 
-            <FormField
-              label="Rol en carpeta"
-              error={addRuleForm.formState.errors.name?.message}
-            >
-              <Controller
-                control={addRuleForm.control}
-                name="name"
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="h-9 text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {NODE_ROLE_OPTIONS.map((opt) => (
-                        <SelectItem
-                          key={opt.value}
-                          value={opt.value}
-                          className="text-xs"
-                        >
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </FormField>
+              <FormField
+                label="Rol en carpeta"
+                error={addRuleForm.formState.errors.name?.message}
+              >
+                <Controller
+                  control={addRuleForm.control}
+                  name="name"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="h-9 w-full text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {NODE_ROLE_OPTIONS.map((opt) => (
+                          <SelectItem
+                            key={opt.value}
+                            value={opt.value}
+                            className="text-xs"
+                          >
+                            {opt.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </FormField>
 
-            <div className="flex items-end">
               <Button
                 type="submit"
                 size="sm"
@@ -381,11 +391,17 @@ export function SitioFolderAclCard({
           </form>
 
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-foreground">
-              Permisos locales ({localEntries.length})
-            </p>
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-semibold text-foreground">
+                Permisos locales
+              </p>
+              <Badge variant="secondary" className="h-5 text-[10px] tabular-nums">
+                {localEntries.length}
+              </Badge>
+            </div>
+
             {localEntries.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border/80 px-3 py-4 text-center text-xs text-muted-foreground">
+              <p className="rounded-lg border border-dashed border-border/80 px-3 py-5 text-center text-xs text-muted-foreground">
                 No hay reglas locales definidas en esta carpeta.
               </p>
             ) : (
@@ -407,7 +423,7 @@ export function SitioFolderAclCard({
                           {entry.authorityId}
                         </span>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex shrink-0 items-center gap-2">
                         <Badge variant="secondary" className="text-[10px]">
                           {entry.name}
                         </Badge>
@@ -457,7 +473,7 @@ export function SitioFolderAclCard({
                 name="plantillaId"
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger className="h-9 w-full text-xs">
                       <SelectValue placeholder="Seleccionar plantilla..." />
                     </SelectTrigger>
                     <SelectContent>

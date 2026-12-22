@@ -15,7 +15,7 @@ import {
   SearchInput,
 } from "@/components/common";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
@@ -62,27 +62,27 @@ export function SitiosDirectorioTab() {
   const updateMutation = useUpdateSitioMutation();
   const deleteMutation = useDeleteSitioMutation();
 
+  const allSitios = sitiosQuery.data?.items ?? [];
   const filteredSitios = useMemo(() => {
-    const items = sitiosQuery.data?.items ?? [];
-    if (visibilityFilter === "ALL") return items;
-    return items.filter((s) => s.visibility === visibilityFilter);
-  }, [sitiosQuery.data?.items, visibilityFilter]);
+    if (visibilityFilter === "ALL") return allSitios;
+    return allSitios.filter((s) => s.visibility === visibilityFilter);
+  }, [allSitios, visibilityFilter]);
 
   const hasFilters = search.trim().length > 0 || visibilityFilter !== "ALL";
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 space-y-3">
       {actionError && <ErrorAlert message={actionError} />}
 
-      <Card className="gap-0 border-border/80 py-0">
-        <CardHeader className="flex flex-col gap-3 border-b border-border/70 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle className="text-sm font-semibold">
-              Sitios de Alfresco
-            </CardTitle>
+      <Card className="gap-0 overflow-hidden border-border/80 py-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-foreground">
+              Directorio de Sitios Alfresco
+            </h2>
             <p className="text-xs text-muted-foreground">
-              Selecciona un sitio para abrir su página dedicada de carpetas,
-              ACL, miembros, metadatos, parámetros/correlativos y correo.
+              Abre un sitio para administrar sus carpetas, ACL, miembros,
+              metadatos, parámetros/correlativos y notificaciones.
             </p>
           </div>
           <Button
@@ -97,10 +97,10 @@ export function SitiosDirectorioTab() {
             <Plus className="size-3.5" />
             Nuevo sitio
           </Button>
-        </CardHeader>
+        </div>
 
-        <CardContent className="space-y-3 p-4">
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <CardContent className="space-y-4 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="w-full sm:max-w-xs">
               <SearchInput
                 value={search}
@@ -108,29 +108,38 @@ export function SitiosDirectorioTab() {
                 placeholder="Buscar por nombre o ID..."
               />
             </div>
-            <div className="flex flex-wrap gap-1">
-              {VISIBILITY_FILTERS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setVisibilityFilter(opt.value)}
-                  className={cn(
-                    "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                    visibilityFilter === opt.value
-                      ? "bg-primary text-primary-foreground shadow-2xs"
-                      : "bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground",
-                  )}
-                >
-                  {opt.label}
-                </button>
-              ))}
+
+            <div
+              role="group"
+              aria-label="Filtrar por visibilidad"
+              className="inline-flex h-8 items-center gap-0.5 rounded-md border border-border/80 bg-muted/45 p-0.5"
+            >
+              {VISIBILITY_FILTERS.map((opt) => {
+                const active = visibilityFilter === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setVisibilityFilter(opt.value)}
+                    aria-pressed={active}
+                    className={cn(
+                      "inline-flex h-full items-center rounded-sm px-2.5 text-[11px] font-medium transition-all",
+                      active
+                        ? "bg-background text-foreground shadow-2xs"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {sitiosQuery.isLoading ? (
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-32 w-full rounded-xl" />
+                <Skeleton key={i} className="h-36 w-full rounded-xl" />
               ))}
             </div>
           ) : sitiosQuery.isError ? (
@@ -176,17 +185,17 @@ export function SitiosDirectorioTab() {
               }
             />
           ) : (
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {filteredSitios.map((sitio) => (
                 <Card
                   key={sitio.id}
-                  className="group gap-0 border-border/80 py-0 transition-colors hover:border-primary/40"
+                  className="group min-w-0 gap-0 overflow-hidden border-border/80 py-0 transition-all hover:border-primary/40 hover:shadow-sm"
                 >
-                  <CardContent className="flex h-full flex-col justify-between gap-3 p-4">
-                    <div className="space-y-1.5">
+                  <CardContent className="flex h-full min-w-0 flex-col justify-between gap-3.5 p-4">
+                    <div className="min-w-0 space-y-2">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                             <Building2 className="size-4" />
                           </div>
                           <div className="min-w-0">
@@ -203,11 +212,10 @@ export function SitiosDirectorioTab() {
                           compact
                         />
                       </div>
-                      {sitio.description && (
-                        <p className="line-clamp-2 text-xs text-muted-foreground">
-                          {sitio.description}
-                        </p>
-                      )}
+
+                      <p className="line-clamp-2 min-h-[2rem] text-xs leading-relaxed text-muted-foreground">
+                        {sitio.description || "Sin descripción registrada."}
+                      </p>
                     </div>
 
                     <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2.5">
@@ -215,7 +223,7 @@ export function SitiosDirectorioTab() {
                         <Button
                           size="icon"
                           variant="ghost"
-                          className="size-7"
+                          className="size-7 text-muted-foreground hover:text-foreground"
                           title="Editar sitio"
                           onClick={() => {
                             setFormError(null);
@@ -228,7 +236,7 @@ export function SitiosDirectorioTab() {
                         <Button
                           size="icon"
                           variant="ghost"
-                          className="size-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           title="Eliminar sitio"
                           onClick={() => setDeletingSitio(sitio)}
                         >
@@ -240,7 +248,7 @@ export function SitiosDirectorioTab() {
                         asChild
                         size="sm"
                         variant="secondary"
-                        className="h-7 gap-1.5 px-2.5 text-xs"
+                        className="h-7.5 gap-1.5 px-2.5 text-xs font-medium"
                       >
                         <Link
                           to={`/repositorio/sitios/${encodeURIComponent(sitio.id)}`}

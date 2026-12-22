@@ -108,24 +108,27 @@ export function SitioConfigPage() {
   };
 
   return (
-    <PageContainer className="space-y-3 sm:space-y-4">
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+    <PageContainer className="min-w-0 space-y-3 sm:space-y-4">
+      <nav
+        aria-label="Ruta de navegación"
+        className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+      >
         <Button
           asChild
           variant="ghost"
           size="sm"
-          className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+          className="h-7 shrink-0 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
         >
           <Link to="/repositorio">
             <ArrowLeft className="size-3.5" />
             Repositorio
           </Link>
         </Button>
-        <span>/</span>
+        <span className="shrink-0 text-border">/</span>
         <span className="truncate font-medium text-foreground">
           {sitio?.title ?? siteId}
         </span>
-      </div>
+      </nav>
 
       {detalleQuery.isLoading || miAccesoQuery.isLoading ? (
         <div className="space-y-3">
@@ -139,7 +142,7 @@ export function SitioConfigPage() {
         <ErrorAlert message="No se encontró el sitio solicitado en Alfresco." />
       ) : (
         <>
-          <Card className="gap-0 border-border/80 py-0">
+          <Card className="gap-0 overflow-hidden border-border/80 py-0">
             <CardContent className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex min-w-0 items-start gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -152,27 +155,29 @@ export function SitioConfigPage() {
                     </h1>
                     <SitioVisibilityBadge visibility={sitio.visibility} />
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyPath()}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-muted/50 px-2 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  >
-                    <span>/Sites/{sitio.id}</span>
-                    {copiedPath ? (
-                      <Check className="size-3 text-emerald-600" />
-                    ) : (
-                      <Copy className="size-3 opacity-70" />
-                    )}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyPath()}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-muted/50 px-2 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <span>/Sites/{sitio.id}</span>
+                      {copiedPath ? (
+                        <Check className="size-3 text-emerald-600" />
+                      ) : (
+                        <Copy className="size-3 opacity-70" />
+                      )}
+                    </button>
+                  </div>
                   {sitio.description && (
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs leading-relaxed text-muted-foreground">
                       {sitio.description}
                     </p>
                   )}
                 </div>
               </div>
 
-              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
                 <Button
                   size="sm"
                   variant="outline"
@@ -201,10 +206,10 @@ export function SitioConfigPage() {
           <Tabs
             value={activeTab}
             onValueChange={handleTabChange}
-            className="space-y-3"
+            className="min-w-0 space-y-3"
           >
             <div className="overflow-x-auto pb-0.5">
-              <TabsList className="h-9 gap-0.5 rounded-lg bg-muted/70 p-0.5">
+              <TabsList className="inline-flex h-9 w-max gap-0.5 rounded-lg bg-muted/70 p-0.5">
                 <TabsTrigger value="carpetas" className="gap-1.5 px-3 text-xs">
                   <FolderLock className="size-3.5" />
                   Carpetas y ACL
@@ -237,7 +242,7 @@ export function SitioConfigPage() {
               </TabsList>
             </div>
 
-            <TabsContent value="carpetas" className="mt-0">
+            <TabsContent value="carpetas" className="mt-0 min-w-0">
               <SitioCarpetasTab
                 key={sitio.id}
                 sitio={sitio}
@@ -245,7 +250,7 @@ export function SitioConfigPage() {
               />
             </TabsContent>
 
-            <TabsContent value="miembros" className="mt-0">
+            <TabsContent value="miembros" className="mt-0 min-w-0">
               <SitioMiembrosPanel
                 key={sitio.id}
                 sitio={sitio}
@@ -253,11 +258,11 @@ export function SitioConfigPage() {
               />
             </TabsContent>
 
-            <TabsContent value="metadatos" className="mt-0">
+            <TabsContent value="metadatos" className="mt-0 min-w-0">
               <SitioMetadatosTab sitio={sitio} />
             </TabsContent>
 
-            <TabsContent value="parametros" className="mt-0">
+            <TabsContent value="parametros" className="mt-0 min-w-0">
               {configQuery.isLoading ? (
                 <Skeleton className="h-72 w-full rounded-xl" />
               ) : configQuery.isError ? (
@@ -270,7 +275,7 @@ export function SitioConfigPage() {
               ) : null}
             </TabsContent>
 
-            <TabsContent value="notificaciones" className="mt-0">
+            <TabsContent value="notificaciones" className="mt-0 min-w-0">
               {configQuery.isLoading ? (
                 <Skeleton className="h-64 w-full rounded-xl" />
               ) : configQuery.isError ? (

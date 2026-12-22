@@ -67,7 +67,7 @@ export function SitioCarpetasTab({
   }
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[270px_minmax(0,1fr)]">
+    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[270px_minmax(0,1fr)]">
       <SitioFolderTree
         documentLibraryId={docLibId}
         siteTitle={sitio.title}
@@ -137,7 +137,7 @@ export function SitioCarpetasTab({
 
         <Tabs value={subTab} onValueChange={setSubTab} className="space-y-3">
           <div className="overflow-x-auto pb-0.5">
-            <TabsList className="h-8.5 gap-0.5 rounded-lg bg-muted/70 p-0.5">
+            <TabsList className="inline-flex h-8.5 w-max gap-0.5 rounded-lg bg-muted/70 p-0.5">
               <TabsTrigger value="contenido" className="gap-1.5 px-2.5 text-xs">
                 <FileText className="size-3.5" />
                 Contenido

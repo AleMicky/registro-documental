@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useRepoChildrenQuery } from "../hooks/useNodos";
 
@@ -46,10 +46,10 @@ function FolderNodeRow({
   const subFolders = childrenQuery.data?.items ?? [];
 
   return (
-    <div>
+    <div className="min-w-0">
       <div
         className={cn(
-          "group flex items-center gap-1 rounded-md px-1.5 py-1 text-xs transition-colors",
+          "group flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs transition-colors",
           isSelected
             ? "bg-primary/10 font-medium text-primary"
             : "text-foreground/90 hover:bg-muted/70",
@@ -123,22 +123,22 @@ export function SitioFolderTree({
   onCreateSubfolder,
 }: SitioFolderTreeProps) {
   return (
-    <Card className="gap-0 overflow-hidden border-border/80 py-0">
-      <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 px-3.5 py-3">
-        <CardTitle className="text-xs font-semibold tracking-tight">
+    <Card className="min-w-0 gap-0 overflow-hidden border-border/80 py-0">
+      <div className="flex items-center justify-between gap-2 border-b border-border/70 px-3.5 py-2.5">
+        <h3 className="truncate text-xs font-semibold tracking-tight text-foreground">
           Árbol del Sitio
-        </CardTitle>
+        </h3>
         <Button
           type="button"
           size="sm"
           variant="outline"
-          className="h-7 gap-1 px-2 text-[11px]"
+          className="h-7 shrink-0 gap-1 px-2 text-[11px]"
           onClick={onCreateSubfolder}
         >
           <FolderPlus className="size-3" />
           Subcarpeta
         </Button>
-      </CardHeader>
+      </div>
       <CardContent className="max-h-[560px] overflow-y-auto p-2">
         <FolderNodeRow
           nodeId={documentLibraryId}

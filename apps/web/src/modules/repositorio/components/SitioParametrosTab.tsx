@@ -5,13 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 import { ConfirmDialog, ErrorAlert, FormField } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -32,6 +26,7 @@ import {
 import { getApiErrorMessage } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 import { useEsquemasCodificacionQuery } from "@/modules/catalogos";
 import {
   useResetSitioConfigMutation,
@@ -134,24 +129,24 @@ export function SitioParametrosTab({
   const correlativos = correlativosQuery.data ?? [];
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       {actionError && <ErrorAlert message={actionError} />}
 
-      <form onSubmit={onSubmit} className="space-y-4">
-        <Card className="gap-0 border-border/80 py-0">
-          <CardHeader className="flex flex-col gap-2 border-b border-border/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle className="text-sm font-semibold">
+      <form onSubmit={onSubmit} className="min-w-0 space-y-4">
+        <Card className="min-w-0 gap-0 overflow-hidden border-border/80 py-0">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/70 px-4 py-3">
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-foreground">
                 Codificación y Correlativos del Sitio
-              </CardTitle>
-              <CardDescription className="text-xs">
+              </h3>
+              <p className="text-xs text-muted-foreground">
                 Esquema efectivo actual:{" "}
                 <span className="font-medium text-foreground">
                   {detalle.esquemaEfectivoNombre ?? "Predeterminado global"}
                 </span>
-              </CardDescription>
+              </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               {detalle.hasCustomConfig && (
                 <Button
                   type="button"
@@ -178,7 +173,7 @@ export function SitioParametrosTab({
                 Guardar configuración
               </Button>
             </div>
-          </CardHeader>
+          </div>
 
           <CardContent className="space-y-4 p-4">
             <div className="grid gap-3 md:grid-cols-2">
@@ -191,11 +186,14 @@ export function SitioParametrosTab({
                   name="esquemaCodificacionId"
                   render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="h-9 text-xs">
+                      <SelectTrigger className="h-9 w-full text-xs">
                         <SelectValue placeholder="Heredar esquema global" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={GLOBAL_SCHEME_VALUE} className="text-xs">
+                        <SelectItem
+                          value={GLOBAL_SCHEME_VALUE}
+                          className="text-xs"
+                        >
                           Heredar esquema global predeterminado
                         </SelectItem>
                         {(esquemasQuery.data ?? []).map((esq) => (
@@ -213,30 +211,33 @@ export function SitioParametrosTab({
                 />
               </FormField>
 
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/30 px-3.5 py-2.5">
-                <div>
-                  <p className="text-xs font-medium text-foreground">
-                    Correlativo independiente por sitio
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Inicia una secuencia propia (SITE:{siteId.toUpperCase()})
-                    sin mezclarse con otros sitios.
-                  </p>
-                </div>
+              <FormField label="Alcance de numeración correlativa">
                 <Controller
                   control={form.control}
                   name="correlativoPorSitio"
                   render={({ field }) => (
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
+                    <label
+                      className={cn(
+                        "flex h-9 cursor-pointer items-center justify-between gap-2.5 rounded-md border px-3 transition-colors select-none",
+                        field.value
+                          ? "border-primary/35 bg-primary/[0.04]"
+                          : "border-border/80 bg-background hover:bg-muted/30",
+                      )}
+                    >
+                      <span className="truncate text-xs font-medium text-foreground">
+                        Correlativo independiente (SITE:{siteId.toUpperCase()})
+                      </span>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </label>
                   )}
                 />
-              </div>
+              </FormField>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 border-t border-border/60 pt-4 sm:grid-cols-3">
               <FormField
                 label="Prefijo del sitio (opcional)"
                 error={form.formState.errors.prefijoSitio?.message}
@@ -276,53 +277,55 @@ export function SitioParametrosTab({
           </CardContent>
         </Card>
 
-        <Card className="gap-0 border-border/80 py-0">
-          <CardHeader className="border-b border-border/70 px-4 py-3">
-            <CardTitle className="text-sm font-semibold">
+        <Card className="min-w-0 gap-0 overflow-hidden border-border/80 py-0">
+          <div className="border-b border-border/70 px-4 py-3">
+            <h3 className="text-sm font-semibold text-foreground">
               Parámetros del Sitio (Override sobre Global)
-            </CardTitle>
-            <CardDescription className="text-xs">
+            </h3>
+            <p className="text-xs text-muted-foreground">
               Deja vacío el campo de sitio para heredar automáticamente el valor
               global configurado en Catálogos.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-0">
-            <Table>
+            </p>
+          </div>
+          <CardContent className="p-3 sm:p-4">
+            <Table className="text-xs [&_td]:py-2 [&_th]:h-8.5">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="text-xs">Parámetro</TableHead>
-                  <TableHead className="text-xs">Valor global</TableHead>
-                  <TableHead className="text-xs">Override del sitio</TableHead>
-                  <TableHead className="w-[110px] text-xs">Origen</TableHead>
+                  <TableHead className="min-w-[220px]">Parámetro</TableHead>
+                  <TableHead className="w-[160px]">Valor global</TableHead>
+                  <TableHead className="min-w-[200px]">
+                    Override del sitio
+                  </TableHead>
+                  <TableHead className="w-[96px]">Origen</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {detalle.parametrosResueltos.map((param) => (
                   <TableRow key={param.clave}>
-                    <TableCell className="py-2">
-                      <p className="font-mono text-xs font-medium">
+                    <TableCell className="whitespace-normal">
+                      <p className="font-mono text-xs font-medium text-foreground">
                         {param.clave}
                       </p>
                       {param.descripcion && (
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
                           {param.descripcion}
                         </p>
                       )}
                     </TableCell>
-                    <TableCell className="py-2 font-mono text-xs text-muted-foreground">
+                    <TableCell className="font-mono text-xs text-muted-foreground">
                       {param.valorGlobal}
                     </TableCell>
-                    <TableCell className="py-2">
+                    <TableCell>
                       <Input
                         {...form.register(`parametrosOverride.${param.clave}`)}
                         placeholder={`Heredar (${param.valorGlobal})`}
-                        className="h-8 font-mono text-xs"
+                        className="h-8 w-full font-mono text-xs"
                       />
                     </TableCell>
-                    <TableCell className="py-2">
+                    <TableCell>
                       <Badge
                         variant={param.esOverride ? "default" : "secondary"}
-                        className="text-[10px]"
+                        className="h-5 text-[10px]"
                       >
                         {param.esOverride ? "Sitio" : "Global"}
                       </Badge>
@@ -335,51 +338,53 @@ export function SitioParametrosTab({
         </Card>
       </form>
 
-      <Card className="gap-0 border-border/80 py-0">
-        <CardHeader className="flex flex-row items-center justify-between border-b border-border/70 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <Hash className="size-4 text-primary" />
-            <div>
-              <CardTitle className="text-sm font-semibold">
+      <Card className="min-w-0 gap-0 overflow-hidden border-border/80 py-0">
+        <div className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <Hash className="size-4 shrink-0 text-primary" />
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-foreground">
                 Correlativos Activos del Sitio
-              </CardTitle>
-              <CardDescription className="text-xs">
+              </h3>
+              <p className="text-xs text-muted-foreground">
                 Contadores secuenciales generados bajo el alcance de este sitio.
-              </CardDescription>
+              </p>
             </div>
           </div>
-          <Badge variant="secondary" className="text-xs tabular-nums">
+          <Badge variant="secondary" className="h-5 text-[11px] tabular-nums">
             {correlativos.length}
           </Badge>
-        </CardHeader>
-        <CardContent className="p-0">
+        </div>
+        <CardContent className="p-3 sm:p-4">
           {correlativos.length === 0 ? (
-            <p className="px-4 py-6 text-center text-xs text-muted-foreground">
+            <p className="rounded-lg border border-dashed border-border/80 px-4 py-6 text-center text-xs text-muted-foreground">
               Aún no se han reservado correlativos específicos para este sitio.
             </p>
           ) : (
-            <Table>
+            <Table className="text-xs [&_td]:py-2 [&_th]:h-8.5">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="text-xs">Esquema</TableHead>
-                  <TableHead className="text-xs">Clave compuesta</TableHead>
-                  <TableHead className="text-right text-xs">Último Nº</TableHead>
-                  <TableHead className="text-xs">Actualizado</TableHead>
+                  <TableHead>Esquema</TableHead>
+                  <TableHead>Clave compuesta</TableHead>
+                  <TableHead className="w-[100px] text-right">
+                    Último Nº
+                  </TableHead>
+                  <TableHead className="w-[160px]">Actualizado</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {correlativos.map((item) => (
                   <TableRow key={item.id}>
-                    <TableCell className="py-2 text-xs font-medium">
+                    <TableCell className="font-medium">
                       {item.esquemaNombre}
                     </TableCell>
-                    <TableCell className="py-2 font-mono text-[11px]">
+                    <TableCell className="font-mono text-[11px]">
                       {item.claveCompuesta}
                     </TableCell>
-                    <TableCell className="py-2 text-right font-mono text-xs font-semibold tabular-nums">
+                    <TableCell className="text-right font-mono font-semibold tabular-nums">
                       {item.ultimoNumero}
                     </TableCell>
-                    <TableCell className="py-2 text-xs text-muted-foreground">
+                    <TableCell className="text-muted-foreground">
                       {formatDateTime(item.updatedAt)}
                     </TableCell>
                   </TableRow>

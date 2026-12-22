@@ -71,13 +71,31 @@ Respetar la estructura estándar de cada módulo en `apps/web/src/modules/<modul
 - **Estado global de cliente / UI:** Usar **Zustand** (`apps/web/src/store/`) cuando se requiera estado compartido entre vistas o layout.
 - **Llamadas HTTP:** Siempre encapsuladas en `services/*.service.ts`.
 
-### 3.4 Diseño y Componentes Reutilizables
+### 3.4 Diseño UX/UI, Layout y Prevención de Deformaciones
 - **Respetar estrictamente el diseño visual existente** (tipografía compacta, espaciados, variantes de badges, headers y tarjetas). No introducir estilos ad-hoc que rompan la coherencia visual.
 - **Reutilizar siempre los componentes existentes** antes de crear nuevos:
   - `@/components/common`: `PageContainer`, `PageHeader`, `FormField`, `ErrorAlert`, `SearchInput`, `ConfirmDialog`, etc.
   - `@/components/ui`: `Button`, `Badge`, `Card`, `Dialog`, `Input`, `Select`, `Table`, `Tabs`, `Skeleton`, `Switch`, etc.
   - Componentes compartidos del módulo (por ejemplo, en `catalogos`: `CompactCatalogCard`, `CatalogStatusBadge`, `StatusFilterPills`, `COMPACT_TABLE_CLASS`, `FormSection`, `SwitchCard` de `CatalogosUi.tsx`).
 - Extraer componentes genéricos reutilizables cuando un patrón (ej. tabla compacta con filtro de estado y diálogo de alta) se repita en 2 o más vistas.
+
+#### Reglas Obligatorias de UX/UI y Layout (Anti-Deformación)
+1. **Prevención de desbordamiento en Grid y Flex (`min-w-0`):**
+   - Toda columna de `grid` o hijo flexible (`flex-1`) que contenga texto truncable, tablas, tabs o tarjetas **debe llevar `min-w-0`** para evitar que el contenido rompa el ancho del viewport.
+   - Todo texto largo (títulos, rutas, descripciones) debe usar `truncate` o `line-clamp-*` o `break-words` según corresponda.
+2. **Cabeceras de Tarjeta (`Card`):**
+   - `Card` en este proyecto tiene `gap-6 py-6` y `CardHeader` usa `grid` con `[.border-b]:pb-6`. **Nunca** combinar `CardHeader` con `flex` + `border-b` + `py-3` (provoca padding inferior desigual y desalineación).
+   - Para tarjetas compactas con barra de título y acciones, usar `Card className="gap-0 overflow-hidden border-border/80 py-0"` con un `<div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/70 px-4 py-3">` y `<CardContent className="p-4">`.
+3. **Controles de Formulario Alineados y Ancho Completo:**
+   - En shadcn/ui, `SelectTrigger` usa `w-fit` por defecto: **siempre** agregar `w-full` en `SelectTrigger` dentro de formularios y grillas (`className="h-9 w-full text-xs"`).
+   - Todos los controles de una misma fila (`Input`, `SelectTrigger`, `AuthorityAutocomplete`, `Button` de acción) deben compartir la misma altura (`h-9` en formularios, `h-8` en toolbars) y alinearse con `items-end` o `items-start` de forma consistente; **nunca** mezclar un `FormField` con controles extra arriba en una sola columna de una fila alineada.
+   - Agrupar campos relacionados en bloques visuales con subtítulo (`FormSection` / separador sutil) y usar tarjetas de interruptor uniformes (`SwitchCard` o patrón equivalente con `cursor-pointer`, borde activo y estado visual atenuado cuando el control maestro está desactivado).
+4. **Tablas sin Doble Borde ni Desbordamiento:**
+   - El componente `Table` (`@/components/ui/table`) ya incluye su propio contenedor con `overflow-x-auto rounded-lg border` y `TableCell` aplica `whitespace-nowrap`.
+   - **Nunca** colocar `<Table>` directamente dentro de `<CardContent className="p-0">` (genera doble borde pegado). Envolver siempre con padding (`p-3 sm:p-4`) y usar `whitespace-normal` en celdas con descripciones o texto multilínea.
+5. **Jerarquía Visual, Espaciado y Responsive:**
+   - Mantener una jerarquía clara: Breadcrumb/Header → Resumen o Barra de estado → Tabs (`overflow-x-auto`, `w-max` o `inline-flex`) → Contenido principal.
+   - Usar `tabular-nums` en contadores y números, `font-mono` en códigos/rutas/IDs, y estados vacíos (`EmptyState`) o skeletons proporcionales al layout final para evitar saltos de pantalla (*layout shift*).
 
 ### 3.5 Verificación
 - Verificar siempre con `bun run build:web` (0 errores de TypeScript y bundle limpio).
