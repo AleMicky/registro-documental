@@ -15,14 +15,12 @@ import type {
   CreateTipoDocumentalDto,
   UpdateTipoDocumentalDto,
 } from '../dto/tipos-documentales.dto';
-import { CorrelativoEntidad } from '../entities/cat-correlativo-serie.entity';
 import { CatTipoDocumental } from '../entities/cat-tipo-documental.entity';
 import type {
   RetencionAlertaItem,
   RetencionAlertasResponse,
   SugerirCodigoResponse,
 } from '../types/tipos-documentales.types';
-import { CorrelativosService } from './correlativos.service';
 
 @Injectable()
 export class TiposDocumentalesService {
@@ -31,7 +29,6 @@ export class TiposDocumentalesService {
     private readonly tipoRepo: Repository<CatTipoDocumental>,
     @InjectRepository(Documento)
     private readonly documentoRepo: Repository<Documento>,
-    @Optional() private readonly correlativosService?: CorrelativosService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
   ) {}
 
@@ -165,24 +162,6 @@ export class TiposDocumentalesService {
   async sugerirCodigo(tipoCodigo: string): Promise<SugerirCodigoResponse> {
     const cleanCode = tipoCodigo.trim().toUpperCase();
     const anio = new Date().getFullYear();
-
-    if (this.correlativosService) {
-      const preview = await this.correlativosService.previewCorrelativo({
-        entidad: CorrelativoEntidad.DOCUMENTO,
-        tipoDocumental: cleanCode,
-      });
-      if (preview.hasSerie && preview.proximoCodigo) {
-        const tipo = await this.tipoRepo.findOne({ where: { codigo: cleanCode } });
-        return {
-          codigoSugerido: preview.proximoCodigo,
-          prefijo:
-            tipo?.prefijoCodigo?.trim().toUpperCase() ||
-            cleanCode.slice(0, 4) ||
-            'DOC',
-          anio,
-        };
-      }
-    }
 
     const tipo = await this.tipoRepo.findOne({ where: { codigo: cleanCode } });
     const prefijo =

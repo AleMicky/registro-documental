@@ -1,4 +1,4 @@
-import type { CatMetadatoCampo, CatTipoDocumental } from "@/modules/catalogos";
+import type { CatTipoDocumental } from "@/modules/catalogos";
 import type { Expediente } from "@/modules/expedientes";
 import {
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
@@ -6,7 +6,6 @@ import {
 } from "../constants";
 import type {
   BulkColumnDef,
-  BulkColumnKey,
   BulkDestinationMode,
   BulkRowErrorsMap,
   BulkRowItem,
@@ -14,10 +13,6 @@ import type {
   DocumentoConfidencialidad,
   SelectedSpaceFolder,
 } from "../types";
-import {
-  dedupeMetadatosCampos,
-  validateDynamicMetadatos,
-} from "./metadatos.utils";
 
 export const BULK_SOFT_WARNING_THRESHOLD = 50;
 
@@ -37,46 +32,10 @@ export function deriveTitleFromFileName(fileName: string): string {
   return (cleaned || withoutExt || fileName).slice(0, 255);
 }
 
-export function isMetaColumnKey(key: BulkColumnKey): key is `meta:${string}` {
-  return key.startsWith("meta:");
-}
-
-export function extractMetaClave(key: `meta:${string}`): string {
-  return key.slice(5);
-}
-
-export function getRowApplicableCampos(
-  tipoDocumentalCodigo: string,
-  allCampos: CatMetadatoCampo[],
-  tipos: CatTipoDocumental[],
-): CatMetadatoCampo[] {
-  const matchedTipo = tipoDocumentalCodigo
-    ? tipos.find((t) => t.codigo === tipoDocumentalCodigo)
-    : undefined;
-
-  const filtered = allCampos.filter((campo) => {
-    if (!campo.activo) return false;
-    if (campo.tipoDocumentalId === null) return true;
-    return matchedTipo ? campo.tipoDocumentalId === matchedTipo.id : false;
-  });
-
-  return dedupeMetadatosCampos(filtered).sort((a, b) => a.orden - b.orden);
-}
-
 export function buildBulkColumns({
   destinationMode,
-  rows,
-  defaultTipoDocumental,
-  allCampos,
-  tipos,
-  showMetadatos,
 }: {
   destinationMode: BulkDestinationMode;
-  rows: BulkRowItem[];
-  defaultTipoDocumental: string;
-  allCampos: CatMetadatoCampo[];
-  tipos: CatTipoDocumental[];
-  showMetadatos: boolean;
 }): BulkColumnDef[] {
   const standard: BulkColumnDef[] = [
     {
@@ -85,28 +44,24 @@ export function buildBulkColumns({
       required: true,
       widthClass: "min-w-[230px] w-[240px]",
       kind: "text",
-      applicableTipoCodes: null,
     },
     {
       key: "codigo",
       label: "Código",
       widthClass: "min-w-[140px] w-[150px]",
       kind: "text",
-      applicableTipoCodes: null,
     },
     {
       key: "tipoDocumental",
       label: "Tipo documental",
       widthClass: "min-w-[175px] w-[185px]",
       kind: "select",
-      applicableTipoCodes: null,
     },
     {
       key: "confidencialidad",
       label: "Confidencialidad",
       widthClass: "min-w-[135px] w-[145px]",
       kind: "select",
-      applicableTipoCodes: null,
     },
   ];
 
@@ -116,7 +71,6 @@ export function buildBulkColumns({
       label: "Expediente",
       widthClass: "min-w-[200px] w-[210px]",
       kind: "select",
-      applicableTipoCodes: null,
     });
   }
 
@@ -125,92 +79,22 @@ export function buildBulkColumns({
     label: "Descripción",
     widthClass: "min-w-[200px] w-[220px]",
     kind: "text",
-    applicableTipoCodes: null,
   });
 
-  if (!showMetadatos || allCampos.length === 0) {
-    return standard;
-  }
-
-  const tipoCodeById = new Map(tipos.map((t) => [t.id, t.codigo]));
-  const activeTipoCodes = new Set<string>();
-  if (defaultTipoDocumental) activeTipoCodes.add(defaultTipoDocumental);
-  for (const row of rows) {
-    if (row.tipoDocumental) activeTipoCodes.add(row.tipoDocumental);
-  }
-
-  const byClave = new Map<
-    string,
-    { campo: CatMetadatoCampo; isGlobal: boolean; tipoCodes: Set<string> }
-  >();
-
-  for (const campo of allCampos) {
-    if (!campo.activo) continue;
-    const isGlobal = campo.tipoDocumentalId === null;
-    const tipoCode = campo.tipoDocumentalId
-      ? tipoCodeById.get(campo.tipoDocumentalId)
-      : undefined;
-
-    if (!isGlobal && (!tipoCode || !activeTipoCodes.has(tipoCode))) {
-      continue;
-    }
-
-    const existing = byClave.get(campo.clave);
-    if (!existing) {
-      const tipoCodes = new Set<string>();
-      if (tipoCode) tipoCodes.add(tipoCode);
-      byClave.set(campo.clave, { campo, isGlobal, tipoCodes });
-    } else {
-      if (isGlobal) existing.isGlobal = true;
-      if (tipoCode) existing.tipoCodes.add(tipoCode);
-      if (campo.orden < existing.campo.orden) {
-        existing.campo = campo;
-      }
-    }
-  }
-
-  const metaCols: BulkColumnDef[] = Array.from(byClave.values())
-    .sort((a, b) => a.campo.orden - b.campo.orden)
-    .map(({ campo, isGlobal, tipoCodes }) => ({
-      key: `meta:${campo.clave}` as BulkColumnKey,
-      label: campo.etiqueta,
-      required: campo.obligatorio,
-      widthClass:
-        campo.tipoDato === "BOOLEANO"
-          ? "min-w-[96px] w-[104px]"
-          : campo.tipoDato === "FECHA"
-            ? "min-w-[140px] w-[148px]"
-            : campo.tipoDato === "NUMERO" || campo.tipoDato === "MONEDA"
-              ? "min-w-[125px] w-[135px]"
-              : "min-w-[165px] w-[175px]",
-      kind: "meta",
-      metaCampo: campo,
-      applicableTipoCodes: isGlobal ? null : tipoCodes,
-    }));
-
-  return [...standard, ...metaCols];
+  return standard;
 }
 
 export function isColumnApplicableToRow(
-  col: BulkColumnDef,
-  row: BulkRowItem,
+  _col: BulkColumnDef,
+  _row: BulkRowItem,
 ): boolean {
-  if (col.applicableTipoCodes === null) return true;
-  if (!row.tipoDocumental) return false;
-  return col.applicableTipoCodes.has(row.tipoDocumental);
+  return true;
 }
 
 export function getCellDisplayValue(
   row: BulkRowItem,
   col: BulkColumnDef,
 ): string {
-  if (isMetaColumnKey(col.key)) {
-    const clave = extractMetaClave(col.key);
-    const val = row.metadatos[clave];
-    if (val === undefined || val === null) return "";
-    if (typeof val === "boolean") return val ? "true" : "false";
-    return String(val);
-  }
   return row[col.key] ?? "";
 }
 
@@ -219,19 +103,6 @@ export function applyCellValueToRow(
   col: BulkColumnDef,
   value: unknown,
 ): BulkRowItem {
-  if (isMetaColumnKey(col.key)) {
-    const clave = extractMetaClave(col.key);
-    return {
-      ...row,
-      metadatos: {
-        ...row.metadatos,
-        [clave]: value,
-      },
-      status: row.status === "error" ? "pending" : row.status,
-      errorMessage: row.status === "error" ? null : row.errorMessage,
-    };
-  }
-
   return {
     ...row,
     [col.key]: typeof value === "string" ? value : String(value ?? ""),
@@ -242,14 +113,10 @@ export function applyCellValueToRow(
 
 export function validateBulkRows({
   rows,
-  allCampos,
-  tipos,
   expedientes,
   destinationMode,
 }: {
   rows: BulkRowItem[];
-  allCampos: CatMetadatoCampo[];
-  tipos: CatTipoDocumental[];
   expedientes: Expediente[];
   destinationMode: BulkDestinationMode;
 }): BulkRowErrorsMap {
@@ -301,18 +168,6 @@ export function validateBulkRows({
       rowErrors.expedienteId = "Expediente no disponible.";
     }
 
-    const applicableCampos = getRowApplicableCampos(
-      row.tipoDocumental,
-      allCampos,
-      tipos,
-    );
-    if (applicableCampos.length > 0) {
-      const metaRes = validateDynamicMetadatos(applicableCampos, row.metadatos);
-      for (const [clave, message] of Object.entries(metaRes.errors)) {
-        rowErrors[`meta:${clave}`] = message;
-      }
-    }
-
     if (Object.keys(rowErrors).length > 0) {
       errorsMap[row.id] = rowErrors;
     }
@@ -327,27 +182,13 @@ export function buildCreatePayloadFromRow({
   commonExpedienteId,
   selectedFolder,
   defaultComment,
-  allCampos,
-  tipos,
 }: {
   row: BulkRowItem;
   destinationMode: BulkDestinationMode;
   commonExpedienteId: string;
   selectedFolder: SelectedSpaceFolder | null;
   defaultComment: string;
-  allCampos: CatMetadatoCampo[];
-  tipos: CatTipoDocumental[];
 }): CreateDocumentoPayload {
-  const applicableCampos = getRowApplicableCampos(
-    row.tipoDocumental,
-    allCampos,
-    tipos,
-  );
-  const metaValidation = validateDynamicMetadatos(
-    applicableCampos,
-    row.metadatos,
-  );
-
   let expedienteId: string | undefined;
   let parentFolderId: string | undefined;
 
@@ -371,10 +212,6 @@ export function buildCreatePayloadFromRow({
     expedienteId,
     parentFolderId,
     comment: defaultComment.trim() || undefined,
-    metadatos:
-      Object.keys(metaValidation.normalized).length > 0
-        ? metaValidation.normalized
-        : undefined,
   };
 }
 
@@ -384,19 +221,6 @@ function normalizeLookup(value: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .trim()
     .toLowerCase();
-}
-
-function parseFlexibleDate(raw: string): string {
-  const trimmed = raw.trim();
-  if (!trimmed) return "";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
-
-  const dmy = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
-  if (dmy) {
-    const [, d, m, y] = dmy;
-    return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
-  }
-  return trimmed;
 }
 
 export function coercePastedCellValue({
@@ -446,43 +270,6 @@ export function coercePastedCellValue({
         normalizeLookup(`${exp.codigo} — ${exp.titulo}`) === norm,
     );
     return match ? match.id : "";
-  }
-
-  if (col.kind === "meta" && col.metaCampo) {
-    switch (col.metaCampo.tipoDato) {
-      case "BOOLEANO": {
-        if (!trimmed) return "";
-        const norm = normalizeLookup(trimmed);
-        if (["si", "yes", "true", "1", "x"].includes(norm)) return true;
-        if (["no", "false", "0"].includes(norm)) return false;
-        return trimmed;
-      }
-      case "FECHA":
-        return parseFlexibleDate(trimmed);
-      case "NUMERO":
-      case "MONEDA": {
-        if (!trimmed) return "";
-        // Limpiar símbolos de moneda y espacios; mantener signo y decimal
-        const cleaned = trimmed.replace(/[^\d.,-]/g, "");
-        if (cleaned.includes(",") && cleaned.includes(".")) {
-          // Si el último separador es coma (ej. 1.250,50), quitar puntos y convertir coma
-          return cleaned.lastIndexOf(",") > cleaned.lastIndexOf(".")
-            ? cleaned.replace(/\./g, "").replace(",", ".")
-            : cleaned.replace(/,/g, "");
-        }
-        return cleaned.replace(",", ".");
-      }
-      case "SELECCION": {
-        if (!trimmed) return "";
-        const norm = normalizeLookup(trimmed);
-        const match = col.metaCampo.opciones.find(
-          (opt) => normalizeLookup(opt) === norm,
-        );
-        return match ?? trimmed;
-      }
-      default:
-        return trimmed;
-    }
   }
 
   return trimmed;

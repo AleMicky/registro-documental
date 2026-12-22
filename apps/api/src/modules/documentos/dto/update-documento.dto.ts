@@ -1,9 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
 import {
   IsEnum,
   IsNotEmpty,
-  IsObject,
   IsOptional,
   IsString,
   MaxLength,
@@ -12,7 +10,6 @@ import {
   DocumentoConfidencialidad,
   DocumentoEstado,
 } from '../entities/documento.entity';
-import { parseMetadatosInput } from './metadatos.transform';
 
 export class UpdateDocumentoDto {
   @ApiPropertyOptional({
@@ -51,16 +48,4 @@ export class UpdateDocumentoDto {
   @IsNotEmpty({ message: 'El nombre de archivo no puede estar vacío.' })
   @MaxLength(255)
   nombreArchivo?: string;
-
-  @ApiPropertyOptional({
-    description: 'Metadatos dinámicos actualizados',
-    type: 'object',
-    additionalProperties: true,
-  })
-  @IsOptional()
-  @Transform(({ value }) => parseMetadatosInput(value))
-  @IsObject({
-    message: 'El campo "metadatos" debe ser un objeto JSON válido.',
-  })
-  metadatos?: Record<string, unknown>;
 }

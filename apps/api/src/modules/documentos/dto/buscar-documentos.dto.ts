@@ -13,8 +13,7 @@ import {
 
 export class BuscarDocumentosQueryDto {
   @ApiPropertyOptional({
-    description:
-      'Texto libre para búsqueda full-text / OCR en Alfresco y metadatos',
+    description: 'Texto libre para búsqueda full-text / OCR en Alfresco y ficha',
   })
   @IsOptional()
   @IsString()
@@ -41,13 +40,4 @@ export class BuscarDocumentosQueryDto {
   @IsOptional()
   @IsUUID('4')
   expedienteId?: string;
-
-  @ApiPropertyOptional({
-    description:
-      'Filtros por metadatos dinámicos en formato JSON serializado (ej. {"gestion":"2026","organo_emisor":"Directorio"})',
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(2000)
-  meta?: string;
 }

@@ -121,9 +121,9 @@ export function CargaMasivaDropzone({
         </p>
         <p className="max-w-lg text-xs text-muted-foreground">
           Cada archivo creará una fila editable estilo Excel con título
-          autocompletado. Podrás editar campos estándar y metadatos dinámicos,
-          pegar directamente desde Excel (<span className="font-mono">Ctrl+V</span>)
-          o usar <span className="font-mono">Ctrl+D</span> para rellenar hacia abajo.
+          autocompletado. Podrás editar la ficha documental, pegar directamente
+          desde Excel (<span className="font-mono">Ctrl+V</span>) o usar{" "}
+          <span className="font-mono">Ctrl+D</span> para rellenar hacia abajo.
         </p>
       </div>
 

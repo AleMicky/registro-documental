@@ -12,10 +12,7 @@ import type {
   SearchDocumentItem,
   SearchDocumentosResponse,
 } from '../types/documentos.types';
-import {
-  extractVersionLabel,
-  parseMetaFilters,
-} from '../utils/documentos.helpers';
+import { extractVersionLabel } from '../utils/documentos.helpers';
 import { DocumentosAccessService } from './documentos-access.service';
 
 @Injectable()
@@ -168,32 +165,11 @@ export class DocumentosBusquedaService {
       });
     }
 
-    const metaFilters = parseMetaFilters(query.meta);
-    metaFilters.forEach(([key, val], index) => {
-      const keyParam = `metaKey${index}`;
-      const valParam = `metaVal${index}`;
-      if (val === 'true' || val === 'false') {
-        qb.andWhere(`documento.metadatos ->> :${keyParam} = :${valParam}`, {
-          [keyParam]: key,
-          [valParam]: val,
-        });
-      } else {
-        qb.andWhere(
-          `documento.metadatos ->> :${keyParam} ILIKE :${valParam}`,
-          {
-            [keyParam]: key,
-            [valParam]: `%${val}%`,
-          },
-        );
-      }
-    });
-
     const hasMetadataFilters = Boolean(
       query.tipoDocumental?.trim() ||
         query.confidencialidad ||
         query.estado ||
-        query.expedienteId ||
-        metaFilters.length > 0,
+        query.expedienteId,
     );
 
     const matchedNodeIds = alfrescoMatches.map((m) => m.id);
@@ -201,12 +177,12 @@ export class DocumentosBusquedaService {
       const term = `%${cleanQuery}%`;
       if (matchedNodeIds.length > 0) {
         qb.andWhere(
-          '(documento.alfrescoNodeId IN (:...matchedNodeIds) OR documento.codigo ILIKE :term OR documento.titulo ILIKE :term OR documento.descripcion ILIKE :term OR documento.nombreArchivo ILIKE :term OR CAST(documento.metadatos AS TEXT) ILIKE :term)',
+          '(documento.alfrescoNodeId IN (:...matchedNodeIds) OR documento.codigo ILIKE :term OR documento.titulo ILIKE :term OR documento.descripcion ILIKE :term OR documento.nombreArchivo ILIKE :term)',
           { matchedNodeIds, term },
         );
       } else {
         qb.andWhere(
-          '(documento.codigo ILIKE :term OR documento.titulo ILIKE :term OR documento.descripcion ILIKE :term OR documento.nombreArchivo ILIKE :term OR CAST(documento.metadatos AS TEXT) ILIKE :term)',
+          '(documento.codigo ILIKE :term OR documento.titulo ILIKE :term OR documento.descripcion ILIKE :term OR documento.nombreArchivo ILIKE :term)',
           { term },
         );
       }

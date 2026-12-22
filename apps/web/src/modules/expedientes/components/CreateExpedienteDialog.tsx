@@ -20,7 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { usePreviewCorrelativoQuery } from "@/modules/catalogos";
 import {
   type CreateExpedienteFormValues,
   createExpedienteSchema,
@@ -42,18 +41,6 @@ export function CreateExpedienteDialog({
   onOpenChange,
   onSubmit,
 }: CreateExpedienteDialogProps) {
-  const correlativoPreviewQuery = usePreviewCorrelativoQuery(
-    { entidad: "EXPEDIENTE" },
-    open,
-  );
-  const correlativoPreview = correlativoPreviewQuery.data;
-  const hasAutoSerie = Boolean(
-    correlativoPreview?.hasSerie && correlativoPreview.autoAsignar,
-  );
-  const manualCodigoBlocked = Boolean(
-    correlativoPreview?.hasSerie && !correlativoPreview.permitirManual,
-  );
-
   const form = useForm<CreateExpedienteFormValues>({
     resolver: zodResolver(createExpedienteSchema),
     defaultValues: {
@@ -71,8 +58,8 @@ export function CreateExpedienteDialog({
   }, [open, form]);
 
   const handleFormSubmit = (values: CreateExpedienteFormValues) => {
-    const cleanCode = manualCodigoBlocked ? "" : values.codigo.trim();
-    if (!cleanCode && !hasAutoSerie) {
+    const cleanCode = values.codigo.trim();
+    if (!cleanCode) {
       form.setError("codigo", {
         type: "manual",
         message: "El código es obligatorio.",
@@ -81,7 +68,7 @@ export function CreateExpedienteDialog({
     }
 
     onSubmit({
-      codigo: cleanCode || undefined,
+      codigo: cleanCode,
       titulo: values.titulo,
       descripcion: values.descripcion || undefined,
       estado: values.estado,
@@ -104,36 +91,17 @@ export function CreateExpedienteDialog({
           noValidate
         >
           <FormField
-            label={
-              hasAutoSerie ? "Código (automático al guardar)" : "Código"
-            }
+            label="Código"
             htmlFor="exp-codigo"
-            required={!hasAutoSerie}
+            required
             error={form.formState.errors.codigo?.message}
           >
-            <div className="space-y-1">
-              <Input
-                id="exp-codigo"
-                placeholder={
-                  correlativoPreview?.proximoCodigo ?? "EXP-2026-0001"
-                }
-                disabled={isSubmitting || manualCodigoBlocked}
-                {...form.register("codigo")}
-              />
-              {correlativoPreview?.hasSerie &&
-                correlativoPreview.proximoCodigo && (
-                  <p className="text-[11px] text-muted-foreground">
-                    {manualCodigoBlocked
-                      ? "Asignación automática obligatoria: "
-                      : hasAutoSerie
-                        ? "Si lo dejas vacío se asignará: "
-                        : "Próximo correlativo de serie: "}
-                    <span className="font-mono font-medium text-foreground">
-                      {correlativoPreview.proximoCodigo}
-                    </span>
-                  </p>
-                )}
-            </div>
+            <Input
+              id="exp-codigo"
+              placeholder="EXP-2026-0001"
+              disabled={isSubmitting}
+              {...form.register("codigo")}
+            />
           </FormField>
 
           <FormField

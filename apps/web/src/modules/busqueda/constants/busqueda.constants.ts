@@ -1,4 +1,4 @@
-import type { CatMetadatoCampo, CatTipoDocumental } from "@/modules/catalogos";
+import type { CatTipoDocumental } from "@/modules/catalogos";
 import {
   type BuscarDocumentosFormValues,
   type BuscarDocumentosParams,
@@ -21,39 +21,15 @@ export const DEFAULT_BUSQUEDA_FORM_VALUES: BuscarDocumentosFormValues = {
 
 export interface ActiveFilterChip {
   id: string;
-  kind: "field" | "meta";
+  kind: "field";
   key: string;
   label: string;
   value: string;
 }
 
-export function dedupeFiltrableCampos(
-  campos: CatMetadatoCampo[],
-): CatMetadatoCampo[] {
-  const byKey = new Map<string, CatMetadatoCampo>();
-  for (const campo of campos) {
-    const prev = byKey.get(campo.clave);
-    if (!prev || campo.tipoDocumentalId !== null) {
-      byKey.set(campo.clave, campo);
-    }
-  }
-  return Array.from(byKey.values());
-}
-
 export function buildBusquedaParams(
   values: BuscarDocumentosFormValues,
-  metaFilterValues: Record<string, string>,
-  filtrableMetaCampos: CatMetadatoCampo[],
 ): BuscarDocumentosParams {
-  const activeKeys = new Set(filtrableMetaCampos.map((c) => c.clave));
-  const cleanedMeta: Record<string, string> = {};
-
-  for (const [k, v] of Object.entries(metaFilterValues)) {
-    if (activeKeys.has(k) && v.trim() && v !== ALL_VALUE) {
-      cleanedMeta[k] = v.trim();
-    }
-  }
-
   return {
     q: values.q.trim() || undefined,
     tipoDocumental:
@@ -68,10 +44,6 @@ export function buildBusquedaParams(
         : undefined,
     expedienteId:
       values.expedienteId !== ALL_VALUE ? values.expedienteId : undefined,
-    meta:
-      Object.keys(cleanedMeta).length > 0
-        ? JSON.stringify(cleanedMeta)
-        : undefined,
   };
 }
 
@@ -79,7 +51,6 @@ export function buildActiveFilterChips(
   params: BuscarDocumentosParams,
   catalogTipos: CatTipoDocumental[],
   expedientes: Expediente[],
-  filtrableMetaCampos: CatMetadatoCampo[],
 ): ActiveFilterChip[] {
   const chips: ActiveFilterChip[] = [];
 
@@ -135,30 +106,6 @@ export function buildActiveFilterChips(
       label: "Expediente",
       value: exp ? exp.codigo : params.expedienteId,
     });
-  }
-
-  if (params.meta) {
-    try {
-      const parsed = JSON.parse(params.meta) as Record<string, string>;
-      for (const [key, rawValue] of Object.entries(parsed)) {
-        const campo = filtrableMetaCampos.find((c) => c.clave === key);
-        const displayValue =
-          campo?.tipoDato === "BOOLEANO"
-            ? rawValue === "true"
-              ? "Sí"
-              : "No"
-            : rawValue;
-        chips.push({
-          id: `meta:${key}`,
-          kind: "meta",
-          key,
-          label: campo?.etiqueta ?? key,
-          value: displayValue,
-        });
-      }
-    } catch {
-      // Ignore malformed JSON
-    }
   }
 
   return chips;

@@ -95,7 +95,4 @@ export class Documento extends AuditableEntity {
     default: DocumentoEstado.ACTIVO,
   })
   estado: DocumentoEstado;
-
-  @Column({ type: 'jsonb', default: () => "'{}'::jsonb" })
-  metadatos: Record<string, unknown>;
 }

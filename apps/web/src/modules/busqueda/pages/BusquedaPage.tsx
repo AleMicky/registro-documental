@@ -8,10 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getApiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import {
-  useMetadatosCamposQuery,
-  useTiposDocumentalesQuery,
-} from "@/modules/catalogos";
+import { useTiposDocumentalesQuery } from "@/modules/catalogos";
 import {
   type BuscarDocumentosFormValues,
   type BuscarDocumentosParams,
@@ -32,7 +29,6 @@ import {
   ALL_VALUE,
   buildActiveFilterChips,
   buildBusquedaParams,
-  dedupeFiltrableCampos,
   DEFAULT_BUSQUEDA_FORM_VALUES,
 } from "../constants/busqueda.constants";
 
@@ -45,9 +41,6 @@ export function BusquedaPage() {
     useState<PreviewDocumentTarget | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
-  const [metaFilterValues, setMetaFilterValues] = useState<
-    Record<string, string>
-  >({});
 
   const expedientesQuery = useExpedientesSelectorQuery();
   const expedientes = useMemo(
@@ -67,20 +60,6 @@ export function BusquedaPage() {
   });
 
   const watchedValues = useWatch({ control: form.control });
-  const watchedTipo = watchedValues.tipoDocumental;
-
-  const filtrableMetaQuery = useMetadatosCamposQuery({
-    tipoDocumentalCodigo:
-      watchedTipo && watchedTipo !== ALL_VALUE ? watchedTipo : undefined,
-    soloActivos: true,
-    incluirGlobales: true,
-    soloFiltrables: true,
-  });
-
-  const filtrableMetaCampos = useMemo(
-    () => dedupeFiltrableCampos(filtrableMetaQuery.data ?? []),
-    [filtrableMetaQuery.data],
-  );
 
   const searchQuery = useBuscarDocumentosQuery(appliedParams, hasSearched);
   const items = searchQuery.data?.items ?? [];
@@ -88,20 +67,9 @@ export function BusquedaPage() {
   const activeChips = useMemo(
     () =>
       hasSearched
-        ? buildActiveFilterChips(
-            appliedParams,
-            catalogTipos,
-            expedientes,
-            filtrableMetaCampos,
-          )
+        ? buildActiveFilterChips(appliedParams, catalogTipos, expedientes)
         : [],
-    [
-      appliedParams,
-      catalogTipos,
-      expedientes,
-      filtrableMetaCampos,
-      hasSearched,
-    ],
+    [appliedParams, catalogTipos, expedientes, hasSearched],
   );
 
   const hasAnyInput =
@@ -110,56 +78,30 @@ export function BusquedaPage() {
     (watchedValues.tipoDocumental ?? ALL_VALUE) !== ALL_VALUE ||
     (watchedValues.confidencialidad ?? ALL_VALUE) !== ALL_VALUE ||
     (watchedValues.estado ?? ALL_VALUE) !== ALL_VALUE ||
-    (watchedValues.expedienteId ?? ALL_VALUE) !== ALL_VALUE ||
-    Object.values(metaFilterValues).some(
-      (v) => Boolean(v.trim()) && v !== ALL_VALUE,
-    );
+    (watchedValues.expedienteId ?? ALL_VALUE) !== ALL_VALUE;
 
-  const handleSubmit = useCallback(
-    (values: BuscarDocumentosFormValues) => {
-      setActionError(null);
-      setAppliedParams(
-        buildBusquedaParams(values, metaFilterValues, filtrableMetaCampos),
-      );
-      setHasSearched(true);
-    },
-    [filtrableMetaCampos, metaFilterValues],
-  );
+  const handleSubmit = useCallback((values: BuscarDocumentosFormValues) => {
+    setActionError(null);
+    setAppliedParams(buildBusquedaParams(values));
+    setHasSearched(true);
+  }, []);
 
   const handleReset = useCallback(() => {
     form.reset(DEFAULT_BUSQUEDA_FORM_VALUES);
-    setMetaFilterValues({});
     setAppliedParams({});
     setHasSearched(false);
     setActionError(null);
   }, [form]);
 
-  const handleMetaFilterChange = useCallback((clave: string, value: string) => {
-    setMetaFilterValues((prev) => ({ ...prev, [clave]: value }));
-  }, []);
-
-  const handleClearMetaFilters = useCallback(() => {
-    setMetaFilterValues({});
-  }, []);
-
   const handleRemoveChip = useCallback(
     (chip: ActiveFilterChip) => {
-      let nextMeta = metaFilterValues;
-      if (chip.kind === "meta") {
-        nextMeta = { ...metaFilterValues };
-        delete nextMeta[chip.key];
-        setMetaFilterValues(nextMeta);
-      } else {
-        const key = chip.key as keyof BuscarDocumentosFormValues;
-        form.setValue(key, key === "q" ? "" : ALL_VALUE);
-      }
+      const key = chip.key as keyof BuscarDocumentosFormValues;
+      form.setValue(key, key === "q" ? "" : ALL_VALUE);
 
       const nextValues = form.getValues();
-      setAppliedParams(
-        buildBusquedaParams(nextValues, nextMeta, filtrableMetaCampos),
-      );
+      setAppliedParams(buildBusquedaParams(nextValues));
     },
-    [filtrableMetaCampos, form, metaFilterValues],
+    [form],
   );
 
   const handlePreview = useCallback((item: SearchDocumentItem) => {
@@ -171,7 +113,6 @@ export function BusquedaPage() {
       mimeType: item.mimeType,
       shareUrl: item.shareUrl,
       tipoDocumental: doc?.tipoDocumental,
-      metadatos: doc?.metadatos,
     });
   }, []);
 
@@ -228,7 +169,7 @@ export function BusquedaPage() {
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
             Busca dentro del contenido de documentos (OCR / OpenSearch)
-            combinado con filtros de ficha y metadatos dinámicos.
+            combinado con filtros de ficha documental.
           </p>
         </div>
 
@@ -260,10 +201,6 @@ export function BusquedaPage() {
           form={form}
           catalogTipos={catalogTipos}
           expedientes={expedientes}
-          filtrableMetaCampos={filtrableMetaCampos}
-          metaFilterValues={metaFilterValues}
-          onMetaFilterChange={handleMetaFilterChange}
-          onClearMetaFilters={handleClearMetaFilters}
           isFetching={searchQuery.isFetching}
           hasAnyInput={hasAnyInput}
           onSubmit={handleSubmit}
@@ -281,7 +218,7 @@ export function BusquedaPage() {
             <EmptyState
               icon={<FileSearch className="size-9" />}
               title="Inicia una búsqueda global"
-              description="Ingresa palabras clave (busca incluso dentro de PDFs escaneados con OCR) o combina filtros de tipo documental, confidencialidad, estado y metadatos."
+              description="Ingresa palabras clave (busca incluso dentro de PDFs escaneados con OCR) o combina filtros de tipo documental, confidencialidad, estado y expediente."
             />
           ) : (
             <BusquedaResultsTable

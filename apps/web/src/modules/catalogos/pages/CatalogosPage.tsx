@@ -7,7 +7,7 @@ import {
   RefreshCw,
   ShieldAlert,
 } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ErrorAlert, PageContainer, PageHeader } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
@@ -19,10 +19,7 @@ import { getApiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useMiAccesoQuery } from "@/modules/seguridad";
 import { PlantillasTab } from "../components/PlantillasTab";
-import {
-  type GlobalConfigPanel,
-  TiposDocumentalesTab,
-} from "../components/TiposDocumentalesTab";
+import { TiposDocumentalesTab } from "../components/TiposDocumentalesTab";
 import { usePlantillasQuery } from "../hooks/usePlantillas";
 import {
   useRetencionAlertasQuery,
@@ -40,19 +37,6 @@ function parseTabParam(raw: string | null): CatalogoTabValue {
   return "tipos";
 }
 
-function parseGlobalPanelParam(
-  rawGlobal: string | null,
-  rawTab: string | null,
-): GlobalConfigPanel {
-  if (rawGlobal === "metadatos" || rawGlobal === "correlativos") {
-    return rawGlobal;
-  }
-  if (rawTab === "metadatos" || rawTab === "correlativos") {
-    return rawTab;
-  }
-  return null;
-}
-
 export function CatalogosPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -60,41 +44,12 @@ export function CatalogosPage() {
 
   const rawTab = searchParams.get("tab");
   const activeTab = parseTabParam(rawTab);
-  const activeGlobalPanel = parseGlobalPanelParam(
-    searchParams.get("global"),
-    rawTab,
-  );
-
-  const handleGlobalPanelChange = useCallback(
-    (panel: GlobalConfigPanel) => {
-      setSearchParams(
-        (prev) => {
-          const updated = new URLSearchParams(prev);
-          if (
-            updated.get("tab") === "metadatos" ||
-            updated.get("tab") === "correlativos"
-          ) {
-            updated.delete("tab");
-          }
-          if (panel) {
-            updated.set("global", panel);
-          } else {
-            updated.delete("global");
-          }
-          return updated;
-        },
-        { replace: true },
-      );
-    },
-    [setSearchParams],
-  );
 
   const handleTabChange = (next: string) => {
     const tab = parseTabParam(next);
     setSearchParams(
       (prev) => {
         const updated = new URLSearchParams(prev);
-        updated.delete("global");
         if (tab === "tipos") {
           updated.delete("tab");
         } else {
@@ -143,7 +98,7 @@ export function CatalogosPage() {
     <PageContainer className="space-y-3">
       <PageHeader
         title="Catálogos y Retención"
-        description="Tipos documentales con sus políticas de retención, metadatos dinámicos, correlativos y plantillas ACL."
+        description="Tipos documentales con sus políticas de retención y plantillas ACL."
         badge={
           canManageSecurity && !alertasQuery.isLoading ? (
             counts.totalAlertas > 0 ? (
@@ -270,10 +225,7 @@ export function CatalogosPage() {
           </div>
 
           <TabsContent value="tipos" className="mt-0">
-            <TiposDocumentalesTab
-              globalPanel={activeGlobalPanel}
-              onGlobalPanelChange={handleGlobalPanelChange}
-            />
+            <TiposDocumentalesTab />
           </TabsContent>
 
           <TabsContent value="plantillas" className="mt-0">

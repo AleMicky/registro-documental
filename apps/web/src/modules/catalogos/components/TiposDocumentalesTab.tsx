@@ -4,10 +4,9 @@ import {
   ChevronUp,
   Clock,
   FileType,
-  Hash,
+  Pencil,
   Plus,
   Power,
-  SlidersHorizontal,
   Trash2,
 } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
@@ -41,8 +40,6 @@ import { getApiErrorMessage } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { useCorrelativosSeriesQuery } from "../hooks/useCorrelativos";
-import { useMetadatosCamposQuery } from "../hooks/useMetadatos";
 import {
   useCreateTipoDocumentalMutation,
   useDeleteTipoDocumentalMutation,
@@ -51,8 +48,6 @@ import {
   useUpdateTipoDocumentalMutation,
 } from "../hooks/useTiposDocumentales";
 import type { TipoDocumentalFormValues } from "../schemas/tipos-documentales.schema";
-import type { CatCorrelativoSerie } from "../types/correlativos.types";
-import type { CatMetadatoCampo } from "../types/metadatos.types";
 import {
   type CatTipoDocumental,
   DISPOSICION_FINAL_LABELS,
@@ -66,28 +61,12 @@ import {
   CompactCatalogCard,
   StatusFilterPills,
 } from "./CatalogosUi";
-import { GlobalConfigBar } from "./GlobalConfigBar";
-import { GlobalCorrelativosSheet } from "./GlobalCorrelativosSheet";
-import { GlobalMetadatosSheet } from "./GlobalMetadatosSheet";
-import {
-  TipoConfigSheet,
-  type TipoConfigSubTab,
-} from "./TipoConfigSheet";
+import { TipoConfigSheet } from "./TipoConfigSheet";
 import { DisposicionBadge, TipoDocumentalForm } from "./TipoDocumentalForm";
 
 type RetentionFilter = "ALL" | "WITH_RETENTION" | "NO_RETENTION";
 
-export type GlobalConfigPanel = "metadatos" | "correlativos" | null;
-
-interface TiposDocumentalesTabProps {
-  globalPanel?: GlobalConfigPanel;
-  onGlobalPanelChange?: (panel: GlobalConfigPanel) => void;
-}
-
-export function TiposDocumentalesTab({
-  globalPanel,
-  onGlobalPanelChange,
-}: TiposDocumentalesTabProps) {
+export function TiposDocumentalesTab() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<ActiveStatusFilter>("ALL");
   const [retentionFilter, setRetentionFilter] =
@@ -100,28 +79,9 @@ export function TiposDocumentalesTab({
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const [selectedTipoId, setSelectedTipoId] = useState<string | null>(null);
-  const [selectedSubTab, setSelectedSubTab] =
-    useState<TipoConfigSubTab>("general");
-  const [localGlobalPanel, setLocalGlobalPanel] =
-    useState<GlobalConfigPanel>(null);
-
-  const activeGlobalPanel =
-    globalPanel !== undefined ? globalPanel : localGlobalPanel;
-  const setActiveGlobalPanel = useCallback(
-    (next: GlobalConfigPanel) => {
-      if (onGlobalPanelChange) {
-        onGlobalPanelChange(next);
-      } else {
-        setLocalGlobalPanel(next);
-      }
-    },
-    [onGlobalPanelChange],
-  );
 
   const tiposQuery = useTiposDocumentalesQuery(false);
   const alertasQuery = useRetencionAlertasQuery();
-  const metadatosQuery = useMetadatosCamposQuery({});
-  const correlativosQuery = useCorrelativosSeriesQuery();
 
   const createMutation = useCreateTipoDocumentalMutation();
   const updateMutation = useUpdateTipoDocumentalMutation();
@@ -129,63 +89,6 @@ export function TiposDocumentalesTab({
 
   const items = useMemo(() => tiposQuery.data ?? [], [tiposQuery.data]);
   const alertas = alertasQuery.data;
-  const allMetadatos = useMemo(
-    () => metadatosQuery.data ?? [],
-    [metadatosQuery.data],
-  );
-  const allSeries = useMemo(
-    () => correlativosQuery.data ?? [],
-    [correlativosQuery.data],
-  );
-
-  const globalMetadatos = useMemo(
-    () => allMetadatos.filter((m) => m.tipoDocumentalId === null),
-    [allMetadatos],
-  );
-  const activeGlobalMetadatosCount = useMemo(
-    () => globalMetadatos.filter((m) => m.activo).length,
-    [globalMetadatos],
-  );
-
-  const metadatosByTipoId = useMemo(() => {
-    const map = new Map<string, CatMetadatoCampo[]>();
-    for (const campo of allMetadatos) {
-      if (!campo.tipoDocumentalId) continue;
-      const list = map.get(campo.tipoDocumentalId);
-      if (list) {
-        list.push(campo);
-      } else {
-        map.set(campo.tipoDocumentalId, [campo]);
-      }
-    }
-    return map;
-  }, [allMetadatos]);
-
-  const expedienteSerie = useMemo(
-    () =>
-      allSeries.find(
-        (s) => s.entidad === "EXPEDIENTE" && s.tipoDocumentalId === null,
-      ) ?? null,
-    [allSeries],
-  );
-
-  const documentoGenericSerie = useMemo(
-    () =>
-      allSeries.find(
-        (s) => s.entidad === "DOCUMENTO" && s.tipoDocumentalId === null,
-      ) ?? null,
-    [allSeries],
-  );
-
-  const serieByTipoId = useMemo(() => {
-    const map = new Map<string, CatCorrelativoSerie>();
-    for (const serie of allSeries) {
-      if (serie.entidad === "DOCUMENTO" && serie.tipoDocumentalId) {
-        map.set(serie.tipoDocumentalId, serie);
-      }
-    }
-    return map;
-  }, [allSeries]);
 
   const selectedTipo = useMemo(
     () => items.find((t) => t.id === selectedTipoId) ?? null,
@@ -216,30 +119,23 @@ export function TiposDocumentalesTab({
         return false;
       }
       if (!q) return true;
-      const serie = serieByTipoId.get(tipo.id);
       return (
         tipo.nombre.toLowerCase().includes(q) ||
         tipo.codigo.toLowerCase().includes(q) ||
         (tipo.prefijoCodigo ?? "").toLowerCase().includes(q) ||
-        (tipo.descripcion ?? "").toLowerCase().includes(q) ||
-        (serie?.proximoCodigo ?? "").toLowerCase().includes(q) ||
-        (serie?.formato ?? "").toLowerCase().includes(q)
+        (tipo.descripcion ?? "").toLowerCase().includes(q)
       );
     });
-  }, [items, search, statusFilter, retentionFilter, serieByTipoId]);
+  }, [items, search, statusFilter, retentionFilter]);
 
   const handleOpenCreate = useCallback(() => {
     setCreateError(null);
     setCreateOpen(true);
   }, []);
 
-  const handleOpenTipoConfig = useCallback(
-    (tipo: CatTipoDocumental, subTab: TipoConfigSubTab = "general") => {
-      setSelectedTipoId(tipo.id);
-      setSelectedSubTab(subTab);
-    },
-    [],
-  );
+  const handleOpenTipoConfig = useCallback((tipo: CatTipoDocumental) => {
+    setSelectedTipoId(tipo.id);
+  }, []);
 
   const handleToggleActive = useCallback(
     (tipo: CatTipoDocumental) => {
@@ -288,8 +184,6 @@ export function TiposDocumentalesTab({
         onSuccess: (created) => {
           setCreateOpen(false);
           toast.success("Tipo documental creado", created.nombre);
-          setSelectedTipoId(created.id);
-          setSelectedSubTab("metadatos");
         },
         onError: (err) => setCreateError(getApiErrorMessage(err)),
       },
@@ -402,7 +296,7 @@ export function TiposDocumentalesTab({
           return (
             <button
               type="button"
-              onClick={() => handleOpenTipoConfig(tipo, "general")}
+              onClick={() => handleOpenTipoConfig(tipo)}
               className="group flex w-full items-center gap-2 text-left"
             >
               <div
@@ -463,98 +357,20 @@ export function TiposDocumentalesTab({
         },
       },
       {
-        id: "correlativo",
-        accessorFn: (tipo) =>
-          serieByTipoId.get(tipo.id)?.proximoCodigo ?? tipo.prefijoCodigo ?? "",
-        meta: { label: "Correlativo" },
+        accessorKey: "prefijoCodigo",
+        meta: { label: "Prefijo" },
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Correlativo" />
+          <DataTableColumnHeader column={column} title="Prefijo" />
         ),
         cell: ({ row }) => {
-          const tipo = row.original;
-          const serie = serieByTipoId.get(tipo.id);
-
-          if (serie) {
-            return (
-              <button
-                type="button"
-                onClick={() => handleOpenTipoConfig(tipo, "correlativo")}
-                className="inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 transition-colors hover:bg-muted/70"
-                title={`Configurar serie: ${serie.nombre} (${serie.formato})`}
-              >
-                <Badge
-                  variant="secondary"
-                  className={cn(
-                    "h-5 gap-1 px-1.5 font-mono text-[10px] font-semibold",
-                    !serie.activo && "opacity-60 line-through",
-                  )}
-                >
-                  <Hash className="size-2.5 text-emerald-600 dark:text-emerald-400" />
-                  {serie.proximoCodigo}
-                </Badge>
-                {serie.activo && !serie.permitirManual && (
-                  <Badge
-                    variant="outline"
-                    className="h-4.5 border-amber-500/35 bg-amber-500/10 px-1 text-[9px] font-medium text-amber-700 dark:text-amber-400"
-                  >
-                    Solo auto
-                  </Badge>
-                )}
-              </button>
-            );
+          const prefijo = row.original.prefijoCodigo;
+          if (!prefijo) {
+            return <span className="text-muted-foreground/50">—</span>;
           }
-
           return (
-            <button
-              type="button"
-              onClick={() => handleOpenTipoConfig(tipo, "correlativo")}
-              className="inline-flex items-center gap-1 rounded-md border border-dashed border-border/80 px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
-              title="Configurar serie correlativa para este tipo"
-            >
-              <Plus className="size-2.5" />
-              {tipo.prefijoCodigo ? `Prefijo ${tipo.prefijoCodigo}` : "Sin serie"}
-            </button>
-          );
-        },
-      },
-      {
-        id: "metadatos",
-        accessorFn: (tipo) => (metadatosByTipoId.get(tipo.id) ?? []).length,
-        meta: { label: "Metadatos" },
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Metadatos" />
-        ),
-        cell: ({ row }) => {
-          const tipo = row.original;
-          const propios = metadatosByTipoId.get(tipo.id) ?? [];
-          const activosPropios = propios.filter((m) => m.activo).length;
-
-          return (
-            <button
-              type="button"
-              onClick={() => handleOpenTipoConfig(tipo, "metadatos")}
-              className="inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 transition-colors hover:bg-muted/70"
-              title={`Gestionar metadatos de ${tipo.nombre}`}
-            >
-              <Badge
-                variant={propios.length > 0 ? "outline" : "secondary"}
-                className={cn(
-                  "h-5 gap-1 px-1.5 text-[10px] font-medium tabular-nums",
-                  propios.length > 0
-                    ? "border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-400"
-                    : "text-muted-foreground",
-                )}
-              >
-                <SlidersHorizontal className="size-2.5" />
-                {activosPropios}{" "}
-                {activosPropios === 1 ? "propio" : "propios"}
-              </Badge>
-              {activeGlobalMetadatosCount > 0 && (
-                <span className="text-[10px] text-muted-foreground tabular-nums">
-                  +{activeGlobalMetadatosCount} glob.
-                </span>
-              )}
-            </button>
+            <code className="rounded bg-muted/70 px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
+              {prefijo}
+            </code>
           );
         },
       },
@@ -582,9 +398,9 @@ export function TiposDocumentalesTab({
           return (
             <div className="flex items-center justify-end gap-0.5 [&_button]:size-7">
               <ActionIconButton
-                label="Configurar tipo, metadatos y correlativo"
-                icon={<SlidersHorizontal className="size-3.5" />}
-                onClick={() => handleOpenTipoConfig(tipo, "general")}
+                label="Editar tipo documental"
+                icon={<Pencil className="size-3.5" />}
+                onClick={() => handleOpenTipoConfig(tipo)}
               />
               <ActionIconButton
                 label={tipo.activo ? "Desactivar tipo" : "Activar tipo"}
@@ -604,14 +420,7 @@ export function TiposDocumentalesTab({
         },
       },
     ],
-    [
-      activeGlobalMetadatosCount,
-      handleOpenTipoConfig,
-      handleToggleActive,
-      metadatosByTipoId,
-      serieByTipoId,
-      togglingId,
-    ],
+    [handleOpenTipoConfig, handleToggleActive, togglingId],
   );
 
   const hasAlerts =
@@ -700,15 +509,6 @@ export function TiposDocumentalesTab({
         </Card>
       )}
 
-      <GlobalConfigBar
-        globalMetadatos={globalMetadatos}
-        expedienteSerie={expedienteSerie}
-        documentoGenericSerie={documentoGenericSerie}
-        isLoading={metadatosQuery.isLoading || correlativosQuery.isLoading}
-        onOpenGlobalMetadatos={() => setActiveGlobalPanel("metadatos")}
-        onOpenGlobalCorrelativos={() => setActiveGlobalPanel("correlativos")}
-      />
-
       <CompactCatalogCard
         toolbar={
           <>
@@ -716,7 +516,7 @@ export function TiposDocumentalesTab({
               <SearchInput
                 value={search}
                 onChange={setSearch}
-                placeholder="Buscar tipo, código o correlativo..."
+                placeholder="Buscar tipo, código o prefijo..."
                 className={COMPACT_SEARCH_CLASS}
               />
               <Select
@@ -786,7 +586,7 @@ export function TiposDocumentalesTab({
               <EmptyState
                 icon={<FileType className="size-6" />}
                 title="No hay tipos documentales"
-                description="Define tipos con políticas de retención, metadatos propios y series correlativas."
+                description="Define tipos documentales con sus políticas de retención."
                 action={
                   <Button
                     size="sm"
@@ -816,8 +616,8 @@ export function TiposDocumentalesTab({
           <DialogHeader>
             <DialogTitle>Nuevo tipo documental</DialogTitle>
             <DialogDescription>
-              Define el código y política de retención. Luego podrás agregar sus
-              metadatos y serie correlativa.
+              Define el código, prefijo y política de retención del tipo
+              documental.
             </DialogDescription>
           </DialogHeader>
 
@@ -835,40 +635,10 @@ export function TiposDocumentalesTab({
         </DialogContent>
       </Dialog>
 
-      {/* Sheet lateral para configurar un tipo documental (General / Metadatos / Correlativo) */}
+      {/* Sheet lateral para editar un tipo documental */}
       <TipoConfigSheet
         tipo={selectedTipo}
-        activeSubTab={selectedSubTab}
-        metadatosPropios={
-          selectedTipo ? (metadatosByTipoId.get(selectedTipo.id) ?? []) : []
-        }
-        metadatosGlobales={globalMetadatos}
-        serie={selectedTipo ? (serieByTipoId.get(selectedTipo.id) ?? null) : null}
-        documentoGenericSerie={documentoGenericSerie}
-        onSubTabChange={setSelectedSubTab}
         onClose={() => setSelectedTipoId(null)}
-        onOpenGlobalMetadatos={() => {
-          setSelectedTipoId(null);
-          setActiveGlobalPanel("metadatos");
-        }}
-      />
-
-      {/* Sheets de Configuración Global */}
-      <GlobalMetadatosSheet
-        open={activeGlobalPanel === "metadatos"}
-        campos={globalMetadatos}
-        onOpenChange={(open) =>
-          setActiveGlobalPanel(open ? "metadatos" : null)
-        }
-      />
-
-      <GlobalCorrelativosSheet
-        open={activeGlobalPanel === "correlativos"}
-        expedienteSerie={expedienteSerie}
-        documentoGenericSerie={documentoGenericSerie}
-        onOpenChange={(open) =>
-          setActiveGlobalPanel(open ? "correlativos" : null)
-        }
       />
 
       <ConfirmDialog
@@ -876,7 +646,7 @@ export function TiposDocumentalesTab({
         title="Eliminar tipo documental"
         description={
           deleting
-            ? `¿Eliminar "${deleting.nombre}" del catálogo? También se eliminarán sus metadatos y serie correlativa asociados; los documentos existentes conservarán sus valores.`
+            ? `¿Eliminar "${deleting.nombre}" del catálogo? Los documentos existentes conservarán sus valores.`
             : ""
         }
         confirmLabel="Eliminar"

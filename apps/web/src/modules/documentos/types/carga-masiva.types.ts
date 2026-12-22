@@ -1,4 +1,3 @@
-import type { CatMetadatoCampo } from "@/modules/catalogos";
 import type {
   Documento,
   DocumentoConfidencialidad,
@@ -19,7 +18,7 @@ export type BulkStandardColumnKey =
   | "expedienteId"
   | "descripcion";
 
-export type BulkColumnKey = BulkStandardColumnKey | `meta:${string}`;
+export type BulkColumnKey = BulkStandardColumnKey;
 
 export interface BulkRowItem {
   id: string;
@@ -30,7 +29,6 @@ export interface BulkRowItem {
   confidencialidad: DocumentoConfidencialidad | "";
   expedienteId: string;
   descripcion: string;
-  metadatos: Record<string, unknown>;
   status: BulkRowStatus;
   errorMessage: string | null;
   createdDocumento: Documento | null;
@@ -41,13 +39,7 @@ export interface BulkColumnDef {
   label: string;
   required?: boolean;
   widthClass: string;
-  kind: "text" | "select" | "meta";
-  metaCampo?: CatMetadatoCampo;
-  /**
-   * `null` indica que aplica a todas las filas (campo global o estándar).
-   * Un Set indica los códigos de tipo documental para los cuales aplica este metadato.
-   */
-  applicableTipoCodes: Set<string> | null;
+  kind: "text" | "select";
 }
 
 export interface BulkDefaults {

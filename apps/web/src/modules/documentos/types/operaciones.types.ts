@@ -40,7 +40,6 @@ export interface CatalogarDocumentoPayload {
   tipoDocumental?: string;
   confidencialidad?: DocumentoConfidencialidad;
   expedienteId?: string;
-  metadatos?: Record<string, unknown>;
 }
 
 export interface MoveDocumentoPayload {

@@ -76,7 +76,7 @@ export function getFormPageMeta(
       title: "Subir nuevo documento",
       badge: "Nuevo registro",
       subtitle:
-        "Adjunta el archivo para Alfresco y completa su ficha y campos dinámicos.",
+        "Adjunta el archivo para Alfresco y completa su ficha documental.",
       submitLabel: "Subir y registrar",
       submitIcon: Upload,
     };
@@ -86,7 +86,7 @@ export function getFormPageMeta(
       title: "Editar ficha documental",
       badge: documento?.codigo ? documento.codigo : "Edición",
       subtitle:
-        "Actualiza clasificación y metadatos dinámicos sincronizados con Alfresco.",
+        "Actualiza la clasificación documental sincronizada con Alfresco.",
       submitLabel: "Guardar cambios",
       submitIcon: Save,
     };

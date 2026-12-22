@@ -7,7 +7,6 @@ import {
   Loader2,
   ShieldAlert,
   ShieldCheck,
-  SlidersHorizontal,
   Sparkles,
   Undo2,
   Upload,
@@ -61,8 +60,6 @@ interface CargaMasivaToolbarProps {
   defaults: BulkDefaults;
   expedientes: Expediente[];
   tipos: CatTipoDocumental[];
-  showMetadatos: boolean;
-  metaColumnsCount: number;
   hasRows: boolean;
   selectedCount: number;
   canUndo: boolean;
@@ -72,7 +69,6 @@ interface CargaMasivaToolbarProps {
   onSelectFolder: (folder: SelectedSpaceFolder) => void;
   onDefaultsChange: (next: BulkDefaults) => void;
   onApplyDefaults: (scope: "empty" | "selected" | "all") => void;
-  onToggleMetadatos: () => void;
   onExportCsv: () => void;
   onImportCsvFile: (file: File) => void;
   onUndo: () => void;
@@ -88,8 +84,6 @@ export function CargaMasivaToolbar({
   defaults,
   expedientes,
   tipos,
-  showMetadatos,
-  metaColumnsCount,
   hasRows,
   selectedCount,
   canUndo,
@@ -99,7 +93,6 @@ export function CargaMasivaToolbar({
   onSelectFolder,
   onDefaultsChange,
   onApplyDefaults,
-  onToggleMetadatos,
   onExportCsv,
   onImportCsvFile,
   onUndo,
@@ -263,23 +256,6 @@ export function CargaMasivaToolbar({
 
             {/* Acciones de vista y CSV */}
             <div className="flex flex-wrap items-center gap-1.5">
-              <Button
-                type="button"
-                size="sm"
-                variant={showMetadatos ? "secondary" : "outline"}
-                className="h-7.5 gap-1.5 px-2.5 text-xs"
-                onClick={onToggleMetadatos}
-              >
-                <SlidersHorizontal className="size-3.5" />
-                Metadatos
-                <Badge
-                  variant="outline"
-                  className="h-4 px-1 font-mono text-[10px] tabular-nums"
-                >
-                  {metaColumnsCount}
-                </Badge>
-              </Button>
-
               <Button
                 type="button"
                 size="sm"

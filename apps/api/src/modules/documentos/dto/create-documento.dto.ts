@@ -1,16 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
 import {
   IsEnum,
   IsNotEmpty,
-  IsObject,
   IsOptional,
   IsString,
   IsUUID,
   MaxLength,
 } from 'class-validator';
 import { DocumentoConfidencialidad } from '../entities/documento.entity';
-import { parseMetadatosInput } from './metadatos.transform';
 
 export class CreateDocumentoDto {
   @ApiPropertyOptional({
@@ -79,17 +76,4 @@ export class CreateDocumentoDto {
   @IsOptional()
   @IsString()
   comment?: string;
-
-  @ApiPropertyOptional({
-    description:
-      'Metadatos dinámicos parametrizables (objeto JSON o JSON serializado en multipart/form-data)',
-    type: 'object',
-    additionalProperties: true,
-  })
-  @IsOptional()
-  @Transform(({ value }) => parseMetadatosInput(value))
-  @IsObject({
-    message: 'El campo "metadatos" debe ser un objeto JSON válido.',
-  })
-  metadatos?: Record<string, unknown>;
 }

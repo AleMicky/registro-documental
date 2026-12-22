@@ -24,7 +24,6 @@ export interface Documento {
   alfrescoPath: string | null;
   versionLabel: string;
   estado: DocumentoEstado;
-  metadatos?: Record<string, unknown>;
   creadoPor: string;
   actualizadoPor: string | null;
   createdAt: string;
@@ -50,7 +49,6 @@ export interface CreateDocumentoPayload {
   tipoDocumental?: string;
   confidencialidad?: DocumentoConfidencialidad;
   comment?: string;
-  metadatos?: Record<string, unknown>;
 }
 
 export interface UpdateDocumentoPayload {
@@ -60,5 +58,4 @@ export interface UpdateDocumentoPayload {
   confidencialidad?: DocumentoConfidencialidad;
   estado?: DocumentoEstado;
   nombreArchivo?: string;
-  metadatos?: Record<string, unknown>;
 }

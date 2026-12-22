@@ -10,15 +10,14 @@ import { PaginationQueryDto } from '../../../common';
 import { ExpedienteEstado } from '../entities/expediente.entity';
 
 export class CreateExpedienteDto {
-  @ApiPropertyOptional({
+  @ApiProperty({
     example: 'EXP-2026-0001',
-    description:
-      'Código del expediente. Si se omite y existe una serie correlativa activa para expedientes, se asigna automáticamente.',
+    description: 'Código único del expediente.',
   })
-  @IsOptional()
   @IsString()
+  @IsNotEmpty({ message: 'El código del expediente es obligatorio.' })
   @MaxLength(80)
-  codigo?: string;
+  codigo: string;
 
   @ApiProperty({ example: 'Contratación de Servicios de Mantenimiento 2026' })
   @IsString()

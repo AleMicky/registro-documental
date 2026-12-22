@@ -21,7 +21,6 @@ import {
 } from '../../../integrations/alfresco';
 import { AuditoriaService } from '../../auditoria';
 import type { AuthenticatedUser } from '../../auth';
-import { CatalogosService, CorrelativoEntidad } from '../../catalogos';
 import { ExpedienteEstado, ExpedientesService } from '../../expedientes';
 import type { CreateDocumentoDto } from '../dto/create-documento.dto';
 import type { ListDocumentosQueryDto } from '../dto/list-documentos.dto';
@@ -45,7 +44,6 @@ export class DocumentosService {
     private readonly alfrescoService: AlfrescoService,
     private readonly accessService: DocumentosAccessService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
-    @Optional() private readonly catalogosService?: CatalogosService,
   ) {}
 
   async create(
@@ -53,7 +51,7 @@ export class DocumentosService {
     dto: CreateDocumentoDto,
     user: AuthenticatedUser,
   ): Promise<Documento> {
-    let codigo = dto.codigo?.trim() || null;
+    const codigo = dto.codigo?.trim() || null;
 
     if (codigo) {
       const existing = await this.documentoRepo.findOne({ where: { codigo } });
@@ -63,13 +61,6 @@ export class DocumentosService {
         );
       }
     }
-
-    const normalizedMetadatos = this.catalogosService
-      ? await this.catalogosService.validarYNormalizarMetadatos(
-          dto.tipoDocumental,
-          dto.metadatos,
-        )
-      : (dto.metadatos ?? {});
 
     let targetParentId = dto.parentFolderId;
     let targetRelativePath = dto.relativePath;
@@ -116,23 +107,6 @@ export class DocumentosService {
       targetRelativePath = `Documentos/${currentYear}`;
     }
 
-    if (this.catalogosService) {
-      const resolved = await this.catalogosService.resolverCodigoParaCreacion({
-        entidad: CorrelativoEntidad.DOCUMENTO,
-        codigoManual: codigo,
-        tipoDocumental: dto.tipoDocumental,
-      });
-      codigo = resolved.codigo;
-      if (codigo && resolved.emitido) {
-        const dup = await this.documentoRepo.findOne({ where: { codigo } });
-        if (dup) {
-          throw new ConflictException(
-            `El correlativo generado "${codigo}" ya existe. Ajuste el contador de la serie en Catálogos → Correlativos.`,
-          );
-        }
-      }
-    }
-
     const uploadedNode = await this.alfrescoService.uploadDocument({
       buffer: file.buffer,
       originalName: file.originalname,
@@ -172,7 +146,6 @@ export class DocumentosService {
       alfrescoPath,
       versionLabel,
       estado: DocumentoEstado.ACTIVO,
-      metadatos: normalizedMetadatos,
       ...buildCreateAudit(user),
     });
 
@@ -312,17 +285,6 @@ export class DocumentosService {
         ? dto.tipoDocumental.trim() || null
         : documento.tipoDocumental;
 
-    let nextMetadatos = documento.metadatos ?? {};
-    if (dto.metadatos !== undefined || dto.tipoDocumental !== undefined) {
-      nextMetadatos = this.catalogosService
-        ? await this.catalogosService.validarYNormalizarMetadatos(
-            nextTipoDocumental,
-            dto.metadatos,
-            documento.metadatos ?? {},
-          )
-        : (dto.metadatos ?? documento.metadatos ?? {});
-    }
-
     const needsAlfrescoSync =
       dto.nombreArchivo !== undefined ||
       dto.titulo !== undefined ||
@@ -358,9 +320,6 @@ export class DocumentosService {
     }
     if (dto.estado !== undefined) {
       documento.estado = dto.estado;
-    }
-    if (dto.metadatos !== undefined || dto.tipoDocumental !== undefined) {
-      documento.metadatos = nextMetadatos;
     }
 
     Object.assign(documento, buildUpdateAudit(user));

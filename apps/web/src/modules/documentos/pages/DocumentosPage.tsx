@@ -286,7 +286,6 @@ export function DocumentosPage() {
       mimeType: item.mimeType,
       shareUrl: item.shareUrl,
       tipoDocumental: item.documento?.tipoDocumental,
-      metadatos: item.documento?.metadatos,
     });
   }, []);
 
@@ -298,7 +297,6 @@ export function DocumentosPage() {
       title: doc.titulo,
       mimeType: doc.mimeType,
       tipoDocumental: doc.tipoDocumental,
-      metadatos: doc.metadatos,
     });
   }, []);
 
@@ -359,7 +357,7 @@ export function DocumentosPage() {
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
             Explora tus espacios en Alfresco, verifica permisos por carpeta y
-            gestiona fichas con metadatos dinámicos.
+            gestiona fichas documentales.
           </p>
         </div>
 

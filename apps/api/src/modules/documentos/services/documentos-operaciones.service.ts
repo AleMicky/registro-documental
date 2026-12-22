@@ -12,7 +12,6 @@ import { buildCreateAudit, buildUpdateAudit } from '../../../common';
 import { AlfrescoService } from '../../../integrations/alfresco';
 import { AuditoriaService } from '../../auditoria';
 import type { AuthenticatedUser } from '../../auth';
-import { CatalogosService, CorrelativoEntidad } from '../../catalogos';
 import { ExpedienteEstado, ExpedientesService } from '../../expedientes';
 import type {
   CatalogarDocumentoDto,
@@ -37,7 +36,6 @@ export class DocumentosOperacionesService {
     private readonly alfrescoService: AlfrescoService,
     private readonly accessService: DocumentosAccessService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
-    @Optional() private readonly catalogosService?: CatalogosService,
   ) {}
 
   async listByFolder(
@@ -133,7 +131,7 @@ export class DocumentosOperacionesService {
       );
     }
 
-    let codigo = dto.codigo?.trim() || null;
+    const codigo = dto.codigo?.trim() || null;
     if (codigo) {
       const existingByCode = await this.documentoRepo.findOne({
         where: { codigo },
@@ -173,30 +171,6 @@ export class DocumentosOperacionesService {
       );
     }
 
-    const normalizedMetadatos = this.catalogosService
-      ? await this.catalogosService.validarYNormalizarMetadatos(
-          dto.tipoDocumental,
-          dto.metadatos,
-        )
-      : (dto.metadatos ?? {});
-
-    if (this.catalogosService) {
-      const resolved = await this.catalogosService.resolverCodigoParaCreacion({
-        entidad: CorrelativoEntidad.DOCUMENTO,
-        codigoManual: codigo,
-        tipoDocumental: dto.tipoDocumental,
-      });
-      codigo = resolved.codigo;
-      if (codigo && resolved.emitido) {
-        const dup = await this.documentoRepo.findOne({ where: { codigo } });
-        if (dup) {
-          throw new ConflictException(
-            `El correlativo generado "${codigo}" ya existe. Ajuste el contador de la serie en Catálogos → Correlativos.`,
-          );
-        }
-      }
-    }
-
     await this.alfrescoService
       .updateNode(cleanNodeId, {
         title: dto.titulo.trim(),
@@ -229,7 +203,6 @@ export class DocumentosOperacionesService {
       alfrescoPath,
       versionLabel: extractVersionLabel(node.properties),
       estado: DocumentoEstado.ACTIVO,
-      metadatos: normalizedMetadatos,
       ...buildCreateAudit(user),
     });
 

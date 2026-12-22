@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AlfrescoModule } from '../../integrations/alfresco';
 import { AuthModule } from '../auth';
-import { CatalogosModule } from '../catalogos';
 import { Expediente } from './entities/expediente.entity';
 import { ExpedientesController } from './expedientes.controller';
 import { ExpedientesService } from './expedientes.service';
@@ -12,7 +11,6 @@ import { ExpedientesService } from './expedientes.service';
     TypeOrmModule.forFeature([Expediente]),
     AuthModule,
     AlfrescoModule,
-    CatalogosModule,
   ],
   controllers: [ExpedientesController],
   providers: [ExpedientesService],

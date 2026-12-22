@@ -1,7 +1,6 @@
 import { Download, ExternalLink, FileText, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ErrorAlert } from "@/components/common";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,12 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { getApiErrorMessage } from "@/lib/api";
-import { useMetadatosCamposQuery } from "@/modules/catalogos";
 import { fetchNodePreviewBlob } from "../services";
-import {
-  dedupeMetadatosCampos,
-  formatMetadatoValue,
-} from "../utils/metadatos.utils";
 
 export interface PreviewDocumentTarget {
   nodeId: string;
@@ -25,7 +19,6 @@ export interface PreviewDocumentTarget {
   mimeType?: string;
   shareUrl?: string;
   tipoDocumental?: string | null;
-  metadatos?: Record<string, unknown>;
 }
 
 interface DocumentoPreviewDialogProps {
@@ -117,29 +110,6 @@ export function DocumentoPreviewDialog({
   const isPdf = contentType.includes("pdf");
   const isText = contentType.startsWith("text/");
   const canRenderInline = isImage || isPdf || isText;
-
-  const hasMetadatos = Boolean(
-    target?.metadatos && Object.keys(target.metadatos).length > 0,
-  );
-  const metadatosCamposQuery = useMetadatosCamposQuery(
-    {
-      tipoDocumentalCodigo: target?.tipoDocumental ?? undefined,
-      soloActivos: false,
-      incluirGlobales: true,
-    },
-    hasMetadatos,
-  );
-  const camposByKey = new Map(
-    dedupeMetadatosCampos(metadatosCamposQuery.data ?? []).map((c) => [
-      c.clave,
-      c,
-    ]),
-  );
-  const metaEntries = target?.metadatos
-    ? Object.entries(target.metadatos).filter(
-        ([, v]) => v !== undefined && v !== null && v !== "",
-      )
-    : [];
 
   const triggerDownload = (url: string, fileName: string) => {
     const link = document.createElement("a");
@@ -237,26 +207,6 @@ export function DocumentoPreviewDialog({
             </div>
           </div>
         </DialogHeader>
-
-        {metaEntries.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 rounded-md border bg-muted/30 px-3 py-2">
-            {metaEntries.map(([key, val]) => {
-              const campo = camposByKey.get(key);
-              return (
-                <Badge
-                  key={key}
-                  variant="secondary"
-                  className="text-xs font-normal"
-                >
-                  <span className="font-medium">
-                    {campo?.etiqueta ?? key}:
-                  </span>{" "}
-                  {formatMetadatoValue(val, campo)}
-                </Badge>
-              );
-            })}
-          </div>
-        )}
 
         <div className="min-h-[60vh] rounded-md border bg-muted/20">
           {isLoading ? (

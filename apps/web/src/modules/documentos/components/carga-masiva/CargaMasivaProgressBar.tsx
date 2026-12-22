@@ -96,7 +96,7 @@ export function CargaMasivaProgressBar({
             <Badge
               variant="outline"
               className="h-5 gap-1 border-amber-500/40 bg-amber-500/10 px-1.5 text-[10px] font-medium text-amber-800 dark:text-amber-300"
-              title="Los lotes muy grandes se cargan secuencialmente para preservar el orden de correlativos."
+              title="Los lotes muy grandes se cargan secuencialmente."
             >
               <AlertTriangle className="size-2.5" />
               Lote grande ({totalCount} archivos)

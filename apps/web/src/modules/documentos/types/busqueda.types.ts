@@ -10,7 +10,6 @@ export interface BuscarDocumentosParams {
   confidencialidad?: DocumentoConfidencialidad;
   estado?: DocumentoEstado;
   expedienteId?: string;
-  meta?: string;
 }
 
 export interface SearchDocumentItem {

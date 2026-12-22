@@ -31,9 +31,6 @@ export function useCatalogarDocumentoMutation() {
       catalogarDocumento(payload),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: documentosKeys.all });
-      await queryClient.invalidateQueries({
-        queryKey: ["catalogos", "correlativos"],
-      });
       toast.success("Documento catalogado correctamente");
     },
   });

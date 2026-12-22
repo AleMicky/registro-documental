@@ -13,8 +13,6 @@ import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api";
 import {
   sugerirCodigoDocumental,
-  useMetadatosCamposQuery,
-  usePreviewCorrelativoQuery,
   useTiposDocumentalesQuery,
 } from "@/modules/catalogos";
 import { type Expediente, useExpedientesSelectorQuery } from "@/modules/expedientes";
@@ -31,7 +29,6 @@ import {
   type DocumentoFormMode,
   DocumentoFormSkeleton,
   DocumentoFormSummary,
-  DocumentoMetadatosSection,
   focusElementById,
   getFormPageMeta,
   type LinkedFileInfo,
@@ -53,10 +50,6 @@ import type {
   FolderDocumentItem,
   SelectedSpaceFolder,
 } from "../types";
-import {
-  dedupeMetadatosCampos,
-  validateDynamicMetadatos,
-} from "../utils/metadatos.utils";
 
 export type { DocumentoFormLocationState, DocumentoFormMode };
 
@@ -91,10 +84,6 @@ function DocumentoFormWorkspace({
   const [fileError, setFileError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSuggestingCode, setIsSuggestingCode] = useState(false);
-  const [metaValues, setMetaValues] = useState<Record<string, unknown>>(
-    () => documento?.metadatos ?? {},
-  );
-  const [metaErrors, setMetaErrors] = useState<Record<string, string>>({});
   const [previewTarget, setPreviewTarget] =
     useState<PreviewDocumentTarget | null>(null);
 
@@ -159,31 +148,6 @@ function DocumentoFormWorkspace({
     [activeTipoCodigo, catalogTipos],
   );
 
-  const metadatosQuery = useMetadatosCamposQuery({
-    tipoDocumentalCodigo: activeTipoCodigo,
-    soloActivos: true,
-    incluirGlobales: true,
-  });
-  const metadatosCampos = useMemo(
-    () => metadatosQuery.data ?? [],
-    [metadatosQuery.data],
-  );
-  const uniqueMetadatosCampos = useMemo(
-    () => dedupeMetadatosCampos(metadatosCampos),
-    [metadatosCampos],
-  );
-
-  const correlativoPreviewQuery = usePreviewCorrelativoQuery(
-    { entidad: "DOCUMENTO", tipoDocumental: activeTipoCodigo },
-    !isEdit,
-  );
-  const correlativoPreview = correlativoPreviewQuery.data;
-  const manualCodigoBlocked = Boolean(
-    !isEdit &&
-      correlativoPreview?.hasSerie &&
-      !correlativoPreview.permitirManual,
-  );
-
   const selectedExpediente = useMemo(
     () =>
       watchedExpedienteId && watchedExpedienteId !== NONE_VALUE
@@ -221,22 +185,8 @@ function DocumentoFormWorkspace({
       label: "Título documental",
       done: Boolean(watchedTitulo?.trim()),
     });
-
-    for (const campo of uniqueMetadatosCampos) {
-      if (!campo.obligatorio) continue;
-      const val = metaValues[campo.clave];
-      const done =
-        campo.tipoDato === "BOOLEANO"
-          ? val === true || val === false || val === "true" || val === "false"
-          : val !== undefined && val !== null && String(val).trim().length > 0;
-      items.push({
-        id: `dyn-meta-${campo.clave}`,
-        label: campo.etiqueta,
-        done,
-      });
-    }
     return items;
-  }, [isCreate, metaValues, selectedFile, uniqueMetadatosCampos, watchedTitulo]);
+  }, [isCreate, selectedFile, watchedTitulo]);
 
   const handleSelectFile = (file: File | null) => {
     setSelectedFile(file);
@@ -249,10 +199,6 @@ function DocumentoFormWorkspace({
   };
 
   const handleSuggestCode = async () => {
-    if (correlativoPreview?.proximoCodigo) {
-      form.setValue("codigo", correlativoPreview.proximoCodigo);
-      return;
-    }
     if (!activeTipoCodigo) return;
     setIsSuggestingCode(true);
     try {
@@ -272,7 +218,6 @@ function DocumentoFormWorkspace({
       mimeType: linkedFile.mimeType ?? undefined,
       shareUrl: catalogItem?.shareUrl,
       tipoDocumental: activeTipoCodigo,
-      metadatos: metaValues,
     });
   };
 
@@ -285,19 +230,7 @@ function DocumentoFormWorkspace({
       return;
     }
 
-    const metaValidation = validateDynamicMetadatos(
-      metadatosCampos,
-      metaValues,
-    );
-    if (!metaValidation.valid) {
-      setMetaErrors(metaValidation.errors);
-      const firstErrorKey = Object.keys(metaValidation.errors)[0];
-      if (firstErrorKey) focusElementById(`dyn-meta-${firstErrorKey}`);
-      return;
-    }
-
     setFileError(null);
-    setMetaErrors({});
 
     const tipoDocumental =
       values.tipoDocumental && values.tipoDocumental !== NONE_VALUE
@@ -319,15 +252,12 @@ function DocumentoFormWorkspace({
         {
           file: selectedFile,
           titulo: values.titulo,
-          codigo: manualCodigoBlocked
-            ? undefined
-            : values.codigo.trim() || undefined,
+          codigo: values.codigo.trim() || undefined,
           tipoDocumental,
           confidencialidad,
           expedienteId,
           parentFolderId: targetFolder?.folderId,
           descripcion: values.descripcion.trim() || undefined,
-          metadatos: metaValidation.normalized,
         },
         {
           onSuccess,
@@ -347,7 +277,6 @@ function DocumentoFormWorkspace({
             tipoDocumental,
             confidencialidad,
             estado: values.estado,
-            metadatos: metaValidation.normalized,
           },
         },
         {
@@ -367,14 +296,11 @@ function DocumentoFormWorkspace({
         {
           alfrescoNodeId: linkedFile.nodeId,
           titulo: values.titulo,
-          codigo: manualCodigoBlocked
-            ? undefined
-            : values.codigo.trim() || undefined,
+          codigo: values.codigo.trim() || undefined,
           descripcion: values.descripcion.trim() || undefined,
           tipoDocumental,
           confidencialidad,
           expedienteId,
-          metadatos: metaValidation.normalized,
         },
         {
           onSuccess,
@@ -422,32 +348,10 @@ function DocumentoFormWorkspace({
             catalogTipos={catalogTipos}
             selectedCatalogTipo={selectedCatalogTipo}
             activeTipoCodigo={activeTipoCodigo}
-            correlativoPreview={correlativoPreview}
-            manualCodigoBlocked={manualCodigoBlocked}
             isSuggestingCode={isSuggestingCode}
             expedientes={expedientes}
             descripcionLength={(watchedDescripcion ?? "").length}
             onSuggestCode={() => void handleSuggestCode()}
-          />
-
-          <DocumentoMetadatosSection
-            campos={metadatosCampos}
-            values={metaValues}
-            errors={metaErrors}
-            disabled={isSubmitting}
-            isLoading={metadatosQuery.isLoading}
-            isFetching={metadatosQuery.isFetching}
-            selectedCatalogTipo={selectedCatalogTipo}
-            activeTipoCodigo={activeTipoCodigo}
-            onChange={(clave, value) => {
-              setMetaValues((prev) => ({ ...prev, [clave]: value }));
-              setMetaErrors((prev) => {
-                if (!prev[clave]) return prev;
-                const next = { ...prev };
-                delete next[clave];
-                return next;
-              });
-            }}
           />
         </div>
 
@@ -463,8 +367,6 @@ function DocumentoFormWorkspace({
           watchedCodigo={watchedCodigo}
           watchedConfidencialidad={watchedConfidencialidad}
           watchedEstado={watchedEstado}
-          correlativoPreview={correlativoPreview}
-          manualCodigoBlocked={manualCodigoBlocked}
           checklist={checklist}
           onBack={onBack}
         />

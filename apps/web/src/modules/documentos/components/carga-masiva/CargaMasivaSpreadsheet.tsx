@@ -275,14 +275,13 @@ export function CargaMasivaSpreadsheet({
                 Archivo
               </th>
 
-              {/* Columnas editables (estándar + metadatos dinámicos) */}
+              {/* Columnas editables */}
               {columns.map((col) => (
                 <th
                   key={col.key}
                   className={cn(
                     "h-8 border-r border-b border-border/80 px-2 font-semibold text-foreground/90 select-none",
                     col.widthClass,
-                    col.kind === "meta" && "bg-primary/[0.04]",
                   )}
                 >
                   <div className="flex items-center justify-between gap-1">
@@ -292,11 +291,6 @@ export function CargaMasivaSpreadsheet({
                         <span className="ml-0.5 text-destructive">*</span>
                       )}
                     </span>
-                    {col.kind === "meta" && (
-                      <span className="shrink-0 rounded bg-primary/10 px-1 py-0.2 font-mono text-[9px] font-medium text-primary">
-                        META
-                      </span>
-                    )}
                   </div>
                 </th>
               ))}

@@ -49,9 +49,6 @@ export async function createDocumento(
   if (payload.comment) {
     formData.append("comment", payload.comment);
   }
-  if (payload.metadatos && Object.keys(payload.metadatos).length > 0) {
-    formData.append("metadatos", JSON.stringify(payload.metadatos));
-  }
 
   const { data } = await api.post<Documento>("/documentos", formData, {
     headers: { "Content-Type": "multipart/form-data" },

@@ -1,4 +1,4 @@
-import { Clock, Loader2, Lock, Shield, Sparkles } from "lucide-react";
+import { Clock, Loader2, Shield, Sparkles } from "lucide-react";
 import { Controller, type UseFormReturn } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,10 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import type {
-  CatTipoDocumental,
-  CorrelativoPreviewResponse,
-} from "@/modules/catalogos";
+import type { CatTipoDocumental } from "@/modules/catalogos";
 import type { Expediente } from "@/modules/expedientes";
 import {
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
@@ -37,8 +34,6 @@ interface DocumentoClasificacionSectionProps {
   catalogTipos: CatTipoDocumental[];
   selectedCatalogTipo: CatTipoDocumental | null;
   activeTipoCodigo?: string;
-  correlativoPreview?: CorrelativoPreviewResponse;
-  manualCodigoBlocked: boolean;
   isSuggestingCode: boolean;
   expedientes: Expediente[];
   descripcionLength: number;
@@ -53,8 +48,6 @@ export function DocumentoClasificacionSection({
   catalogTipos,
   selectedCatalogTipo,
   activeTipoCodigo,
-  correlativoPreview,
-  manualCodigoBlocked,
   isSuggestingCode,
   expedientes,
   descripcionLength,
@@ -158,63 +151,33 @@ export function DocumentoClasificacionSection({
                 htmlFor="doc-codigo"
                 className="flex items-center gap-1 text-xs font-medium text-foreground"
               >
-                <span>
-                  {correlativoPreview?.hasSerie &&
-                  correlativoPreview.autoAsignar
-                    ? "Código (automático)"
-                    : "Código documental"}
-                </span>
-                {manualCodigoBlocked && (
-                  <Lock className="size-3 text-muted-foreground" />
-                )}
+                <span>Código documental</span>
               </Label>
               <div className="flex gap-1.5">
                 <Input
                   id="doc-codigo"
-                  placeholder={
-                    correlativoPreview?.proximoCodigo ?? "Ej. RES-2026-0001"
-                  }
-                  disabled={isSubmitting || manualCodigoBlocked}
+                  placeholder="Ej. RES-2026-0001"
+                  disabled={isSubmitting}
                   className="h-8.5 font-mono text-xs"
                   {...form.register("codigo")}
                 />
-                {!manualCodigoBlocked && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-8.5 shrink-0 gap-1 px-2.5 text-xs"
-                    disabled={
-                      (!activeTipoCodigo &&
-                        !correlativoPreview?.proximoCodigo) ||
-                      isSuggestingCode ||
-                      isSubmitting
-                    }
-                    onClick={onSuggestCode}
-                    title="Sugerir código correlativo"
-                  >
-                    {isSuggestingCode ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      <Sparkles className="size-3.5 text-primary" />
-                    )}
-                    <span className="hidden sm:inline">Sugerir</span>
-                  </Button>
-                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8.5 shrink-0 gap-1 px-2.5 text-xs"
+                  disabled={!activeTipoCodigo || isSuggestingCode || isSubmitting}
+                  onClick={onSuggestCode}
+                  title="Sugerir código documental"
+                >
+                  {isSuggestingCode ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="size-3.5 text-primary" />
+                  )}
+                  <span className="hidden sm:inline">Sugerir</span>
+                </Button>
               </div>
-              {correlativoPreview?.hasSerie &&
-                correlativoPreview.proximoCodigo && (
-                  <p className="text-[10px] text-muted-foreground">
-                    {manualCodigoBlocked
-                      ? "Asignación automática obligatoria: "
-                      : correlativoPreview.autoAsignar
-                        ? "Si queda vacío se asignará: "
-                        : "Siguiente en serie: "}
-                    <span className="font-mono font-medium text-foreground">
-                      {correlativoPreview.proximoCodigo}
-                    </span>
-                  </p>
-                )}
               {form.formState.errors.codigo?.message && (
                 <p className="text-[11px] font-medium text-destructive">
                   {form.formState.errors.codigo.message}

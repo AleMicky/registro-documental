@@ -30,7 +30,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useMetadatosCamposQuery } from "@/modules/catalogos";
 import type { PaginationMeta } from "@/types/pagination.types";
 import {
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
@@ -40,7 +39,6 @@ import {
 } from "../constants";
 import type { Documento } from "../types";
 import { getFileTypeVisual } from "../utils/file.utils";
-import { formatMetadatoValue } from "../utils/metadatos.utils";
 
 interface DocumentosTableProps {
   items: Documento[];
@@ -77,12 +75,6 @@ export function DocumentosTable({
   onViewVersions,
   onDelete,
 }: DocumentosTableProps) {
-  const metadatosCamposQuery = useMetadatosCamposQuery({ soloActivos: true });
-  const visibleMetaCampos = useMemo(
-    () => (metadatosCamposQuery.data ?? []).filter((c) => c.visibleEnTabla),
-    [metadatosCamposQuery.data],
-  );
-
   const columns = useMemo<DataTableColumnDef<Documento>[]>(
     () => [
       {
@@ -171,57 +163,29 @@ export function DocumentosTable({
         ),
         cell: ({ row }) => {
           const doc = row.original;
-          const dynamicPills =
-            doc.metadatos && visibleMetaCampos.length > 0
-              ? visibleMetaCampos
-                  .filter((campo) => {
-                    const val = doc.metadatos?.[campo.clave];
-                    return val !== undefined && val !== null && val !== "";
-                  })
-                  .slice(0, 3)
-              : [];
 
           return (
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-1">
-                {doc.tipoDocumental && (
-                  <Badge
-                    variant="outline"
-                    className="h-5 px-1.5 text-[10px] font-normal"
-                  >
-                    {doc.tipoDocumental}
-                  </Badge>
-                )}
-                {doc.confidencialidad && (
-                  <Badge
-                    variant={
-                      DOCUMENTO_CONFIDENCIALIDAD_VARIANTS[doc.confidencialidad]
-                    }
-                    className="h-5 px-1.5 text-[10px]"
-                  >
-                    {DOCUMENTO_CONFIDENCIALIDAD_LABELS[doc.confidencialidad]}
-                  </Badge>
-                )}
-                {!doc.tipoDocumental && !doc.confidencialidad && (
-                  <span className="text-[11px] text-muted-foreground">—</span>
-                )}
-              </div>
-
-              {dynamicPills.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {dynamicPills.map((campo) => (
-                    <Badge
-                      key={campo.id}
-                      variant="secondary"
-                      className="h-4.5 max-w-[160px] truncate px-1.5 text-[10px] font-normal"
-                    >
-                      <span className="text-muted-foreground">
-                        {campo.etiqueta}:
-                      </span>{" "}
-                      {formatMetadatoValue(doc.metadatos?.[campo.clave], campo)}
-                    </Badge>
-                  ))}
-                </div>
+            <div className="flex flex-wrap items-center gap-1">
+              {doc.tipoDocumental && (
+                <Badge
+                  variant="outline"
+                  className="h-5 px-1.5 text-[10px] font-normal"
+                >
+                  {doc.tipoDocumental}
+                </Badge>
+              )}
+              {doc.confidencialidad && (
+                <Badge
+                  variant={
+                    DOCUMENTO_CONFIDENCIALIDAD_VARIANTS[doc.confidencialidad]
+                  }
+                  className="h-5 px-1.5 text-[10px]"
+                >
+                  {DOCUMENTO_CONFIDENCIALIDAD_LABELS[doc.confidencialidad]}
+                </Badge>
+              )}
+              {!doc.tipoDocumental && !doc.confidencialidad && (
+                <span className="text-[11px] text-muted-foreground">—</span>
               )}
             </div>
           );
@@ -379,7 +343,6 @@ export function DocumentosTable({
       onPreview,
       onUploadVersion,
       onViewVersions,
-      visibleMetaCampos,
     ],
   );
 

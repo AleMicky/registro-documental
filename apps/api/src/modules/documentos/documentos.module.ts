@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AlfrescoModule } from '../../integrations/alfresco';
 import { AuthModule } from '../auth';
-import { CatalogosModule } from '../catalogos';
 import { ExpedientesModule } from '../expedientes';
 import {
   DocumentosBusquedaController,
@@ -24,7 +23,6 @@ import {
     TypeOrmModule.forFeature([Documento]),
     AuthModule,
     AlfrescoModule,
-    CatalogosModule,
     ExpedientesModule,
   ],
   controllers: [

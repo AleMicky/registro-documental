@@ -1,12 +1,4 @@
-import {
-  ChevronDown,
-  Loader2,
-  RotateCcw,
-  Search,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
-import { useState } from "react";
+import { Loader2, RotateCcw, Search, X } from "lucide-react";
 import { Controller, type UseFormReturn, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,8 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
-import type { CatMetadatoCampo, CatTipoDocumental } from "@/modules/catalogos";
+import type { CatTipoDocumental } from "@/modules/catalogos";
 import {
   type BuscarDocumentosFormValues,
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
@@ -29,16 +20,11 @@ import {
 } from "@/modules/documentos";
 import type { Expediente } from "@/modules/expedientes";
 import { ALL_VALUE } from "../constants/busqueda.constants";
-import { BusquedaDynamicMetaFilters } from "./BusquedaDynamicMetaFilters";
 
 interface BusquedaSearchBarProps {
   form: UseFormReturn<BuscarDocumentosFormValues>;
   catalogTipos: CatTipoDocumental[];
   expedientes: Expediente[];
-  filtrableMetaCampos: CatMetadatoCampo[];
-  metaFilterValues: Record<string, string>;
-  onMetaFilterChange: (clave: string, value: string) => void;
-  onClearMetaFilters: () => void;
   isFetching: boolean;
   hasAnyInput: boolean;
   onSubmit: (values: BuscarDocumentosFormValues) => void;
@@ -49,23 +35,12 @@ export function BusquedaSearchBar({
   form,
   catalogTipos,
   expedientes,
-  filtrableMetaCampos,
-  metaFilterValues,
-  onMetaFilterChange,
-  onClearMetaFilters,
   isFetching,
   hasAnyInput,
   onSubmit,
   onReset,
 }: BusquedaSearchBarProps) {
-  const [showMetaFilters, setShowMetaFilters] = useState(false);
-
   const currentQuery = useWatch({ control: form.control, name: "q" }) ?? "";
-
-  const activeMetaCount = filtrableMetaCampos.filter((campo) => {
-    const val = metaFilterValues[campo.clave];
-    return Boolean(val && val.trim() && val !== ALL_VALUE);
-  }).length;
 
   return (
     <div className="border-b border-border/70 bg-muted/20 px-3 py-2.5">
@@ -109,32 +84,6 @@ export function BusquedaSearchBar({
             )}
             Buscar
           </Button>
-
-          {filtrableMetaCampos.length > 0 && (
-            <Button
-              type="button"
-              size="sm"
-              variant={
-                showMetaFilters || activeMetaCount > 0 ? "secondary" : "outline"
-              }
-              className="h-8 gap-1.5 px-2.5 text-xs"
-              onClick={() => setShowMetaFilters((prev) => !prev)}
-            >
-              <SlidersHorizontal className="size-3.5" />
-              <span>Metadatos</span>
-              {activeMetaCount > 0 && (
-                <span className="rounded bg-primary/15 px-1 font-mono text-[10px] text-primary">
-                  {activeMetaCount}
-                </span>
-              )}
-              <ChevronDown
-                className={cn(
-                  "size-3 text-muted-foreground transition-transform",
-                  showMetaFilters && "rotate-180",
-                )}
-              />
-            </Button>
-          )}
 
           {hasAnyInput && (
             <Button
@@ -267,16 +216,6 @@ export function BusquedaSearchBar({
             )}
           />
         </div>
-
-        {/* Panel colapsable de metadatos dinámicos */}
-        {showMetaFilters && filtrableMetaCampos.length > 0 && (
-          <BusquedaDynamicMetaFilters
-            campos={filtrableMetaCampos}
-            values={metaFilterValues}
-            onChange={onMetaFilterChange}
-            onClearAll={onClearMetaFilters}
-          />
-        )}
       </form>
     </div>
   );

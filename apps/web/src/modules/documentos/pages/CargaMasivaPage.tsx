@@ -8,10 +8,7 @@ import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { useAlfrescoFolderPermissions } from "@/modules/alfresco";
-import {
-  useMetadatosCamposQuery,
-  useTiposDocumentalesQuery,
-} from "@/modules/catalogos";
+import { useTiposDocumentalesQuery } from "@/modules/catalogos";
 import { useExpedientesSelectorQuery } from "@/modules/expedientes";
 import {
   CargaMasivaDropzone,
@@ -38,9 +35,7 @@ import {
   deriveTitleFromFileName,
   downloadTextFile,
   exportBulkRowsToCsv,
-  extractMetaClave,
   isColumnApplicableToRow,
-  isMetaColumnKey,
   nextBulkRowId,
   parseClipboardGrid,
   parseCsvMatrix,
@@ -85,7 +80,6 @@ export function CargaMasivaPage() {
   const [rows, setRows] = useState<BulkRowItem[]>([]);
   const [history, setHistory] = useState<BulkRowItem[][]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const [showMetadatos, setShowMetadatos] = useState(true);
   const [filterMode, setFilterMode] = useState<BulkFilterMode>("all");
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
@@ -96,7 +90,6 @@ export function CargaMasivaPage() {
 
   const expedientesQuery = useExpedientesSelectorQuery();
   const tiposQuery = useTiposDocumentalesQuery(true);
-  const metadatosCamposQuery = useMetadatosCamposQuery({ soloActivos: true });
 
   const folderPermissionsQuery = useAlfrescoFolderPermissions(
     selectedFolder?.folderId ?? null,
@@ -109,54 +102,20 @@ export function CargaMasivaPage() {
     [expedientesQuery.data?.data],
   );
   const tipos = useMemo(() => tiposQuery.data ?? [], [tiposQuery.data]);
-  const allCampos = useMemo(
-    () => metadatosCamposQuery.data ?? [],
-    [metadatosCamposQuery.data],
-  );
 
   const columns = useMemo(
-    () =>
-      buildBulkColumns({
-        destinationMode,
-        rows,
-        defaultTipoDocumental: defaults.tipoDocumental,
-        allCampos,
-        tipos,
-        showMetadatos,
-      }),
-    [
-      allCampos,
-      defaults.tipoDocumental,
-      destinationMode,
-      rows,
-      showMetadatos,
-      tipos,
-    ],
-  );
-
-  const metaColumnsCount = useMemo(
-    () =>
-      buildBulkColumns({
-        destinationMode,
-        rows,
-        defaultTipoDocumental: defaults.tipoDocumental,
-        allCampos,
-        tipos,
-        showMetadatos: true,
-      }).filter((c) => c.kind === "meta").length,
-    [allCampos, defaults.tipoDocumental, destinationMode, rows, tipos],
+    () => buildBulkColumns({ destinationMode }),
+    [destinationMode],
   );
 
   const errorsMap = useMemo(
     () =>
       validateBulkRows({
         rows,
-        allCampos,
-        tipos,
         expedientes,
         destinationMode,
       }),
-    [allCampos, destinationMode, expedientes, rows, tipos],
+    [destinationMode, expedientes, rows],
   );
 
   const counts = useMemo(() => {
@@ -278,7 +237,6 @@ export function CargaMasivaPage() {
             expedienteId:
               destinationMode === "per_row" ? commonExpedienteId : "",
             descripcion: "",
-            metadatos: {},
             status: "pending",
             errorMessage: null,
             createdDocumento: null,
@@ -388,9 +346,7 @@ export function CargaMasivaPage() {
       const col = columns[colIndex];
       if (!sourceRow || !col) return;
 
-      const sourceValue = isMetaColumnKey(col.key)
-        ? sourceRow.metadatos[extractMetaClave(col.key)]
-        : sourceRow[col.key];
+      const sourceValue = sourceRow[col.key];
 
       const targetRowIds = new Set<string>();
       if (targetScope === "selected" && selectedIds.size > 0) {
@@ -541,9 +497,7 @@ export function CargaMasivaPage() {
             const matchedCol = columns.find(
               (c) =>
                 normalizeHeader(c.key) === norm ||
-                normalizeHeader(c.label) === norm ||
-                (isMetaColumnKey(c.key) &&
-                  normalizeHeader(extractMetaClave(c.key)) === norm),
+                normalizeHeader(c.label) === norm,
             );
             if (matchedCol) {
               colByIndex.set(idx, matchedCol);
@@ -581,7 +535,6 @@ export function CargaMasivaPage() {
               if (targetIndex < 0) continue;
 
               let updatedRow = next[targetIndex];
-              // Aplicar tipoDocumental primero si viene en el CSV, para que apliquen sus metadatos
               const orderedEntries = Array.from(colByIndex.entries()).sort(
                 ([, a], [, b]) =>
                   a.key === "tipoDocumental"
@@ -762,8 +715,6 @@ export function CargaMasivaPage() {
               commonExpedienteId,
               selectedFolder,
               defaultComment: defaults.comment,
-              allCampos,
-              tipos,
             });
             const created = await createDocumento(payload);
             uploadedOk += 1;
@@ -805,9 +756,6 @@ export function CargaMasivaPage() {
 
         if (uploadedOk > 0) {
           await queryClient.invalidateQueries({ queryKey: documentosKeys.all });
-          await queryClient.invalidateQueries({
-            queryKey: ["catalogos", "correlativos"],
-          });
         }
 
         if (stopRequestedRef.current) {
@@ -832,7 +780,6 @@ export function CargaMasivaPage() {
       }
     },
     [
-      allCampos,
       commonExpedienteId,
       defaults.comment,
       destinationMode,
@@ -841,7 +788,6 @@ export function CargaMasivaPage() {
       queryClient,
       rows,
       selectedFolder,
-      tipos,
       uploadDisabledReason,
     ],
   );
@@ -866,8 +812,8 @@ export function CargaMasivaPage() {
             )}
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Edita fichas y metadatos dinámicos en formato hoja de cálculo, pega
-            bloques desde Excel y registra el lote secuencialmente en Alfresco y
+            Edita fichas documentales en formato hoja de cálculo, pega bloques
+            desde Excel y registra el lote secuencialmente en Alfresco y
             PostgreSQL.
           </p>
         </div>
@@ -920,8 +866,6 @@ export function CargaMasivaPage() {
         defaults={defaults}
         expedientes={expedientes}
         tipos={tipos}
-        showMetadatos={showMetadatos}
-        metaColumnsCount={metaColumnsCount}
         hasRows={rows.length > 0}
         selectedCount={selectedIds.size}
         canUndo={history.length > 0}
@@ -931,7 +875,6 @@ export function CargaMasivaPage() {
         onSelectFolder={setSelectedFolder}
         onDefaultsChange={setDefaults}
         onApplyDefaults={handleApplyDefaults}
-        onToggleMetadatos={() => setShowMetadatos((prev) => !prev)}
         onExportCsv={handleExportCsv}
         onImportCsvFile={handleImportCsvFile}
         onUndo={handleUndo}

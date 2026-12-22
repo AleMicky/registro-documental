@@ -6,7 +6,6 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import {
   type CatTipoDocumental,
-  type CorrelativoPreviewResponse,
   DISPOSICION_FINAL_LABELS,
 } from "@/modules/catalogos";
 import type { Expediente } from "@/modules/expedientes";
@@ -40,8 +39,6 @@ interface DocumentoFormSummaryProps {
   watchedCodigo?: string;
   watchedConfidencialidad?: string;
   watchedEstado?: DocumentoEstado;
-  correlativoPreview?: CorrelativoPreviewResponse;
-  manualCodigoBlocked: boolean;
   checklist: ChecklistItem[];
   onBack: () => void;
 }
@@ -58,8 +55,6 @@ export function DocumentoFormSummary({
   watchedCodigo,
   watchedConfidencialidad,
   watchedEstado,
-  correlativoPreview,
-  manualCodigoBlocked,
   checklist,
   onBack,
 }: DocumentoFormSummaryProps) {
@@ -69,12 +64,7 @@ export function DocumentoFormSummary({
 
   const resolvedCodigoDisplay = isEdit
     ? documento?.codigo || "—"
-    : manualCodigoBlocked
-      ? (correlativoPreview?.proximoCodigo ?? "Automático")
-      : watchedCodigo?.trim() ||
-        (correlativoPreview?.autoAsignar && correlativoPreview.proximoCodigo
-          ? `${correlativoPreview.proximoCodigo} (auto)`
-          : "Opcional");
+    : watchedCodigo?.trim() || "Opcional";
 
   return (
     <aside className="space-y-3 lg:sticky lg:top-18">

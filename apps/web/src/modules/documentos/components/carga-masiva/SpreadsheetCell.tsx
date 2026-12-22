@@ -6,11 +6,7 @@ import {
   DOCUMENTO_CONFIDENCIALIDADES,
 } from "../../constants";
 import type { BulkColumnDef, BulkRowItem } from "../../types";
-import {
-  extractMetaClave,
-  getCellDisplayValue,
-  isMetaColumnKey,
-} from "../../utils/carga-masiva.utils";
+import { getCellDisplayValue } from "../../utils/carga-masiva.utils";
 
 interface SpreadsheetCellProps {
   row: BulkRowItem;
@@ -102,11 +98,7 @@ export function SpreadsheetCell({
     if (!text) return;
 
     const isMultiCell = text.includes("\t") || text.includes("\n");
-    const isNonTextControl =
-      col.kind === "select" ||
-      col.metaCampo?.tipoDato === "SELECCION" ||
-      col.metaCampo?.tipoDato === "BOOLEANO" ||
-      col.metaCampo?.tipoDato === "FECHA";
+    const isNonTextControl = col.kind === "select";
 
     if (isMultiCell || isNonTextControl) {
       const handled = onPasteGrid(rowIndex, colIndex, text);
@@ -199,111 +191,6 @@ export function SpreadsheetCell({
       );
     }
 
-    if (col.kind === "meta" && col.metaCampo && isMetaColumnKey(col.key)) {
-      const clave = extractMetaClave(col.key);
-      const rawVal = row.metadatos[clave];
-
-      if (col.metaCampo.tipoDato === "BOOLEANO") {
-        const checked = rawVal === true || rawVal === "true";
-        return (
-          <div
-            className="flex h-8 w-full items-center justify-center"
-            onClick={() => onActivate(rowIndex, colIndex)}
-          >
-            <input
-              ref={(el) => registerInputRef(rowIndex, colIndex, el)}
-              type="checkbox"
-              checked={checked}
-              disabled={isDisabled}
-              onFocus={() => onActivate(rowIndex, colIndex)}
-              onKeyDown={handleKeyDown}
-              onPaste={handlePaste}
-              onChange={(e) => onChange(row.id, col, e.target.checked)}
-              aria-label={col.label}
-              className="size-3.5 cursor-pointer rounded border-input accent-primary disabled:cursor-not-allowed"
-            />
-          </div>
-        );
-      }
-
-      if (col.metaCampo.tipoDato === "SELECCION") {
-        return (
-          <select
-            ref={(el) => registerInputRef(rowIndex, colIndex, el)}
-            value={displayValue}
-            disabled={isDisabled}
-            onFocus={() => onActivate(rowIndex, colIndex)}
-            onKeyDown={handleKeyDown}
-            onPaste={handlePaste}
-            onChange={(e) => onChange(row.id, col, e.target.value)}
-            className={cn(baseInputClass, "cursor-pointer pr-1")}
-          >
-            <option value="">Seleccionar...</option>
-            {col.metaCampo.opciones.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
-        );
-      }
-
-      if (col.metaCampo.tipoDato === "FECHA") {
-        return (
-          <input
-            ref={(el) => registerInputRef(rowIndex, colIndex, el)}
-            type="date"
-            value={displayValue}
-            disabled={isDisabled}
-            onFocus={() => onActivate(rowIndex, colIndex)}
-            onKeyDown={handleKeyDown}
-            onPaste={handlePaste}
-            onChange={(e) => onChange(row.id, col, e.target.value)}
-            className={cn(baseInputClass, "font-mono text-[11px]")}
-          />
-        );
-      }
-
-      if (
-        col.metaCampo.tipoDato === "NUMERO" ||
-        col.metaCampo.tipoDato === "MONEDA"
-      ) {
-        return (
-          <input
-            ref={(el) => registerInputRef(rowIndex, colIndex, el)}
-            type="text"
-            inputMode="decimal"
-            value={displayValue}
-            disabled={isDisabled}
-            placeholder={col.metaCampo.tipoDato === "MONEDA" ? "0.00" : "0"}
-            onFocus={() => onActivate(rowIndex, colIndex)}
-            onKeyDown={handleKeyDown}
-            onPaste={handlePaste}
-            onChange={(e) => onChange(row.id, col, e.target.value)}
-            className={cn(
-              baseInputClass,
-              "text-right font-mono text-[11px] tabular-nums",
-            )}
-          />
-        );
-      }
-
-      return (
-        <input
-          ref={(el) => registerInputRef(rowIndex, colIndex, el)}
-          type="text"
-          value={displayValue}
-          disabled={isDisabled}
-          placeholder={col.metaCampo.obligatorio ? "Requerido..." : ""}
-          onFocus={() => onActivate(rowIndex, colIndex)}
-          onKeyDown={handleKeyDown}
-          onPaste={handlePaste}
-          onChange={(e) => onChange(row.id, col, e.target.value)}
-          className={baseInputClass}
-        />
-      );
-    }
-
     // Campos de texto estándar (titulo, codigo, descripcion)
     return (
       <input
@@ -313,7 +200,7 @@ export function SpreadsheetCell({
         disabled={isDisabled}
         placeholder={
           col.key === "codigo"
-            ? "Auto correlativo"
+            ? "Opcional..."
             : col.key === "titulo"
               ? "Título del documento..."
               : col.key === "descripcion"

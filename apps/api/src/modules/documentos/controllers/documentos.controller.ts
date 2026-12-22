@@ -54,10 +54,6 @@ export class DocumentosController {
         parentFolderId: { type: 'string' },
         relativePath: { type: 'string' },
         comment: { type: 'string' },
-        metadatos: {
-          type: 'string',
-          description: 'JSON serializado con metadatos dinámicos',
-        },
       },
     },
   })

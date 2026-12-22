@@ -36,9 +36,6 @@ export function useCreateExpedienteMutation() {
     mutationFn: createExpediente,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: EXPEDIENTES_QUERY_KEY });
-      await queryClient.invalidateQueries({
-        queryKey: ["catalogos", "correlativos"],
-      });
       toast.success(
         "Expediente creado",
         "La carpeta se sincronizó en Alfresco.",
