@@ -1,7 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -77,5 +80,18 @@ export class CamposDocumentoController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<CmmSyncResult> {
     return this.service.syncToAlfresco(id, user);
+  }
+
+  @Delete(':id')
+  @UseGuards(SeguridadAdminGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Eliminar un campo de metadatos dinámico (no de sistema)',
+  })
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<void> {
+    return this.service.remove(id, user);
   }
 }

@@ -186,6 +186,22 @@ export class CamposDocumentoService {
     return result;
   }
 
+  async remove(id: string, user: AuditActor): Promise<void> {
+    const existing = await this.repo.findOne({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`Campo de documento ${id} no encontrado.`);
+    }
+
+    await this.repo.delete({ id: existing.id });
+    await this.auditoriaService?.registrar({
+      usuario: resolveActor(user),
+      accion: 'CAMPO_DOCUMENTO_ELIMINADO',
+      recursoTipo: 'CATALOGO',
+      recursoId: existing.id,
+      recursoNombre: `${existing.clave} (${existing.alfrescoPropiedad})`,
+    });
+  }
+
   private async syncEntityWithAlfresco(
     campo: CatCampoDocumento,
   ): Promise<CmmSyncResult> {

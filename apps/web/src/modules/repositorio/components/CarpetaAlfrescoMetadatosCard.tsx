@@ -254,7 +254,7 @@ export function CarpetaAlfrescoMetadatosCard({
           </div>
         </div>
         <CardDescription className="text-xs">
-          Edita propiedades nativas (`cm:title`, `cm:description`) y campos
+          Edita propiedades nativas (cm:title, cm:description) y campos
           parametrizados de carpeta sincronizados con Alfresco.
         </CardDescription>
       </CardHeader>

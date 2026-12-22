@@ -27,6 +27,7 @@ import { toast } from "@/lib/toast";
 import {
   CampoMetadatoFormDialog,
   type CatCampoDocumentoItem,
+  useCamposDocumentoMutations,
   useCamposDocumentoQuery,
 } from "@/modules/catalogos";
 import {
@@ -93,9 +94,12 @@ function CarpetaDocumentosConfigForm({
 }: CarpetaDocumentosConfigFormProps) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [deleteCampoTarget, setDeleteCampoTarget] =
+    useState<CatCampoDocumentoItem | null>(null);
 
   const upsertMutation = useUpsertCarpetaMetadatosConfigMutation();
   const deleteMutation = useDeleteCarpetaMetadatosConfigMutation();
+  const { remove: removeCampoMutation } = useCamposDocumentoMutations();
 
   const source = config ?? effectiveConfig;
   const isInheritedOnly = !config && Boolean(effectiveConfig);
@@ -285,6 +289,7 @@ function CarpetaDocumentosConfigForm({
         onToggleVisible={handleToggleVisible}
         onToggleRequired={handleToggleRequired}
         onChangeDefault={handleChangeDefault}
+        onDeleteCampo={setDeleteCampoTarget}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -328,6 +333,32 @@ function CarpetaDocumentosConfigForm({
         isLoading={deleteMutation.isPending}
         onConfirm={handleConfirmDelete}
         onCancel={() => setConfirmResetOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteCampoTarget)}
+        title="¿Eliminar campo dinámico?"
+        description={`Se quitará el campo "${deleteCampoTarget?.etiqueta ?? ""}" (${deleteCampoTarget?.alfrescoPropiedad ?? ""}) del catálogo y de los formularios.`}
+        confirmLabel="Eliminar campo"
+        variant="destructive"
+        isLoading={removeCampoMutation.isPending}
+        onCancel={() => setDeleteCampoTarget(null)}
+        onConfirm={() => {
+          if (!deleteCampoTarget) return;
+          removeCampoMutation.mutate(deleteCampoTarget.id, {
+            onSuccess: () => {
+              toast.success(
+                "Campo eliminado",
+                `Se quitó "${deleteCampoTarget.etiqueta}".`,
+              );
+              setDeleteCampoTarget(null);
+            },
+            onError: (err) => {
+              toast.error("No se pudo eliminar", getApiErrorMessage(err));
+              setDeleteCampoTarget(null);
+            },
+          });
+        }}
       />
     </form>
   );
@@ -390,9 +421,8 @@ export function CarpetaDocumentosConfigCard({
           </div>
         </div>
         <CardDescription className="text-xs">
-          Parametriza qué campos de documento (`ende:*` / `endedin:*` en
-          Alfresco) son visibles, obligatorios y sus valores por defecto en esta
-          carpeta.
+          Parametriza qué campos de documento (propiedades en Alfresco) son
+          visibles, obligatorios y sus valores por defecto en esta carpeta.
         </CardDescription>
       </CardHeader>
 

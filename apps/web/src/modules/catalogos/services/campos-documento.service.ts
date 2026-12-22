@@ -102,3 +102,7 @@ export async function syncCampoDocumentoToAlfresco(
   );
   return data;
 }
+
+export async function deleteCampoDocumento(id: string): Promise<void> {
+  await api.delete(`/catalogos/campos-documento/${encodeURIComponent(id)}`);
+}

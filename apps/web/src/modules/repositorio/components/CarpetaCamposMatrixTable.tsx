@@ -1,5 +1,7 @@
+import { Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
@@ -29,6 +31,7 @@ interface CarpetaCamposMatrixTableProps {
   onToggleVisible: (clave: string, checked: boolean) => void;
   onToggleRequired: (clave: string, checked: boolean) => void;
   onChangeDefault: (clave: string, value: string) => void;
+  onDeleteCampo?: (campo: CatCampoDocumentoItem) => void;
 }
 
 export function CarpetaCamposMatrixTable({
@@ -40,6 +43,7 @@ export function CarpetaCamposMatrixTable({
   onToggleVisible,
   onToggleRequired,
   onChangeDefault,
+  onDeleteCampo,
 }: CarpetaCamposMatrixTableProps) {
   const tiposQuery = useTiposDocumentalesQuery(true);
   const especialidadesQuery = useEspecialidadesQuery(true);
@@ -99,6 +103,11 @@ export function CarpetaCamposMatrixTable({
             <TableHead className="h-8 min-w-[200px] text-xs">
               Valor por defecto
             </TableHead>
+            {onDeleteCampo && (
+              <TableHead className="h-8 w-16 text-right text-xs">
+                Quitar
+              </TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -155,6 +164,22 @@ export function CarpetaCamposMatrixTable({
                     catalogOptionsBySource={catalogOptionsBySource}
                   />
                 </TableCell>
+                {onDeleteCampo && (
+                  <TableCell className="py-2 text-right">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-xs"
+                      className="size-7 border-destructive/30 text-destructive hover:border-destructive/60 hover:bg-destructive/10 hover:text-destructive"
+                      title={`Quitar campo ${campo.etiqueta}`}
+                      aria-label={`Quitar campo ${campo.etiqueta}`}
+                      disabled={disabled}
+                      onClick={() => onDeleteCampo(campo)}
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  </TableCell>
+                )}
               </TableRow>
             );
           })}

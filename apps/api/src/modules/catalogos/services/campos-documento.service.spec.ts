@@ -98,4 +98,31 @@ describe('CamposDocumentoService', () => {
       ),
     ).rejects.toThrow(BadRequestException);
   });
+
+  it('elimina cualquier campo de metadatos y registra auditoría', async () => {
+    const repo = {
+      findOne: vi.fn().mockResolvedValue({
+        id: 'dyn-1',
+        clave: 'prioridad',
+        alfrescoPropiedad: 'endedin:prioridad',
+        esSistema: false,
+      }),
+      delete: vi.fn().mockResolvedValue({ affected: 1 }),
+    };
+    const auditoria = { registrar: vi.fn().mockResolvedValue(undefined) };
+
+    const service = new CamposDocumentoService(
+      repo as unknown as Repository<CatCampoDocumento>,
+      auditoria as unknown as AuditoriaService,
+    );
+
+    await service.remove('dyn-1', { sub: 'u-1', username: 'admin' });
+    expect(repo.delete).toHaveBeenCalledWith({ id: 'dyn-1' });
+    expect(auditoria.registrar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accion: 'CAMPO_DOCUMENTO_ELIMINADO',
+        recursoId: 'dyn-1',
+      }),
+    );
+  });
 });

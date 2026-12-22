@@ -5,6 +5,7 @@ export {
 } from "./components/DynamicCampoControl";
 export {
   useApplyPlantillaMutation,
+  useCamposDocumentoMutations,
   useCamposDocumentoQuery,
   useEspecialidadesQuery,
   useEstadosDocumentalesQuery,

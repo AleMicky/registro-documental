@@ -1,6 +1,10 @@
-import { Plus, RefreshCw } from "lucide-react";
+import { Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { ActionIconButton, ErrorAlert } from "@/components/common";
+import {
+  ActionIconButton,
+  ConfirmDialog,
+  ErrorAlert,
+} from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,6 +23,7 @@ import {
   useCamposDocumentoMutations,
   useCamposDocumentoQuery,
 } from "../hooks/useCamposDocumento";
+import type { CatCampoDocumentoItem } from "../services/campos-documento.service";
 import { CampoMetadatoFormDialog } from "./CampoMetadatoFormDialog";
 import {
   COMPACT_TABLE_CLASS,
@@ -28,8 +33,10 @@ import {
 
 export function CamposDocumentoTab() {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] =
+    useState<CatCampoDocumentoItem | null>(null);
   const query = useCamposDocumentoQuery(false);
-  const { update, syncAlfresco } = useCamposDocumentoMutations();
+  const { update, syncAlfresco, remove } = useCamposDocumentoMutations();
 
   if (query.isLoading) return <Skeleton className="h-64 w-full rounded-xl" />;
   if (query.isError) {
@@ -133,7 +140,10 @@ export function CamposDocumentoTab() {
                                   res.message,
                                 );
                               } else {
-                                toast.error("Aviso de sincronización", res.message);
+                                toast.error(
+                                  "Aviso de sincronización",
+                                  res.message,
+                                );
                               }
                             },
                             onError: (err) =>
@@ -145,6 +155,13 @@ export function CamposDocumentoTab() {
                         }
                       />
                     )}
+                    <ActionIconButton
+                      label="Eliminar campo"
+                      icon={<Trash2 className="size-3.5" />}
+                      destructive
+                      disabled={remove.isPending}
+                      onClick={() => setDeleteTarget(item)}
+                    />
                     <Switch
                       checked={item.activo}
                       onCheckedChange={(checked) =>
@@ -167,6 +184,32 @@ export function CamposDocumentoTab() {
       <CampoMetadatoFormDialog
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="¿Eliminar campo de metadatos?"
+        description={`Se quitará el campo "${deleteTarget?.etiqueta ?? ""}" (${deleteTarget?.alfrescoPropiedad ?? ""}) de Catálogos, Repositorio y formularios.`}
+        confirmLabel="Eliminar campo"
+        variant="destructive"
+        isLoading={remove.isPending}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          remove.mutate(deleteTarget.id, {
+            onSuccess: () => {
+              toast.success(
+                "Campo eliminado",
+                `Se eliminó "${deleteTarget.etiqueta}".`,
+              );
+              setDeleteTarget(null);
+            },
+            onError: (err) => {
+              toast.error("No se pudo eliminar", getApiErrorMessage(err));
+              setDeleteTarget(null);
+            },
+          });
+        }}
       />
     </CompactCatalogCard>
   );

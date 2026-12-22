@@ -3,6 +3,7 @@ import {
   type CampoAmbito,
   createCampoDocumento,
   type CreateCampoDocumentoPayload,
+  deleteCampoDocumento,
   listCamposDocumento,
   syncCampoDocumentoToAlfresco,
   updateCampoDocumento,
@@ -51,6 +52,10 @@ export function useCamposDocumentoMutations() {
     }),
     syncAlfresco: useMutation({
       mutationFn: (id: string) => syncCampoDocumentoToAlfresco(id),
+    }),
+    remove: useMutation({
+      mutationFn: (id: string) => deleteCampoDocumento(id),
+      onSuccess: () => void invalidate(),
     }),
   };
 }

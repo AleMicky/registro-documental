@@ -1,17 +1,21 @@
 import { Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
 import {
   useFieldArray,
   useWatch,
   type UseFormReturn,
 } from "react-hook-form";
-import { FormField } from "@/components/common";
+import { ActionIconButton, ConfirmDialog, FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { getApiErrorMessage } from "@/lib/api";
+import { toast } from "@/lib/toast";
 import {
   type CatCampoDocumentoItem,
   DynamicCampoControl,
+  useCamposDocumentoMutations,
 } from "@/modules/catalogos";
 import type { CarpetaAlfrescoMetadatosFormValues } from "../schemas/carpeta-metadatos.schema";
 
@@ -28,6 +32,9 @@ export function CarpetaAlfrescoAspectFields({
   camposCarpeta,
   disabled,
 }: CarpetaAlfrescoAspectFieldsProps) {
+  const [deleteTarget, setDeleteTarget] =
+    useState<CatCampoDocumentoItem | null>(null);
+  const { remove: removeCampo } = useCamposDocumentoMutations();
   const extraFields = useFieldArray({
     control: form.control,
     name: "propiedadesExtra",
@@ -85,21 +92,31 @@ export function CarpetaAlfrescoAspectFields({
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {camposCarpeta.map((campo) => (
-                  <FormField
-                    key={campo.id}
-                    label={`${campo.etiqueta} (${campo.alfrescoPropiedad})`}
-                    htmlFor={`meta-folder-prop-${campo.clave}`}
-                  >
-                    <DynamicCampoControl
-                      id={`meta-folder-prop-${campo.clave}`}
-                      campo={campo}
-                      value={propsMap?.[campo.alfrescoPropiedad] ?? ""}
-                      onChange={(val) =>
-                        handleParamChange(campo.alfrescoPropiedad, val)
-                      }
-                      disabled={disabled}
+                  <div key={campo.id} className="flex items-end gap-1.5">
+                    <div className="min-w-0 flex-1">
+                      <FormField
+                        label={`${campo.etiqueta} (${campo.alfrescoPropiedad})`}
+                        htmlFor={`meta-folder-prop-${campo.clave}`}
+                      >
+                        <DynamicCampoControl
+                          id={`meta-folder-prop-${campo.clave}`}
+                          campo={campo}
+                          value={propsMap?.[campo.alfrescoPropiedad] ?? ""}
+                          onChange={(val) =>
+                            handleParamChange(campo.alfrescoPropiedad, val)
+                          }
+                          disabled={disabled}
+                        />
+                      </FormField>
+                    </div>
+                    <ActionIconButton
+                      label={`Quitar campo ${campo.etiqueta}`}
+                      icon={<Trash2 className="size-3.5" />}
+                      destructive
+                      disabled={disabled || removeCampo.isPending}
+                      onClick={() => setDeleteTarget(campo)}
                     />
-                  </FormField>
+                  </div>
                 ))}
               </div>
             )}
@@ -170,6 +187,32 @@ export function CarpetaAlfrescoAspectFields({
           </div>
         ))}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="¿Eliminar campo dinámico de carpeta?"
+        description={`Se quitará el campo "${deleteTarget?.etiqueta ?? ""}" (${deleteTarget?.alfrescoPropiedad ?? ""}) del catálogo de carpetas.`}
+        confirmLabel="Eliminar campo"
+        variant="destructive"
+        isLoading={removeCampo.isPending}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          removeCampo.mutate(deleteTarget.id, {
+            onSuccess: () => {
+              toast.success(
+                "Campo eliminado",
+                `Se quitó "${deleteTarget.etiqueta}".`,
+              );
+              setDeleteTarget(null);
+            },
+            onError: (err) => {
+              toast.error("No se pudo eliminar", getApiErrorMessage(err));
+              setDeleteTarget(null);
+            },
+          });
+        }}
+      />
     </>
   );
 }
