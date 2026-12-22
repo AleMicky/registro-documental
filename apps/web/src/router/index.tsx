@@ -13,7 +13,7 @@ import {
 } from "@/modules/documentos";
 import { ExpedientesPage } from "@/modules/expedientes";
 import { PerfilPage } from "@/modules/perfil";
-import { RepositorioPage } from "@/modules/repositorio";
+import { RepositorioPage, SitioConfigPage } from "@/modules/repositorio";
 import { SeguridadPage } from "@/modules/seguridad";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { ProtectedRoute } from "./ProtectedRoute";
@@ -80,6 +80,10 @@ export const router = createBrowserRouter([
           {
             path: "repositorio",
             element: <RepositorioPage />,
+          },
+          {
+            path: "repositorio/sitios/:siteId",
+            element: <SitioConfigPage />,
           },
           {
             path: "catalogos",

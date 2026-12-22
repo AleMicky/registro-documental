@@ -19,10 +19,11 @@ import {
   NodosController,
   PapeleraController,
   SistemaController,
+  SitioConfigController,
   SitiosController,
   TagsController,
 } from './controllers';
-import { CarpetaMetadatosConfig } from './entities';
+import { CarpetaMetadatosConfig, SitioConfig } from './entities';
 import {
   AuditoriaAlfrescoService,
   AutoridadesService,
@@ -35,13 +36,19 @@ import {
   NodosService,
   PapeleraService,
   SistemaService,
+  SitioConfigService,
   SitiosService,
   TagsService,
 } from './services';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Documento, Expediente, CarpetaMetadatosConfig]),
+    TypeOrmModule.forFeature([
+      Documento,
+      Expediente,
+      CarpetaMetadatosConfig,
+      SitioConfig,
+    ]),
     AuthModule,
     AlfrescoModule,
     KeycloakAdminModule,
@@ -50,6 +57,7 @@ import {
   ],
   controllers: [
     SitiosController,
+    SitioConfigController,
     NodosController,
     NodosAccionesController,
     CarpetaMetadatosController,
@@ -65,6 +73,7 @@ import {
   ],
   providers: [
     SitiosService,
+    SitioConfigService,
     NodosService,
     NodosAccionesService,
     CarpetaMetadatosService,
@@ -80,6 +89,7 @@ import {
   ],
   exports: [
     SitiosService,
+    SitioConfigService,
     NodosService,
     NodosAccionesService,
     CarpetaMetadatosService,

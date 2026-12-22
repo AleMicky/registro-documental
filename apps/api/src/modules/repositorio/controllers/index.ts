@@ -9,5 +9,6 @@ export { NodosAccionesController } from './nodos-acciones.controller';
 export { NodosController } from './nodos.controller';
 export { PapeleraController } from './papelera.controller';
 export { SistemaController } from './sistema.controller';
+export { SitioConfigController } from './sitio-config.controller';
 export { SitiosController } from './sitios.controller';
 export { TagsController } from './tags.controller';

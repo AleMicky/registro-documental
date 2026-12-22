@@ -5,7 +5,8 @@ import type {
   SegmentoCodificacion,
 } from '../../catalogos/entities/cat-esquema-codificacion.entity';
 import { EsquemaCodificacionService } from '../../catalogos/services/esquema-codificacion.service';
-import { CarpetaMetadatosService } from '../../repositorio';
+import { CarpetaMetadatosService, SitioConfigService } from '../../repositorio';
+import type { SitioConfig } from '../../repositorio';
 import type {
   PreviewCodigoDinamicoResponse,
   SegmentoResueltoItem,
@@ -14,6 +15,13 @@ import type {
 export interface CodificacionContextOptions {
   folderId?: string;
   esquemaId?: string;
+  siteId?: string;
+}
+
+function extractSiteIdFromPath(path?: string | null): string | undefined {
+  if (!path) return undefined;
+  const match = path.match(/\/Sites\/([^/]+)/i);
+  return match?.[1]?.trim() || undefined;
 }
 
 function normalizeCodeToken(raw: unknown): string {
@@ -35,38 +43,93 @@ export class CodificacionDinamicaService {
     @Optional() private readonly dataSource?: DataSource,
     @Optional()
     private readonly carpetaMetadatosService?: CarpetaMetadatosService,
+    @Optional()
+    private readonly sitioConfigService?: SitioConfigService,
   ) {}
 
-  async getEsquemaActivo(
+  private async resolveContext(
     options: CodificacionContextOptions = {},
-  ): Promise<CatEsquemaCodificacion | null> {
-    if (!this.esquemaService) return null;
-
-    if (options.esquemaId) {
-      const explicit = await this.esquemaService.findById(options.esquemaId);
-      if (explicit) return explicit;
+  ): Promise<{
+    esquema: CatEsquemaCodificacion | null;
+    sitioConfig: SitioConfig | null;
+    siteId?: string;
+  }> {
+    if (!this.esquemaService) {
+      return { esquema: null, sitioConfig: null, siteId: options.siteId };
     }
+
+    let resolvedSiteId = options.siteId?.trim() || undefined;
+    let folderEsquemaId: string | null = null;
 
     if (options.folderId && this.carpetaMetadatosService) {
       const folderCfg = await this.carpetaMetadatosService
         .getEffectiveConfig(options.folderId)
         .catch(() => null);
       if (folderCfg?.esquemaCodificacionId) {
-        const byFolder = await this.esquemaService.findById(
-          folderCfg.esquemaCodificacionId,
-        );
-        if (byFolder) return byFolder;
+        folderEsquemaId = folderCfg.esquemaCodificacionId;
+      }
+      if (!resolvedSiteId) {
+        resolvedSiteId = extractSiteIdFromPath(folderCfg?.alfrescoPath);
       }
     }
 
-    return this.esquemaService.getActivo();
+    const sitioConfig =
+      resolvedSiteId && this.sitioConfigService
+        ? await this.sitioConfigService
+            .findRawBySiteId(resolvedSiteId)
+            .catch(() => null)
+        : null;
+
+    let baseEsquema: CatEsquemaCodificacion | null = null;
+    if (options.esquemaId) {
+      baseEsquema = await this.esquemaService.findById(options.esquemaId);
+    }
+    if (!baseEsquema && folderEsquemaId) {
+      baseEsquema = await this.esquemaService.findById(folderEsquemaId);
+    }
+    if (!baseEsquema && sitioConfig?.esquemaCodificacionId) {
+      baseEsquema = await this.esquemaService.findById(
+        sitioConfig.esquemaCodificacionId,
+      );
+    }
+    if (!baseEsquema) {
+      baseEsquema = await this.esquemaService.getActivo();
+    }
+
+    if (!baseEsquema) {
+      return { esquema: null, sitioConfig, siteId: resolvedSiteId };
+    }
+
+    const effectiveEsquema: CatEsquemaCodificacion = sitioConfig
+      ? ({
+          ...baseEsquema,
+          prefijoRevision:
+            sitioConfig.prefijoRevisionOverride || baseEsquema.prefijoRevision,
+          digitosCorrelativo:
+            sitioConfig.digitosCorrelativoOverride ??
+            baseEsquema.digitosCorrelativo,
+        } as CatEsquemaCodificacion)
+      : baseEsquema;
+
+    return {
+      esquema: effectiveEsquema,
+      sitioConfig,
+      siteId: resolvedSiteId,
+    };
+  }
+
+  async getEsquemaActivo(
+    options: CodificacionContextOptions = {},
+  ): Promise<CatEsquemaCodificacion | null> {
+    const { esquema } = await this.resolveContext(options);
+    return esquema;
   }
 
   async previewDinamico(
     valores: Record<string, unknown> = {},
     options: CodificacionContextOptions = {},
   ): Promise<PreviewCodigoDinamicoResponse> {
-    const esquema = await this.getEsquemaActivo(options);
+    const { esquema, sitioConfig, siteId } = await this.resolveContext(options);
     if (!esquema) {
       throw new BadRequestException(
         'No existe un esquema de codificación activo configurado en Catálogos.',
@@ -77,6 +140,7 @@ export class CodificacionDinamicaService {
       esquema,
       valores,
       options.folderId,
+      sitioConfig?.correlativoPorSitio ? siteId : undefined,
     );
 
     let lastNum = 0;
@@ -108,7 +172,7 @@ export class CodificacionDinamicaService {
     valores: Record<string, unknown> = {},
     options: CodificacionContextOptions = {},
   ): Promise<PreviewCodigoDinamicoResponse> {
-    const esquema = await this.getEsquemaActivo(options);
+    const { esquema, sitioConfig, siteId } = await this.resolveContext(options);
     if (!esquema) {
       throw new BadRequestException(
         'No existe un esquema de codificación activo configurado en Catálogos.',
@@ -119,6 +183,7 @@ export class CodificacionDinamicaService {
       esquema,
       valores,
       options.folderId,
+      sitioConfig?.correlativoPorSitio ? siteId : undefined,
     );
 
     if (faltantes.length > 0) {
@@ -165,11 +230,15 @@ export class CodificacionDinamicaService {
     esquema: CatEsquemaCodificacion,
     valores: Record<string, unknown>,
     folderId?: string,
+    siteScopeId?: string,
   ): { claveCorrelativo: string; faltantes: string[] } {
     const sorted = [...esquema.segmentos].sort((a, b) => a.orden - b.orden);
     const keyParts: string[] = [];
     const faltantes: string[] = [];
 
+    if (siteScopeId) {
+      keyParts.push(`SITE:${siteScopeId.trim().toUpperCase()}`);
+    }
     if (esquema.correlativoPorCarpeta && folderId) {
       keyParts.push(`FOLDER:${folderId.trim()}`);
     }

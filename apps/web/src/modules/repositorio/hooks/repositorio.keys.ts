@@ -2,6 +2,10 @@ export const repositorioKeys = {
   all: ["repositorio"] as const,
   sitios: (search?: string) => ["repositorio", "sitios", search ?? ""] as const,
   sitioDetalle: (siteId: string) => ["repositorio", "sitio", siteId] as const,
+  sitioConfig: (siteId: string) =>
+    ["repositorio", "sitio-config", siteId] as const,
+  sitioCorrelativos: (siteId: string) =>
+    ["repositorio", "sitio-correlativos", siteId] as const,
   children: (nodeId: string, onlyFolders = false) =>
     ["repositorio", "children", nodeId, onlyFolders] as const,
   nodeDetail: (nodeId: string) => ["repositorio", "node", nodeId] as const,

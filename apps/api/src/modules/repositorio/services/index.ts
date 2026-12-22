@@ -9,5 +9,6 @@ export { NodosAccionesService } from './nodos-acciones.service';
 export { NodosService } from './nodos.service';
 export { PapeleraService } from './papelera.service';
 export { SistemaService } from './sistema.service';
+export { SitioConfigService } from './sitio-config.service';
 export { SitiosService } from './sitios.service';
 export { TagsService } from './tags.service';
