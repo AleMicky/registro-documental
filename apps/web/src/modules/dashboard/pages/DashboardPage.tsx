@@ -6,7 +6,6 @@ import {
   FileCheck2,
   FileSearch,
   FileText,
-  FolderOpen,
   HardDrive,
   ShieldCheck,
 } from "lucide-react";
@@ -97,30 +96,7 @@ export function DashboardPage() {
       )}
 
       {/* KPIs operativos */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-border/80">
-          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              Expedientes
-            </CardTitle>
-            <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <FolderOpen className="size-4" />
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-1">
-            {resumenQuery.isLoading ? (
-              <Skeleton className="h-8 w-20" />
-            ) : (
-              <div className="text-2xl font-bold tracking-tight tabular-nums">
-                {resumen?.totals.expedientes ?? 0}
-              </div>
-            )}
-            <p className="text-xs text-muted-foreground">
-              Registrados en plataforma
-            </p>
-          </CardContent>
-        </Card>
-
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Card className="border-border/80">
           <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
             <CardTitle className="text-xs font-medium text-muted-foreground">
@@ -203,14 +179,7 @@ export function DashboardPage() {
         <h2 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
           Accesos rápidos
         </h2>
-        <div className="grid gap-4 md:grid-cols-3">
-          <DashboardCard
-            to="/expedientes"
-            icon={<FolderOpen className="size-5" />}
-            title="Expedientes"
-            description="Administración de expedientes institucionales."
-          />
-
+        <div className="grid gap-4 md:grid-cols-2">
           <DashboardCard
             to="/documentos"
             icon={<FileText className="size-5" />}

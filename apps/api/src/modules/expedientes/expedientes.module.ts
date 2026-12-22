@@ -6,7 +6,6 @@ import { CatalogosModule } from '../catalogos';
 import { Expediente } from './entities/expediente.entity';
 import { ProyectoHistorialNombre } from './entities/proyecto-historial-nombre.entity';
 import { ProyectoRelacionado } from './entities/proyecto-relacionado.entity';
-import { ExpedientesController } from './expedientes.controller';
 import { ExpedientesService } from './expedientes.service';
 
 @Module({
@@ -20,7 +19,7 @@ import { ExpedientesService } from './expedientes.service';
     AlfrescoModule,
     CatalogosModule,
   ],
-  controllers: [ExpedientesController],
+  controllers: [],
   providers: [ExpedientesService],
   exports: [ExpedientesService, TypeOrmModule],
 })

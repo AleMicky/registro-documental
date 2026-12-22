@@ -22,7 +22,6 @@ import { cn } from "@/lib/utils";
 import { useUiStore } from "@/store";
 
 const routeLabels: Record<string, string> = {
-  expedientes: "Expedientes",
   documentos: "Documentos",
   "carga-masiva": "Carga masiva",
   nuevo: "Nuevo documento",

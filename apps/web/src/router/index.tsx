@@ -11,7 +11,6 @@ import {
   DocumentoFormPage,
   DocumentosPage,
 } from "@/modules/documentos";
-import { ExpedientesPage } from "@/modules/expedientes";
 import { PerfilPage } from "@/modules/perfil";
 import { RepositorioPage, SitioConfigPage } from "@/modules/repositorio";
 import { SeguridadPage } from "@/modules/seguridad";
@@ -44,10 +43,6 @@ export const router = createBrowserRouter([
           {
             index: true,
             element: <DashboardPage />,
-          },
-          {
-            path: "expedientes",
-            element: <ExpedientesPage />,
           },
           {
             path: "documentos",

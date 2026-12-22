@@ -11,7 +11,6 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 const ROUTE_TITLES: Record<string, string> = {
   "/": "Panel principal",
-  "/expedientes": "Expedientes",
   "/documentos": "Documentos",
   "/buscar": "Búsqueda global",
   "/perfil": "Mi perfil",
