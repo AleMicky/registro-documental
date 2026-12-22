@@ -1,4 +1,5 @@
 export { CampoMetadatoFormDialog } from "./components/CampoMetadatoFormDialog";
+export { CamposDocumentoTab } from "./components/CamposDocumentoTab";
 export {
   DynamicCampoControl,
   type DynamicCatalogOption,
