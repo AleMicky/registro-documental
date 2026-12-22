@@ -1,7 +1,6 @@
-import { Clock, Loader2, Shield, Sparkles } from "lucide-react";
+import { Clock, Shield } from "lucide-react";
 import { Controller, type UseFormReturn } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,11 +32,8 @@ interface DocumentoClasificacionSectionProps {
   targetFolder: SelectedSpaceFolder | null;
   catalogTipos: CatTipoDocumental[];
   selectedCatalogTipo: CatTipoDocumental | null;
-  activeTipoCodigo?: string;
-  isSuggestingCode: boolean;
   expedientes: Expediente[];
   descripcionLength: number;
-  onSuggestCode: () => void;
 }
 
 export function DocumentoClasificacionSection({
@@ -47,11 +43,8 @@ export function DocumentoClasificacionSection({
   targetFolder,
   catalogTipos,
   selectedCatalogTipo,
-  activeTipoCodigo,
-  isSuggestingCode,
   expedientes,
   descripcionLength,
-  onSuggestCode,
 }: DocumentoClasificacionSectionProps) {
   return (
     <Card className="gap-0 overflow-hidden border-border/80 py-0">
@@ -147,42 +140,35 @@ export function DocumentoClasificacionSection({
 
           {!isEdit ? (
             <div className="space-y-1">
-              <Label
-                htmlFor="doc-codigo"
-                className="flex items-center gap-1 text-xs font-medium text-foreground"
-              >
-                <span>Código documental</span>
+              <Label className="text-xs font-medium text-foreground">
+                Proyecto / Expediente
+                {targetFolder ? " (para codificación)" : " (opcional)"}
               </Label>
-              <div className="flex gap-1.5">
-                <Input
-                  id="doc-codigo"
-                  placeholder="Ej. RES-2026-0001"
-                  disabled={isSubmitting}
-                  className="h-8.5 font-mono text-xs"
-                  {...form.register("codigo")}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-8.5 shrink-0 gap-1 px-2.5 text-xs"
-                  disabled={!activeTipoCodigo || isSuggestingCode || isSubmitting}
-                  onClick={onSuggestCode}
-                  title="Sugerir código documental"
-                >
-                  {isSuggestingCode ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : (
-                    <Sparkles className="size-3.5 text-primary" />
-                  )}
-                  <span className="hidden sm:inline">Sugerir</span>
-                </Button>
-              </div>
-              {form.formState.errors.codigo?.message && (
-                <p className="text-[11px] font-medium text-destructive">
-                  {form.formState.errors.codigo.message}
-                </p>
-              )}
+              <Controller
+                control={form.control}
+                name="expedienteId"
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    disabled={isSubmitting}
+                  >
+                    <SelectTrigger className="h-8.5 w-full text-xs">
+                      <SelectValue placeholder="Sin proyecto asignado" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NONE_VALUE}>
+                        Sin proyecto asignado
+                      </SelectItem>
+                      {expedientes.map((exp) => (
+                        <SelectItem key={exp.id} value={exp.id}>
+                          {exp.codigo} — {exp.titulo}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
           ) : (
             <div className="space-y-1">
@@ -214,40 +200,6 @@ export function DocumentoClasificacionSection({
             </div>
           )}
         </div>
-
-        {/* Expediente asociado (cuando aplica) */}
-        {!isEdit && !targetFolder && (
-          <div className="space-y-1">
-            <Label className="text-xs font-medium text-foreground">
-              Expediente asociado (opcional)
-            </Label>
-            <Controller
-              control={form.control}
-              name="expedienteId"
-              render={({ field }) => (
-                <Select
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  disabled={isSubmitting}
-                >
-                  <SelectTrigger className="h-8.5 w-full text-xs">
-                    <SelectValue placeholder="Sin expediente asociado" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE_VALUE}>
-                      Sin expediente asociado
-                    </SelectItem>
-                    {expedientes.map((exp) => (
-                      <SelectItem key={exp.id} value={exp.id}>
-                        {exp.codigo} — {exp.titulo}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </div>
-        )}
 
         {/* Confidencialidad — selector visual compacto */}
         <div className="space-y-1.5">

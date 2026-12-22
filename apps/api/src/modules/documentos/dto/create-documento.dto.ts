@@ -153,6 +153,16 @@ export class CreateDocumentoDto {
 
   @ApiPropertyOptional({
     description:
+      'Código de proyecto (ej. PRY-001) para reservar codificación institucional cuando se sube directo a una carpeta',
+    example: 'PRY-001',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  proyectoCodigo?: string;
+
+  @ApiPropertyOptional({
+    description:
       'ID de carpeta padre en Alfresco (se ignora si se envía expedienteId)',
   })
   @IsOptional()

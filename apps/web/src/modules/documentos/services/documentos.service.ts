@@ -30,6 +30,7 @@ export async function createDocumento(
 
   const simpleFields: Array<[string, string | undefined]> = [
     ["expedienteId", payload.expedienteId],
+    ["proyectoCodigo", payload.proyectoCodigo],
     ["parentFolderId", payload.parentFolderId],
     ["codigo", payload.codigo],
     ["revision", payload.revision],

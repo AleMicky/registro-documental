@@ -74,7 +74,8 @@ export class DocumentosService {
 
     let targetParentId = dto.parentFolderId;
     let targetRelativePath = dto.relativePath;
-    let proyectoCodigo: string | null = null;
+    let proyectoCodigo: string | null =
+      dto.proyectoCodigo?.trim().toUpperCase() || null;
     let proyectoNombre: string | null = null;
 
     if (dto.expedienteId) {

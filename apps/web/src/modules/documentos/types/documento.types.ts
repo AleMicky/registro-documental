@@ -64,6 +64,7 @@ export interface CreateDocumentoPayload {
   file: File;
   titulo: string;
   expedienteId?: string;
+  proyectoCodigo?: string;
   parentFolderId?: string;
   codigo?: string;
   revision?: string;

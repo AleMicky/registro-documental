@@ -12,7 +12,6 @@ import { ErrorAlert, PageContainer } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api";
 import {
-  sugerirCodigoDocumental,
   useCamposDocumentoQuery,
   useTiposDocumentalesQuery,
 } from "@/modules/catalogos";
@@ -22,6 +21,7 @@ import {
   applyFolderDefaultsToForm,
   findMissingFolderRequiredFields,
 } from "../components/form/carpeta-defaults.util";
+import { DocumentoCodigoPreviewCard } from "../components/form/DocumentoCodigoPreviewCard";
 import { DocumentoMetadatosDinamicosSection } from "../components/form/DocumentoMetadatosDinamicosSection";
 import {
   DocumentoPreviewDialog,
@@ -92,7 +92,7 @@ function DocumentoFormWorkspace({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [isSuggestingCode, setIsSuggestingCode] = useState(false);
+  const [useManualCode, setUseManualCode] = useState(false);
   const [previewTarget, setPreviewTarget] =
     useState<PreviewDocumentTarget | null>(null);
 
@@ -175,6 +175,11 @@ function DocumentoFormWorkspace({
   }, [folderMetaQuery.data, form]);
   const watchedCodigo = useWatch({ control: form.control, name: "codigo" });
   const watchedTipo = useWatch({ control: form.control, name: "tipoDocumental" });
+  const watchedEtapa = useWatch({ control: form.control, name: "etapaCodigo" });
+  const watchedEspecialidad = useWatch({
+    control: form.control,
+    name: "especialidadCodigo",
+  });
   const watchedConfidencialidad = useWatch({
     control: form.control,
     name: "confidencialidad",
@@ -247,17 +252,6 @@ function DocumentoFormWorkspace({
       form.setValue("titulo", file.name.replace(/\.[^.]+$/, ""), {
         shouldValidate: true,
       });
-    }
-  };
-
-  const handleSuggestCode = async () => {
-    if (!activeTipoCodigo) return;
-    setIsSuggestingCode(true);
-    try {
-      const res = await sugerirCodigoDocumental(activeTipoCodigo);
-      form.setValue("codigo", res.codigoSugerido);
-    } finally {
-      setIsSuggestingCode(false);
     }
   };
 
@@ -342,13 +336,14 @@ function DocumentoFormWorkspace({
         {
           file: selectedFile,
           titulo: values.titulo,
-          codigo: values.codigo.trim() || undefined,
+          codigo: useManualCode ? values.codigo.trim() || undefined : undefined,
           codigoOrigen: values.codigoOrigen?.trim() || undefined,
           tipoDocumental,
           especialidadCodigo,
           etapaCodigo,
           confidencialidad,
           expedienteId,
+          proyectoCodigo: targetFolder ? selectedExpediente?.codigo : undefined,
           parentFolderId: targetFolder?.folderId,
           descripcion: values.descripcion.trim() || undefined,
           fechaDocumento: values.fechaNoIdentificada
@@ -486,6 +481,20 @@ function DocumentoFormWorkspace({
             onPreview={handleOpenPreview}
           />
 
+          {!isEdit && (
+            <DocumentoCodigoPreviewCard
+              form={form}
+              proyectoCodigo={selectedExpediente?.codigo}
+              etapaCodigo={watchedEtapa}
+              especialidadCodigo={watchedEspecialidad}
+              tipoDocumentalCodigo={activeTipoCodigo}
+              selectedFileName={selectedFile?.name ?? linkedFile.fileName ?? undefined}
+              useManualCode={useManualCode}
+              onToggleManualCode={setUseManualCode}
+              disabled={isSubmitting}
+            />
+          )}
+
           <DocumentoClasificacionSection
             form={form}
             isEdit={isEdit}
@@ -493,18 +502,13 @@ function DocumentoFormWorkspace({
             targetFolder={targetFolder}
             catalogTipos={catalogTipos}
             selectedCatalogTipo={selectedCatalogTipo}
-            activeTipoCodigo={activeTipoCodigo}
-            isSuggestingCode={isSuggestingCode}
             expedientes={expedientes}
             descripcionLength={(watchedDescripcion ?? "").length}
-            onSuggestCode={() => void handleSuggestCode()}
           />
 
           <DocumentoMetadatosCoraniSection
             form={form}
             isSubmitting={isSubmitting}
-            proyectoCodigo={selectedExpediente?.codigo}
-            tipoDocumentalCodigo={activeTipoCodigo}
           />
 
           <DocumentoMetadatosDinamicosSection

@@ -3,6 +3,8 @@ export * from "./useCamposDocumento";
 export * from "./useEspecialidades";
 export * from "./useEstadosConfidencialidad";
 export * from "./useEtapas";
+export * from "./useMatrizCodificacion";
 export * from "./usePalabrasClave";
+export * from "./useParametrosRepositorio";
 export * from "./usePlantillas";
 export * from "./useTiposDocumentales";

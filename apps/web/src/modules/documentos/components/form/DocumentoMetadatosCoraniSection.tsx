@@ -1,9 +1,6 @@
-import { Sparkles } from "lucide-react";
-import { useState } from "react";
 import { Controller, type UseFormReturn, useWatch } from "react-hook-form";
 import { FormField } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -18,65 +15,27 @@ import { useEspecialidadesQuery } from "@/modules/catalogos/hooks/useEspecialida
 import { useEtapasQuery } from "@/modules/catalogos/hooks/useEtapas";
 import { usePalabrasClaveQuery } from "@/modules/catalogos/hooks/usePalabrasClave";
 import type { DocumentoFichaFormValues } from "../../schemas";
-import { previewCodigoDocumental } from "../../services/codificacion.service";
 import { NONE_VALUE } from "./documento-form.constants";
 
 interface DocumentoMetadatosCoraniSectionProps {
   form: UseFormReturn<DocumentoFichaFormValues>;
   isSubmitting: boolean;
-  proyectoCodigo?: string;
-  tipoDocumentalCodigo?: string;
 }
 
 export function DocumentoMetadatosCoraniSection({
   form,
   isSubmitting,
-  proyectoCodigo,
-  tipoDocumentalCodigo,
 }: DocumentoMetadatosCoraniSectionProps) {
-  const [isGenerating, setIsGenerating] = useState(false);
   const especialidadesQuery = useEspecialidadesQuery(true);
   const etapasQuery = useEtapasQuery(true);
   const palabrasQuery = usePalabrasClaveQuery(true);
 
-  const etapaCodigo = useWatch({ control: form.control, name: "etapaCodigo" });
-  const especialidadCodigo = useWatch({
-    control: form.control,
-    name: "especialidadCodigo",
-  });
   const fechaNoIdentificada = useWatch({
     control: form.control,
     name: "fechaNoIdentificada",
   });
   const selectedKeywords =
     useWatch({ control: form.control, name: "palabrasClave" }) ?? [];
-
-  const canPreviewCoraniCode = Boolean(
-    proyectoCodigo &&
-      tipoDocumentalCodigo &&
-      etapaCodigo &&
-      etapaCodigo !== NONE_VALUE &&
-      especialidadCodigo &&
-      especialidadCodigo !== NONE_VALUE,
-  );
-
-  const handlePreviewCode = async () => {
-    if (!canPreviewCoraniCode || !proyectoCodigo || !tipoDocumentalCodigo) {
-      return;
-    }
-    setIsGenerating(true);
-    try {
-      const res = await previewCodigoDocumental({
-        proyectoCodigo,
-        etapaCodigo: etapaCodigo ?? "",
-        especialidadCodigo: especialidadCodigo ?? "",
-        tipoDocumentalCodigo,
-      });
-      form.setValue("codigo", res.codigoCompleto, { shouldDirty: true });
-    } finally {
-      setIsGenerating(false);
-    }
-  };
 
   const toggleKeyword = (term: string) => {
     const next = selectedKeywords.includes(term)
@@ -89,19 +48,8 @@ export function DocumentoMetadatosCoraniSection({
     <Card className="border-border/80">
       <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
         <CardTitle className="text-sm font-semibold">
-          Metadatos Técnicos ENDE CORANI (Norma Documental)
+          Metadatos Técnicos (Norma Documental)
         </CardTitle>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-7 gap-1 text-xs"
-          disabled={!canPreviewCoraniCode || isGenerating || isSubmitting}
-          onClick={handlePreviewCode}
-        >
-          <Sparkles className="size-3.5" />
-          Sugerir EC-PRY-...
-        </Button>
       </CardHeader>
 
       <CardContent className="space-y-3.5">
