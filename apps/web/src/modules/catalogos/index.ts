@@ -15,7 +15,6 @@ export {
   useEsquemasCodificacionQuery,
   useEstadosDocumentalesQuery,
   useEtapasQuery,
-  useMatrizCodificacionQuery,
   useNivelesConfidencialidadQuery,
   usePalabrasClaveQuery,
   useParametrosRepositorioQuery,

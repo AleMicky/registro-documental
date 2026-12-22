@@ -4,7 +4,6 @@ export * from "./useEspecialidades";
 export * from "./useEsquemaCodificacion";
 export * from "./useEstadosConfidencialidad";
 export * from "./useEtapas";
-export * from "./useMatrizCodificacion";
 export * from "./usePalabrasClave";
 export * from "./useParametrosRepositorio";
 export * from "./usePlantillas";

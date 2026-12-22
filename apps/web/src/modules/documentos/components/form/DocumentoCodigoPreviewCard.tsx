@@ -1,10 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, FileCode2, Loader2, Lock } from "lucide-react";
+import { FileCode2, Loader2, Lock } from "lucide-react";
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { useMatrizCodificacionQuery } from "@/modules/catalogos";
 import { previewCodigoDinamico } from "../../services/codificacion.service";
 import { NONE_VALUE } from "./documento-form.constants";
 
@@ -39,8 +38,6 @@ export function DocumentoCodigoPreviewCard({
   metadatosExtra,
   selectedFileName,
 }: DocumentoCodigoPreviewCardProps) {
-  const matrizQuery = useMatrizCodificacionQuery(true);
-
   const valores = useMemo<Record<string, unknown>>(
     () => ({
       ...(metadatosExtra ?? {}),
@@ -75,23 +72,6 @@ export function DocumentoCodigoPreviewCard({
     staleTime: 10_000,
   });
 
-  const cleanEtapa = cleanSelectValue(etapaCodigo)?.toUpperCase() ?? "";
-  const cleanEsp = cleanSelectValue(especialidadCodigo)?.toUpperCase() ?? "";
-  const cleanTipo = cleanSelectValue(tipoDocumentalCodigo)?.toUpperCase() ?? "";
-
-  const matrixStatus = useMemo<"valid" | "warning" | null>(() => {
-    const rows = (matrizQuery.data ?? []).filter((r) => r.vigente);
-    if (!cleanEtapa || !cleanEsp || !cleanTipo || rows.length === 0) {
-      return null;
-    }
-    const validCodes = new Set(rows.map((r) => r.codigo.trim().toUpperCase()));
-    const allInMatrix =
-      validCodes.has(cleanEtapa) &&
-      validCodes.has(cleanEsp) &&
-      validCodes.has(cleanTipo);
-    return allInMatrix ? "valid" : "warning";
-  }, [matrizQuery.data, cleanEtapa, cleanEsp, cleanTipo]);
-
   const preview = previewQuery.data;
   const fileExt = selectedFileName?.includes(".")
     ? selectedFileName.split(".").pop()?.toLowerCase()
@@ -99,33 +79,15 @@ export function DocumentoCodigoPreviewCard({
 
   return (
     <Card className="gap-0 overflow-hidden border-primary/25 bg-primary/[0.02] py-0">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-muted/25 px-4 py-2.5">
-        <div className="flex items-center gap-2">
-          <FileCode2 className="size-4 text-primary" />
-          <CardTitle className="text-xs font-semibold tracking-tight">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-muted/25 px-4 py-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <FileCode2 className="size-4 shrink-0 text-primary" />
+          <h4 className="truncate text-xs font-semibold tracking-tight text-foreground">
             {preview?.esquemaNombre ?? "Codificación documental automática"}
-          </CardTitle>
-          {matrixStatus === "valid" && (
-            <Badge
-              variant="outline"
-              className="h-5 gap-1 border-emerald-500/35 bg-emerald-500/10 px-1.5 text-[10px] text-emerald-700 dark:text-emerald-400"
-            >
-              <CheckCircle2 className="size-2.5" />
-              En matriz
-            </Badge>
-          )}
-          {matrixStatus === "warning" && (
-            <Badge
-              variant="outline"
-              className="h-5 gap-1 border-amber-500/40 bg-amber-500/10 px-1.5 text-[10px] text-amber-700 dark:text-amber-400"
-            >
-              <AlertTriangle className="size-2.5" />
-              Fuera de matriz
-            </Badge>
-          )}
+          </h4>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           {preview?.correlativoPorCarpeta && (
             <Badge variant="outline" className="h-5 px-2 text-[10px]">
               Correlativo por carpeta
@@ -139,7 +101,7 @@ export function DocumentoCodigoPreviewCard({
             Generación automática
           </Badge>
         </div>
-      </CardHeader>
+      </div>
 
       <CardContent className="space-y-3 p-3.5">
         <div className="rounded-lg border border-border/70 bg-background px-3 py-2">

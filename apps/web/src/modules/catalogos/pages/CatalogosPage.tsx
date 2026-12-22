@@ -2,7 +2,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   CheckCircle2,
-  FileCode2,
   FileType,
   FolderKanban,
   GitBranch,
@@ -27,7 +26,6 @@ import { useMiAccesoQuery } from "@/modules/seguridad";
 import { EspecialidadesTab } from "../components/EspecialidadesTab";
 import { EtapasTab } from "../components/EtapasTab";
 import { FormatosArchivoTab } from "../components/FormatosArchivoTab";
-import { MatrizCodificacionTab } from "../components/MatrizCodificacionTab";
 import { PalabrasClaveTab } from "../components/PalabrasClaveTab";
 import { ParametrosRepositorioTab } from "../components/ParametrosRepositorioTab";
 import { PlantillasTab } from "../components/PlantillasTab";
@@ -44,7 +42,6 @@ type CatalogoTabValue =
   | "etapas"
   | "palabras-clave"
   | "formatos"
-  | "matriz"
   | "parametros"
   | "plantillas";
 
@@ -54,7 +51,6 @@ const VALID_TABS: readonly CatalogoTabValue[] = [
   "etapas",
   "palabras-clave",
   "formatos",
-  "matriz",
   "parametros",
   "plantillas",
 ];
@@ -261,11 +257,6 @@ export function CatalogosPage() {
                 <span>Formatos</span>
               </TabsTrigger>
 
-              <TabsTrigger value="matriz" className="gap-1.5 px-3 text-xs">
-                <FileCode2 className="size-3.5" />
-                <span>Matriz Codificación</span>
-              </TabsTrigger>
-
               <TabsTrigger value="parametros" className="gap-1.5 px-3 text-xs">
                 <Settings2 className="size-3.5" />
                 <span>Parámetros</span>
@@ -301,10 +292,6 @@ export function CatalogosPage() {
 
           <TabsContent value="formatos" className="mt-0">
             <FormatosArchivoTab />
-          </TabsContent>
-
-          <TabsContent value="matriz" className="mt-0">
-            <MatrizCodificacionTab />
           </TabsContent>
 
           <TabsContent value="parametros" className="mt-0">

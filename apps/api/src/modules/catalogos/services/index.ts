@@ -4,7 +4,6 @@ export { EsquemaCodificacionService } from './esquema-codificacion.service';
 export { EstadosDocumentalesService } from './estados-documentales.service';
 export { EtapasService } from './etapas.service';
 export { FormatosArchivoService } from './formatos-archivo.service';
-export { MatrizCodificacionService } from './matriz-codificacion.service';
 export { NivelesConfidencialidadService } from './niveles-confidencialidad.service';
 export { PalabrasClaveService } from './palabras-clave.service';
 export { ParametrosRepositorioService } from './parametros-repositorio.service';

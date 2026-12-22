@@ -43,16 +43,6 @@ export interface CatFormatoArchivo extends AuditableRecord {
   activo: boolean;
 }
 
-export interface CatMatrizCodificacion extends AuditableRecord {
-  segmento: string;
-  codigo: string;
-  descripcion: string;
-  reglaAplicacion: string;
-  responsable: string;
-  vigente: boolean;
-  fechaAprobacion: string | null;
-}
-
 export interface CreateEspecialidadPayload {
   codigo: string;
   nombre: string;
@@ -86,14 +76,4 @@ export interface CreateFormatoArchivoPayload {
   visualizableWeb?: boolean;
   descripcion?: string;
   activo?: boolean;
-}
-
-export interface CreateMatrizCodificacionPayload {
-  segmento: string;
-  codigo: string;
-  descripcion: string;
-  reglaAplicacion: string;
-  responsable: string;
-  vigente?: boolean;
-  fechaAprobacion?: string;
 }

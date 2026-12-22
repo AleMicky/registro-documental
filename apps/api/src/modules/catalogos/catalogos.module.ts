@@ -12,7 +12,6 @@ import {
   EstadosDocumentalesController,
   EtapasController,
   FormatosArchivoController,
-  MatrizCodificacionController,
   NivelesConfidencialidadController,
   PalabrasClaveController,
   ParametrosRepositorioController,
@@ -25,7 +24,6 @@ import { CatEspecialidad } from './entities/cat-especialidad.entity';
 import { CatEstadoDocumental } from './entities/cat-estado-documental.entity';
 import { CatEtapa } from './entities/cat-etapa.entity';
 import { CatFormatoArchivo } from './entities/cat-formato-archivo.entity';
-import { CatMatrizCodificacion } from './entities/cat-matriz-codificacion.entity';
 import { CatNivelConfidencialidad } from './entities/cat-nivel-confidencialidad.entity';
 import { CatPalabraClave } from './entities/cat-palabra-clave.entity';
 import { CatParametroRepositorio } from './entities/cat-parametro-repositorio.entity';
@@ -38,7 +36,6 @@ import {
   EstadosDocumentalesService,
   EtapasService,
   FormatosArchivoService,
-  MatrizCodificacionService,
   NivelesConfidencialidadService,
   PalabrasClaveService,
   ParametrosRepositorioService,
@@ -57,7 +54,6 @@ import {
       CatEtapa,
       CatPalabraClave,
       CatFormatoArchivo,
-      CatMatrizCodificacion,
       CatEstadoDocumental,
       CatNivelConfidencialidad,
       CatParametroRepositorio,
@@ -76,7 +72,6 @@ import {
     EtapasController,
     PalabrasClaveController,
     FormatosArchivoController,
-    MatrizCodificacionController,
     EstadosDocumentalesController,
     NivelesConfidencialidadController,
     ParametrosRepositorioController,
@@ -90,7 +85,6 @@ import {
     EtapasService,
     PalabrasClaveService,
     FormatosArchivoService,
-    MatrizCodificacionService,
     EstadosDocumentalesService,
     NivelesConfidencialidadService,
     ParametrosRepositorioService,
@@ -100,14 +94,12 @@ import {
     CatalogosService,
     CamposDocumentoService,
     EsquemaCodificacionService,
-    EsquemaCodificacionService,
     TiposDocumentalesService,
     PlantillasService,
     EspecialidadesService,
     EtapasService,
     PalabrasClaveService,
     FormatosArchivoService,
-    MatrizCodificacionService,
     EstadosDocumentalesService,
     NivelesConfidencialidadService,
     ParametrosRepositorioService,
