@@ -137,7 +137,7 @@ export class DocumentosFlujoService {
     await this.eventoRepo.save(
       this.eventoRepo.create({
         documentoId: saved.id,
-        revision: saved.revision || 'RV00',
+        revision: saved.revision,
         estadoAnterior: estadoOrigen,
         estadoNuevo: estadoDestino,
         accion: regla.accion,
@@ -184,7 +184,7 @@ export class DocumentosFlujoService {
       where: { documentoId: documento.id, esVigente: true },
     });
     for (const prev of previas) {
-      if (prev.revision !== (documento.revision || 'RV00')) {
+      if (prev.revision !== documento.revision) {
         prev.esVigente = false;
         prev.estado = 'SUSTITUIDO';
         Object.assign(prev, buildUpdateAudit(user));
@@ -192,7 +192,7 @@ export class DocumentosFlujoService {
       }
     }
 
-    const revCode = documento.revision || 'RV00';
+    const revCode = documento.revision;
     const current = await this.revisionRepo.findOne({
       where: { documentoId: documento.id, revision: revCode },
     });
@@ -224,7 +224,7 @@ export class DocumentosFlujoService {
     documento: Documento,
     user: AuthenticatedUser,
   ): Promise<void> {
-    const revCode = documento.revision || 'RV00';
+    const revCode = documento.revision;
     const current = await this.revisionRepo.findOne({
       where: { documentoId: documento.id, revision: revCode },
     });

@@ -1,4 +1,9 @@
-import { ForbiddenException, Injectable, Optional } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  InternalServerErrorException,
+  Optional,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { buildCreateAudit, buildUpdateAudit } from '../../../common';
@@ -81,7 +86,7 @@ export class DocumentosVersionesService {
     user: AuthenticatedUser,
   ): Promise<Documento> {
     const documento = await this.accessService.findOne(id);
-    this.accessService.assertConfidencialidadAccess(documento, user);
+    await this.accessService.assertConfidencialidadAccess(documento, user);
 
     if (
       (documento.estado === DocumentoEstado.ANULADO ||
@@ -100,20 +105,18 @@ export class DocumentosVersionesService {
       { ownerUsername: documento.creadoPor },
     );
 
-    const revPrefijo =
-      (await this.parametrosService
-        ?.getValor('REVISION_PREFIJO', 'RV')
-        .catch(() => 'RV')) ?? 'RV';
-    const revDigitos =
-      (await this.parametrosService
-        ?.getNumero('REVISION_DIGITOS', 2)
-        .catch(() => 2)) ?? 2;
-
-    const currentRev =
-      documento.revision || `${revPrefijo}${'0'.repeat(revDigitos)}`;
-    const nextRev = this.codificacionService
-      ? this.codificacionService.nextRevision(currentRev, revPrefijo, revDigitos)
-      : `${revPrefijo}${String(Number.parseInt(currentRev.slice(revPrefijo.length), 10) + 1 || 1).padStart(revDigitos, '0')}`;
+    if (!this.parametrosService || !this.codificacionService) {
+      throw new InternalServerErrorException(
+        'No está disponible el servicio de codificación de revisiones.',
+      );
+    }
+    const formato = await this.parametrosService.getFormatoRevision();
+    const currentRev = documento.revision || formato.inicial;
+    const nextRev = this.codificacionService.nextRevision(
+      currentRev,
+      formato.prefijo,
+      formato.digitos,
+    );
 
     const nextName =
       dto.nombreArchivo?.trim() ||

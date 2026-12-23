@@ -22,7 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
-import { useMiAccesoQuery } from "@/modules/seguridad";
+import { useMiAccesoQuery } from "@/modules/seguridad/hooks/useAcceso";
 import { SitioCarpetasTab } from "../components/SitioCarpetasTab";
 import { SitioCatalogosTab } from "../components/SitioCatalogosTab";
 import { SitioEstructuraCodigoTab } from "../components/SitioEstructuraCodigoTab";

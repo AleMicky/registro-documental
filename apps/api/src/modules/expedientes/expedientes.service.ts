@@ -51,11 +51,17 @@ export class ExpedientesService {
     private readonly parametrosService?: ParametrosRepositorioService,
   ) {}
 
+  private async getPrefijoProyecto(): Promise<string> {
+    if (!this.parametrosService) {
+      throw new BadRequestException(
+        'No hay acceso a los parámetros del repositorio.',
+      );
+    }
+    return this.parametrosService.getRequerido('PROYECTO_PREFIJO');
+  }
+
   async previewNextCodigo(): Promise<{ codigoSugerido: string }> {
-    const prefijo =
-      (await this.parametrosService
-        ?.getValor('PROYECTO_PREFIJO', 'PRY')
-        .catch(() => 'PRY')) ?? 'PRY';
+    const prefijo = await this.getPrefijoProyecto();
     const digitos =
       (await this.parametrosService
         ?.getNumero('PROYECTO_CORRELATIVO_DIGITOS', 3)
@@ -75,10 +81,7 @@ export class ExpedientesService {
   }
 
   private async reserveNextProyectoCodigo(): Promise<string> {
-    const prefijo =
-      (await this.parametrosService
-        ?.getValor('PROYECTO_PREFIJO', 'PRY')
-        .catch(() => 'PRY')) ?? 'PRY';
+    const prefijo = await this.getPrefijoProyecto();
     const digitos =
       (await this.parametrosService
         ?.getNumero('PROYECTO_CORRELATIVO_DIGITOS', 3)

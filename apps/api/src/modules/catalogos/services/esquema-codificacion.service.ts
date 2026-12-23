@@ -23,6 +23,7 @@ import {
   CatEsquemaCodificacion,
   type SegmentoCodificacion,
 } from '../entities/cat-esquema-codificacion.entity';
+import { ParametrosRepositorioService } from './parametros-repositorio.service';
 
 function normalizeSegmentos(
   raw: SegmentoCodificacionDto[],
@@ -74,7 +75,18 @@ export class EsquemaCodificacionService {
     @InjectRepository(CatEsquemaCodificacion)
     private readonly repo: Repository<CatEsquemaCodificacion>,
     @Optional() private readonly auditoriaService?: AuditoriaService,
+    @Optional()
+    private readonly parametrosService?: ParametrosRepositorioService,
   ) {}
+
+  private async getPrefijoRevision(): Promise<string> {
+    if (!this.parametrosService) {
+      throw new BadRequestException(
+        'Debe indicar el prefijo de revisión del esquema.',
+      );
+    }
+    return this.parametrosService.getRequerido('REVISION_PREFIJO');
+  }
 
   list(siteId?: string): Promise<CatEsquemaCodificacion[]> {
     const cleanSiteId = siteId?.trim();
@@ -121,7 +133,9 @@ export class EsquemaCodificacionService {
         descripcion: dto.descripcion?.trim() || null,
         separador: dto.separador?.trim() || '-',
         digitosCorrelativo: dto.digitosCorrelativo ?? 3,
-        prefijoRevision: dto.prefijoRevision?.trim().toUpperCase() || 'RV',
+        prefijoRevision:
+          dto.prefijoRevision?.trim().toUpperCase() ||
+          (await this.getPrefijoRevision()),
         digitosRevision: dto.digitosRevision ?? 2,
         correlativoPorCarpeta: dto.correlativoPorCarpeta ?? false,
         siteId: dto.siteId?.trim() || null,

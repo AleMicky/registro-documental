@@ -1,7 +1,16 @@
+import type { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { DataSource } from 'typeorm';
 import { CodificacionService } from './codificacion.service';
+
+const parametrosMock = {
+  getRequerido: (clave: string) =>
+    Promise.resolve(clave === 'INSTITUCION_PREFIJO' ? 'EC' : 'RV'),
+  getNumero: (_clave: string, fallback: number) => Promise.resolve(fallback),
+  getFormatoRevision: () =>
+    Promise.resolve({ prefijo: 'RV', digitos: 2, inicial: 'RV00' }),
+} as unknown as ParametrosRepositorioService;
 
 describe('CodificacionService', () => {
   it('genera vista previa institucional EC-PRY-001-ET04-CIV-MEM-001-RV00', async () => {
@@ -10,6 +19,7 @@ describe('CodificacionService', () => {
     };
     const service = new CodificacionService(
       dataSource as unknown as DataSource,
+      parametrosMock,
     );
 
     const result = await service.previewCodigo({
@@ -38,6 +48,7 @@ describe('CodificacionService', () => {
     };
     const service = new CodificacionService(
       dataSource as unknown as DataSource,
+      parametrosMock,
     );
 
     const result = await service.reservarCodigo({
@@ -57,9 +68,9 @@ describe('CodificacionService', () => {
     expect(() => service.normalizeSegment('CIV 01', 'especialidad')).toThrow(
       BadRequestException,
     );
-    expect(() => service.validarRevision('R00')).toThrow(BadRequestException);
-    expect(service.nextRevision('RV00')).toBe('RV01');
-    expect(service.nextRevision('RV09')).toBe('RV10');
+    expect(() => service.validarRevision('R00', 'RV', 2)).toThrow(BadRequestException);
+    expect(service.nextRevision('RV00', 'RV', 2)).toBe('RV01');
+    expect(service.nextRevision('RV09', 'RV', 2)).toBe('RV10');
   });
 
   it('normaliza el nombre del archivo digital con código base y revisión', () => {

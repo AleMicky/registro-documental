@@ -341,6 +341,8 @@ export interface UpdateContentOptions {
 
 export interface SearchNodesOptions {
   query: string;
+  /** Restricciones de alcance; Alfresco las aplica aparte de la consulta. */
+  filterQueries?: string[];
   skipCount?: number;
   maxItems?: number;
 }

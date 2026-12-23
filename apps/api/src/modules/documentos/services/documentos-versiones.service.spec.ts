@@ -1,3 +1,6 @@
+import type { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
+import { CodificacionService } from './codificacion.service';
+import type { NivelesConfidencialidadService } from '../../catalogos/services/niveles-confidencialidad.service';
 import { ForbiddenException } from '@nestjs/common';
 import type { Repository } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,6 +27,22 @@ const mockFile: UploadedFilePayload = {
   size: 2048,
   buffer: Buffer.from('%PDF-1.4 test'),
 };
+
+const nivelesMock = {
+  list: () =>
+    Promise.resolve([
+      { codigo: 'RESERVADA', requiereAutorizacionEspecial: true },
+      { codigo: 'RESTRINGIDO', requiereAutorizacionEspecial: true },
+    ]),
+} as unknown as NivelesConfidencialidadService;
+
+const parametrosMock = {
+  getRequerido: (clave: string) =>
+    Promise.resolve(clave === 'INSTITUCION_PREFIJO' ? 'EC' : 'RV'),
+  getNumero: (_clave: string, fallback: number) => Promise.resolve(fallback),
+  getFormatoRevision: () =>
+    Promise.resolve({ prefijo: 'RV', digitos: 2, inicial: 'RV00' }),
+} as unknown as ParametrosRepositorioService;
 
 describe('DocumentosVersionesService', () => {
   let service: DocumentosVersionesService;
@@ -58,12 +77,17 @@ describe('DocumentosVersionesService', () => {
     const accessService = new DocumentosAccessService(
       repo as unknown as Repository<Documento>,
       alfrescoService as unknown as AlfrescoService,
+      nivelesMock,
     );
 
     service = new DocumentosVersionesService(
       repo as unknown as Repository<Documento>,
       alfrescoService as unknown as AlfrescoService,
       accessService,
+      undefined,
+      undefined,
+      new CodificacionService(undefined, parametrosMock),
+      parametrosMock,
     );
   });
 

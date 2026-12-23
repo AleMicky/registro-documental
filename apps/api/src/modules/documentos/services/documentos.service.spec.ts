@@ -1,3 +1,5 @@
+import type { CodificacionService } from './codificacion.service';
+import type { NivelesConfidencialidadService } from '../../catalogos/services/niveles-confidencialidad.service';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import type { Repository } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,6 +27,14 @@ const mockFile: UploadedFilePayload = {
   size: 2048,
   buffer: Buffer.from('%PDF-1.4 test'),
 };
+
+const nivelesMock = {
+  list: () =>
+    Promise.resolve([
+      { codigo: 'RESERVADA', requiereAutorizacionEspecial: true },
+      { codigo: 'RESTRINGIDO', requiereAutorizacionEspecial: true },
+    ]),
+} as unknown as NivelesConfidencialidadService;
 
 describe('DocumentosService', () => {
   let service: DocumentosService;
@@ -73,6 +83,7 @@ describe('DocumentosService', () => {
     accessService = new DocumentosAccessService(
       repo as unknown as Repository<Documento>,
       alfrescoService as unknown as AlfrescoService,
+      nivelesMock,
     );
 
     service = new DocumentosService(
@@ -80,6 +91,13 @@ describe('DocumentosService', () => {
       expedientesService as unknown as ExpedientesService,
       alfrescoService as unknown as AlfrescoService,
       accessService,
+      undefined,
+      {
+        getRevisionInicial: () => Promise.resolve('RV00'),
+        extractExtension: () => 'PDF',
+        normalizarNombreArchivo: (codigo: string, revision: string) =>
+          `${codigo}-${revision}.pdf`,
+      } as unknown as CodificacionService,
     );
   });
 

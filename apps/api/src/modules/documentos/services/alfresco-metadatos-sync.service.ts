@@ -30,7 +30,7 @@ export class AlfrescoMetadatosSyncService {
     const properties: Record<string, unknown> = {
       'ende:documentoId': documento.id,
       'ende:estado': documento.estado,
-      'ende:revision': documento.revision || 'RV00',
+      'ende:revision': documento.revision,
       'ende:creadoPorApp': documento.creadoPor,
     };
 

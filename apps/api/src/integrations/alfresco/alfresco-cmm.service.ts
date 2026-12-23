@@ -69,7 +69,11 @@ export class AlfrescoCmmService {
     );
 
     try {
-      await this.ensureModelExists(modelName, params.namespaceUri, params.prefix);
+      await this.ensureModelExists(
+        modelName,
+        params.namespaceUri,
+        params.prefix,
+      );
       await this.ensureAspectExists(modelName, aspectShort);
       await this.ensurePropertyExists(modelName, aspectShort, {
         name: propShort,
@@ -100,7 +104,10 @@ export class AlfrescoCmmService {
     namespaceUri: string,
     prefix: string,
   ): Promise<void> {
-    const check = await this.cmmRequest(`/${encodeURIComponent(modelName)}`, 'GET');
+    const check = await this.cmmRequest(
+      `/${encodeURIComponent(modelName)}`,
+      'GET',
+    );
     if (check.ok) return;
     if (check.status !== 404) {
       throw new Error(`HTTP ${check.status} al consultar modelo ${modelName}`);
@@ -128,7 +135,9 @@ export class AlfrescoCmmService {
     );
     if (check.ok) return;
     if (check.status !== 404) {
-      throw new Error(`HTTP ${check.status} al consultar aspecto ${aspectShortName}`);
+      throw new Error(
+        `HTTP ${check.status} al consultar aspecto ${aspectShortName}`,
+      );
     }
 
     const create = await this.cmmRequest(
@@ -140,7 +149,9 @@ export class AlfrescoCmmService {
       },
     );
     if (!create.ok && create.status !== 409) {
-      throw new Error(`HTTP ${create.status} al crear aspecto ${aspectShortName}`);
+      throw new Error(
+        `HTTP ${create.status} al crear aspecto ${aspectShortName}`,
+      );
     }
   }
 

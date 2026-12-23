@@ -7,7 +7,6 @@ import { PalabrasClaveService } from '../../catalogos/services/palabras-clave.se
 import type { BuscarDocumentosQueryDto } from '../dto/buscar-documentos.dto';
 import {
   Documento,
-  DocumentoConfidencialidad,
 } from '../entities/documento.entity';
 import type {
   SearchDocumentItem,
@@ -62,7 +61,9 @@ export class DocumentosBusquedaService {
   ): Promise<SearchDocumentosResponse> {
     const cleanQuery = query.q?.trim() ?? '';
     const isAdmin = this.alfrescoService.isAppAdmin(user);
-    const allowReservada = this.accessService.canReadReservada(user);
+    const restringidos = this.accessService.canReadReservada(user)
+      ? []
+      : await this.accessService.getNivelesRestringidos();
 
     const userSites = isAdmin
       ? []
@@ -165,14 +166,11 @@ export class DocumentosBusquedaService {
         });
       }
 
-      if (!allowReservada) {
+      if (restringidos.length > 0) {
         qb.andWhere(
-          '(documento.confidencialidad IS NULL OR documento.confidencialidad NOT IN (:...restringidas) OR documento.creadoPor = :currentUsername)',
+          '(documento.confidencialidad IS NULL OR documento.confidencialidad NOT IN (:...restringidos) OR documento.creadoPor = :currentUsername)',
           {
-            restringidas: [
-              DocumentoConfidencialidad.RESERVADA,
-              DocumentoConfidencialidad.RESTRINGIDO,
-            ],
+            restringidos,
             currentUsername: user.username,
           },
         );
@@ -298,7 +296,8 @@ export class DocumentosBusquedaService {
       }
       if (
         doc &&
-        doc.confidencialidad === DocumentoConfidencialidad.RESERVADA &&
+        doc.confidencialidad &&
+        restringidos.includes(doc.confidencialidad) &&
         !this.accessService.canReadReservada(user, doc.creadoPor)
       ) {
         continue;

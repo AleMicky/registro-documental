@@ -53,7 +53,7 @@ export class TiposDocumentalesService {
 
   async createTipoDocumental(
     dto: CreateTipoDocumentalDto,
-    actor = 'admin',
+    actor: string,
   ): Promise<CatTipoDocumental> {
     const codigo = dto.codigo.trim().toUpperCase();
     const nombre = dto.nombre.trim();
@@ -102,7 +102,7 @@ export class TiposDocumentalesService {
   async updateTipoDocumental(
     id: string,
     dto: UpdateTipoDocumentalDto,
-    actor = 'admin',
+    actor: string,
   ): Promise<CatTipoDocumental> {
     const tipo = await this.tipoRepo.findOne({ where: { id } });
     if (!tipo) {
@@ -158,7 +158,7 @@ export class TiposDocumentalesService {
     return saved;
   }
 
-  async deleteTipoDocumental(id: string, actor = 'admin'): Promise<void> {
+  async deleteTipoDocumental(id: string, actor: string): Promise<void> {
     const tipo = await this.tipoRepo.findOne({ where: { id } });
     if (!tipo) {
       throw new NotFoundException(

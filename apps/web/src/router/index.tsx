@@ -1,20 +1,9 @@
 import { createBrowserRouter } from "react-router-dom";
 import { AuthLayout } from "@/layouts/AuthLayout";
 import { MainLayout } from "@/layouts/MainLayout";
-import { AuditoriaPage } from "@/modules/auditoria";
-import { LoginPage } from "@/modules/auth";
-import { BusquedaPage } from "@/modules/busqueda";
-import { CatalogosPage } from "@/modules/catalogos";
-import { DashboardPage } from "@/modules/dashboard";
-import {
-  CargaMasivaPage,
-  DocumentoFormPage,
-  DocumentosPage,
-} from "@/modules/documentos";
-import { PerfilPage } from "@/modules/perfil";
-import { RepositorioPage, SitioConfigPage } from "@/modules/repositorio";
-import { SeguridadPage } from "@/modules/seguridad";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { lazyPage } from "./lazy-page";
+import { PageLoader } from "./PageLoader";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { PublicOnlyRoute } from "./PublicOnlyRoute";
 
@@ -24,10 +13,14 @@ export const router = createBrowserRouter([
     children: [
       {
         element: <AuthLayout />,
+        HydrateFallback: PageLoader,
         children: [
           {
             path: "/login",
-            element: <LoginPage />,
+            lazy: lazyPage(
+              () => import("@/modules/auth/pages/LoginPage"),
+              "LoginPage",
+            ),
           },
         ],
       },
@@ -39,58 +32,104 @@ export const router = createBrowserRouter([
       {
         path: "/",
         element: <MainLayout />,
+        HydrateFallback: PageLoader,
         children: [
           {
             index: true,
-            element: <DashboardPage />,
+            lazy: lazyPage(
+              () => import("@/modules/dashboard/pages/DashboardPage"),
+              "DashboardPage",
+            ),
           },
           {
             path: "documentos",
-            element: <DocumentosPage />,
+            lazy: lazyPage(
+              () => import("@/modules/documentos/pages/DocumentosPage"),
+              "DocumentosPage",
+            ),
           },
           {
             path: "documentos/nuevo",
-            element: <DocumentoFormPage mode="create" />,
+            lazy: async () => {
+              const { DocumentoFormPage } = await import(
+                "@/modules/documentos/pages/DocumentoFormPage"
+              );
+              return { element: <DocumentoFormPage mode="create" /> };
+            },
           },
           {
             path: "documentos/:id/editar",
-            element: <DocumentoFormPage mode="edit" />,
+            lazy: async () => {
+              const { DocumentoFormPage } = await import(
+                "@/modules/documentos/pages/DocumentoFormPage"
+              );
+              return { element: <DocumentoFormPage mode="edit" /> };
+            },
           },
           {
             path: "documentos/catalogar/:nodeId",
-            element: <DocumentoFormPage mode="catalog" />,
+            lazy: async () => {
+              const { DocumentoFormPage } = await import(
+                "@/modules/documentos/pages/DocumentoFormPage"
+              );
+              return { element: <DocumentoFormPage mode="catalog" /> };
+            },
           },
           {
             path: "carga-masiva",
-            element: <CargaMasivaPage />,
+            lazy: lazyPage(
+              () => import("@/modules/documentos/pages/CargaMasivaPage"),
+              "CargaMasivaPage",
+            ),
           },
           {
             path: "buscar",
-            element: <BusquedaPage />,
+            lazy: lazyPage(
+              () => import("@/modules/busqueda/pages/BusquedaPage"),
+              "BusquedaPage",
+            ),
           },
           {
             path: "perfil",
-            element: <PerfilPage />,
+            lazy: lazyPage(
+              () => import("@/modules/perfil/pages/PerfilPage"),
+              "PerfilPage",
+            ),
           },
           {
             path: "repositorio",
-            element: <RepositorioPage />,
+            lazy: lazyPage(
+              () => import("@/modules/repositorio/pages/RepositorioPage"),
+              "RepositorioPage",
+            ),
           },
           {
             path: "repositorio/sitios/:siteId",
-            element: <SitioConfigPage />,
+            lazy: lazyPage(
+              () => import("@/modules/repositorio/pages/SitioConfigPage"),
+              "SitioConfigPage",
+            ),
           },
           {
             path: "catalogos",
-            element: <CatalogosPage />,
+            lazy: lazyPage(
+              () => import("@/modules/catalogos/pages/CatalogosPage"),
+              "CatalogosPage",
+            ),
           },
           {
             path: "seguridad",
-            element: <SeguridadPage />,
+            lazy: lazyPage(
+              () => import("@/modules/seguridad/pages/SeguridadPage"),
+              "SeguridadPage",
+            ),
           },
           {
             path: "auditoria",
-            element: <AuditoriaPage />,
+            lazy: lazyPage(
+              () => import("@/modules/auditoria/pages/AuditoriaPage"),
+              "AuditoriaPage",
+            ),
           },
           {
             path: "*",

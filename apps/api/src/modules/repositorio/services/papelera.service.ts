@@ -40,7 +40,7 @@ export class PapeleraService {
 
   async restoreDeletedNode(
     nodeId: string,
-    actor = 'admin',
+    actor: string,
     targetParentId?: string,
   ): Promise<AlfrescoNode> {
     const restored =
@@ -61,7 +61,7 @@ export class PapeleraService {
     return restored;
   }
 
-  async purgeDeletedNode(nodeId: string, actor = 'admin'): Promise<void> {
+  async purgeDeletedNode(nodeId: string, actor: string): Promise<void> {
     await this.alfrescoService.purgeDeletedNode(nodeId);
     await this.auditoriaService?.registrar({
       usuario: actor,
@@ -74,7 +74,7 @@ export class PapeleraService {
 
   async restoreBatch(
     nodeIds: string[],
-    actor = 'admin',
+    actor: string,
     targetParentId?: string,
   ): Promise<BatchPapeleraResult> {
     let processed = 0;
@@ -95,7 +95,7 @@ export class PapeleraService {
 
   async purgeBatch(
     nodeIds: string[],
-    actor = 'admin',
+    actor: string,
   ): Promise<BatchPapeleraResult> {
     let processed = 0;
     const failed: Array<{ nodeId: string; error: string }> = [];

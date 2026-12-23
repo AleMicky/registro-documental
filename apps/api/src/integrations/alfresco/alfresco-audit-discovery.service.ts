@@ -47,8 +47,7 @@ export class AlfrescoAuditDiscoveryService {
       '/audit-applications',
       { maxItems: 100 },
     );
-    const res =
-      await this.http.requestJson<ListWrapper<AlfrescoAuditApp>>(url);
+    const res = await this.http.requestJson<ListWrapper<AlfrescoAuditApp>>(url);
     return (res.list?.entries ?? []).map((e) => e.entry);
   }
 

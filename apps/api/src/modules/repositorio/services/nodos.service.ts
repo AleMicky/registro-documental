@@ -65,7 +65,7 @@ export class NodosService {
   async updateNodePermissions(
     nodeId: string,
     dto: UpdateNodePermissionsDto,
-    actor = 'admin',
+    actor: string,
   ): Promise<AlfrescoNodePermissionsDetail> {
     const updated = await this.alfrescoService.updateNodePermissions(nodeId, {
       isInheritanceEnabled: dto.isInheritanceEnabled,

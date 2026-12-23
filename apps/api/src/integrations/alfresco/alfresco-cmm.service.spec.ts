@@ -5,6 +5,7 @@ import { AlfrescoCmmService } from './alfresco-cmm.service';
 function createConfigMock(): ConfigService {
   return {
     get: vi.fn((_key: string, fallback?: unknown) => fallback),
+    getOrThrow: vi.fn(() => 'admin'),
   } as unknown as ConfigService;
 }
 

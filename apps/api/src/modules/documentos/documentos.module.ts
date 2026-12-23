@@ -31,6 +31,7 @@ import {
   DocumentosService,
   DocumentosVersionesService,
 } from './services';
+import { DocumentoNodeAccessPolicy } from './services/documento-node-access.policy';
 
 @Module({
   imports: [
@@ -63,6 +64,7 @@ import {
     CodificacionDinamicaService,
     CodificacionService,
     DocumentosAccessService,
+    DocumentoNodeAccessPolicy,
     DocumentosService,
     DocumentosFlujoService,
     DocumentosOperacionesService,

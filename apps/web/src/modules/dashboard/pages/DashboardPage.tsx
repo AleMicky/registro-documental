@@ -34,7 +34,7 @@ import {
   DOCUMENTO_ESTADO_VARIANTS,
   type DocumentoConfidencialidad,
 } from "@/modules/documentos";
-import { useMiAccesoQuery } from "@/modules/seguridad";
+import { useMiAccesoQuery } from "@/modules/seguridad/hooks/useAcceso";
 import { DashboardCard } from "../components/DashboardCard";
 import { getDashboardResumen } from "../services/dashboard.service";
 

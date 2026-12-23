@@ -52,7 +52,6 @@ export class DocumentosController {
         confidencialidad: { type: 'string' },
         nombreArchivo: { type: 'string' },
         parentFolderId: { type: 'string' },
-        relativePath: { type: 'string' },
         comment: { type: 'string' },
       },
     },

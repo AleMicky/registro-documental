@@ -25,8 +25,7 @@ export class AlfrescoModelsService {
     const url = this.http.buildUrl(this.http.cmmApiBaseUrl, '', {
       maxItems: 100,
     });
-    const res =
-      await this.http.requestJson<ListWrapper<AlfrescoCmmModel>>(url);
+    const res = await this.http.requestJson<ListWrapper<AlfrescoCmmModel>>(url);
     return (res.list?.entries ?? []).map((e) => e.entry);
   }
 
@@ -113,7 +112,9 @@ export class AlfrescoModelsService {
     await this.http.requestVoid(url, { method: 'DELETE' });
   }
 
-  async listDictionaryTypes(maxItems = 200): Promise<AlfrescoDictionaryClass[]> {
+  async listDictionaryTypes(
+    maxItems = 200,
+  ): Promise<AlfrescoDictionaryClass[]> {
     const url = this.http.buildUrl(this.http.coreApiBaseUrl, '/types', {
       maxItems,
       include: 'properties',

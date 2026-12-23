@@ -11,6 +11,11 @@ export { AlfrescoNodesExtendedService } from './alfresco-nodes-extended.service'
 export { AlfrescoSharedLinksService } from './alfresco-shared-links.service';
 export { AlfrescoModule } from './alfresco.module';
 export { AlfrescoService } from './alfresco.service';
+export {
+  NodeAccessPolicyRegistry,
+  type NodeAccessAction,
+  type NodeAccessPolicy,
+} from './node-access-policy.registry';
 export * from './dto/alfresco.dto';
 export * from './types/alfresco-extended.types';
 export * from './types/alfresco.types';

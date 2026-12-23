@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { useMiAccesoQuery } from "@/modules/seguridad";
+import { useMiAccesoQuery } from "@/modules/seguridad/hooks/useAcceso";
 import { FormatosArchivoTab } from "../components/FormatosArchivoTab";
 import { ParametrosRepositorioTab } from "../components/ParametrosRepositorioTab";
 import { PlantillasTab } from "../components/PlantillasTab";

@@ -1,3 +1,4 @@
+import type { NivelesConfidencialidadService } from '../../catalogos/services/niveles-confidencialidad.service';
 import type { Repository } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AlfrescoService } from '../../../integrations/alfresco';
@@ -18,6 +19,14 @@ const mockUser: AuthenticatedUser = {
   name: 'Alejandro Mamani',
   roles: ['admin'],
 };
+
+const nivelesMock = {
+  list: () =>
+    Promise.resolve([
+      { codigo: 'RESERVADA', requiereAutorizacionEspecial: true },
+      { codigo: 'RESTRINGIDO', requiereAutorizacionEspecial: true },
+    ]),
+} as unknown as NivelesConfidencialidadService;
 
 describe('DocumentosOperacionesService', () => {
   let service: DocumentosOperacionesService;
@@ -72,6 +81,7 @@ describe('DocumentosOperacionesService', () => {
     const accessService = new DocumentosAccessService(
       repo as unknown as Repository<Documento>,
       alfrescoService as unknown as AlfrescoService,
+      nivelesMock,
     );
 
     service = new DocumentosOperacionesService(

@@ -36,7 +36,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { useMiAccesoQuery } from "@/modules/seguridad";
+import { useMiAccesoQuery } from "@/modules/seguridad/hooks/useAcceso";
 import { useAuthStore, useUiStore } from "@/store";
 
 const gestionItems = [

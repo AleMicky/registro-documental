@@ -23,7 +23,9 @@ describe('PermisosGranularesService (Keycloak JWT)', () => {
       roles: ['doc_consultar'],
     };
 
-    await expect(service.assertPermiso(user, 'CONSULTAR')).resolves.toBeUndefined();
+    await expect(
+      service.assertPermiso(user, 'CONSULTAR'),
+    ).resolves.toBeUndefined();
     await expect(service.assertPermiso(user, 'DESCARGAR')).rejects.toThrow(
       ForbiddenException,
     );
@@ -42,8 +44,12 @@ describe('PermisosGranularesService (Keycloak JWT)', () => {
       roles: ['doc_consultar', 'doc_descargar', 'doc_revisar', 'doc_aprobar'],
     };
 
-    await expect(service.assertPermiso(user, 'DESCARGAR')).resolves.toBeUndefined();
-    await expect(service.assertPermiso(user, 'APROBAR')).resolves.toBeUndefined();
+    await expect(
+      service.assertPermiso(user, 'DESCARGAR'),
+    ).resolves.toBeUndefined();
+    await expect(
+      service.assertPermiso(user, 'APROBAR'),
+    ).resolves.toBeUndefined();
     await expect(service.assertPermiso(user, 'ELIMINAR')).rejects.toThrow(
       ForbiddenException,
     );

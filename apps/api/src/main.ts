@@ -27,16 +27,23 @@ async function bootstrap() {
     }),
   );
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('ENDE Registro Documental API')
-    .setDescription('API institucional de gestión documental')
-    .setVersion('1.0.0')
-    .addBearerAuth()
-    .build();
+  // Swagger publica el mapa completo de la API: en producción solo si se pide.
+  const swaggerEnabled =
+    config.get<string>('NODE_ENV') !== 'production' ||
+    config.get<string>('SWAGGER_ENABLED') === 'true';
 
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
+  if (swaggerEnabled) {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('ENDE Registro Documental API')
+      .setDescription('API institucional de gestión documental')
+      .setVersion('1.0.0')
+      .addBearerAuth()
+      .build();
 
-  SwaggerModule.setup('api/docs', app, document);
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   const port = config.get<number>('PORT', 3000);
 

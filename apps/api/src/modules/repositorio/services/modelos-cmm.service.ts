@@ -28,7 +28,7 @@ export class ModelosCmmService {
 
   async createModel(
     dto: CreateCmmModelDto,
-    actor = 'admin',
+    actor: string,
   ): Promise<AlfrescoCmmModel> {
     const created = await this.modelsService.createCmmModel({
       ...dto,
@@ -47,7 +47,7 @@ export class ModelosCmmService {
   async updateModelStatus(
     modelName: string,
     dto: UpdateCmmModelStatusDto,
-    actor = 'admin',
+    actor: string,
   ): Promise<AlfrescoCmmModel> {
     const updated = await this.modelsService.setCmmModelStatus(
       modelName,
@@ -63,7 +63,7 @@ export class ModelosCmmService {
     return updated;
   }
 
-  async deleteModel(modelName: string, actor = 'admin'): Promise<void> {
+  async deleteModel(modelName: string, actor: string): Promise<void> {
     await this.modelsService.deleteCmmModel(modelName);
     await this.auditoriaService?.registrar({
       usuario: actor,

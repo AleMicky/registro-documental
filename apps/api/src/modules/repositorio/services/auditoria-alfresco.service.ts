@@ -24,7 +24,7 @@ export class AuditoriaAlfrescoService {
   async updateApplication(
     appId: string,
     dto: UpdateAuditAppDto,
-    actor = 'admin',
+    actor: string,
   ): Promise<AlfrescoAuditApp> {
     const updated = await this.auditDiscovery.updateAuditApplication(
       appId,

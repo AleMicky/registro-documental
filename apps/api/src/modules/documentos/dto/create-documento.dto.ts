@@ -169,15 +169,6 @@ export class CreateDocumentoDto {
   @IsString()
   parentFolderId?: string;
 
-  @ApiPropertyOptional({
-    description:
-      'Ruta relativa en Alfresco (solo cuando no se envía expedienteId)',
-    example: 'Documentos/2026/Memorias',
-  })
-  @IsOptional()
-  @IsString()
-  relativePath?: string;
-
   @ApiPropertyOptional({ example: 'Carga inicial del documento' })
   @IsOptional()
   @IsString()

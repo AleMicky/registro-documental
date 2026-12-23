@@ -25,8 +25,8 @@ export function buildAlfrescoConfig(config: ConfigService): AlfrescoConfig {
   return {
     baseUrl,
     shareUrl,
-    username: config.get<string>('ALFRESCO_USERNAME', 'admin'),
-    password: config.get<string>('ALFRESCO_PASSWORD', 'admin'),
+    username: config.getOrThrow<string>('ALFRESCO_USERNAME'),
+    password: config.getOrThrow<string>('ALFRESCO_PASSWORD'),
     rootNodeId: config.get<string>('ALFRESCO_ROOT_NODE_ID', '-root-'),
     timeoutMs,
   };

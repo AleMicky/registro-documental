@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  Optional,
+} from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
 import type { PreviewCodigoResponse } from '../dto/codificacion.dto';
@@ -9,29 +14,30 @@ const SEGMENT_REGEX = /^[A-Z0-9-]+$/;
 export class CodificacionService {
   constructor(
     @Optional() private readonly dataSource?: DataSource,
-    @Optional()
     private readonly parametrosService?: ParametrosRepositorioService,
   ) {}
 
   private async getConfig() {
-    const institucion =
-      (await this.parametrosService
-        ?.getValor('INSTITUCION_PREFIJO', 'EC')
-        .catch(() => 'EC')) ?? 'EC';
-    const docDigitos =
-      (await this.parametrosService
-        ?.getNumero('DOCUMENTO_CORRELATIVO_DIGITOS', 3)
-        .catch(() => 3)) ?? 3;
-    const revPrefijo =
-      (await this.parametrosService
-        ?.getValor('REVISION_PREFIJO', 'RV')
-        .catch(() => 'RV')) ?? 'RV';
-    const revDigitos =
-      (await this.parametrosService
-        ?.getNumero('REVISION_DIGITOS', 2)
-        .catch(() => 2)) ?? 2;
+    if (!this.parametrosService) {
+      throw new InternalServerErrorException(
+        'No hay acceso a los parámetros del repositorio.',
+      );
+    }
+    const institucion = await this.parametrosService.getRequerido(
+      'INSTITUCION_PREFIJO',
+    );
+    const docDigitos = await this.parametrosService.getNumero(
+      'DOCUMENTO_CORRELATIVO_DIGITOS',
+      3,
+    );
+    const revision = await this.parametrosService.getFormatoRevision();
 
-    return { institucion, docDigitos, revPrefijo, revDigitos };
+    return { institucion, docDigitos, revision };
+  }
+
+  async getRevisionInicial(): Promise<string> {
+    const { revision } = await this.getConfig();
+    return revision.inicial;
   }
 
   normalizeSegment(raw: string, label: string): string {
@@ -49,7 +55,11 @@ export class CodificacionService {
     return clean;
   }
 
-  validarRevision(revision: string, prefijo = 'RV', minDigitos = 2): string {
+  validarRevision(
+    revision: string,
+    prefijo: string,
+    minDigitos: number,
+  ): string {
     const clean = revision.trim().toUpperCase();
     const regex = new RegExp(`^${prefijo}\\d{${minDigitos},}$`);
     if (!regex.test(clean)) {
@@ -60,15 +70,19 @@ export class CodificacionService {
     return clean;
   }
 
-  nextRevision(currentRevision: string, prefijo = 'RV', digitos = 2): string {
+  nextRevision(
+    currentRevision: string,
+    prefijo: string,
+    digitos: number,
+  ): string {
     const clean = this.validarRevision(currentRevision, prefijo, digitos);
     const num = Number.parseInt(clean.slice(prefijo.length), 10);
     return `${prefijo}${String(num + 1).padStart(digitos, '0')}`;
   }
 
-  buildCodigoCompleto(codigoBase: string, revision = 'RV00'): string {
+  buildCodigoCompleto(codigoBase: string, revision: string): string {
     const cleanBase = this.normalizeSegment(codigoBase, 'codigoBase');
-    const cleanRev = this.validarRevision(revision);
+    const cleanRev = this.normalizeSegment(revision, 'revision');
     return `${cleanBase}-${cleanRev}`;
   }
 
@@ -97,8 +111,11 @@ export class CodificacionService {
     especialidadCodigo: string;
     tipoDocumentalCodigo: string;
   }): Promise<PreviewCodigoResponse> {
-    const { institucion, docDigitos, revPrefijo, revDigitos } =
-      await this.getConfig();
+    const {
+      institucion,
+      docDigitos,
+      revision: formato,
+    } = await this.getConfig();
     const proyecto = this.normalizeSegment(params.proyectoCodigo, 'proyecto');
     const etapa = this.normalizeSegment(params.etapaCodigo, 'etapa');
     const esp = this.normalizeSegment(
@@ -126,7 +143,7 @@ export class CodificacionService {
 
     const correlativo = String(lastNum + 1).padStart(docDigitos, '0');
     const codigoBase = `${institucion}-${proyecto}-${etapa}-${esp}-${tipo}-${correlativo}`;
-    const revision = `${revPrefijo}${'0'.repeat(revDigitos)}`;
+    const revision = formato.inicial;
 
     return {
       codigoBase,
@@ -142,8 +159,11 @@ export class CodificacionService {
     especialidadCodigo: string;
     tipoDocumentalCodigo: string;
   }): Promise<PreviewCodigoResponse> {
-    const { institucion, docDigitos, revPrefijo, revDigitos } =
-      await this.getConfig();
+    const {
+      institucion,
+      docDigitos,
+      revision: formato,
+    } = await this.getConfig();
     const proyecto = this.normalizeSegment(params.proyectoCodigo, 'proyecto');
     const etapa = this.normalizeSegment(params.etapaCodigo, 'etapa');
     const esp = this.normalizeSegment(
@@ -185,7 +205,7 @@ export class CodificacionService {
 
     const correlativo = String(nextNum).padStart(docDigitos, '0');
     const codigoBase = `${institucion}-${proyecto}-${etapa}-${esp}-${tipo}-${correlativo}`;
-    const revision = `${revPrefijo}${'0'.repeat(revDigitos)}`;
+    const revision = formato.inicial;
 
     return {
       codigoBase,

@@ -28,7 +28,7 @@ export class EnlacesCompartidosService {
 
   async createSharedLink(
     dto: CreateEnlaceCompartidoDto,
-    actor = 'admin',
+    actor: string,
   ): Promise<AlfrescoSharedLink> {
     const created = await this.sharedLinks.createSharedLink(
       dto.nodeId,
@@ -45,7 +45,7 @@ export class EnlacesCompartidosService {
     return created;
   }
 
-  async deleteSharedLink(sharedId: string, actor = 'admin'): Promise<void> {
+  async deleteSharedLink(sharedId: string, actor: string): Promise<void> {
     await this.sharedLinks.deleteSharedLink(sharedId);
     await this.auditoriaService?.registrar({
       usuario: actor,

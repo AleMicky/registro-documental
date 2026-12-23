@@ -1,3 +1,4 @@
+import type { NivelesConfidencialidadService } from '../../catalogos/services/niveles-confidencialidad.service';
 import { ForbiddenException } from '@nestjs/common';
 import type { Repository } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,6 +18,14 @@ const mockUser: AuthenticatedUser = {
   roles: ['registro_operador'],
 };
 
+const nivelesMock = {
+  list: () =>
+    Promise.resolve([
+      { codigo: 'RESERVADA', requiereAutorizacionEspecial: true },
+      { codigo: 'RESTRINGIDO', requiereAutorizacionEspecial: true },
+    ]),
+} as unknown as NivelesConfidencialidadService;
+
 describe('DocumentosAccessService', () => {
   let service: DocumentosAccessService;
   let repo: { findOne: ReturnType<typeof vi.fn> };
@@ -35,6 +44,7 @@ describe('DocumentosAccessService', () => {
     service = new DocumentosAccessService(
       repo as unknown as Repository<Documento>,
       alfrescoService as unknown as AlfrescoService,
+      nivelesMock,
     );
   });
 

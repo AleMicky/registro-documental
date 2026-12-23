@@ -15,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { AlfrescoStatusBadge } from "@/modules/alfresco";
-import { useMiAccesoQuery } from "@/modules/seguridad";
+import { useMiAccesoQuery } from "@/modules/seguridad/hooks/useAcceso";
 import { BusquedaAftsTab } from "../components/BusquedaAftsTab";
 import { ModelosYRecursosTab } from "../components/ModelosYRecursosTab";
 import { PapeleraTab } from "../components/PapeleraTab";

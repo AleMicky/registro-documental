@@ -70,7 +70,7 @@ export class SitiosService {
 
   async createSitio(
     dto: CreateSitioDto,
-    actor = 'admin',
+    actor: string,
   ): Promise<AlfrescoSite> {
     const slugId = dto.id?.trim() || this.slugifySiteId(dto.title);
 
@@ -96,7 +96,7 @@ export class SitiosService {
   async updateSitio(
     siteId: string,
     dto: UpdateSitioDto,
-    actor = 'admin',
+    actor: string,
   ): Promise<AlfrescoSite> {
     const updated = await this.alfrescoService.updateSite(siteId, {
       title: dto.title,
@@ -119,7 +119,7 @@ export class SitiosService {
   async deleteSitio(
     siteId: string,
     permanent = false,
-    actor = 'admin',
+    actor: string,
   ): Promise<void> {
     await this.alfrescoService.deleteSite(siteId, permanent);
     await this.auditoriaService?.registrar({

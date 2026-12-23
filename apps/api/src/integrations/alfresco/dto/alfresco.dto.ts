@@ -29,14 +29,6 @@ export class ListChildrenQueryDto {
   maxItems?: number = 50;
 
   @ApiPropertyOptional({
-    description: 'Ruta relativa dentro del nodo padre',
-    example: '2026/Expedientes',
-  })
-  @IsOptional()
-  @IsString()
-  relativePath?: string;
-
-  @ApiPropertyOptional({
     description: 'Filtro AFTS/Alfresco where (ej. "(isFile=true)")',
     example: '(isFile=true)',
   })
@@ -59,14 +51,6 @@ export class CreateFolderDto {
   @IsOptional()
   @IsString()
   parentId?: string;
-
-  @ApiPropertyOptional({
-    description: 'Ruta relativa a crear automáticamente si no existe',
-    example: 'Expedientes/2026',
-  })
-  @IsOptional()
-  @IsString()
-  relativePath?: string;
 
   @ApiPropertyOptional({ example: 'Expediente 001' })
   @IsOptional()
@@ -110,14 +94,6 @@ export class UploadDocumentDto {
   @IsString()
   name?: string;
 
-  @ApiPropertyOptional({
-    description: 'Ruta relativa dentro del nodo padre (se crea si no existe)',
-    example: 'Expedientes/2026/EXP-001',
-  })
-  @IsOptional()
-  @IsString()
-  relativePath?: string;
-
   @ApiPropertyOptional({ example: 'Resolución Administrativa 045/2026' })
   @IsOptional()
   @IsString()
@@ -133,12 +109,6 @@ export class UploadDocumentDto {
   @TransformOptionalBoolean()
   @IsBoolean()
   autoRename?: boolean;
-
-  @ApiPropertyOptional({ default: false })
-  @IsOptional()
-  @TransformOptionalBoolean()
-  @IsBoolean()
-  overwrite?: boolean;
 
   @ApiPropertyOptional({ default: false })
   @IsOptional()

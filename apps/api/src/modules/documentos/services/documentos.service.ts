@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  InternalServerErrorException,
   Logger,
   NotFoundException,
   Optional,
@@ -57,6 +58,15 @@ export class DocumentosService {
     private readonly codificacionDinamicaService?: CodificacionDinamicaService,
   ) {}
 
+  private getRevisionInicial(): Promise<string> {
+    if (!this.codificacionService) {
+      throw new InternalServerErrorException(
+        'No está disponible el servicio de codificación.',
+      );
+    }
+    return this.codificacionService.getRevisionInicial();
+  }
+
   async create(
     file: UploadedFilePayload,
     dto: CreateDocumentoDto,
@@ -64,7 +74,9 @@ export class DocumentosService {
   ): Promise<Documento> {
     let codigo = dto.codigo?.trim().toUpperCase() || null;
     let codigoBase: string | null = null;
-    let revision = dto.revision?.trim().toUpperCase() || 'RV00';
+    let revision =
+      dto.revision?.trim().toUpperCase() ||
+      (await this.getRevisionInicial());
 
     if (codigo) {
       const existing = await this.documentoRepo.findOne({ where: { codigo } });
@@ -76,7 +88,7 @@ export class DocumentosService {
     }
 
     let targetParentId = dto.parentFolderId;
-    let targetRelativePath = dto.relativePath;
+    let targetRelativePath: string | undefined;
     let proyectoCodigo: string | null =
       dto.proyectoCodigo?.trim().toUpperCase() || null;
     let proyectoNombre: string | null = null;
@@ -109,7 +121,6 @@ export class DocumentosService {
         { ownerUsername: expediente.creadoPor },
       );
       targetParentId = expediente.alfrescoFolderId;
-      targetRelativePath = undefined;
     } else if (targetParentId) {
       const permissions = await this.alfrescoService.checkUserFolderPermissions(
         targetParentId,
@@ -120,7 +131,7 @@ export class DocumentosService {
       if (!permissions.canUpload) {
         throw new ForbiddenException(permissions.reason);
       }
-    } else if (!targetRelativePath) {
+    } else {
       const currentYear = new Date().getFullYear();
       targetRelativePath = `Documentos/${currentYear}`;
     }
@@ -363,11 +374,14 @@ export class DocumentosService {
         });
       }
 
-      if (!this.accessService.canReadReservada(user)) {
+      const restringidos = this.accessService.canReadReservada(user)
+        ? []
+        : await this.accessService.getNivelesRestringidos();
+      if (restringidos.length > 0) {
         qb.andWhere(
-          '(documento.confidencialidad IS NULL OR documento.confidencialidad <> :reservada OR documento.creadoPor = :currentUsername)',
+          '(documento.confidencialidad IS NULL OR documento.confidencialidad NOT IN (:...restringidos) OR documento.creadoPor = :currentUsername)',
           {
-            reservada: DocumentoConfidencialidad.RESERVADA,
+            restringidos,
             currentUsername: user.username,
           },
         );
@@ -412,7 +426,7 @@ export class DocumentosService {
     user: AuthenticatedUser,
   ): Promise<Documento> {
     const documento = await this.accessService.findOne(id);
-    this.accessService.assertConfidencialidadAccess(documento, user);
+    await this.accessService.assertConfidencialidadAccess(documento, user);
 
     if (
       (documento.estado === DocumentoEstado.ANULADO ||

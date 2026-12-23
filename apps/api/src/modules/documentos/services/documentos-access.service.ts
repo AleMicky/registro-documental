@@ -9,10 +9,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AlfrescoService } from '../../../integrations/alfresco';
 import type { AuthenticatedUser } from '../../auth';
-import {
-  Documento,
-  DocumentoConfidencialidad,
-} from '../entities/documento.entity';
+import { NivelesConfidencialidadService } from '../../catalogos/services/niveles-confidencialidad.service';
+import { Documento } from '../entities/documento.entity';
 
 @Injectable()
 export class DocumentosAccessService {
@@ -22,6 +20,7 @@ export class DocumentosAccessService {
     @InjectRepository(Documento)
     private readonly documentoRepo: Repository<Documento>,
     private readonly alfrescoService: AlfrescoService,
+    private readonly nivelesService: NivelesConfidencialidadService,
     @Optional() private readonly configService?: ConfigService,
   ) {
     const rawRoles =
@@ -35,6 +34,14 @@ export class DocumentosAccessService {
         .map((r) => r.trim())
         .filter(Boolean),
     );
+  }
+
+  /** Niveles marcados en el catálogo con `requiereAutorizacionEspecial`. */
+  async getNivelesRestringidos(): Promise<string[]> {
+    const niveles = await this.nivelesService.list();
+    return niveles
+      .filter((nivel) => nivel.requiereAutorizacionEspecial)
+      .map((nivel) => nivel.codigo);
   }
 
   canReadReservada(
@@ -51,16 +58,17 @@ export class DocumentosAccessService {
     return (user.roles ?? []).some((role) => this.reservadaRoles.has(role));
   }
 
-  assertConfidencialidadAccess(
+  async assertConfidencialidadAccess(
     documento: Documento,
     user: AuthenticatedUser,
-  ): void {
-    if (
-      documento.confidencialidad === DocumentoConfidencialidad.RESERVADA &&
-      !this.canReadReservada(user, documento.creadoPor)
-    ) {
+  ): Promise<void> {
+    const nivel = documento.confidencialidad;
+    if (!nivel || this.canReadReservada(user, documento.creadoPor)) return;
+
+    const restringidos = await this.getNivelesRestringidos();
+    if (restringidos.includes(nivel)) {
       throw new ForbiddenException(
-        'Este documento tiene clasificación RESERVADA y requiere permisos especiales para su consulta.',
+        `Este documento tiene clasificación ${nivel} y requiere permisos especiales para su consulta.`,
       );
     }
   }
@@ -76,7 +84,7 @@ export class DocumentosAccessService {
     }
 
     if (user) {
-      this.assertConfidencialidadAccess(documento, user);
+      await this.assertConfidencialidadAccess(documento, user);
       await this.alfrescoService.assertUserNodePermission(
         documento.alfrescoNodeId,
         user,

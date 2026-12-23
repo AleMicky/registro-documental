@@ -9,6 +9,7 @@ import { AlfrescoNodesExtendedService } from './alfresco-nodes-extended.service'
 import { AlfrescoSharedLinksService } from './alfresco-shared-links.service';
 import { AlfrescoController } from './alfresco.controller';
 import { AlfrescoService } from './alfresco.service';
+import { NodeAccessPolicyRegistry } from './node-access-policy.registry';
 
 @Module({
   imports: [AuthModule],
@@ -16,6 +17,7 @@ import { AlfrescoService } from './alfresco.service';
   providers: [
     AlfrescoHttpClient,
     AlfrescoService,
+    NodeAccessPolicyRegistry,
     AlfrescoCmmService,
     AlfrescoNodesExtendedService,
     AlfrescoCollaborationService,
@@ -26,6 +28,7 @@ import { AlfrescoService } from './alfresco.service';
   exports: [
     AlfrescoHttpClient,
     AlfrescoService,
+    NodeAccessPolicyRegistry,
     AlfrescoCmmService,
     AlfrescoNodesExtendedService,
     AlfrescoCollaborationService,

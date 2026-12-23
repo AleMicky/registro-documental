@@ -19,6 +19,7 @@ function createMockConfig(overrides: Record<string, string> = {}): ConfigService
   };
 
   return {
+    getOrThrow: vi.fn((key: string) => values[key as keyof typeof values] ?? 'admin'),
     get: vi.fn((key: string, defaultValue?: unknown) => {
       return key in values ? values[key] : defaultValue;
     }),

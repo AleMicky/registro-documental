@@ -31,6 +31,7 @@ import {
 } from '../../common';
 import { CurrentUser, type AuthenticatedUser } from '../../modules/auth';
 import { AlfrescoService } from './alfresco.service';
+import { NodeAccessPolicyRegistry } from './node-access-policy.registry';
 import {
   CheckFolderPermissionsQueryDto,
   CreateFolderDto,
@@ -54,7 +55,10 @@ import type {
 @Protected()
 @Controller('alfresco')
 export class AlfrescoController {
-  constructor(private readonly alfrescoService: AlfrescoService) {}
+  constructor(
+    private readonly alfrescoService: AlfrescoService,
+    private readonly nodeAccess: NodeAccessPolicyRegistry,
+  ) {}
 
   @Get('health')
   @ApiOperation({ summary: 'Verificar conectividad con el repositorio Alfresco' })
@@ -105,7 +109,7 @@ export class AlfrescoController {
     @Query() query: SearchNodesQueryDto,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<AlfrescoNodeList> {
-    let effectiveQuery = query.query.trim();
+    let scope: string | undefined;
 
     if (!this.alfrescoService.isAppAdmin(user)) {
       const userSites = await this.alfrescoService.listUserSites(user.username);
@@ -126,14 +130,14 @@ export class AlfrescoController {
         };
       }
 
-      const scopeClause = docLibIds
+      scope = docLibIds
         .map((id) => `ANCESTOR:'workspace://SpacesStore/${id}'`)
         .join(' OR ');
-      effectiveQuery = `(${effectiveQuery}) AND (${scopeClause})`;
     }
 
     return this.alfrescoService.searchNodes({
-      query: effectiveQuery,
+      query: query.query,
+      filterQueries: scope ? [scope] : undefined,
       skipCount: query.skipCount,
       maxItems: query.maxItems,
     });
@@ -168,7 +172,6 @@ export class AlfrescoController {
     return this.alfrescoService.listChildren(nodeId, {
       skipCount: query.skipCount,
       maxItems: query.maxItems,
-      relativePath: query.relativePath,
       where: query.where,
     });
   }
@@ -198,11 +201,9 @@ export class AlfrescoController {
         file: { type: 'string', format: 'binary' },
         parentId: { type: 'string' },
         name: { type: 'string' },
-        relativePath: { type: 'string' },
         title: { type: 'string' },
         description: { type: 'string' },
         autoRename: { type: 'boolean' },
-        overwrite: { type: 'boolean' },
         majorVersion: { type: 'boolean' },
         comment: { type: 'string' },
       },
@@ -232,11 +233,9 @@ export class AlfrescoController {
       mimeType: file.mimetype,
       parentId: dto.parentId,
       name: dto.name,
-      relativePath: dto.relativePath,
       title: dto.title,
       description: dto.description,
       autoRename: dto.autoRename,
-      overwrite: dto.overwrite,
       majorVersion: dto.majorVersion,
       comment: dto.comment,
     });
@@ -252,6 +251,11 @@ export class AlfrescoController {
   ): Promise<StreamableFile> {
     await this.alfrescoService.assertUserNodePermission(nodeId, user, 'read');
     const attachment = query.attachment ?? true;
+    await this.nodeAccess.assert(
+      nodeId,
+      user,
+      attachment ? 'download' : 'preview',
+    );
     const downloaded = await this.alfrescoService.downloadContent(
       nodeId,
       attachment,
@@ -289,6 +293,7 @@ export class AlfrescoController {
     }
 
     await this.alfrescoService.assertUserNodePermission(nodeId, user, 'edit');
+    await this.nodeAccess.assert(nodeId, user, 'edit');
 
     return this.alfrescoService.updateContent(nodeId, file.buffer, {
       mimeType: file.mimetype,
@@ -306,6 +311,7 @@ export class AlfrescoController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<AlfrescoVersionList> {
     await this.alfrescoService.assertUserNodePermission(nodeId, user, 'read');
+    await this.nodeAccess.assert(nodeId, user, 'history');
     return this.alfrescoService.listVersions(nodeId);
   }
 
@@ -318,6 +324,7 @@ export class AlfrescoController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<AlfrescoNode> {
     await this.alfrescoService.assertUserNodePermission(nodeId, user, 'edit');
+    await this.nodeAccess.assert(nodeId, user, 'edit');
     return this.alfrescoService.updateNode(nodeId, dto);
   }
 
@@ -333,6 +340,7 @@ export class AlfrescoController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<void> {
     await this.alfrescoService.assertUserNodePermission(nodeId, user, 'delete');
+    await this.nodeAccess.assert(nodeId, user, 'delete');
     return this.alfrescoService.deleteNode(nodeId, query.permanent ?? false);
   }
 }

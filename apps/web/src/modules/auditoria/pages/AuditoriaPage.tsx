@@ -37,7 +37,7 @@ import {
 import { getApiErrorMessage } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useMiAccesoQuery } from "@/modules/seguridad";
+import { useMiAccesoQuery } from "@/modules/seguridad/hooks/useAcceso";
 import { AuditoriaDetailSheet } from "../components/AuditoriaDetailSheet";
 import {
   AUDITORIA_RECURSO_TIPOS,

@@ -1,4 +1,8 @@
-import { Injectable, Optional } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Optional,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
@@ -10,6 +14,12 @@ import {
 import { AuditoriaService } from '../../auditoria';
 import type { UpsertParametroRepositorioDto } from '../dto/parametros-repositorio.dto';
 import { CatParametroRepositorio } from '../entities/cat-parametro-repositorio.entity';
+
+export interface FormatoRevision {
+  prefijo: string;
+  digitos: number;
+  inicial: string;
+}
 
 @Injectable()
 export class ParametrosRepositorioService {
@@ -31,6 +41,23 @@ export class ParametrosRepositorioService {
       where: { clave: clave.trim().toUpperCase(), activo: true },
     });
     return item?.valor?.trim() || fallback;
+  }
+
+  /** Parámetros sin valor por defecto en código: deben existir en el catálogo. */
+  async getRequerido(clave: string): Promise<string> {
+    const valor = await this.getValor(clave, '');
+    if (!valor) {
+      throw new InternalServerErrorException(
+        `Falta configurar el parámetro "${clave}" en el repositorio.`,
+      );
+    }
+    return valor;
+  }
+
+  async getFormatoRevision(): Promise<FormatoRevision> {
+    const prefijo = await this.getRequerido('REVISION_PREFIJO');
+    const digitos = await this.getNumero('REVISION_DIGITOS', 2);
+    return { prefijo, digitos, inicial: `${prefijo}${'0'.repeat(digitos)}` };
   }
 
   async getNumero(clave: string, fallback: number): Promise<number> {

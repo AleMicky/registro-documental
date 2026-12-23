@@ -29,6 +29,14 @@ describe('Validación Integral Piloto GPP (Paso 13)', () => {
         };
         return map[clave] ?? fallback;
       }),
+      getRequerido: vi.fn(async (clave: string) =>
+        clave === 'INSTITUCION_PREFIJO' ? 'EC' : 'RV',
+      ),
+      getFormatoRevision: vi.fn(async () => ({
+        prefijo: 'RV',
+        digitos: 2,
+        inicial: 'RV00',
+      })),
       getNumero: vi.fn(async (clave: string, fallback: number) =>
         clave === 'DOCUMENTO_CORRELATIVO_DIGITOS' ? 3 : fallback,
       ),

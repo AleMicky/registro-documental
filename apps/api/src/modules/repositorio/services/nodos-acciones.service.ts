@@ -33,7 +33,7 @@ export class NodosAccionesService {
   async moveNode(
     nodeId: string,
     dto: MoveOrCopyNodeDto,
-    actor = 'admin',
+    actor: string,
   ): Promise<AlfrescoNode> {
     const moved = await this.alfrescoService.moveNode(
       nodeId,
@@ -54,7 +54,7 @@ export class NodosAccionesService {
   async copyNode(
     nodeId: string,
     dto: MoveOrCopyNodeDto,
-    actor = 'admin',
+    actor: string,
   ): Promise<AlfrescoNode> {
     const copied = await this.nodesExtended.copyNode(
       nodeId,
@@ -75,7 +75,7 @@ export class NodosAccionesService {
   async lockNode(
     nodeId: string,
     dto: LockNodeDto,
-    actor = 'admin',
+    actor: string,
   ): Promise<AlfrescoNode> {
     const locked = await this.nodesExtended.lockNode(nodeId, dto);
     await this.auditoriaService?.registrar({
@@ -89,7 +89,7 @@ export class NodosAccionesService {
     return locked;
   }
 
-  async unlockNode(nodeId: string, actor = 'admin'): Promise<AlfrescoNode> {
+  async unlockNode(nodeId: string, actor: string): Promise<AlfrescoNode> {
     const unlocked = await this.nodesExtended.unlockNode(nodeId);
     await this.auditoriaService?.registrar({
       usuario: actor,
@@ -121,7 +121,7 @@ export class NodosAccionesService {
     nodeId: string,
     versionId: string,
     dto: RevertVersionDto,
-    actor = 'admin',
+    actor: string,
   ): Promise<AlfrescoVersion> {
     const reverted = await this.nodesExtended.revertVersion(
       nodeId,
@@ -142,7 +142,7 @@ export class NodosAccionesService {
   async deleteVersion(
     nodeId: string,
     versionId: string,
-    actor = 'admin',
+    actor: string,
   ): Promise<void> {
     await this.nodesExtended.deleteVersion(nodeId, versionId);
     await this.auditoriaService?.registrar({

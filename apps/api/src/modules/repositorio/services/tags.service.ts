@@ -24,7 +24,7 @@ export class TagsService {
   async updateTag(
     tagId: string,
     dto: TagPayloadDto,
-    actor = 'admin',
+    actor: string,
   ): Promise<AlfrescoTag> {
     const updated = await this.collaboration.updateTag(tagId, dto.tag);
     await this.auditoriaService?.registrar({

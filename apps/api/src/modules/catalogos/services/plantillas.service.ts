@@ -40,7 +40,7 @@ export class PlantillasService {
 
   async createPlantilla(
     dto: CreatePlantillaDto,
-    actor = 'admin',
+    actor: string,
   ): Promise<CatPlantillaCarpeta> {
     const nombre = dto.nombre.trim();
     const existing = await this.plantillaRepo.findOne({ where: { nombre } });
@@ -72,7 +72,7 @@ export class PlantillasService {
   async updatePlantilla(
     id: string,
     dto: UpdatePlantillaDto,
-    actor = 'admin',
+    actor: string,
   ): Promise<CatPlantillaCarpeta> {
     const plantilla = await this.plantillaRepo.findOne({ where: { id } });
     if (!plantilla) {
@@ -117,7 +117,7 @@ export class PlantillasService {
     return saved;
   }
 
-  async deletePlantilla(id: string, actor = 'admin'): Promise<void> {
+  async deletePlantilla(id: string, actor: string): Promise<void> {
     const plantilla = await this.plantillaRepo.findOne({ where: { id } });
     if (!plantilla) {
       throw new NotFoundException(
@@ -137,7 +137,7 @@ export class PlantillasService {
   async applyPlantilla(
     id: string,
     dto: ApplyPlantillaDto,
-    actor = 'admin',
+    actor: string,
   ): Promise<ApplyPlantillaResult> {
     const plantilla = await this.plantillaRepo.findOne({ where: { id } });
     if (!plantilla) {
