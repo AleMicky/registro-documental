@@ -1,16 +1,11 @@
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import type {
-  CatEsquemaCodificacion,
-  SegmentoCodificacion,
-} from '../../catalogos/entities/cat-esquema-codificacion.entity';
+import type { CatEsquemaCodificacion } from '../../catalogos/entities/cat-esquema-codificacion.entity';
 import { EsquemaCodificacionService } from '../../catalogos/services/esquema-codificacion.service';
 import { CarpetaMetadatosService, SitioConfigService } from '../../repositorio';
 import type { SitioConfig } from '../../repositorio';
-import type {
-  PreviewCodigoDinamicoResponse,
-  SegmentoResueltoItem,
-} from '../dto/codificacion.dto';
+import type { PreviewCodigoDinamicoResponse } from '../dto/codificacion.dto';
+import { buildResponse, evaluateInputs } from '../utils/codificacion-segmentos';
 
 export interface CodificacionContextOptions {
   folderId?: string;
@@ -22,17 +17,6 @@ function extractSiteIdFromPath(path?: string | null): string | undefined {
   if (!path) return undefined;
   const match = path.match(/\/Sites\/([^/]+)/i);
   return match?.[1]?.trim() || undefined;
-}
-
-function normalizeCodeToken(raw: unknown): string {
-  if (raw === undefined || raw === null) return '';
-  return String(raw)
-    .trim()
-    .toUpperCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/[^A-Z0-9-]/g, '');
 }
 
 @Injectable()
@@ -136,7 +120,7 @@ export class CodificacionDinamicaService {
       );
     }
 
-    const { claveCorrelativo, faltantes } = this.evaluateInputs(
+    const { claveCorrelativo, faltantes } = evaluateInputs(
       esquema,
       valores,
       options.folderId,
@@ -145,7 +129,9 @@ export class CodificacionDinamicaService {
 
     let lastNum = 0;
     if (this.dataSource && faltantes.length === 0) {
-      const rows = await this.dataSource.query<Array<{ ultimo_numero: number }>>(
+      const rows = await this.dataSource.query<
+        Array<{ ultimo_numero: number }>
+      >(
         `SELECT ultimo_numero
          FROM correlativos_dinamicos
          WHERE esquema_id = $1 AND clave_compuesta = $2`,
@@ -159,7 +145,7 @@ export class CodificacionDinamicaService {
         ? String(lastNum + 1).padStart(esquema.digitosCorrelativo, '0')
         : 'N'.repeat(esquema.digitosCorrelativo);
 
-    return this.buildResponse(
+    return buildResponse(
       esquema,
       valores,
       correlativo,
@@ -179,7 +165,7 @@ export class CodificacionDinamicaService {
       );
     }
 
-    const { claveCorrelativo, faltantes } = this.evaluateInputs(
+    const { claveCorrelativo, faltantes } = evaluateInputs(
       esquema,
       valores,
       options.folderId,
@@ -217,140 +203,6 @@ export class CodificacionDinamicaService {
       esquema.digitosCorrelativo,
       '0',
     );
-    return this.buildResponse(
-      esquema,
-      valores,
-      correlativo,
-      claveCorrelativo,
-      [],
-    );
-  }
-
-  private evaluateInputs(
-    esquema: CatEsquemaCodificacion,
-    valores: Record<string, unknown>,
-    folderId?: string,
-    siteScopeId?: string,
-  ): { claveCorrelativo: string; faltantes: string[] } {
-    const sorted = [...esquema.segmentos].sort((a, b) => a.orden - b.orden);
-    const keyParts: string[] = [];
-    const faltantes: string[] = [];
-
-    if (siteScopeId) {
-      keyParts.push(`SITE:${siteScopeId.trim().toUpperCase()}`);
-    }
-    if (esquema.correlativoPorCarpeta && folderId) {
-      keyParts.push(`FOLDER:${folderId.trim()}`);
-    }
-
-    for (const seg of sorted) {
-      if (seg.tipo === 'METADATO') {
-        const token = seg.campoClave
-          ? normalizeCodeToken(valores[seg.campoClave])
-          : '';
-        if (!token && seg.obligatorio) {
-          faltantes.push(seg.etiqueta);
-        }
-        if (seg.usaEnCorrelativo) {
-          keyParts.push(token || '_');
-        }
-      }
-    }
-
-    return {
-      claveCorrelativo: keyParts.length > 0 ? keyParts.join('|') : 'GLOBAL',
-      faltantes,
-    };
-  }
-
-  private buildResponse(
-    esquema: CatEsquemaCodificacion,
-    valores: Record<string, unknown>,
-    correlativo: string,
-    claveCorrelativo: string,
-    faltantes: string[],
-  ): PreviewCodigoDinamicoResponse {
-    const sorted = [...esquema.segmentos].sort((a, b) => a.orden - b.orden);
-    const revision = `${esquema.prefijoRevision}${'0'.repeat(esquema.digitosRevision)}`;
-    const segmentosResueltos: SegmentoResueltoItem[] = [];
-    const baseParts: string[] = [];
-    const fullParts: string[] = [];
-
-    for (const seg of sorted) {
-      if (seg.tipo === 'PREFIJO_FIJO') {
-        const val = normalizeCodeToken(seg.valorFijo) || 'PRE';
-        segmentosResueltos.push({
-          orden: seg.orden,
-          tipo: seg.tipo,
-          etiqueta: seg.etiqueta,
-          campoClave: null,
-          valor: val,
-          completo: true,
-          obligatorio: true,
-          usaEnCorrelativo: false,
-        });
-        baseParts.push(val);
-        fullParts.push(val);
-      } else if (seg.tipo === 'METADATO') {
-        const token = seg.campoClave
-          ? normalizeCodeToken(valores[seg.campoClave])
-          : '';
-        const placeholder = seg.campoClave?.toUpperCase().slice(0, 6) || 'CAMPO';
-        segmentosResueltos.push({
-          orden: seg.orden,
-          tipo: seg.tipo,
-          etiqueta: seg.etiqueta,
-          campoClave: seg.campoClave ?? null,
-          valor: token || placeholder,
-          completo: Boolean(token),
-          obligatorio: seg.obligatorio,
-          usaEnCorrelativo: seg.usaEnCorrelativo,
-        });
-        if (token || seg.obligatorio) {
-          baseParts.push(token || placeholder);
-          fullParts.push(token || placeholder);
-        }
-      } else if (seg.tipo === 'CORRELATIVO') {
-        segmentosResueltos.push({
-          orden: seg.orden,
-          tipo: seg.tipo,
-          etiqueta: seg.etiqueta,
-          campoClave: null,
-          valor: correlativo,
-          completo: faltantes.length === 0,
-          obligatorio: true,
-          usaEnCorrelativo: false,
-        });
-        baseParts.push(correlativo);
-        fullParts.push(correlativo);
-      } else if (seg.tipo === 'REVISION') {
-        segmentosResueltos.push({
-          orden: seg.orden,
-          tipo: seg.tipo,
-          etiqueta: seg.etiqueta,
-          campoClave: null,
-          valor: revision,
-          completo: true,
-          obligatorio: true,
-          usaEnCorrelativo: false,
-        });
-        fullParts.push(revision);
-      }
-    }
-
-    return {
-      esquemaId: esquema.id,
-      esquemaNombre: esquema.nombre,
-      correlativoPorCarpeta: Boolean(esquema.correlativoPorCarpeta),
-      separador: esquema.separador,
-      codigoBase: baseParts.join(esquema.separador),
-      revision,
-      codigoCompleto: fullParts.join(esquema.separador),
-      correlativo,
-      claveCorrelativo,
-      segmentosResueltos,
-      faltantes,
-      listoParaGenerar: faltantes.length === 0,
-    };
+    return buildResponse(esquema, valores, correlativo, claveCorrelativo, []);
   }
 }

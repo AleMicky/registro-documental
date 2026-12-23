@@ -1,41 +1,10 @@
-import {
-  Check,
-  ChevronsUpDown,
-  Search,
-  User,
-  Users,
-  X,
-} from "lucide-react";
+import { Check, ChevronsUpDown, Search, User, Users, X } from "lucide-react";
 import { Popover as PopoverPrimitive } from "radix-ui";
-import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { type AuthorityAutocompleteProps } from "@/modules/repositorio/components/authority-autocomplete/AuthorityAutocomplete.shared";
+import { useAuthorityAutocompleteModel } from "@/modules/repositorio/hooks/authority-autocomplete/useAuthorityAutocompleteModel";
 
-export interface AuthorityAutocompleteOption {
-  value: string;
-  label: string;
-  subtitle?: string;
-  keywords?: string;
-  badge?: string;
-}
-
-interface AuthorityAutocompleteProps {
-  kind: "group" | "user";
-  options: AuthorityAutocompleteOption[];
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  searchPlaceholder?: string;
-  emptyMessage?: string;
-  disabled?: boolean;
-  className?: string;
-}
-
-function normalizeText(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-}
+export { type AuthorityAutocompleteOption } from "@/modules/repositorio/components/authority-autocomplete/AuthorityAutocomplete.shared";
 
 export function AuthorityAutocomplete({
   kind,
@@ -48,105 +17,34 @@ export function AuthorityAutocomplete({
   disabled = false,
   className,
 }: AuthorityAutocompleteProps) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [highlightedIndex, setHighlightedIndex] = useState(0);
-
-  const inputRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-
-  const selectedOption = useMemo(
-    () => options.find((opt) => opt.value === value) ?? null,
-    [options, value],
-  );
-
-  const filteredOptions = useMemo(() => {
-    const clean = normalizeText(query.trim());
-    if (!clean) return options;
-    const tokens = clean.split(/\s+/).filter(Boolean);
-    return options.filter((opt) => {
-      const haystack = normalizeText(
-        `${opt.label} ${opt.subtitle ?? ""} ${opt.value} ${opt.keywords ?? ""}`,
-      );
-      return tokens.every((token) => haystack.includes(token));
-    });
-  }, [options, query]);
-
-  const effectiveHighlightedIndex =
-    filteredOptions.length === 0
-      ? -1
-      : Math.min(highlightedIndex, filteredOptions.length - 1);
-
-  useEffect(() => {
-    if (!open) return;
-    const raf = requestAnimationFrame(() => {
-      inputRef.current?.focus();
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [open]);
-
-  useEffect(() => {
-    if (!open || effectiveHighlightedIndex < 0) return;
-    const container = listRef.current;
-    const item = container?.querySelector<HTMLElement>(
-      `[data-option-index="${effectiveHighlightedIndex}"]`,
-    );
-    item?.scrollIntoView({ block: "nearest" });
-  }, [effectiveHighlightedIndex, open]);
-
-  const handleOpenChange = (nextOpen: boolean) => {
-    setOpen(nextOpen);
-    if (nextOpen) {
-      setQuery("");
-      const idx = options.findIndex((o) => o.value === value);
-      setHighlightedIndex(idx >= 0 ? idx : 0);
-    }
-  };
-
-  const handleSelect = (nextValue: string) => {
-    onChange(nextValue);
-    setOpen(false);
-    setQuery("");
-  };
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      if (filteredOptions.length === 0) return;
-      setHighlightedIndex((prev) => (prev + 1) % filteredOptions.length);
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      if (filteredOptions.length === 0) return;
-      setHighlightedIndex((prev) =>
-        prev <= 0 ? filteredOptions.length - 1 : prev - 1,
-      );
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      const target = filteredOptions[effectiveHighlightedIndex];
-      if (target) {
-        handleSelect(target.value);
-      }
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      setOpen(false);
-    }
-  };
-
-  const resolvedPlaceholder =
-    placeholder ??
-    (kind === "group" ? "Buscar o elegir grupo..." : "Buscar o elegir usuario...");
-
-  const resolvedSearchPlaceholder =
-    searchPlaceholder ??
-    (kind === "group"
-      ? "Escribe nombre o ID de grupo..."
-      : "Escribe nombre, @usuario o correo...");
-
-  const resolvedEmptyMessage =
-    emptyMessage ??
-    (kind === "group"
-      ? "No se encontraron grupos."
-      : "No se encontraron usuarios.");
+  const m0 = useAuthorityAutocompleteModel({
+    kind,
+    options,
+    value,
+    onChange,
+    placeholder,
+    searchPlaceholder,
+    emptyMessage,
+    disabled,
+    className,
+  });
+  const {
+    open,
+    query,
+    setQuery,
+    setHighlightedIndex,
+    inputRef,
+    listRef,
+    selectedOption,
+    filteredOptions,
+    effectiveHighlightedIndex,
+    handleOpenChange,
+    handleSelect,
+    handleKeyDown,
+    resolvedPlaceholder,
+    resolvedSearchPlaceholder,
+    resolvedEmptyMessage,
+  } = m0;
 
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={handleOpenChange}>

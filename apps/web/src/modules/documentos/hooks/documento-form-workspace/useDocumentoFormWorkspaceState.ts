@@ -1,0 +1,257 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import {
+  useCamposDocumentoQuery,
+  useTiposDocumentalesQuery,
+} from "@/modules/catalogos";
+import { useCarpetaMetadatosEfectivaQuery } from "@/modules/repositorio";
+import { applyFolderDefaultsToForm } from "@/modules/documentos/components/form/carpeta-defaults.util";
+import { type PreviewDocumentTarget } from "@/modules/documentos/components/DocumentoPreviewDialog";
+import {
+  type ChecklistItem,
+  getFormPageMeta,
+  type LinkedFileInfo,
+  NONE_VALUE,
+} from "@/modules/documentos/components/form";
+import {
+  useCatalogarDocumentoMutation,
+  useCreateDocumentoMutation,
+  useUpdateDocumentoMutation,
+} from "@/modules/documentos/hooks";
+import {
+  type DocumentoFichaFormValues,
+  documentoFichaSchema,
+} from "@/modules/documentos/schemas";
+import { type DocumentoFormWorkspaceProps } from "@/modules/documentos/components/documento-form-page/DocumentoFormWorkspaceProps";
+
+export function useDocumentoFormWorkspaceState({
+  mode,
+  documento,
+  catalogItem,
+  catalogNodeId,
+  targetFolder,
+  defaultExpedienteId,
+  expedientes,
+}: DocumentoFormWorkspaceProps) {
+  const isCreate = mode === "create";
+  const isEdit = mode === "edit";
+  const isCatalog = mode === "catalog";
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [previewTarget, setPreviewTarget] =
+    useState<PreviewDocumentTarget | null>(null);
+  const createMutation = useCreateDocumentoMutation();
+  const updateMutation = useUpdateDocumentoMutation();
+  const catalogarMutation = useCatalogarDocumentoMutation();
+  const isSubmitting =
+    createMutation.isPending ||
+    updateMutation.isPending ||
+    catalogarMutation.isPending;
+  const folderMetaQuery = useCarpetaMetadatosEfectivaQuery(
+    targetFolder?.folderId ?? null,
+    (isCreate || isCatalog) && Boolean(targetFolder?.folderId),
+  );
+  const resolvedSiteId = useMemo(() => {
+    const rawPath =
+      folderMetaQuery.data?.alfrescoPath ?? documento?.alfrescoPath ?? "";
+    const match = rawPath.match(/\/Sites\/([^/]+)/i);
+    return match?.[1]?.trim() || undefined;
+  }, [folderMetaQuery.data?.alfrescoPath, documento?.alfrescoPath]);
+  const tiposQuery = useTiposDocumentalesQuery(true, true, resolvedSiteId);
+  const catalogTipos = useMemo(() => tiposQuery.data ?? [], [tiposQuery.data]);
+  const camposDocQuery = useCamposDocumentoQuery(true, true, "DOCUMENTO");
+  const dynamicCamposDoc = useMemo(
+    () => (camposDocQuery.data ?? []).filter((c) => !c.esSistema),
+    [camposDocQuery.data],
+  );
+  const appliedFolderConfigIdRef = useRef<string | null>(null);
+  const initialTitle = isEdit
+    ? (documento?.titulo ?? "")
+    : isCatalog
+      ? (catalogItem?.nombreArchivo.replace(/\.[^.]+$/, "") ?? "")
+      : "";
+  const form = useForm<DocumentoFichaFormValues>({
+    resolver: zodResolver(documentoFichaSchema),
+    defaultValues: {
+      titulo: initialTitle,
+      codigo: documento?.codigo ?? "",
+      codigoOrigen: documento?.codigoOrigen ?? "",
+      tipoDocumental: documento?.tipoDocumental ?? NONE_VALUE,
+      especialidadCodigo: documento?.especialidadCodigo ?? NONE_VALUE,
+      etapaCodigo: documento?.etapaCodigo ?? NONE_VALUE,
+      confidencialidad: documento?.confidencialidad ?? "INTERNA",
+      estado: documento?.estado ?? "ACTIVO",
+      expedienteId: targetFolder
+        ? NONE_VALUE
+        : (documento?.expedienteId ?? (defaultExpedienteId || NONE_VALUE)),
+      descripcion: documento?.descripcion ?? "",
+      fechaDocumento: documento?.fechaDocumento ?? "",
+      fechaNoIdentificada: documento?.fechaNoIdentificada ?? false,
+      responsable: documento?.responsable ?? "",
+      elaboro: documento?.elaboro ?? "",
+      revisoTexto: (documento?.reviso ?? []).join(", "),
+      aprobo: documento?.aprobo ?? "",
+      evidenciaAprobacion: documento?.evidenciaAprobacion ?? "",
+      palabrasClave: documento?.palabrasClave ?? [],
+      proyectosRelacionadosTexto: (documento?.proyectosRelacionados ?? []).join(
+        ", ",
+      ),
+      metadatosExtra: Object.fromEntries(
+        Object.entries(documento?.metadatosExtra ?? {}).map(([k, v]) => [
+          k,
+          typeof v === "string"
+            ? v
+            : Array.isArray(v)
+              ? v.join(", ")
+              : v != null
+                ? String(v)
+                : "",
+        ]),
+      ),
+    },
+  });
+  const watchedTitulo = useWatch({ control: form.control, name: "titulo" });
+  useEffect(() => {
+    const cfg = folderMetaQuery.data;
+    if (!cfg || appliedFolderConfigIdRef.current === cfg.id) return;
+    appliedFolderConfigIdRef.current = cfg.id;
+    applyFolderDefaultsToForm(form, cfg);
+  }, [folderMetaQuery.data, form]);
+  const watchedCodigo = useWatch({ control: form.control, name: "codigo" });
+  const watchedTipo = useWatch({
+    control: form.control,
+    name: "tipoDocumental",
+  });
+  const watchedEtapa = useWatch({ control: form.control, name: "etapaCodigo" });
+  const watchedEspecialidad = useWatch({
+    control: form.control,
+    name: "especialidadCodigo",
+  });
+  const watchedConfidencialidad = useWatch({
+    control: form.control,
+    name: "confidencialidad",
+  });
+  const watchedEstado = useWatch({ control: form.control, name: "estado" });
+  const watchedExpedienteId = useWatch({
+    control: form.control,
+    name: "expedienteId",
+  });
+  const watchedResponsable = useWatch({
+    control: form.control,
+    name: "responsable",
+  });
+  const watchedMetadatosExtra = useWatch({
+    control: form.control,
+    name: "metadatosExtra",
+  });
+  const watchedDescripcion = useWatch({
+    control: form.control,
+    name: "descripcion",
+  });
+  const activeTipoCodigo =
+    watchedTipo && watchedTipo !== NONE_VALUE ? watchedTipo : undefined;
+  const selectedCatalogTipo = useMemo(
+    () =>
+      activeTipoCodigo
+        ? (catalogTipos.find((t) => t.codigo === activeTipoCodigo) ?? null)
+        : null,
+    [activeTipoCodigo, catalogTipos],
+  );
+  const selectedExpediente = useMemo(
+    () =>
+      watchedExpedienteId && watchedExpedienteId !== NONE_VALUE
+        ? (expedientes.find((e) => e.id === watchedExpedienteId) ?? null)
+        : null,
+    [expedientes, watchedExpedienteId],
+  );
+  const linkedFile: LinkedFileInfo = {
+    nodeId: isEdit
+      ? (documento?.alfrescoNodeId ?? null)
+      : (catalogItem?.alfrescoNodeId ?? catalogNodeId),
+    fileName: isEdit ? documento?.nombreArchivo : catalogItem?.nombreArchivo,
+    mimeType: isEdit ? documento?.mimeType : catalogItem?.mimeType,
+    sizeBytes: isEdit ? documento?.tamanoBytes : catalogItem?.tamanoBytes,
+    versionLabel: isEdit ? documento?.versionLabel : catalogItem?.versionLabel,
+    path: isEdit
+      ? documento?.alfrescoPath
+      : (catalogItem?.alfrescoPath ?? targetFolder?.displayPath),
+  };
+  const pageMeta = getFormPageMeta(mode, documento);
+  const checklist = useMemo<ChecklistItem[]>(() => {
+    const items: ChecklistItem[] = [];
+    if (isCreate) {
+      items.push({
+        id: "doc-file-dropzone",
+        label: "Archivo adjunto",
+        done: Boolean(selectedFile),
+      });
+    }
+    items.push({
+      id: "doc-titulo",
+      label: "Título documental",
+      done: Boolean(watchedTitulo?.trim()),
+    });
+    return items;
+  }, [isCreate, selectedFile, watchedTitulo]);
+  const handleSelectFile = (file: File | null) => {
+    setSelectedFile(file);
+    setFileError(null);
+    if (file && !form.getValues("titulo").trim()) {
+      form.setValue("titulo", file.name.replace(/\.[^.]+$/, ""), {
+        shouldValidate: true,
+      });
+    }
+  };
+  const handleOpenPreview = () => {
+    if (!linkedFile.nodeId) return;
+    setPreviewTarget({
+      nodeId: linkedFile.nodeId,
+      fileName: linkedFile.fileName ?? "documento",
+      title: watchedTitulo?.trim() || linkedFile.fileName || "Vista previa",
+      mimeType: linkedFile.mimeType ?? undefined,
+      shareUrl: catalogItem?.shareUrl,
+      tipoDocumental: activeTipoCodigo,
+    });
+  };
+
+  return {
+    isCreate,
+    isEdit,
+    isCatalog,
+    selectedFile,
+    fileError,
+    setFileError,
+    submitError,
+    setSubmitError,
+    previewTarget,
+    setPreviewTarget,
+    createMutation,
+    updateMutation,
+    catalogarMutation,
+    isSubmitting,
+    folderMetaQuery,
+    resolvedSiteId,
+    catalogTipos,
+    camposDocQuery,
+    dynamicCamposDoc,
+    form,
+    watchedCodigo,
+    watchedEtapa,
+    watchedEspecialidad,
+    watchedConfidencialidad,
+    watchedEstado,
+    watchedResponsable,
+    watchedMetadatosExtra,
+    watchedDescripcion,
+    activeTipoCodigo,
+    selectedCatalogTipo,
+    selectedExpediente,
+    linkedFile,
+    pageMeta,
+    checklist,
+    handleSelectFile,
+    handleOpenPreview,
+  };
+}

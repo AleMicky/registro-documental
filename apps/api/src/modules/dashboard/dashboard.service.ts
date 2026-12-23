@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, SelectQueryBuilder } from 'typeorm';
 import { AlfrescoService } from '../../integrations/alfresco';
 import { AuditoriaService, type AuditoriaLog } from '../auditoria';
 import type { AuthenticatedUser } from '../auth';
@@ -9,6 +9,7 @@ import {
   DocumentoConfidencialidad,
   DocumentoEstado,
 } from '../documentos/entities/documento.entity';
+import { DocumentosAccessService } from '../documentos/services/documentos-access.service';
 import {
   Expediente,
   ExpedienteEstado,
@@ -53,17 +54,20 @@ export class DashboardService {
     private readonly documentoRepo: Repository<Documento>,
     private readonly alfrescoService: AlfrescoService,
     private readonly auditoriaService: AuditoriaService,
+    private readonly accessService: DocumentosAccessService,
   ) {}
 
   async getResumen(user: AuthenticatedUser): Promise<DashboardResumenResponse> {
     const isAdmin = this.alfrescoService.isAppAdmin(user);
     const userSites = isAdmin
       ? []
-      : await this.alfrescoService
-          .listUserSites(user.username)
-          .catch(() => []);
+      : await this.alfrescoService.listUserSites(user.username).catch(() => []);
 
-    const applyScope = <T extends { andWhere: (sql: string, params?: Record<string, unknown>) => T }>(
+    const applyScope = <
+      T extends {
+        andWhere: (sql: string, params?: Record<string, unknown>) => T;
+      },
+    >(
       qb: T,
       alias: string,
     ): T => {
@@ -90,6 +94,17 @@ export class DashboardService {
       return qb;
     };
 
+    const restringidos = this.accessService.canReadReservada(user)
+      ? []
+      : await this.accessService.getNivelesRestringidos();
+    const soloVisibles = (qb: SelectQueryBuilder<Documento>) =>
+      restringidos.length === 0
+        ? qb
+        : qb.andWhere(
+            '(documento.confidencialidad IS NULL OR documento.confidencialidad NOT IN (:...restringidos) OR documento.creadoPor = :propietario)',
+            { restringidos, propietario: user.username },
+          );
+
     const [
       expEstadoRows,
       docTotalsRaw,
@@ -115,7 +130,10 @@ export class DashboardService {
             `COUNT(*) FILTER (WHERE documento.estado = '${DocumentoEstado.ACTIVO}')::int`,
             'activos',
           )
-          .addSelect('COALESCE(SUM(documento.tamanoBytes), 0)::bigint', 'bytes'),
+          .addSelect(
+            'COALESCE(SUM(documento.tamanoBytes), 0)::bigint',
+            'bytes',
+          ),
         'documento',
       ).getRawOne<{ total: number; activos: number; bytes: string }>(),
 
@@ -147,12 +165,14 @@ export class DashboardService {
         'documento',
       ).getRawMany<{ key: string; count: number }>(),
 
-      applyScope(
-        this.documentoRepo
-          .createQueryBuilder('documento')
-          .orderBy('documento.createdAt', 'DESC')
-          .take(8),
-        'documento',
+      soloVisibles(
+        applyScope(
+          this.documentoRepo
+            .createQueryBuilder('documento')
+            .orderBy('documento.createdAt', 'DESC')
+            .take(8),
+          'documento',
+        ),
       ).getMany(),
 
       isAdmin ? this.auditoriaService.findRecent(8) : Promise.resolve([]),

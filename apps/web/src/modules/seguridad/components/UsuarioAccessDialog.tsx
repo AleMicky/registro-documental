@@ -1,7 +1,5 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Shield, Users } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { Controller } from "react-hook-form";
 import { ErrorAlert } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,31 +14,8 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
-import {
-  useSyncUsuarioGruposMutation,
-  useSyncUsuarioRolesMutation,
-  useUsuarioDetalleQuery,
-} from "../hooks/useUsuarios";
-import {
-  type UsuarioAccessFormValues,
-  usuarioAccessSchema,
-} from "../schemas/usuarios.schema";
-import type { SeguridadGrupo } from "../types/grupos.types";
-import type { SeguridadRol } from "../types/roles.types";
-import type { SeguridadUsuario } from "../types/usuarios.types";
-import { flattenGrupos } from "../utils/grupos.util";
-
-interface UsuarioAccessDialogProps {
-  usuario: SeguridadUsuario | null;
-  availableRoles: SeguridadRol[];
-  availableGrupos: SeguridadGrupo[];
-  onClose: () => void;
-}
-
-const DEFAULT_VALUES: UsuarioAccessFormValues = {
-  roles: [],
-  groupIds: [],
-};
+import { type UsuarioAccessDialogProps } from "@/modules/seguridad/components/usuario-access-dialog/UsuarioAccessDialog.shared";
+import { useUsuarioAccessDialogModel } from "@/modules/seguridad/hooks/usuario-access-dialog/useUsuarioAccessDialogModel";
 
 export function UsuarioAccessDialog({
   usuario,
@@ -48,88 +23,26 @@ export function UsuarioAccessDialog({
   availableGrupos,
   onClose,
 }: UsuarioAccessDialogProps) {
-  const detailQuery = useUsuarioDetalleQuery(usuario?.id ?? null);
-  const syncRolesMutation = useSyncUsuarioRolesMutation();
-  const syncGruposMutation = useSyncUsuarioGruposMutation();
-
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [savedNotice, setSavedNotice] = useState<string | null>(null);
-
-  const form = useForm<UsuarioAccessFormValues>({
-    resolver: zodResolver(usuarioAccessSchema),
-    defaultValues: DEFAULT_VALUES,
+  const m0 = useUsuarioAccessDialogModel({
+    usuario,
+    availableRoles,
+    availableGrupos,
+    onClose,
   });
-
-  const selectedRoles = useWatch({ control: form.control, name: "roles" });
-  const selectedGroupIds = useWatch({
-    control: form.control,
-    name: "groupIds",
-  });
-
-  const flatGrupos = useMemo(
-    () => flattenGrupos(availableGrupos),
-    [availableGrupos],
-  );
-
-  useEffect(() => {
-    if (!usuario) {
-      form.reset(DEFAULT_VALUES);
-      return;
-    }
-
-    if (detailQuery.data) {
-      form.reset({
-        roles: detailQuery.data.roles.map((r) => r.name),
-        groupIds: detailQuery.data.groups.map((g) => g.id),
-      });
-    }
-  }, [usuario, detailQuery.data, form]);
-
-  const handleClose = () => {
-    form.reset(DEFAULT_VALUES);
-    setErrorMessage(null);
-    setSavedNotice(null);
-    onClose();
-  };
-
-  const isSaving = syncRolesMutation.isPending || syncGruposMutation.isPending;
-
-  const handleSaveAll = async (values: UsuarioAccessFormValues) => {
-    if (!usuario) return;
-    setErrorMessage(null);
-    setSavedNotice(null);
-
-    try {
-      await syncRolesMutation.mutateAsync({
-        id: usuario.id,
-        roles: values.roles,
-      });
-      const updatedGroups = await syncGruposMutation.mutateAsync({
-        id: usuario.id,
-        groupIds: values.groupIds,
-      });
-      form.reset(values);
-      const alfrescoNote =
-        updatedGroups.alfrescoSynced === true
-          ? " y grupos sincronizados con Alfresco"
-          : updatedGroups.alfrescoSynced === false
-            ? " (no se pudo sincronizar membresías con Alfresco)"
-            : "";
-      setSavedNotice(
-        `Roles y grupos actualizados correctamente${alfrescoNote}.`,
-      );
-    } catch (error) {
-      setErrorMessage(getApiErrorMessage(error));
-    }
-  };
-
-  const inheritedRoles = useMemo(() => {
-    if (!detailQuery.data) return [];
-    const directSet = new Set(detailQuery.data.roles.map((r) => r.name));
-    return detailQuery.data.effectiveRoles.filter(
-      (r) => !directSet.has(r.name),
-    );
-  }, [detailQuery.data]);
+  const {
+    detailQuery,
+    errorMessage,
+    savedNotice,
+    setSavedNotice,
+    form,
+    selectedRoles,
+    selectedGroupIds,
+    flatGrupos,
+    handleClose,
+    isSaving,
+    handleSaveAll,
+    inheritedRoles,
+  } = m0;
 
   return (
     <Dialog
@@ -318,10 +231,7 @@ export function UsuarioAccessDialog({
             <Button type="button" variant="outline" onClick={handleClose}>
               Cerrar
             </Button>
-            <Button
-              type="submit"
-              disabled={isSaving || detailQuery.isLoading}
-            >
+            <Button type="submit" disabled={isSaving || detailQuery.isLoading}>
               {isSaving && <Loader2 className="mr-2 size-4 animate-spin" />}
               Guardar asignaciones
             </Button>

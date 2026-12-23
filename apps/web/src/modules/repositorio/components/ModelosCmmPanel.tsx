@@ -1,12 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Boxes,
-  CheckCircle2,
-  Loader2,
-  Plus,
-  Power,
-  Trash2,
-} from "lucide-react";
+import { Boxes, Loader2, Plus } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import {
@@ -41,11 +34,12 @@ import {
   useCreateCmmModelMutation,
   useDeleteCmmModelMutation,
   useUpdateCmmModelStatusMutation,
-} from "../hooks/useModelosCmm";
+} from "@/modules/repositorio/hooks/useModelosCmm";
 import {
   type CreateCmmModelFormValues,
   createCmmModelSchema,
-} from "../schemas/modelos-cmm.schema";
+} from "@/modules/repositorio/schemas/modelos-cmm.schema";
+import { ModelosCmmCardHeader } from "@/modules/repositorio/components/modelos-cmm-panel/ModelosCmmCardHeader";
 
 export function ModelosCmmPanel() {
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
@@ -110,7 +104,9 @@ export function ModelosCmmPanel() {
         <Card className="gap-0 border-border/80 py-0">
           <CardHeader className="flex flex-row items-center justify-between border-b border-border/70 px-4 py-3">
             <div>
-              <CardTitle className="text-sm font-semibold">Modelos CMM</CardTitle>
+              <CardTitle className="text-sm font-semibold">
+                Modelos CMM
+              </CardTitle>
               <CardDescription className="text-xs">
                 Modelos dinámicos de contenido en Alfresco.
               </CardDescription>
@@ -163,110 +159,13 @@ export function ModelosCmmPanel() {
           </CardContent>
         </Card>
 
-        <Card className="gap-0 border-border/80 py-0">
-          <CardHeader className="border-b border-border/70 px-4 py-3">
-            <CardTitle className="text-sm font-semibold">
-              {selectedModel ? `Detalle: ${selectedModel}` : "Inspector de Modelo"}
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Tipos, aspectos y propiedades declaradas en el modelo seleccionado.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-4">
-            {!selectedModel ? (
-              <EmptyState
-                icon={<Boxes />}
-                title="Selecciona un modelo"
-                description="Haz clic en un modelo CMM de la izquierda para inspeccionar sus tipos y aspectos."
-              />
-            ) : detailQuery.isLoading ? (
-              <Skeleton className="h-40 w-full rounded-lg" />
-            ) : detailQuery.isError ? (
-              <ErrorAlert message={getApiErrorMessage(detailQuery.error)} />
-            ) : detailQuery.data ? (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/20 p-3 text-xs">
-                  <div className="space-y-0.5">
-                    <p className="font-mono text-[11px]">
-                      Prefijo: <strong>{detailQuery.data.namespacePrefix}</strong> · URI:{" "}
-                      {detailQuery.data.namespaceUri}
-                    </p>
-                    {detailQuery.data.description && (
-                      <p className="text-muted-foreground">
-                        {detailQuery.data.description}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      disabled={statusMutation.isPending}
-                      onClick={() =>
-                        void handleToggleStatus(
-                          detailQuery.data!.name,
-                          detailQuery.data!.status,
-                        )
-                      }
-                    >
-                      {detailQuery.data.status === "ACTIVE" ? (
-                        <Power className="size-3" />
-                      ) : (
-                        <CheckCircle2 className="size-3" />
-                      )}
-                      {detailQuery.data.status === "ACTIVE"
-                        ? "Pasar a DRAFT"
-                        : "Activar modelo"}
-                    </Button>
-                    {detailQuery.data.status !== "ACTIVE" && (
-                      <Button
-                        size="xs"
-                        variant="destructive"
-                        onClick={() => setDeleteName(detailQuery.data!.name)}
-                      >
-                        <Trash2 className="size-3" />
-                        Eliminar
-                      </Button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <h4 className="text-xs font-semibold">
-                    Aspectos ({detailQuery.data.aspects.length})
-                  </h4>
-                  {detailQuery.data.aspects.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">Sin aspectos.</p>
-                  ) : (
-                    <div className="space-y-2">
-                      {detailQuery.data.aspects.map((asp) => (
-                        <div
-                          key={asp.name}
-                          className="rounded-lg border border-border/70 p-3 text-xs"
-                        >
-                          <p className="font-mono font-semibold">
-                            {asp.prefixedName ?? asp.name}
-                          </p>
-                          <div className="mt-1.5 flex flex-wrap gap-1.5">
-                            {asp.properties.map((p) => (
-                              <Badge
-                                key={p.name}
-                                variant="secondary"
-                                className="font-mono text-[10px]"
-                              >
-                                {p.prefixedName ?? p.name} ({p.dataType})
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
+        <ModelosCmmCardHeader
+          selectedModel={selectedModel}
+          detailQuery={detailQuery}
+          statusMutation={statusMutation}
+          handleToggleStatus={handleToggleStatus}
+          setDeleteName={setDeleteName}
+        />
       </div>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

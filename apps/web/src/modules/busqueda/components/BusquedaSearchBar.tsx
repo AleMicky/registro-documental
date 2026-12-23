@@ -1,5 +1,5 @@
 import { Loader2, RotateCcw, Search, X } from "lucide-react";
-import { Controller, type UseFormReturn, useWatch } from "react-hook-form";
+import { Controller, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -10,29 +10,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import type { CatTipoDocumental } from "@/modules/catalogos";
 import { useEspecialidadesQuery } from "@/modules/catalogos/hooks/useEspecialidades";
 import { useEtapasQuery } from "@/modules/catalogos/hooks/useEtapas";
 import {
-  type BuscarDocumentosFormValues,
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
   DOCUMENTO_CONFIDENCIALIDADES,
   DOCUMENTO_ESTADO_LABELS,
   DOCUMENTO_ESTADOS,
   TIPOS_DOCUMENTALES,
 } from "@/modules/documentos";
-import type { Expediente } from "@/modules/expedientes";
-import { ALL_VALUE } from "../constants/busqueda.constants";
-
-interface BusquedaSearchBarProps {
-  form: UseFormReturn<BuscarDocumentosFormValues>;
-  catalogTipos: CatTipoDocumental[];
-  expedientes: Expediente[];
-  isFetching: boolean;
-  hasAnyInput: boolean;
-  onSubmit: (values: BuscarDocumentosFormValues) => void;
-  onReset: () => void;
-}
+import { ALL_VALUE } from "@/modules/busqueda/constants/busqueda.constants";
+import { type BusquedaSearchBarProps } from "@/modules/busqueda/components/busqueda-search-bar/BusquedaSearchBarProps";
 
 export function BusquedaSearchBar({
   form,
@@ -241,7 +229,11 @@ export function BusquedaSearchBar({
                     Especialidad: Todas
                   </SelectItem>
                   {(especialidadesQuery.data ?? []).map((esp) => (
-                    <SelectItem key={esp.id} value={esp.codigo} className="text-xs">
+                    <SelectItem
+                      key={esp.id}
+                      value={esp.codigo}
+                      className="text-xs"
+                    >
                       {esp.codigo} — {esp.nombre}
                     </SelectItem>
                   ))}
@@ -267,7 +259,11 @@ export function BusquedaSearchBar({
                     Etapa: Todas
                   </SelectItem>
                   {(etapasQuery.data ?? []).map((et) => (
-                    <SelectItem key={et.id} value={et.codigo} className="text-xs">
+                    <SelectItem
+                      key={et.id}
+                      value={et.codigo}
+                      className="text-xs"
+                    >
                       {et.codigo} — {et.nombre}
                     </SelectItem>
                   ))}

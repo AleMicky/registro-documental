@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { AlfrescoService } from '../../../integrations/alfresco';
 import type { AuthenticatedUser } from '../../auth';
 import { NivelesConfidencialidadService } from '../../catalogos/services/niveles-confidencialidad.service';
@@ -42,6 +42,29 @@ export class DocumentosAccessService {
     return niveles
       .filter((nivel) => nivel.requiereAutorizacionEspecial)
       .map((nivel) => nivel.codigo);
+  }
+
+  /** Nodos de Alfresco cuyo nombre y ficha no debe ver el usuario. */
+  async getNodosOcultos(
+    nodeIds: string[],
+    user: AuthenticatedUser,
+  ): Promise<Set<string>> {
+    if (nodeIds.length === 0 || this.canReadReservada(user)) return new Set();
+
+    const restringidos = await this.getNivelesRestringidos();
+    if (restringidos.length === 0) return new Set();
+
+    const docs = await this.documentoRepo.find({
+      where: {
+        alfrescoNodeId: In(nodeIds),
+        confidencialidad: In(restringidos),
+      },
+    });
+    return new Set(
+      docs
+        .filter((doc) => !this.canReadReservada(user, doc.creadoPor))
+        .map((doc) => doc.alfrescoNodeId),
+    );
   }
 
   canReadReservada(
@@ -80,7 +103,9 @@ export class DocumentosAccessService {
     });
 
     if (!documento) {
-      throw new NotFoundException(`No se encontró el documento con ID "${id}".`);
+      throw new NotFoundException(
+        `No se encontró el documento con ID "${id}".`,
+      );
     }
 
     if (user) {

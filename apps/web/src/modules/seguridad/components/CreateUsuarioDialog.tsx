@@ -4,7 +4,6 @@ import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -19,33 +18,13 @@ import { Switch } from "@/components/ui/switch";
 import {
   type CreateUsuarioFormValues,
   createUsuarioSchema,
-} from "../schemas/usuarios.schema";
-import type { SeguridadGrupo } from "../types/grupos.types";
-import type { SeguridadRol } from "../types/roles.types";
-import type { CreateUsuarioPayload } from "../types/usuarios.types";
-import { flattenGrupos } from "../utils/grupos.util";
-
-interface CreateUsuarioDialogProps {
-  open: boolean;
-  isSubmitting: boolean;
-  availableRoles: SeguridadRol[];
-  availableGrupos: SeguridadGrupo[];
-  onOpenChange: (open: boolean) => void;
-  onSubmit: (payload: CreateUsuarioPayload) => void;
-}
-
-const DEFAULT_VALUES: CreateUsuarioFormValues = {
-  username: "",
-  firstName: "",
-  lastName: "",
-  email: "",
-  password: "",
-  temporaryPassword: false,
-  enabled: true,
-  syncAlfresco: true,
-  roles: [],
-  groupIds: [],
-};
+} from "@/modules/seguridad/schemas/usuarios.schema";
+import { flattenGrupos } from "@/modules/seguridad/utils/grupos.util";
+import {
+  type CreateUsuarioDialogProps,
+  DEFAULT_VALUES,
+} from "@/modules/seguridad/components/create-usuario-dialog/CreateUsuarioDialog.shared";
+import { CreateUsuarioDialogSection } from "@/modules/seguridad/components/create-usuario-dialog/CreateUsuarioDialogSection";
 
 export function CreateUsuarioDialog({
   open,
@@ -92,8 +71,8 @@ export function CreateUsuarioDialog({
         <DialogHeader>
           <DialogTitle>Nuevo usuario en Keycloak</DialogTitle>
           <DialogDescription>
-            Registra una cuenta institucional, asigna su contraseña inicial, roles
-            y grupos.
+            Registra una cuenta institucional, asigna su contraseña inicial,
+            roles y grupos.
           </DialogDescription>
         </DialogHeader>
 
@@ -224,112 +203,11 @@ export function CreateUsuarioDialog({
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Controller
-              control={form.control}
-              name="roles"
-              render={({ field, fieldState }) => {
-                const toggleRole = (roleName: string) => {
-                  const next = field.value.includes(roleName)
-                    ? field.value.filter((item) => item !== roleName)
-                    : [...field.value, roleName];
-                  field.onChange(next);
-                };
-
-                return (
-                  <div className="space-y-2">
-                    <Label className="text-xs font-medium text-muted-foreground">
-                      Roles iniciales ({field.value.length})
-                    </Label>
-                    <div className="max-h-40 space-y-2 overflow-y-auto rounded-md border p-2.5">
-                      {availableRoles.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">
-                          No hay roles disponibles.
-                        </p>
-                      ) : (
-                        availableRoles.map((role) => (
-                          <label
-                            key={role.id}
-                            className="flex cursor-pointer items-start gap-2 text-sm"
-                          >
-                            <Checkbox
-                              checked={field.value.includes(role.name)}
-                              onCheckedChange={() => toggleRole(role.name)}
-                              className="mt-0.5"
-                            />
-                            <span className="leading-tight">
-                              <span className="block font-mono text-xs font-medium">
-                                {role.name}
-                              </span>
-                              {role.description && (
-                                <span className="block text-xs text-muted-foreground">
-                                  {role.description}
-                                </span>
-                              )}
-                            </span>
-                          </label>
-                        ))
-                      )}
-                    </div>
-                    {fieldState.error?.message && (
-                      <p className="text-xs text-destructive">
-                        {fieldState.error.message}
-                      </p>
-                    )}
-                  </div>
-                );
-              }}
-            />
-
-            <Controller
-              control={form.control}
-              name="groupIds"
-              render={({ field, fieldState }) => {
-                const toggleGroup = (groupId: string) => {
-                  const next = field.value.includes(groupId)
-                    ? field.value.filter((item) => item !== groupId)
-                    : [...field.value, groupId];
-                  field.onChange(next);
-                };
-
-                return (
-                  <div className="space-y-2">
-                    <Label className="text-xs font-medium text-muted-foreground">
-                      Grupos iniciales ({field.value.length})
-                    </Label>
-                    <div className="max-h-40 space-y-2 overflow-y-auto rounded-md border p-2.5">
-                      {flatGrupos.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">
-                          No hay grupos creados.
-                        </p>
-                      ) : (
-                        flatGrupos.map((item) => (
-                          <label
-                            key={item.id}
-                            className="flex cursor-pointer items-center gap-2 text-sm"
-                            style={{ paddingLeft: `${item.depth * 12}px` }}
-                          >
-                            <Checkbox
-                              checked={field.value.includes(item.id)}
-                              onCheckedChange={() => toggleGroup(item.id)}
-                            />
-                            <span className="truncate text-xs font-medium">
-                              {item.name}
-                            </span>
-                          </label>
-                        ))
-                      )}
-                    </div>
-                    {fieldState.error?.message && (
-                      <p className="text-xs text-destructive">
-                        {fieldState.error.message}
-                      </p>
-                    )}
-                  </div>
-                );
-              }}
-            />
-          </div>
+          <CreateUsuarioDialogSection
+            form={form}
+            availableRoles={availableRoles}
+            flatGrupos={flatGrupos}
+          />
 
           <DialogFooter>
             <Button
@@ -340,9 +218,7 @@ export function CreateUsuarioDialog({
               Cancelar
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting && (
-                <Loader2 className="mr-2 size-4 animate-spin" />
-              )}
+              {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
               Crear usuario
             </Button>
           </DialogFooter>

@@ -30,6 +30,10 @@ export class DocumentoNodeAccessPolicy
     this.registry.register(this);
   }
 
+  getHidden(nodeIds: string[], user: AuthenticatedUser): Promise<Set<string>> {
+    return this.accessService.getNodosOcultos(nodeIds, user);
+  }
+
   async assert(
     nodeId: string,
     user: AuthenticatedUser,

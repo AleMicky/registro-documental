@@ -1,0 +1,261 @@
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AlfrescoService } from './alfresco.service';
+
+function createMockConfig(
+  overrides: Record<string, string> = {},
+): ConfigService {
+  const values: Record<string, string> = {
+    ALFRESCO_URL: 'http://localhost:8080',
+    ALFRESCO_USERNAME: 'admin',
+    ALFRESCO_PASSWORD: 'secret',
+    ALFRESCO_ROOT_NODE_ID: '-root-',
+    ALFRESCO_TIMEOUT_MS: '5000',
+    ...overrides,
+  };
+
+  return {
+    getOrThrow: vi.fn(
+      (key: string) => values[key as keyof typeof values] ?? 'admin',
+    ),
+    get: vi.fn((key: string, defaultValue?: unknown) => {
+      return key in values ? values[key] : defaultValue;
+    }),
+  } as unknown as ConfigService;
+}
+
+describe('AlfrescoService', () => {
+  let service: AlfrescoService;
+
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    service = new AlfrescoService(createMockConfig());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  describe('checkHealth', () => {
+    it('retorna status "up" cuando el probe -ready- responde 200', async () => {
+      fetchMock.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            entry: { message: 'readyProbe: Success - Tested' },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+
+      const result = await service.checkHealth();
+
+      expect(result).toEqual({
+        status: 'up',
+        url: 'http://localhost:8080',
+        message: 'readyProbe: Success - Tested',
+      });
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:8080/alfresco/api/-default-/public/alfresco/versions/1/probes/-ready-',
+        expect.objectContaining({ method: 'GET' }),
+      );
+    });
+
+    it('retorna status "down" cuando no hay conexión con Alfresco', async () => {
+      fetchMock.mockRejectedValueOnce(new Error('ECONNREFUSED'));
+
+      const result = await service.checkHealth();
+
+      expect(result.status).toBe('down');
+      expect(result.url).toBe('http://localhost:8080');
+      expect(result.message).toContain('ECONNREFUSED');
+    });
+  });
+
+  describe('getNode', () => {
+    it('obtiene un nodo y envía encabezado Basic Auth', async () => {
+      const mockNode = {
+        id: 'node-123',
+        name: 'contrato.pdf',
+        nodeType: 'cm:content',
+        isFolder: false,
+        isFile: true,
+      };
+
+      fetchMock.mockResolvedValueOnce(
+        new Response(JSON.stringify({ entry: mockNode }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+
+      const result = await service.getNode('node-123');
+
+      expect(result).toEqual(mockNode);
+      const [calledUrl, calledInit] = fetchMock.mock.calls[0] as [
+        string,
+        RequestInit,
+      ];
+      expect(calledUrl).toBe(
+        'http://localhost:8080/alfresco/api/-default-/public/alfresco/versions/1/nodes/node-123?include=path%2Cproperties',
+      );
+      const headers = new Headers(calledInit.headers);
+      expect(headers.get('authorization')).toBe(
+        `Basic ${Buffer.from('admin:secret').toString('base64')}`,
+      );
+    });
+
+    it('lanza NotFoundException cuando Alfresco responde 404', async () => {
+      fetchMock.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ error: { briefSummary: 'Entity not found' } }),
+          { status: 404, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+
+      await expect(service.getNode('inexistente')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe('listChildren', () => {
+    it('resuelve el alias "root" al rootNodeId configurado y pagina resultados', async () => {
+      fetchMock.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            list: {
+              pagination: {
+                count: 1,
+                hasMoreItems: false,
+                totalItems: 1,
+                skipCount: 0,
+                maxItems: 20,
+              },
+              entries: [
+                {
+                  entry: {
+                    id: 'folder-1',
+                    name: 'Expedientes',
+                    nodeType: 'cm:folder',
+                    isFolder: true,
+                    isFile: false,
+                  },
+                },
+              ],
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+
+      const result = await service.listChildren('root', {
+        skipCount: 0,
+        maxItems: 20,
+      });
+
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0].name).toBe('Expedientes');
+      expect(result.pagination.totalItems).toBe(1);
+
+      const [calledUrl] = fetchMock.mock.calls[0] as [string];
+      expect(calledUrl).toContain('/nodes/-root-/children');
+      expect(calledUrl).toContain('maxItems=20');
+    });
+  });
+
+  describe('createFolder', () => {
+    it('crea una carpeta con cm:title y cm:description', async () => {
+      const createdFolder = {
+        id: 'folder-2026',
+        name: 'EXP-2026-001',
+        nodeType: 'cm:folder',
+        isFolder: true,
+        isFile: false,
+      };
+
+      fetchMock.mockResolvedValueOnce(
+        new Response(JSON.stringify({ entry: createdFolder }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+
+      const result = await service.createFolder({
+        name: 'EXP-2026-001',
+        relativePath: 'Expedientes/2026',
+        title: 'Expediente 001',
+        description: 'Carpeta de respaldo',
+      });
+
+      expect(result).toEqual(createdFolder);
+      const [, calledInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(calledInit.method).toBe('POST');
+      expect(JSON.parse(calledInit.body as string)).toEqual({
+        name: 'EXP-2026-001',
+        nodeType: 'cm:folder',
+        relativePath: 'Expedientes/2026',
+        properties: {
+          'cm:title': 'Expediente 001',
+          'cm:description': 'Carpeta de respaldo',
+        },
+      });
+    });
+
+    it('lanza ConflictException cuando ya existe una carpeta con el mismo nombre', async () => {
+      fetchMock.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ error: { briefSummary: 'Duplicate child name' } }),
+          { status: 409, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+
+      await expect(
+        service.createFolder({ name: 'EXP-2026-001' }),
+      ).rejects.toThrow(ConflictException);
+    });
+  });
+
+  describe('uploadDocument', () => {
+    it('envía multipart/form-data con el archivo y metadatos', async () => {
+      const uploadedNode = {
+        id: 'doc-1',
+        name: 'resolucion.pdf',
+        nodeType: 'cm:content',
+        isFolder: false,
+        isFile: true,
+      };
+
+      fetchMock.mockResolvedValueOnce(
+        new Response(JSON.stringify({ entry: uploadedNode }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+
+      const result = await service.uploadDocument({
+        buffer: Buffer.from('%PDF-1.4 contenido'),
+        originalName: 'resolucion.pdf',
+        mimeType: 'application/pdf',
+        relativePath: 'Expedientes/2026',
+        title: 'Resolución 01/2026',
+        majorVersion: true,
+      });
+
+      expect(result).toEqual(uploadedNode);
+      const [, calledInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(calledInit.body).toBeInstanceOf(FormData);
+      const formData = calledInit.body as FormData;
+      expect(formData.get('name')).toBe('resolucion.pdf');
+      expect(formData.get('nodeType')).toBe('cm:content');
+      expect(formData.get('relativePath')).toBe('Expedientes/2026');
+      expect(formData.get('cm:title')).toBe('Resolución 01/2026');
+      expect(formData.get('majorVersion')).toBe('true');
+      expect(formData.get('filedata')).toBeInstanceOf(Blob);
+    });
+  });
+});

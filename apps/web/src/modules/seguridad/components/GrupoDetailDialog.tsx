@@ -1,8 +1,6 @@
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Shield, UserMinus, UserPlus, Users } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
-import { ActionIconButton, ErrorAlert, SearchInput } from "@/components/common";
+import { Loader2, Shield, UserPlus, Users } from "lucide-react";
+import { Controller } from "react-hook-form";
+import { ErrorAlert, SearchInput } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -16,170 +14,37 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
-import {
-  useAddGrupoMiembrosMutation,
-  useGrupoDetalleQuery,
-  useRemoveGrupoMiembroMutation,
-  useSyncGrupoRolesMutation,
-} from "../hooks/useGrupos";
-import { useUsuariosQuery } from "../hooks/useUsuarios";
-import {
-  type AddGrupoMiembrosFormValues,
-  addGrupoMiembrosSchema,
-  type SyncGrupoRolesFormValues,
-  syncGrupoRolesSchema,
-} from "../schemas/grupos.schema";
-import type { SeguridadGrupo } from "../types/grupos.types";
-import type { SeguridadRol } from "../types/roles.types";
-
-interface GrupoDetailDialogProps {
-  grupo: SeguridadGrupo | null;
-  availableRoles: SeguridadRol[];
-  onClose: () => void;
-}
-
-const DEFAULT_MEMBERS_VALUES: AddGrupoMiembrosFormValues = {
-  userIds: [],
-};
-
-const DEFAULT_ROLES_VALUES: SyncGrupoRolesFormValues = {
-  roles: [],
-};
+import { type GrupoDetailDialogProps } from "@/modules/seguridad/components/grupo-detail-dialog/GrupoDetailDialog.shared";
+import { useGrupoDetailDialogModel } from "@/modules/seguridad/hooks/grupo-detail-dialog/useGrupoDetailDialogModel";
+import { GrupoDetailDialogSection } from "@/modules/seguridad/components/grupo-detail-dialog/GrupoDetailDialogSection";
 
 export function GrupoDetailDialog({
   grupo,
   availableRoles,
   onClose,
 }: GrupoDetailDialogProps) {
-  const detailQuery = useGrupoDetalleQuery(grupo?.id ?? null);
-  const syncRolesMutation = useSyncGrupoRolesMutation();
-  const addMembersMutation = useAddGrupoMiembrosMutation();
-  const removeMemberMutation = useRemoveGrupoMiembroMutation();
-
-  const [userSearch, setUserSearch] = useState("");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-
-  const membersForm = useForm<AddGrupoMiembrosFormValues>({
-    resolver: zodResolver(addGrupoMiembrosSchema),
-    defaultValues: DEFAULT_MEMBERS_VALUES,
-  });
-
-  const rolesForm = useForm<SyncGrupoRolesFormValues>({
-    resolver: zodResolver(syncGrupoRolesSchema),
-    defaultValues: DEFAULT_ROLES_VALUES,
-  });
-
-  const selectedNewUserIds = useWatch({
-    control: membersForm.control,
-    name: "userIds",
-  });
-  const selectedRoles = useWatch({
-    control: rolesForm.control,
-    name: "roles",
-  });
-
-  const candidateUsersQuery = useUsuariosQuery(
-    {
-      page: 1,
-      limit: 25,
-      search: userSearch.trim() || undefined,
-    },
-    Boolean(grupo),
-  );
-
-  useEffect(() => {
-    if (!grupo) {
-      membersForm.reset(DEFAULT_MEMBERS_VALUES);
-      rolesForm.reset(DEFAULT_ROLES_VALUES);
-      return;
-    }
-
-    membersForm.reset(DEFAULT_MEMBERS_VALUES);
-  }, [grupo, membersForm, rolesForm]);
-
-  useEffect(() => {
-    if (grupo && detailQuery.data) {
-      rolesForm.reset({
-        roles: detailQuery.data.roles.map((r) => r.name),
-      });
-    }
-  }, [grupo, detailQuery.data, rolesForm]);
-
-  const memberIds = useMemo(
-    () => new Set((detailQuery.data?.members ?? []).map((m) => m.id)),
-    [detailQuery.data?.members],
-  );
-
-  const availableUsersToAdd = useMemo(
-    () =>
-      (candidateUsersQuery.data?.data ?? []).filter(
-        (user) => !memberIds.has(user.id),
-      ),
-    [candidateUsersQuery.data?.data, memberIds],
-  );
-
-  const handleClose = () => {
-    membersForm.reset(DEFAULT_MEMBERS_VALUES);
-    rolesForm.reset(DEFAULT_ROLES_VALUES);
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    setUserSearch("");
-    onClose();
-  };
-
-  const handleAddMembers = (values: AddGrupoMiembrosFormValues) => {
-    if (!grupo) return;
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    addMembersMutation.mutate(
-      { id: grupo.id, userIds: values.userIds },
-      {
-        onSuccess: (updated) => {
-          membersForm.reset(DEFAULT_MEMBERS_VALUES);
-          const alfrescoNote =
-            updated.alfrescoSynced === true
-              ? " y sincronizados con Alfresco"
-              : updated.alfrescoSynced === false
-                ? " (no se pudo sincronizar con Alfresco)"
-                : "";
-          setSuccessMessage(`Miembro(s) agregados al grupo${alfrescoNote}.`);
-        },
-        onError: (error) => setErrorMessage(getApiErrorMessage(error)),
-      },
-    );
-  };
-
-  const handleRemoveMember = (userId: string) => {
-    if (!grupo) return;
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    removeMemberMutation.mutate(
-      { id: grupo.id, userId },
-      {
-        onSuccess: () => {
-          setSuccessMessage("Usuario removido del grupo.");
-        },
-        onError: (error) => setErrorMessage(getApiErrorMessage(error)),
-      },
-    );
-  };
-
-  const handleSaveRoles = (values: SyncGrupoRolesFormValues) => {
-    if (!grupo) return;
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    syncRolesMutation.mutate(
-      { id: grupo.id, roles: values.roles },
-      {
-        onSuccess: () => {
-          rolesForm.reset(values);
-          setSuccessMessage("Roles heredados del grupo actualizados.");
-        },
-        onError: (error) => setErrorMessage(getApiErrorMessage(error)),
-      },
-    );
-  };
+  const m0 = useGrupoDetailDialogModel({ grupo, availableRoles, onClose });
+  const {
+    detailQuery,
+    syncRolesMutation,
+    addMembersMutation,
+    removeMemberMutation,
+    userSearch,
+    setUserSearch,
+    errorMessage,
+    successMessage,
+    setSuccessMessage,
+    membersForm,
+    rolesForm,
+    selectedNewUserIds,
+    selectedRoles,
+    candidateUsersQuery,
+    availableUsersToAdd,
+    handleClose,
+    handleAddMembers,
+    handleRemoveMember,
+    handleSaveRoles,
+  } = m0;
 
   return (
     <Dialog
@@ -223,42 +88,11 @@ export function GrupoDetailDialog({
             </TabsList>
 
             <TabsContent value="miembros" className="space-y-4 pt-3">
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Miembros actuales
-                </p>
-                {(detailQuery.data?.members.length ?? 0) === 0 ? (
-                  <div className="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
-                    Este grupo todavía no tiene usuarios asignados.
-                  </div>
-                ) : (
-                  <div className="max-h-48 divide-y overflow-y-auto rounded-md border">
-                    {detailQuery.data?.members.map((member) => (
-                      <div
-                        key={member.id}
-                        className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate font-medium">
-                            {member.fullName}
-                          </p>
-                          <p className="truncate font-mono text-xs text-muted-foreground">
-                            {member.username}
-                            {member.email ? ` · ${member.email}` : ""}
-                          </p>
-                        </div>
-                        <ActionIconButton
-                          label="Quitar del grupo"
-                          icon={<UserMinus className="size-4" />}
-                          destructive
-                          disabled={removeMemberMutation.isPending}
-                          onClick={() => handleRemoveMember(member.id)}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <GrupoDetailDialogSection
+                detailQuery={detailQuery}
+                removeMemberMutation={removeMemberMutation}
+                handleRemoveMember={handleRemoveMember}
+              />
 
               <form
                 onSubmit={membersForm.handleSubmit(handleAddMembers)}
@@ -427,10 +261,7 @@ export function GrupoDetailDialog({
                 />
 
                 <div className="flex justify-end">
-                  <Button
-                    type="submit"
-                    disabled={syncRolesMutation.isPending}
-                  >
+                  <Button type="submit" disabled={syncRolesMutation.isPending}>
                     {syncRolesMutation.isPending && (
                       <Loader2 className="mr-2 size-4 animate-spin" />
                     )}

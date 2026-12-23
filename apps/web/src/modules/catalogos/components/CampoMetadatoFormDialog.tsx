@@ -1,9 +1,6 @@
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Plus, X } from "lucide-react";
-import { useState } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { Loader2 } from "lucide-react";
+import { Controller } from "react-hook-form";
 import { ErrorAlert, FormField } from "@/components/common";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,23 +19,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { getApiErrorMessage } from "@/lib/api";
-import { toast } from "@/lib/toast";
-import { useCamposDocumentoMutations } from "../hooks/useCamposDocumento";
-import { useParametrosRepositorioQuery } from "../hooks/useParametrosRepositorio";
 import {
   CATALOGO_FUENTE_OPTIONS,
-  type CreateCampoDocumentoFormValues,
   TIPOS_CONTROL_OPTIONS,
-  createCampoDocumentoSchema,
-} from "../schemas/campos-documento.schema";
-import type { CampoAmbito } from "../services/campos-documento.service";
-
-interface CampoMetadatoFormDialogProps {
-  open: boolean;
-  defaultAmbito?: CampoAmbito;
-  lockAmbito?: boolean;
-  onClose: () => void;
-}
+} from "@/modules/catalogos/schemas/campos-documento.schema";
+import { type CampoMetadatoFormDialogProps } from "@/modules/catalogos/components/campo-metadato-form-dialog/CampoMetadatoFormDialogProps";
+import { useCampoMetadatoFormDialogModel } from "@/modules/catalogos/hooks/campo-metadato-form-dialog/useCampoMetadatoFormDialogModel";
+import { CampoMetadatoFormDialogSection } from "@/modules/catalogos/components/campo-metadato-form-dialog/CampoMetadatoFormDialogSection";
 
 export function CampoMetadatoFormDialog({
   open,
@@ -46,108 +33,26 @@ export function CampoMetadatoFormDialog({
   lockAmbito = false,
   onClose,
 }: CampoMetadatoFormDialogProps) {
-  const [optionDraft, setOptionDraft] = useState("");
-  const { create } = useCamposDocumentoMutations();
-  const paramsQuery = useParametrosRepositorioQuery(true, open);
-
-  const cmmPrefix =
-    paramsQuery.data?.find((p) => p.clave === "ALFRESCO_CMM_PREFIX")?.valor ||
-    "endedin";
-
-  const form = useForm<CreateCampoDocumentoFormValues>({
-    resolver: zodResolver(createCampoDocumentoSchema),
-    defaultValues: {
-      clave: "",
-      etiqueta: "",
-      alfrescoPropiedad: "",
-      ambito: defaultAmbito,
-      tipoControl: "TEXTO",
-      catalogoFuente: "",
-      opciones: [],
-      placeholder: "",
-      descripcion: "",
-    },
+  const m0 = useCampoMetadatoFormDialogModel({
+    open,
+    defaultAmbito,
+    lockAmbito,
+    onClose,
   });
-
-  const tipoControl = useWatch({ control: form.control, name: "tipoControl" });
-  const opciones = useWatch({ control: form.control, name: "opciones" });
-  const needsOptions =
-    tipoControl === "SELECCION" || tipoControl === "SELECCION_MULTIPLE";
-
-  const handleClaveBlur = () => {
-    const clave = form.getValues("clave").trim();
-    const prop = form.getValues("alfrescoPropiedad").trim();
-    if (clave && !prop) {
-      form.setValue("alfrescoPropiedad", `${cmmPrefix}:${clave}`, {
-        shouldValidate: true,
-      });
-    }
-  };
-
-  const handleAddOption = () => {
-    const clean = optionDraft.trim();
-    if (!clean) return;
-    if (!opciones.includes(clean)) {
-      form.setValue("opciones", [...opciones, clean], { shouldValidate: true });
-    }
-    setOptionDraft("");
-  };
-
-  const handleRemoveOption = (opt: string) => {
-    form.setValue(
-      "opciones",
-      opciones.filter((o) => o !== opt),
-      { shouldValidate: true },
-    );
-  };
-
-  const onSubmit = (values: CreateCampoDocumentoFormValues) => {
-    create.mutate(
-      {
-        clave: values.clave,
-        etiqueta: values.etiqueta,
-        alfrescoPropiedad: values.alfrescoPropiedad,
-        ambito: values.ambito,
-        tipoControl: values.tipoControl,
-        catalogoFuente:
-          values.tipoControl === "SELECT_CATALOGO"
-            ? values.catalogoFuente || null
-            : null,
-        opciones: needsOptions ? values.opciones : [],
-        placeholder: values.placeholder || null,
-        descripcion: values.descripcion || null,
-      },
-      {
-        onSuccess: (created) => {
-          if (created.alfrescoSync?.synced) {
-            toast.success(
-              "Campo creado y sincronizado con Alfresco",
-              created.alfrescoSync.message,
-            );
-          } else {
-            toast.success(
-              "Campo de metadatos creado",
-              created.alfrescoSync?.message ??
-                `${values.etiqueta} (${values.alfrescoPropiedad})`,
-            );
-          }
-          form.reset({
-            clave: "",
-            etiqueta: "",
-            alfrescoPropiedad: "",
-            ambito: defaultAmbito,
-            tipoControl: "TEXTO",
-            catalogoFuente: "",
-            opciones: [],
-            placeholder: "",
-            descripcion: "",
-          });
-          setOptionDraft("");
-          onClose();
-        },
-      },
-    );
-  };
+  const {
+    optionDraft,
+    setOptionDraft,
+    create,
+    cmmPrefix,
+    form,
+    tipoControl,
+    opciones,
+    needsOptions,
+    handleClaveBlur,
+    handleAddOption,
+    handleRemoveOption,
+    onSubmit,
+  } = m0;
 
   return (
     <Dialog
@@ -314,61 +219,15 @@ export function CampoMetadatoFormDialog({
           )}
 
           {needsOptions && (
-            <FormField
-              label="Opciones disponibles"
-              required
-              error={form.formState.errors.opciones?.message}
-            >
-              <div className="space-y-2">
-                <div className="flex gap-2">
-                  <Input
-                    className="h-8 text-xs"
-                    placeholder="Escribe una opción y presiona Agregar"
-                    value={optionDraft}
-                    onChange={(e) => setOptionDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        handleAddOption();
-                      }
-                    }}
-                    disabled={create.isPending}
-                  />
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    className="h-8 gap-1 text-xs"
-                    onClick={handleAddOption}
-                    disabled={create.isPending || !optionDraft.trim()}
-                  >
-                    <Plus className="size-3.5" />
-                    Agregar
-                  </Button>
-                </div>
-                {opciones.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {opciones.map((opt) => (
-                      <Badge
-                        key={opt}
-                        variant="secondary"
-                        className="gap-1 py-0.5 pr-1 pl-2 text-[11px]"
-                      >
-                        <span>{opt}</span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveOption(opt)}
-                          className="rounded-full p-0.5 hover:bg-muted-foreground/20"
-                          aria-label={`Quitar ${opt}`}
-                        >
-                          <X className="size-2.5" />
-                        </button>
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </FormField>
+            <CampoMetadatoFormDialogSection
+              form={form}
+              optionDraft={optionDraft}
+              setOptionDraft={setOptionDraft}
+              handleAddOption={handleAddOption}
+              create={create}
+              opciones={opciones}
+              handleRemoveOption={handleRemoveOption}
+            />
           )}
 
           <DialogFooter>

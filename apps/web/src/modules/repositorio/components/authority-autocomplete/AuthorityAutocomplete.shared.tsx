@@ -1,0 +1,26 @@
+export interface AuthorityAutocompleteOption {
+  value: string;
+  label: string;
+  subtitle?: string;
+  keywords?: string;
+  badge?: string;
+}
+
+export interface AuthorityAutocompleteProps {
+  kind: "group" | "user";
+  options: AuthorityAutocompleteOption[];
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  searchPlaceholder?: string;
+  emptyMessage?: string;
+  disabled?: boolean;
+  className?: string;
+}
+
+export function normalizeText(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}

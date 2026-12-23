@@ -1,342 +1,70 @@
+import { CheckCircle2, Download, UserPlus, Users, X } from "lucide-react";
 import {
-  CheckCircle2,
-  Download,
-  KeyRound,
-  MoreHorizontal,
-  Pencil,
-  Shield,
-  Smartphone,
-  Trash2,
-  UserPlus,
-  Users,
-  X,
-} from "lucide-react";
-import { useMemo, useState } from "react";
-import {
-  ActionIconButton,
   ConfirmDialog,
   DataTable,
-  DataTableColumnHeader,
   EmptyState,
   ErrorAlert,
-  SearchInput,
-  type DataTableColumnDef,
 } from "@/components/common";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { getApiErrorMessage } from "@/lib/api";
-import { formatDate } from "@/lib/format";
-import {
-  useCreateUsuarioMutation,
-  useDeleteUsuarioMutation,
-  useResetUsuarioPasswordMutation,
-  useUpdateUsuarioMutation,
-  useUsuariosQuery,
-} from "../hooks/useUsuarios";
-import type { SeguridadGrupo } from "../types/grupos.types";
-import type { SeguridadRol } from "../types/roles.types";
-import type { SeguridadUsuario } from "../types/usuarios.types";
-import { CreateUsuarioDialog } from "./CreateUsuarioDialog";
-import { EditUsuarioDialog } from "./EditUsuarioDialog";
-import { ImportAlfrescoUsersDialog } from "./ImportAlfrescoUsersDialog";
-import { ResetPasswordDialog } from "./ResetPasswordDialog";
-import { UsuarioAccessDialog } from "./UsuarioAccessDialog";
-import { UsuarioTwoFactorDialog } from "./UsuarioTwoFactorDialog";
-
-interface UsuariosTabProps {
-  currentUserId: string;
-  availableRoles: SeguridadRol[];
-  availableGrupos: SeguridadGrupo[];
-}
-
-function getUserInitials(fullName: string, username: string): string {
-  const cleanName = fullName.trim();
-  if (cleanName) {
-    const parts = cleanName.split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) {
-      return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
-    }
-    return cleanName.slice(0, 2).toUpperCase();
-  }
-  return username.slice(0, 2).toUpperCase();
-}
+import { CreateUsuarioDialog } from "@/modules/seguridad/components/CreateUsuarioDialog";
+import { EditUsuarioDialog } from "@/modules/seguridad/components/EditUsuarioDialog";
+import { ImportAlfrescoUsersDialog } from "@/modules/seguridad/components/ImportAlfrescoUsersDialog";
+import { ResetPasswordDialog } from "@/modules/seguridad/components/ResetPasswordDialog";
+import { UsuarioAccessDialog } from "@/modules/seguridad/components/UsuarioAccessDialog";
+import { UsuarioTwoFactorDialog } from "@/modules/seguridad/components/UsuarioTwoFactorDialog";
+import { type UsuariosTabProps } from "@/modules/seguridad/components/usuarios-tab/UsuariosTab.shared";
+import { useUsuariosTabState } from "@/modules/seguridad/hooks/usuarios-tab/useUsuariosTabState";
+import { useUsuariosTabActions } from "@/modules/seguridad/hooks/usuarios-tab/useUsuariosTabActions";
+import { useUsuariosTabEffects } from "@/modules/seguridad/hooks/usuarios-tab/useUsuariosTabEffects";
+import { UsuariosSelect } from "@/modules/seguridad/components/usuarios-tab/UsuariosSelect";
 
 export function UsuariosTab({
   currentUserId,
   availableRoles,
   availableGrupos,
 }: UsuariosTabProps) {
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("ALL");
-
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [isImportOpen, setIsImportOpen] = useState(false);
-  const [editing, setEditing] = useState<SeguridadUsuario | null>(null);
-  const [managingAccess, setManagingAccess] = useState<SeguridadUsuario | null>(
-    null,
+  const m0 = useUsuariosTabState();
+  const m1 = useUsuariosTabActions(
+    { currentUserId, availableRoles, availableGrupos },
+    m0,
   );
-  const [managingTwoFactor, setManagingTwoFactor] =
-    useState<SeguridadUsuario | null>(null);
-  const [resettingPassword, setResettingPassword] =
-    useState<SeguridadUsuario | null>(null);
-  const [deleting, setDeleting] = useState<SeguridadUsuario | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
-
-  const usuariosQuery = useUsuariosQuery({
-    page,
-    limit: 15,
-    search: search.trim() || undefined,
-    enabled:
-      statusFilter === "ALL"
-        ? undefined
-        : statusFilter === "ENABLED",
-  });
-
-  const createMutation = useCreateUsuarioMutation();
-  const updateMutation = useUpdateUsuarioMutation();
-  const resetPasswordMutation = useResetUsuarioPasswordMutation();
-  const deleteMutation = useDeleteUsuarioMutation();
-
-  const items = usuariosQuery.data?.data ?? [];
-  const meta = usuariosQuery.data?.meta;
-
-  const columns = useMemo<DataTableColumnDef<SeguridadUsuario>[]>(
-    () => [
-      {
-        accessorKey: "fullName",
-        meta: { label: "Usuario" },
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Usuario" />
-        ),
-        cell: ({ row }) => {
-          const usuario = row.original;
-          const isSelf = usuario.id === currentUserId;
-          const displayName = usuario.fullName?.trim() || usuario.username;
-
-          return (
-            <div className="flex items-center gap-2.5">
-              <Avatar size="sm" className="border border-border/70">
-                <AvatarFallback className="bg-primary/10 text-[10px] font-semibold text-primary">
-                  {getUserInitials(usuario.fullName, usuario.username)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex min-w-0 items-baseline gap-1.5">
-                <span className="truncate text-xs font-medium text-foreground">
-                  {displayName}
-                </span>
-                <span className="truncate font-mono text-[11px] text-muted-foreground">
-                  @{usuario.username}
-                </span>
-                {isSelf && (
-                  <Badge
-                    variant="outline"
-                    className="h-4 border-primary/30 bg-primary/8 px-1 text-[10px] font-medium text-primary"
-                  >
-                    Tú
-                  </Badge>
-                )}
-              </div>
-            </div>
-          );
-        },
-      },
-      {
-        accessorKey: "email",
-        meta: {
-          label: "Correo",
-          cellClassName: "text-xs text-muted-foreground",
-        },
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Correo" />
-        ),
-        cell: ({ row }) =>
-          row.original.email ? (
-            <span className="truncate">{row.original.email}</span>
-          ) : (
-            <span className="italic text-muted-foreground/60">—</span>
-          ),
-      },
-      {
-        accessorKey: "enabled",
-        meta: { label: "Estado" },
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Estado" />
-        ),
-        cell: ({ row }) => {
-          const usuario = row.original;
-          const needsTwoFactor =
-            usuario.requiredActions.includes("CONFIGURE_TOTP");
-          return (
-            <div className="flex flex-wrap items-center gap-1">
-              {usuario.enabled ? (
-                <Badge
-                  variant="outline"
-                  className="h-5 gap-1 border-emerald-500/30 bg-emerald-500/10 px-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
-                >
-                  <span className="size-1.5 rounded-full bg-emerald-500" />
-                  Habilitado
-                </Badge>
-              ) : (
-                <Badge
-                  variant="outline"
-                  className="h-5 gap-1 border-border bg-muted/60 px-1.5 text-[11px] font-medium text-muted-foreground"
-                >
-                  <span className="size-1.5 rounded-full bg-muted-foreground/60" />
-                  Deshabilitado
-                </Badge>
-              )}
-              {needsTwoFactor && (
-                <Badge
-                  variant="outline"
-                  className="h-5 border-amber-500/35 bg-amber-500/10 px-1.5 text-[10px] font-medium text-amber-700 dark:text-amber-400"
-                >
-                  2FA pendiente
-                </Badge>
-              )}
-            </div>
-          );
-        },
-      },
-      {
-        accessorKey: "createdAt",
-        meta: {
-          label: "Creado",
-          cellClassName: "text-xs text-muted-foreground tabular-nums",
-        },
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Creado" />
-        ),
-        cell: ({ row }) =>
-          row.original.createdAt ? formatDate(row.original.createdAt) : "—",
-      },
-      {
-        id: "actions",
-        enableSorting: false,
-        enableHiding: false,
-        meta: {
-          label: "Acciones",
-          className: "text-right",
-        },
-        header: "Acciones",
-        cell: ({ row }) => {
-          const usuario = row.original;
-          const isSelf = usuario.id === currentUserId;
-
-          return (
-            <div className="flex items-center justify-end gap-0.5 [&_button]:size-7">
-              <ActionIconButton
-                label="Gestionar roles y grupos"
-                icon={<Shield className="size-3.5" />}
-                onClick={() => {
-                  setActionError(null);
-                  setActionSuccess(null);
-                  setManagingAccess(usuario);
-                }}
-              />
-              <ActionIconButton
-                label="Editar usuario"
-                icon={<Pencil className="size-3.5" />}
-                onClick={() => {
-                  setActionError(null);
-                  setActionSuccess(null);
-                  setEditing(usuario);
-                }}
-              />
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-7"
-                    aria-label="Más acciones"
-                  >
-                    <MoreHorizontal className="size-3.5" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setActionError(null);
-                      setActionSuccess(null);
-                      setManagingAccess(usuario);
-                    }}
-                  >
-                    <Shield className="size-3.5" />
-                    Roles y grupos
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setActionError(null);
-                      setActionSuccess(null);
-                      setManagingTwoFactor(usuario);
-                    }}
-                  >
-                    <Smartphone className="size-3.5" />
-                    Doble factor (2FA)
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setActionError(null);
-                      setActionSuccess(null);
-                      setResettingPassword(usuario);
-                    }}
-                  >
-                    <KeyRound className="size-3.5" />
-                    Restablecer contraseña
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setActionError(null);
-                      setActionSuccess(null);
-                      setEditing(usuario);
-                    }}
-                  >
-                    <Pencil className="size-3.5" />
-                    Editar perfil
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    disabled={isSelf || deleteMutation.isPending}
-                    onClick={() => {
-                      setActionError(null);
-                      setActionSuccess(null);
-                      setDeleting(usuario);
-                    }}
-                  >
-                    <Trash2 className="size-3.5" />
-                    {isSelf ? "Tu propia cuenta" : "Eliminar usuario"}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          );
-        },
-      },
-    ],
-    [currentUserId, deleteMutation.isPending],
-  );
-
-  const hasActiveFilters = Boolean(search.trim()) || statusFilter !== "ALL";
+  const m2 = useUsuariosTabEffects(m0);
+  const {
+    setPage,
+    search,
+    setSearch,
+    statusFilter,
+    setStatusFilter,
+    isCreateOpen,
+    setIsCreateOpen,
+    isImportOpen,
+    setIsImportOpen,
+    editing,
+    setEditing,
+    managingAccess,
+    setManagingAccess,
+    managingTwoFactor,
+    setManagingTwoFactor,
+    resettingPassword,
+    setResettingPassword,
+    deleting,
+    setDeleting,
+    actionError,
+    setActionError,
+    actionSuccess,
+    setActionSuccess,
+    usuariosQuery,
+    createMutation,
+    updateMutation,
+    resetPasswordMutation,
+    deleteMutation,
+    items,
+    meta,
+  } = m0;
+  const { columns } = m1;
+  const { hasActiveFilters } = m2;
 
   return (
     <div className="space-y-3">
@@ -362,49 +90,14 @@ export function UsuariosTab({
 
       <Card className="gap-0 border-border/80 py-0">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3.5 py-2.5">
-          <div className="flex flex-1 flex-wrap items-center gap-2">
-            <SearchInput
-              value={search}
-              onChange={(value) => {
-                setSearch(value);
-                setPage(1);
-              }}
-              placeholder="Buscar usuario, nombre o correo..."
-              className="w-full sm:w-64 [&_input]:h-8 [&_input]:text-xs [&_svg]:top-2 [&_svg]:size-3.5"
-            />
-            <Select
-              value={statusFilter}
-              onValueChange={(value) => {
-                setStatusFilter(value);
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="h-8 w-full text-xs sm:w-38">
-                <SelectValue placeholder="Estado" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">Todos los estados</SelectItem>
-                <SelectItem value="ENABLED">Habilitados</SelectItem>
-                <SelectItem value="DISABLED">Deshabilitados</SelectItem>
-              </SelectContent>
-            </Select>
-            {hasActiveFilters && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-8 px-2 text-xs text-muted-foreground"
-                onClick={() => {
-                  setSearch("");
-                  setStatusFilter("ALL");
-                  setPage(1);
-                }}
-              >
-                <X className="mr-1 size-3" />
-                Limpiar
-              </Button>
-            )}
-          </div>
+          <UsuariosSelect
+            search={search}
+            setSearch={setSearch}
+            setPage={setPage}
+            statusFilter={statusFilter}
+            setStatusFilter={setStatusFilter}
+            hasActiveFilters={hasActiveFilters}
+          />
 
           <div className="flex items-center gap-1.5">
             <Button

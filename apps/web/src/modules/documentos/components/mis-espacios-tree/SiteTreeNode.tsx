@@ -1,0 +1,128 @@
+import { Building2, ChevronDown, ChevronRight, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import { useAlfrescoSubfolders } from "@/modules/alfresco";
+import { formatAlfrescoSiteRole } from "@/modules/documentos/constants";
+import { getRoleBadgeClass } from "@/modules/documentos/components/mis-espacios-tree/MisEspaciosTree.shared";
+import {
+  FolderTreeNode,
+  type SiteNodeProps,
+} from "@/modules/documentos/components/mis-espacios-tree/FolderTreeNode";
+
+export function SiteTreeNode({
+  site,
+  selectedFolderId,
+  onSelectFolder,
+}: SiteNodeProps) {
+  const [expanded, setExpanded] = useState(false);
+  const subfoldersQuery = useAlfrescoSubfolders(
+    site.documentLibraryId,
+    expanded && Boolean(site.documentLibraryId),
+  );
+  const isSelected =
+    Boolean(site.documentLibraryId) &&
+    selectedFolderId === site.documentLibraryId;
+
+  const subfolders = subfoldersQuery.data?.items ?? [];
+
+  const handleSelectSiteRoot = () => {
+    if (!site.documentLibraryId) return;
+    onSelectFolder({
+      folderId: site.documentLibraryId,
+      folderName: "Biblioteca de documentos",
+      siteId: site.id,
+      siteTitle: site.title,
+      siteRole: site.role,
+      displayPath: `${site.title} / Biblioteca de documentos`,
+    });
+  };
+
+  return (
+    <div className="space-y-0.5">
+      <div
+        className={cn(
+          "flex items-center gap-1 rounded-md px-1.5 py-1.5 text-xs transition-colors",
+          isSelected
+            ? "bg-primary/10 font-medium text-primary"
+            : "text-foreground hover:bg-muted/70",
+        )}
+      >
+        <button
+          type="button"
+          disabled={!site.documentLibraryId}
+          className="flex size-4.5 shrink-0 items-center justify-center rounded hover:bg-muted disabled:opacity-40"
+          aria-label={expanded ? "Contraer sitio" : "Expandir sitio"}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (site.documentLibraryId) {
+              setExpanded((prev) => !prev);
+            }
+          }}
+        >
+          {expanded ? (
+            subfoldersQuery.isLoading ? (
+              <Loader2 className="size-3 animate-spin text-muted-foreground" />
+            ) : (
+              <ChevronDown className="size-3 text-muted-foreground" />
+            )
+          ) : (
+            <ChevronRight className="size-3 text-muted-foreground" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          disabled={!site.documentLibraryId}
+          onClick={handleSelectSiteRoot}
+          className="flex min-w-0 flex-1 items-center justify-between gap-1.5 text-left disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <span className="flex min-w-0 items-center gap-1.5">
+            <Building2 className="size-3.5 shrink-0 text-primary" />
+            <span className="truncate font-medium" title={site.title}>
+              {site.title}
+            </span>
+          </span>
+          <Badge
+            variant="outline"
+            className={cn(
+              "h-4 shrink-0 px-1.5 text-[9px] font-medium",
+              getRoleBadgeClass(site.role),
+            )}
+          >
+            {formatAlfrescoSiteRole(site.role)}
+          </Badge>
+        </button>
+      </div>
+
+      {expanded && site.documentLibraryId && (
+        <div className="space-y-0.5">
+          {subfoldersQuery.isError && (
+            <p className="py-1 pl-7 text-[11px] text-destructive">
+              No se pudieron cargar las carpetas del sitio.
+            </p>
+          )}
+          {!subfoldersQuery.isLoading &&
+            !subfoldersQuery.isError &&
+            subfolders.length === 0 && (
+              <p className="py-0.5 pl-7 text-[11px] text-muted-foreground/80">
+                Sin subcarpetas en este sitio
+              </p>
+            )}
+          {subfolders.map((child) => (
+            <FolderTreeNode
+              key={child.id}
+              folderId={child.id}
+              folderName={child.name}
+              site={site}
+              parentPath={site.title}
+              depth={1}
+              selectedFolderId={selectedFolderId}
+              onSelectFolder={onSelectFolder}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

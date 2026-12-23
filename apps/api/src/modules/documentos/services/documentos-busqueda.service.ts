@@ -1,3 +1,10 @@
+import { buscarTextoCompleto } from '../utils/busqueda-fulltext';
+import {
+  aplicarAlcance,
+  aplicarFiltros,
+  tieneFiltrosDeMetadatos,
+} from '../utils/busqueda-filtros';
+import { combinarResultados } from '../utils/busqueda-resultados';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -5,9 +12,7 @@ import { AlfrescoService } from '../../../integrations/alfresco';
 import type { AuthenticatedUser } from '../../auth';
 import { PalabrasClaveService } from '../../catalogos/services/palabras-clave.service';
 import type { BuscarDocumentosQueryDto } from '../dto/buscar-documentos.dto';
-import {
-  Documento,
-} from '../entities/documento.entity';
+import { Documento } from '../entities/documento.entity';
 import type {
   SearchDocumentItem,
   SearchDocumentosResponse,
@@ -35,12 +40,11 @@ export class DocumentosBusquedaService {
 
     if (!this.palabrasClaveService) return Array.from(terms);
 
-    const catalog = await this.palabrasClaveService
-      .list(true)
-      .catch(() => []);
+    const catalog = await this.palabrasClaveService.list(true).catch(() => []);
 
     for (const item of catalog) {
-      const nameMatch = item.nombreNormalizado.toLowerCase() === normalizedLower;
+      const nameMatch =
+        item.nombreNormalizado.toLowerCase() === normalizedLower;
       const synMatch = (item.sinonimos ?? []).some(
         (s) => s.toLowerCase() === normalizedLower,
       );
@@ -67,77 +71,14 @@ export class DocumentosBusquedaService {
 
     const userSites = isAdmin
       ? []
-      : await this.alfrescoService
-          .listUserSites(user.username)
-          .catch(() => []);
+      : await this.alfrescoService.listUserSites(user.username).catch(() => []);
 
-    let usedFullText = false;
-    let alfrescoMatches: Array<{
-      id: string;
-      name: string;
-      mimeType: string;
-      tamanoBytes: number;
-      path: string | null;
-      modifiedAt: string | null;
-      versionLabel: string;
-      shareUrl: string;
-    }> = [];
-
-    if (cleanQuery) {
-      const escaped = cleanQuery.replace(/['\\]/g, ' ').trim();
-      if (escaped) {
-        const docLibIds = userSites
-          .map((s) => s.documentLibraryId)
-          .filter((id): id is string => Boolean(id));
-
-        if (isAdmin || docLibIds.length > 0) {
-          let afts = `TYPE:'cm:content' AND (TEXT:'${escaped}' OR @cm\\:name:'*${escaped}*' OR @cm\\:title:'*${escaped}*')`;
-          if (!isAdmin && docLibIds.length > 0) {
-            const scopeClause = docLibIds
-              .map((id) => `ANCESTOR:'workspace://SpacesStore/${id}'`)
-              .join(' OR ');
-            afts = `(${afts}) AND (${scopeClause})`;
-          }
-
-          try {
-            const searchRes = await this.alfrescoService.searchNodes({
-              query: afts,
-              maxItems: 50,
-            });
-            usedFullText = true;
-            alfrescoMatches = searchRes.items
-              .filter((node) => node.isFile)
-              .map((node) => {
-                const fullPath = node.path?.name
-                  ? `${node.path.name}/${node.name}`
-                  : node.name;
-                const siteId =
-                  this.alfrescoService.extractSiteIdFromPath(fullPath);
-                return {
-                  id: node.id,
-                  name: node.name,
-                  mimeType:
-                    node.content?.mimeType || 'application/octet-stream',
-                  tamanoBytes: node.content?.sizeInBytes ?? 0,
-                  path: fullPath,
-                  modifiedAt: node.modifiedAt ?? null,
-                  versionLabel: extractVersionLabel(node.properties),
-                  shareUrl: this.alfrescoService.buildShareDocumentUrl(
-                    node.id,
-                    siteId,
-                  ),
-                };
-              });
-          } catch (error) {
-            this.logger.warn(
-              `Búsqueda AFTS en Alfresco falló, usando solo PostgreSQL: ${
-                error instanceof Error ? error.message : String(error)
-              }`,
-            );
-          }
-        }
-      }
-    }
+    const { usedFullText, alfrescoMatches } = await buscarTextoCompleto(
+      { alfrescoService: this.alfrescoService, logger: this.logger },
+      cleanQuery,
+      isAdmin,
+      userSites,
+    );
 
     const qb = this.documentoRepo
       .createQueryBuilder('documento')
@@ -145,93 +86,8 @@ export class DocumentosBusquedaService {
       .orderBy('documento.updatedAt', 'DESC')
       .take(100);
 
-    if (!isAdmin) {
-      const sitePathClauses = userSites.map(
-        (_, index) => `documento.alfrescoPath LIKE :sitePath${index}`,
-      );
-      const sitePathParams = Object.fromEntries(
-        userSites.map((site, index) => [
-          `sitePath${index}`,
-          `%/Sites/${site.id}/%`,
-        ]),
-      );
-      if (sitePathClauses.length > 0) {
-        qb.andWhere(
-          `(documento.creadoPor = :currentUsername OR ${sitePathClauses.join(' OR ')})`,
-          { currentUsername: user.username, ...sitePathParams },
-        );
-      } else {
-        qb.andWhere('documento.creadoPor = :currentUsername', {
-          currentUsername: user.username,
-        });
-      }
-
-      if (restringidos.length > 0) {
-        qb.andWhere(
-          '(documento.confidencialidad IS NULL OR documento.confidencialidad NOT IN (:...restringidos) OR documento.creadoPor = :currentUsername)',
-          {
-            restringidos,
-            currentUsername: user.username,
-          },
-        );
-      }
-    }
-
-    if (query.tipoDocumental?.trim()) {
-      qb.andWhere('documento.tipoDocumental = :tipoDocumental', {
-        tipoDocumental: query.tipoDocumental.trim().toUpperCase(),
-      });
-    }
-    if (query.especialidadCodigo?.trim()) {
-      qb.andWhere('documento.especialidadCodigo = :especialidadCodigo', {
-        especialidadCodigo: query.especialidadCodigo.trim().toUpperCase(),
-      });
-    }
-    if (query.etapaCodigo?.trim()) {
-      qb.andWhere('documento.etapaCodigo = :etapaCodigo', {
-        etapaCodigo: query.etapaCodigo.trim().toUpperCase(),
-      });
-    }
-    if (query.confidencialidad?.trim()) {
-      qb.andWhere('documento.confidencialidad = :confidencialidad', {
-        confidencialidad: query.confidencialidad.trim().toUpperCase(),
-      });
-    }
-    if (query.estado?.trim()) {
-      qb.andWhere('documento.estado = :estado', {
-        estado: query.estado.trim().toUpperCase(),
-      });
-    }
-    if (query.soloVigentes) {
-      qb.andWhere('documento.estado = :estadoVigente', {
-        estadoVigente: 'VIGENTE',
-      });
-    }
-    if (query.revision?.trim()) {
-      qb.andWhere('documento.revision = :revision', {
-        revision: query.revision.trim().toUpperCase(),
-      });
-    }
-    if (query.fechaDesde) {
-      qb.andWhere('documento.fechaDocumento >= :fechaDesde', {
-        fechaDesde: query.fechaDesde,
-      });
-    }
-    if (query.fechaHasta) {
-      qb.andWhere('documento.fechaDocumento <= :fechaHasta', {
-        fechaHasta: query.fechaHasta,
-      });
-    }
-    if (query.proyectoRelacionado?.trim()) {
-      qb.andWhere(
-        'documento.proyectosRelacionados @> :pryRel::jsonb',
-        {
-          pryRel: JSON.stringify([
-            query.proyectoRelacionado.trim().toUpperCase(),
-          ]),
-        },
-      );
-    }
+    aplicarAlcance(qb, { isAdmin, userSites, restringidos, user });
+    aplicarFiltros(qb, query);
     if (query.palabraClave?.trim()) {
       const expandedTerms = await this.expandKeywordTerms(query.palabraClave);
       if (expandedTerms.length > 0) {
@@ -250,20 +106,7 @@ export class DocumentosBusquedaService {
       });
     }
 
-    const hasMetadataFilters = Boolean(
-      query.tipoDocumental?.trim() ||
-        query.especialidadCodigo?.trim() ||
-        query.etapaCodigo?.trim() ||
-        query.confidencialidad?.trim() ||
-        query.estado?.trim() ||
-        query.soloVigentes ||
-        query.revision?.trim() ||
-        query.fechaDesde ||
-        query.fechaHasta ||
-        query.palabraClave?.trim() ||
-        query.proyectoRelacionado?.trim() ||
-        query.expedienteId,
-    );
+    const hasMetadataFilters = tieneFiltrosDeMetadatos(query);
 
     const matchedNodeIds = alfrescoMatches.map((m) => m.id);
     if (cleanQuery) {
@@ -282,64 +125,14 @@ export class DocumentosBusquedaService {
     }
 
     const dbDocs = await qb.getMany();
-    const docsByNodeId = new Map<string, Documento>(
-      dbDocs.map((doc) => [doc.alfrescoNodeId, doc]),
+
+    const results = combinarResultados(
+      {
+        alfrescoService: this.alfrescoService,
+        accessService: this.accessService,
+      },
+      { alfrescoMatches, dbDocs, hasMetadataFilters, restringidos, user },
     );
-
-    const results: SearchDocumentItem[] = [];
-    const seenNodeIds = new Set<string>();
-
-    for (const match of alfrescoMatches) {
-      const doc = docsByNodeId.get(match.id) ?? null;
-      if (hasMetadataFilters && !doc) {
-        continue;
-      }
-      if (
-        doc &&
-        doc.confidencialidad &&
-        restringidos.includes(doc.confidencialidad) &&
-        !this.accessService.canReadReservada(user, doc.creadoPor)
-      ) {
-        continue;
-      }
-      seenNodeIds.add(match.id);
-      results.push({
-        alfrescoNodeId: match.id,
-        nombreArchivo: doc?.nombreArchivo ?? match.name,
-        mimeType: doc?.mimeType ?? match.mimeType,
-        tamanoBytes: doc?.tamanoBytes ?? match.tamanoBytes,
-        alfrescoPath: doc?.alfrescoPath ?? match.path,
-        modifiedAt: match.modifiedAt ?? doc?.updatedAt?.toISOString() ?? null,
-        versionLabel: doc?.versionLabel ?? match.versionLabel,
-        shareUrl: match.shareUrl,
-        hasFicha: Boolean(doc),
-        documento: doc,
-        source: 'fulltext',
-      });
-    }
-
-    for (const doc of dbDocs) {
-      if (seenNodeIds.has(doc.alfrescoNodeId)) continue;
-      const siteId = this.alfrescoService.extractSiteIdFromPath(
-        doc.alfrescoPath,
-      );
-      results.push({
-        alfrescoNodeId: doc.alfrescoNodeId,
-        nombreArchivo: doc.nombreArchivo,
-        mimeType: doc.mimeType,
-        tamanoBytes: doc.tamanoBytes,
-        alfrescoPath: doc.alfrescoPath,
-        modifiedAt: doc.updatedAt?.toISOString() ?? null,
-        versionLabel: doc.versionLabel,
-        shareUrl: this.alfrescoService.buildShareDocumentUrl(
-          doc.alfrescoNodeId,
-          siteId,
-        ),
-        hasFicha: true,
-        documento: doc,
-        source: 'metadata',
-      });
-    }
 
     return {
       query: cleanQuery,

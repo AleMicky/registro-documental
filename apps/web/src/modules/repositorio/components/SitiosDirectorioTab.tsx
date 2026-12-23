@@ -1,13 +1,6 @@
-import {
-  ArrowRight,
-  Building2,
-  Pencil,
-  Plus,
-  SearchX,
-  Trash2,
-} from "lucide-react";
+import { Building2, Plus, SearchX } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   ConfirmDialog,
   EmptyState,
@@ -25,22 +18,14 @@ import {
   useDeleteSitioMutation,
   useSitiosQuery,
   useUpdateSitioMutation,
-} from "../hooks/useSitios";
-import type {
-  AlfrescoSiteVisibility,
-  RepositorioSitio,
-} from "../types/sitios.types";
-import { SitioFormDialog } from "./SitioFormDialog";
-import { SitioVisibilityBadge } from "./SitioVisibilityBadge";
-
-type VisibilityFilter = "ALL" | AlfrescoSiteVisibility;
-
-const VISIBILITY_FILTERS: Array<{ value: VisibilityFilter; label: string }> = [
-  { value: "ALL", label: "Todos" },
-  { value: "PRIVATE", label: "Privado" },
-  { value: "MODERATED", label: "Moderado" },
-  { value: "PUBLIC", label: "Público" },
-];
+} from "@/modules/repositorio/hooks/useSitios";
+import type { RepositorioSitio } from "@/modules/repositorio/types/sitios.types";
+import { SitioFormDialog } from "@/modules/repositorio/components/SitioFormDialog";
+import {
+  type VisibilityFilter,
+  VISIBILITY_FILTERS,
+} from "@/modules/repositorio/components/sitios-directorio-tab/SitiosDirectorioTab.shared";
+import { SitiosDirectorioCardContent } from "@/modules/repositorio/components/sitios-directorio-tab/SitiosDirectorioCardContent";
 
 export function SitiosDirectorioTab() {
   const navigate = useNavigate();
@@ -191,74 +176,13 @@ export function SitiosDirectorioTab() {
                   key={sitio.id}
                   className="group min-w-0 gap-0 overflow-hidden border-border/80 py-0 transition-all hover:border-primary/40 hover:shadow-sm"
                 >
-                  <CardContent className="flex h-full min-w-0 flex-col justify-between gap-3.5 p-4">
-                    <div className="min-w-0 space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                            <Building2 className="size-4" />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-foreground">
-                              {sitio.title}
-                            </p>
-                            <p className="truncate font-mono text-[11px] text-muted-foreground">
-                              /Sites/{sitio.id}
-                            </p>
-                          </div>
-                        </div>
-                        <SitioVisibilityBadge
-                          visibility={sitio.visibility}
-                          compact
-                        />
-                      </div>
-
-                      <p className="line-clamp-2 min-h-[2rem] text-xs leading-relaxed text-muted-foreground">
-                        {sitio.description || "Sin descripción registrada."}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2.5">
-                      <div className="flex items-center gap-1">
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="size-7 text-muted-foreground hover:text-foreground"
-                          title="Editar sitio"
-                          onClick={() => {
-                            setFormError(null);
-                            setEditingSitio(sitio);
-                            setFormOpen(true);
-                          }}
-                        >
-                          <Pencil className="size-3.5" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                          title="Eliminar sitio"
-                          onClick={() => setDeletingSitio(sitio)}
-                        >
-                          <Trash2 className="size-3.5" />
-                        </Button>
-                      </div>
-
-                      <Button
-                        asChild
-                        size="sm"
-                        variant="secondary"
-                        className="h-7.5 gap-1.5 px-2.5 text-xs font-medium"
-                      >
-                        <Link
-                          to={`/repositorio/sitios/${encodeURIComponent(sitio.id)}`}
-                        >
-                          Configurar sitio
-                          <ArrowRight className="size-3.5" />
-                        </Link>
-                      </Button>
-                    </div>
-                  </CardContent>
+                  <SitiosDirectorioCardContent
+                    sitio={sitio}
+                    setFormError={setFormError}
+                    setEditingSitio={setEditingSitio}
+                    setFormOpen={setFormOpen}
+                    setDeletingSitio={setDeletingSitio}
+                  />
                 </Card>
               ))}
             </div>

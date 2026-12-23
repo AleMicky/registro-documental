@@ -1,8 +1,4 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, FileCode2, Loader2, Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { ConfirmDialog, ErrorAlert, FormField } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,163 +16,35 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import {
-  type CatEsquemaCodificacionItem,
-  useCreateEsquemaCodificacionMutation,
-  useDeleteEsquemaCodificacionMutation,
-  useEsquemasCodificacionQuery,
-} from "@/modules/catalogos";
-import { useUpsertSitioConfigMutation } from "../hooks/useSitioConfig";
-import type { SitioConfigDetalle } from "../types/sitio-config.types";
-import { SitioEsquemaEditorCard } from "./SitioEsquemaEditorCard";
-
-const createSitioEsquemaSchema = z.object({
-  codigo: z
-    .string()
-    .trim()
-    .min(2, "Mínimo 2 caracteres")
-    .max(60, "Máximo 60 caracteres"),
-  nombre: z
-    .string()
-    .trim()
-    .min(2, "Mínimo 2 caracteres")
-    .max(120, "Máximo 120 caracteres"),
-  prefijoInicial: z.string().trim().max(40, "Máximo 40 caracteres"),
-});
-
-type CreateSitioEsquemaValues = z.infer<typeof createSitioEsquemaSchema>;
-
-interface SitioEstructuraCodigoTabProps {
-  siteId: string;
-  siteTitle: string;
-  detalle: SitioConfigDetalle;
-}
+import { SitioEsquemaEditorCard } from "@/modules/repositorio/components/SitioEsquemaEditorCard";
+import { type SitioEstructuraCodigoTabProps } from "@/modules/repositorio/components/sitio-estructura-codigo-tab/SitioEstructuraCodigoTab.shared";
+import { useSitioEstructuraCodigoTabModel } from "@/modules/repositorio/hooks/sitio-estructura-codigo-tab/useSitioEstructuraCodigoTabModel";
 
 export function SitioEstructuraCodigoTab({
   siteId,
   siteTitle,
   detalle,
 }: SitioEstructuraCodigoTabProps) {
-  const esquemasQuery = useEsquemasCodificacionQuery(true, siteId);
-  const createMutation = useCreateEsquemaCodificacionMutation();
-  const deleteMutation = useDeleteEsquemaCodificacionMutation();
-  const upsertSitioMutation = useUpsertSitioConfigMutation();
-
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [deleting, setDeleting] = useState<CatEsquemaCodificacionItem | null>(
-    null,
-  );
-  const [actionError, setActionError] = useState<string | null>(null);
-
-  const esquemas = useMemo(
-    () => esquemasQuery.data ?? [],
-    [esquemasQuery.data],
-  );
-
-  const selectedEsquema =
-    esquemas.find((e) => e.id === selectedId) ??
-    esquemas.find((e) => e.id === detalle.esquemaEfectivoId) ??
-    esquemas[0] ??
-    null;
-
-  const createForm = useForm<CreateSitioEsquemaValues>({
-    resolver: zodResolver(createSitioEsquemaSchema),
-    defaultValues: {
-      codigo: `${siteId.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}_STD`,
-      nombre: `Estructura ${siteTitle}`,
-      prefijoInicial: siteId.slice(0, 4).toUpperCase(),
-    },
-  });
-
-  const handleAssignToSite = (esquema: CatEsquemaCodificacionItem) => {
-    setActionError(null);
-    upsertSitioMutation.mutate(
-      {
-        siteId,
-        payload: { esquemaCodificacionId: esquema.id },
-      },
-      {
-        onSuccess: () => {
-          toast.success(
-            "Estructura asignada al sitio",
-            `"${esquema.nombre}" ahora es la estructura activa de ${siteTitle}.`,
-          );
-        },
-        onError: (err) => setActionError(getApiErrorMessage(err)),
-      },
-    );
-  };
-
-  const onCreateSubmit = createForm.handleSubmit((values) => {
-    setActionError(null);
-    const prefijo = values.prefijoInicial.trim().toUpperCase() || "DOC";
-    createMutation.mutate(
-      {
-        codigo: values.codigo,
-        nombre: values.nombre,
-        siteId,
-        separador: "-",
-        digitosCorrelativo: 3,
-        prefijoRevision: "RV",
-        digitosRevision: 2,
-        correlativoPorCarpeta: false,
-        segmentos: [
-          {
-            orden: 1,
-            tipo: "PREFIJO_FIJO",
-            etiqueta: "Prefijo",
-            valorFijo: prefijo,
-            campoClave: null,
-            usaEnCorrelativo: false,
-            obligatorio: true,
-          },
-          {
-            orden: 2,
-            tipo: "METADATO",
-            etiqueta: "Tipo documental",
-            valorFijo: null,
-            campoClave: "tipoDocumental",
-            usaEnCorrelativo: true,
-            obligatorio: true,
-          },
-          {
-            orden: 3,
-            tipo: "CORRELATIVO",
-            etiqueta: "Correlativo",
-            valorFijo: null,
-            campoClave: null,
-            usaEnCorrelativo: false,
-            obligatorio: true,
-          },
-          {
-            orden: 4,
-            tipo: "REVISION",
-            etiqueta: "Revisión",
-            valorFijo: null,
-            campoClave: null,
-            usaEnCorrelativo: false,
-            obligatorio: true,
-          },
-        ],
-      },
-      {
-        onSuccess: (created) => {
-          setCreateOpen(false);
-          setSelectedId(created.id);
-          upsertSitioMutation.mutate({
-            siteId,
-            payload: { esquemaCodificacionId: created.id },
-          });
-          toast.success(
-            "Estructura creada y asignada al sitio",
-            created.nombre,
-          );
-        },
-        onError: (err) => setActionError(getApiErrorMessage(err)),
-      },
-    );
-  });
+  const m0 = useSitioEstructuraCodigoTabModel({ siteId, siteTitle, detalle });
+  const {
+    esquemasQuery,
+    createMutation,
+    deleteMutation,
+    upsertSitioMutation,
+    selectedId,
+    setSelectedId,
+    createOpen,
+    setCreateOpen,
+    deleting,
+    setDeleting,
+    actionError,
+    setActionError,
+    esquemas,
+    selectedEsquema,
+    createForm,
+    handleAssignToSite,
+    onCreateSubmit,
+  } = m0;
 
   if (esquemasQuery.isLoading) {
     return <Skeleton className="h-80 w-full rounded-xl" />;
@@ -325,7 +193,10 @@ export function SitioEstructuraCodigoTab({
               required
               error={createForm.formState.errors.nombre?.message}
             >
-              <Input {...createForm.register("nombre")} className="h-9 text-xs" />
+              <Input
+                {...createForm.register("nombre")}
+                className="h-9 text-xs"
+              />
             </FormField>
             <FormField
               label="Prefijo fijo inicial"

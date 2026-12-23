@@ -2,11 +2,7 @@ import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import type { AuthenticatedUser } from '../../modules/auth';
 
 export type NodeAccessAction =
-  | 'preview'
-  | 'download'
-  | 'history'
-  | 'edit'
-  | 'delete';
+  'preview' | 'download' | 'history' | 'edit' | 'delete';
 
 export interface NodeAccessPolicy {
   assert(
@@ -14,6 +10,8 @@ export interface NodeAccessPolicy {
     user: AuthenticatedUser,
     action: NodeAccessAction,
   ): Promise<void>;
+
+  getHidden(nodeIds: string[], user: AuthenticatedUser): Promise<Set<string>>;
 }
 
 /**
@@ -33,11 +31,26 @@ export class NodeAccessPolicyRegistry {
     user: AuthenticatedUser,
     action: NodeAccessAction,
   ): Promise<void> {
+    await this.getPolicy().assert(nodeId, user, action);
+  }
+
+  async filterVisible<T extends { id: string }>(
+    nodes: T[],
+    user: AuthenticatedUser,
+  ): Promise<T[]> {
+    const hidden = await this.getPolicy().getHidden(
+      nodes.map((node) => node.id),
+      user,
+    );
+    return nodes.filter((node) => !hidden.has(node.id));
+  }
+
+  private getPolicy(): NodeAccessPolicy {
     if (!this.policy) {
       throw new ServiceUnavailableException(
         'La política de acceso a documentos no está disponible.',
       );
     }
-    await this.policy.assert(nodeId, user, action);
+    return this.policy;
   }
 }

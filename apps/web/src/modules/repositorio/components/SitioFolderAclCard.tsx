@@ -1,17 +1,14 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import {
   FolderKanban,
   Loader2,
   Lock,
   LockOpen,
-  Plus,
   Save,
   Trash2,
   User,
   Users,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller } from "react-hook-form";
 import { ErrorAlert, FormField } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,165 +31,39 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { getApiErrorMessage } from "@/lib/api";
-import { toast } from "@/lib/toast";
-import { cn } from "@/lib/utils";
-import {
-  type ApplyPlantillaFormValues,
-  applyPlantillaFormSchema,
-  useApplyPlantillaMutation,
-  usePlantillasQuery,
-} from "@/modules/catalogos";
-import {
-  useNodePermissionsQuery,
-  useUpdateNodePermissionsMutation,
-} from "../hooks/useNodos";
-import {
-  type AddNodePermissionRuleFormValues,
-  addNodePermissionRuleSchema,
-} from "../schemas/nodos.schema";
-import type { RepositorioAutoridadesResponse } from "../types/autoridades.types";
-import type {
-  AlfrescoNodeRole,
-  NodePermissionEntry,
-} from "../types/nodos.types";
-import {
-  AuthorityAutocomplete,
-  type AuthorityAutocompleteOption,
-} from "./AuthorityAutocomplete";
-
-const NODE_ROLE_OPTIONS: Array<{ value: AlfrescoNodeRole; label: string }> = [
-  { value: "Coordinator", label: "Coordinador (Control total)" },
-  { value: "Collaborator", label: "Colaborador (Editar y colaborar)" },
-  { value: "Contributor", label: "Contribuidor (Subir documentos)" },
-  { value: "Editor", label: "Editor (Solo edición)" },
-  { value: "Consumer", label: "Lector (Solo lectura)" },
-];
-
-interface SitioFolderAclCardProps {
-  nodeId: string;
-  folderLabel: string;
-  autoridades: RepositorioAutoridadesResponse | undefined;
-}
+import { type SitioFolderAclCardProps } from "@/modules/repositorio/components/sitio-folder-acl-card/SitioFolderAclCard.shared";
+import { useSitioFolderAclCardModel } from "@/modules/repositorio/hooks/sitio-folder-acl-card/useSitioFolderAclCardModel";
+import { SitioFolderAclCardSelect } from "@/modules/repositorio/components/sitio-folder-acl-card/SitioFolderAclCardSelect";
 
 export function SitioFolderAclCard({
   nodeId,
   folderLabel,
   autoridades,
 }: SitioFolderAclCardProps) {
-  const permsQuery = useNodePermissionsQuery(nodeId);
-  const updatePermsMutation = useUpdateNodePermissionsMutation();
-  const plantillasQuery = usePlantillasQuery(true);
-  const applyPlantillaMutation = useApplyPlantillaMutation();
-
-  const [isInheritanceEnabled, setIsInheritanceEnabled] = useState(true);
-  const [localEntries, setLocalEntries] = useState<NodePermissionEntry[]>([]);
-  const [dirty, setDirty] = useState(false);
-  const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [authorityKind, setAuthorityKind] = useState<"group" | "user">("group");
-
-  useEffect(() => {
-    if (!permsQuery.data) return;
-    setIsInheritanceEnabled(permsQuery.data.isInheritanceEnabled);
-    setLocalEntries(permsQuery.data.locallySet);
-    setDirty(false);
-  }, [permsQuery.data]);
-
-  const authorityOptions = useMemo<AuthorityAutocompleteOption[]>(() => {
-    if (authorityKind === "group") {
-      return (autoridades?.groups ?? []).map((g) => ({
-        value: g.id,
-        label: g.displayName || g.id,
-        subtitle: g.id,
-      }));
-    }
-    return (autoridades?.users ?? []).map((u) => ({
-      value: u.id,
-      label:
-        u.displayName ||
-        [u.firstName, u.lastName].filter(Boolean).join(" ") ||
-        u.id,
-      subtitle: u.email || u.id,
-    }));
-  }, [autoridades, authorityKind]);
-
-  const addRuleForm = useForm<AddNodePermissionRuleFormValues>({
-    resolver: zodResolver(addNodePermissionRuleSchema),
-    defaultValues: {
-      authorityId: "",
-      name: "Collaborator",
-      accessStatus: "ALLOWED",
-    },
-  });
-
-  const plantillaForm = useForm<ApplyPlantillaFormValues>({
-    resolver: zodResolver(applyPlantillaFormSchema),
-    defaultValues: { plantillaId: "" },
-  });
-
-  const handleAddRule = addRuleForm.handleSubmit((values) => {
-    const exists = localEntries.some(
-      (e) => e.authorityId === values.authorityId && e.name === values.name,
-    );
-    if (exists) {
-      toast.error("Esa regla ya existe en los permisos locales");
-      return;
-    }
-    setLocalEntries((prev) => [
-      ...prev,
-      {
-        authorityId: values.authorityId,
-        name: values.name,
-        accessStatus: values.accessStatus,
-      },
-    ]);
-    setDirty(true);
-    addRuleForm.reset({
-      authorityId: "",
-      name: values.name,
-      accessStatus: "ALLOWED",
-    });
-  });
-
-  const handleSave = () => {
-    setActionError(null);
-    updatePermsMutation.mutate(
-      {
-        nodeId,
-        payload: {
-          isInheritanceEnabled,
-          locallySet: localEntries,
-        },
-      },
-      {
-        onSuccess: () => {
-          setDirty(false);
-          toast.success("Permisos ACL actualizados", folderLabel);
-        },
-        onError: (err) => setActionError(getApiErrorMessage(err)),
-      },
-    );
-  };
-
-  const handleApplyPlantilla = plantillaForm.handleSubmit((values) => {
-    applyPlantillaMutation.mutate(
-      {
-        id: values.plantillaId,
-        targetFolderId: nodeId,
-      },
-      {
-        onSuccess: (res) => {
-          setTemplateDialogOpen(false);
-          plantillaForm.reset();
-          toast.success(
-            "Plantilla ACL aplicada",
-            `${res.createdCount} carpeta(s) creadas y ${res.aclAppliedCount} ACL aplicadas.`,
-          );
-        },
-        onError: (err) => setActionError(getApiErrorMessage(err)),
-      },
-    );
-  });
+  const m0 = useSitioFolderAclCardModel({ nodeId, folderLabel, autoridades });
+  const {
+    permsQuery,
+    updatePermsMutation,
+    plantillasQuery,
+    applyPlantillaMutation,
+    isInheritanceEnabled,
+    setIsInheritanceEnabled,
+    localEntries,
+    setLocalEntries,
+    dirty,
+    setDirty,
+    templateDialogOpen,
+    setTemplateDialogOpen,
+    actionError,
+    authorityKind,
+    setAuthorityKind,
+    authorityOptions,
+    addRuleForm,
+    plantillaForm,
+    handleAddRule,
+    handleSave,
+    handleApplyPlantilla,
+  } = m0;
 
   if (permsQuery.isLoading) {
     return <Skeleton className="h-64 w-full rounded-xl" />;
@@ -215,7 +86,8 @@ export function SitioFolderAclCard({
             </h3>
             <p className="text-xs text-muted-foreground">
               Controla qué grupos y usuarios de Keycloak acceden a{" "}
-              <span className="font-medium text-foreground">{folderLabel}</span>.
+              <span className="font-medium text-foreground">{folderLabel}</span>
+              .
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -274,128 +146,23 @@ export function SitioFolderAclCard({
             />
           </div>
 
-          <form
-            onSubmit={handleAddRule}
-            className="space-y-3 rounded-lg border border-border/70 bg-muted/15 p-3.5"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                Agregar regla local
-              </span>
-              <div
-                role="group"
-                aria-label="Tipo de autoridad"
-                className="inline-flex h-7 items-center gap-0.5 rounded-md border border-border/80 bg-muted/50 p-0.5"
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthorityKind("group");
-                    addRuleForm.setValue("authorityId", "");
-                  }}
-                  className={cn(
-                    "inline-flex h-full items-center gap-1 rounded-sm px-2 text-[11px] font-medium transition-all",
-                    authorityKind === "group"
-                      ? "bg-background text-foreground shadow-2xs"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <Users className="size-3" />
-                  Grupos
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthorityKind("user");
-                    addRuleForm.setValue("authorityId", "");
-                  }}
-                  className={cn(
-                    "inline-flex h-full items-center gap-1 rounded-sm px-2 text-[11px] font-medium transition-all",
-                    authorityKind === "user"
-                      ? "bg-background text-foreground shadow-2xs"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <User className="size-3" />
-                  Usuarios
-                </button>
-              </div>
-            </div>
-
-            <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
-              <FormField
-                label={
-                  authorityKind === "group"
-                    ? "Grupo de Keycloak"
-                    : "Usuario de Keycloak"
-                }
-                error={addRuleForm.formState.errors.authorityId?.message}
-              >
-                <Controller
-                  control={addRuleForm.control}
-                  name="authorityId"
-                  render={({ field }) => (
-                    <AuthorityAutocomplete
-                      kind={authorityKind}
-                      options={authorityOptions}
-                      value={field.value}
-                      onChange={field.onChange}
-                      placeholder={
-                        authorityKind === "group"
-                          ? "Buscar grupo GROUP_..."
-                          : "Buscar usuario..."
-                      }
-                    />
-                  )}
-                />
-              </FormField>
-
-              <FormField
-                label="Rol en carpeta"
-                error={addRuleForm.formState.errors.name?.message}
-              >
-                <Controller
-                  control={addRuleForm.control}
-                  name="name"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="h-9 w-full text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {NODE_ROLE_OPTIONS.map((opt) => (
-                          <SelectItem
-                            key={opt.value}
-                            value={opt.value}
-                            className="text-xs"
-                          >
-                            {opt.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </FormField>
-
-              <Button
-                type="submit"
-                size="sm"
-                variant="secondary"
-                className="h-9 w-full gap-1.5 text-xs sm:w-auto"
-              >
-                <Plus className="size-3.5" />
-                Agregar
-              </Button>
-            </div>
-          </form>
+          <SitioFolderAclCardSelect
+            handleAddRule={handleAddRule}
+            setAuthorityKind={setAuthorityKind}
+            addRuleForm={addRuleForm}
+            authorityKind={authorityKind}
+            authorityOptions={authorityOptions}
+          />
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-foreground">
                 Permisos locales
               </p>
-              <Badge variant="secondary" className="h-5 text-[10px] tabular-nums">
+              <Badge
+                variant="secondary"
+                className="h-5 text-[10px] tabular-nums"
+              >
                 {localEntries.length}
               </Badge>
             </div>
@@ -459,7 +226,8 @@ export function SitioFolderAclCard({
             </DialogTitle>
             <DialogDescription className="text-xs">
               Crea la estructura predefinida dentro de{" "}
-              <span className="font-medium text-foreground">{folderLabel}</span>.
+              <span className="font-medium text-foreground">{folderLabel}</span>
+              .
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleApplyPlantilla} className="space-y-4">

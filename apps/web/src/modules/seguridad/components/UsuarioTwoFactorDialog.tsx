@@ -27,13 +27,8 @@ import {
   useRequireUsuarioTwoFactorMutation,
   useResetUsuarioTwoFactorMutation,
   useUsuarioTwoFactorQuery,
-} from "../hooks/useUsuarios";
-import type { SeguridadUsuario } from "../types/usuarios.types";
-
-interface UsuarioTwoFactorDialogProps {
-  usuario: SeguridadUsuario | null;
-  onClose: () => void;
-}
+} from "@/modules/seguridad/hooks/useUsuarios";
+import { type UsuarioTwoFactorDialogProps } from "@/modules/seguridad/components/usuario-two-factor-dialog/UsuarioTwoFactorDialogProps";
 
 export function UsuarioTwoFactorDialog({
   usuario,
@@ -99,9 +94,7 @@ export function UsuarioTwoFactorDialog({
         onSuccess: (result) => {
           setFeedbackSuccess(
             `Se eliminaron ${result.removedCount} autenticador(es) OTP en Keycloak${
-              requireAfterReset
-                ? " y se exigió nueva configuración 2FA."
-                : "."
+              requireAfterReset ? " y se exigió nueva configuración 2FA." : "."
             }`,
           );
         },
@@ -185,12 +178,14 @@ export function UsuarioTwoFactorDialog({
 
             <div className="space-y-2">
               <p className="text-xs font-medium text-muted-foreground">
-                Dispositivos autenticadores registrados ({status.credentials.length})
+                Dispositivos autenticadores registrados (
+                {status.credentials.length})
               </p>
               {status.credentials.length === 0 ? (
                 <div className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
-                  El usuario aún no ha vinculado ninguna aplicación autenticadora
-                  (Google Authenticator, Microsoft Authenticator o FreeOTP).
+                  El usuario aún no ha vinculado ninguna aplicación
+                  autenticadora (Google Authenticator, Microsoft Authenticator o
+                  FreeOTP).
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -234,7 +229,8 @@ export function UsuarioTwoFactorDialog({
                 disabled={isBusy}
                 onClick={handleToggleRequire}
               >
-                {(requireMutation.isPending || clearRequireMutation.isPending) && (
+                {(requireMutation.isPending ||
+                  clearRequireMutation.isPending) && (
                   <Loader2 className="mr-1.5 size-3.5 animate-spin" />
                 )}
                 {status.setupRequired ? "Quitar requisito" : "Exigir 2FA"}
@@ -248,8 +244,8 @@ export function UsuarioTwoFactorDialog({
                     Restablecer autenticador OTP
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Útil si el usuario perdió o cambió de teléfono. Eliminará las
-                    credenciales OTP actuales en Keycloak.
+                    Útil si el usuario perdió o cambió de teléfono. Eliminará
+                    las credenciales OTP actuales en Keycloak.
                   </p>
                 </div>
 

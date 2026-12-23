@@ -1,0 +1,27 @@
+import { type AlfrescoUserSite } from "@/modules/alfresco";
+import type { SelectedSpaceFolder } from "@/modules/documentos/types";
+
+export interface MisEspaciosTreeProps {
+  selectedFolderId: string | null;
+  onSelectFolder: (folder: SelectedSpaceFolder) => void;
+}
+
+export function getRoleBadgeClass(role: string): string {
+  if (role === "SiteManager") {
+    return "border-primary/25 bg-primary/10 text-primary";
+  }
+  if (role === "SiteCollaborator" || role === "SiteContributor") {
+    return "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
+  }
+  return "border-border/70 bg-muted/50 text-muted-foreground";
+}
+
+export interface FolderNodeProps {
+  folderId: string;
+  folderName: string;
+  site: AlfrescoUserSite;
+  parentPath: string;
+  depth: number;
+  selectedFolderId: string | null;
+  onSelectFolder: (folder: SelectedSpaceFolder) => void;
+}

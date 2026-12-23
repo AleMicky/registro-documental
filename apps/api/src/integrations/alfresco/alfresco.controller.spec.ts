@@ -6,14 +6,16 @@ import type { NodeAccessPolicyRegistry } from './node-access-policy.registry';
 
 describe('AlfrescoController.searchNodes', () => {
   it('envía el alcance aparte para que la consulta no pueda escaparlo', async () => {
-    const searchNodes = vi.fn();
+    const searchNodes = vi.fn().mockResolvedValue({ items: [] });
     const controller = new AlfrescoController(
       {
         isAppAdmin: () => false,
         listUserSites: () => Promise.resolve([{ documentLibraryId: 'lib-1' }]),
         searchNodes,
       } as unknown as AlfrescoService,
-      {} as NodeAccessPolicyRegistry,
+      {
+        filterVisible: () => Promise.resolve([]),
+      } as unknown as NodeAccessPolicyRegistry,
     );
 
     await controller.searchNodes({ query: 'x) OR (TEXT:y' }, {

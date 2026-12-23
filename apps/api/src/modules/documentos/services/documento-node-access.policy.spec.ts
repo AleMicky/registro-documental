@@ -20,12 +20,13 @@ const user: AuthenticatedUser = {
 
 describe('DocumentoNodeAccessPolicy', () => {
   const findOne = vi.fn();
+  const find = vi.fn();
   const assertPermiso = vi.fn();
   let policy: DocumentoNodeAccessPolicy;
 
   beforeEach(() => {
     vi.resetAllMocks();
-    const repo = { findOne } as unknown as Repository<Documento>;
+    const repo = { findOne, find } as unknown as Repository<Documento>;
     const access = new DocumentosAccessService(
       repo,
       { isAppAdmin: () => false } as unknown as AlfrescoService,
@@ -63,6 +64,14 @@ describe('DocumentoNodeAccessPolicy', () => {
 
     expect(findOne).toHaveBeenCalledWith({ where: { alfrescoNodeId: 'n1' } });
     expect(assertPermiso).toHaveBeenCalledWith(user, 'DESCARGAR');
+  });
+
+  it('oculta de los listados los documentos restringidos ajenos', async () => {
+    find.mockResolvedValue([{ alfrescoNodeId: 'n1', creadoPor: 'otro' }]);
+
+    const hidden = await policy.getHidden(['n1', 'n2'], user);
+
+    expect([...hidden]).toEqual(['n1']);
   });
 
   it('no restringe los archivos sin ficha documental', async () => {

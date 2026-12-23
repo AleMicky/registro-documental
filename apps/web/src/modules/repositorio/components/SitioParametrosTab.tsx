@@ -1,7 +1,5 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Hash, Loader2, RotateCcw, Save } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller } from "react-hook-form";
 import { ConfirmDialog, ErrorAlert, FormField } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,106 +25,30 @@ import { getApiErrorMessage } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { useEsquemasCodificacionQuery } from "@/modules/catalogos";
 import {
-  useResetSitioConfigMutation,
-  useSitioCorrelativosQuery,
-  useUpsertSitioConfigMutation,
-} from "../hooks/useSitioConfig";
-import {
-  type SitioParametrosFormValues,
-  sitioParametrosFormSchema,
-} from "../schemas/sitio-config.schema";
-import type { SitioConfigDetalle } from "../types/sitio-config.types";
-
-const GLOBAL_SCHEME_VALUE = "__GLOBAL__";
-
-interface SitioParametrosTabProps {
-  siteId: string;
-  detalle: SitioConfigDetalle;
-}
+  GLOBAL_SCHEME_VALUE,
+  type SitioParametrosTabProps,
+} from "@/modules/repositorio/components/sitio-parametros-tab/SitioParametrosTab.shared";
+import { useSitioParametrosTabModel } from "@/modules/repositorio/hooks/sitio-parametros-tab/useSitioParametrosTabModel";
+import { SitioParametrosCard } from "@/modules/repositorio/components/sitio-parametros-tab/SitioParametrosCard";
 
 export function SitioParametrosTab({
   siteId,
   detalle,
 }: SitioParametrosTabProps) {
-  const [resetDialogOpen, setResetDialogOpen] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-
-  const esquemasQuery = useEsquemasCodificacionQuery(true, siteId);
-  const correlativosQuery = useSitioCorrelativosQuery(siteId);
-  const upsertMutation = useUpsertSitioConfigMutation();
-  const resetMutation = useResetSitioConfigMutation();
-
-  const form = useForm<SitioParametrosFormValues>({
-    resolver: zodResolver(sitioParametrosFormSchema),
-    defaultValues: {
-      esquemaCodificacionId:
-        detalle.config?.esquemaCodificacionId ?? GLOBAL_SCHEME_VALUE,
-      correlativoPorSitio: detalle.config?.correlativoPorSitio ?? false,
-      prefijoSitio: detalle.config?.prefijoSitio ?? "",
-      prefijoRevisionOverride: detalle.config?.prefijoRevisionOverride ?? "",
-      digitosCorrelativoOverride:
-        detalle.config?.digitosCorrelativoOverride != null
-          ? String(detalle.config.digitosCorrelativoOverride)
-          : "",
-      parametrosOverride: detalle.config?.parametrosOverride ?? {},
-    },
-  });
-
-  useEffect(() => {
-    form.reset({
-      esquemaCodificacionId:
-        detalle.config?.esquemaCodificacionId ?? GLOBAL_SCHEME_VALUE,
-      correlativoPorSitio: detalle.config?.correlativoPorSitio ?? false,
-      prefijoSitio: detalle.config?.prefijoSitio ?? "",
-      prefijoRevisionOverride: detalle.config?.prefijoRevisionOverride ?? "",
-      digitosCorrelativoOverride:
-        detalle.config?.digitosCorrelativoOverride != null
-          ? String(detalle.config.digitosCorrelativoOverride)
-          : "",
-      parametrosOverride: detalle.config?.parametrosOverride ?? {},
-    });
-  }, [detalle, form]);
-
-  const onSubmit = form.handleSubmit((values) => {
-    setActionError(null);
-    const cleanedOverrides: Record<string, string> = {};
-    for (const [key, val] of Object.entries(values.parametrosOverride)) {
-      if (val.trim()) cleanedOverrides[key] = val.trim();
-    }
-
-    upsertMutation.mutate(
-      {
-        siteId,
-        payload: {
-          esquemaCodificacionId:
-            values.esquemaCodificacionId === GLOBAL_SCHEME_VALUE
-              ? null
-              : values.esquemaCodificacionId,
-          correlativoPorSitio: values.correlativoPorSitio,
-          prefijoSitio: values.prefijoSitio.trim() || null,
-          prefijoRevisionOverride:
-            values.prefijoRevisionOverride.trim() || null,
-          digitosCorrelativoOverride: values.digitosCorrelativoOverride.trim()
-            ? Number.parseInt(values.digitosCorrelativoOverride.trim(), 10)
-            : null,
-          parametrosOverride: cleanedOverrides,
-        },
-      },
-      {
-        onSuccess: () => {
-          toast.success(
-            "Parámetros del sitio guardados",
-            "Los cambios aplicarán a la codificación y documentos del sitio.",
-          );
-        },
-        onError: (err) => setActionError(getApiErrorMessage(err)),
-      },
-    );
-  });
-
-  const correlativos = correlativosQuery.data ?? [];
+  const m0 = useSitioParametrosTabModel({ siteId, detalle });
+  const {
+    resetDialogOpen,
+    setResetDialogOpen,
+    actionError,
+    setActionError,
+    esquemasQuery,
+    upsertMutation,
+    resetMutation,
+    form,
+    onSubmit,
+    correlativos,
+  } = m0;
 
   return (
     <div className="min-w-0 space-y-4">
@@ -277,65 +199,7 @@ export function SitioParametrosTab({
           </CardContent>
         </Card>
 
-        <Card className="min-w-0 gap-0 overflow-hidden border-border/80 py-0">
-          <div className="border-b border-border/70 px-4 py-3">
-            <h3 className="text-sm font-semibold text-foreground">
-              Parámetros del Sitio (Override sobre Global)
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Deja vacío el campo de sitio para heredar automáticamente el valor
-              global configurado en Catálogos.
-            </p>
-          </div>
-          <CardContent className="p-3 sm:p-4">
-            <Table className="text-xs [&_td]:py-2 [&_th]:h-8.5">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="min-w-[220px]">Parámetro</TableHead>
-                  <TableHead className="w-[160px]">Valor global</TableHead>
-                  <TableHead className="min-w-[200px]">
-                    Override del sitio
-                  </TableHead>
-                  <TableHead className="w-[96px]">Origen</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {detalle.parametrosResueltos.map((param) => (
-                  <TableRow key={param.clave}>
-                    <TableCell className="whitespace-normal">
-                      <p className="font-mono text-xs font-medium text-foreground">
-                        {param.clave}
-                      </p>
-                      {param.descripcion && (
-                        <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-                          {param.descripcion}
-                        </p>
-                      )}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {param.valorGlobal}
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        {...form.register(`parametrosOverride.${param.clave}`)}
-                        placeholder={`Heredar (${param.valorGlobal})`}
-                        className="h-8 w-full font-mono text-xs"
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={param.esOverride ? "default" : "secondary"}
-                        className="h-5 text-[10px]"
-                      >
-                        {param.esOverride ? "Sitio" : "Global"}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <SitioParametrosCard detalle={detalle} form={form} />
       </form>
 
       <Card className="min-w-0 gap-0 overflow-hidden border-border/80 py-0">

@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -9,26 +8,10 @@ import {
   Param,
   Patch,
   Post,
-  Put,
   Query,
-  StreamableFile,
-  UploadedFile,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
-import {
-  ApiBody,
-  ApiConsumes,
-  ApiOperation,
-  ApiParam,
-  ApiTags,
-} from '@nestjs/swagger';
-import {
-  buildStreamableFile,
-  DeletePermanentQueryDto,
-  DownloadAttachmentQueryDto,
-  Protected,
-} from '../../common';
+import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import { DeletePermanentQueryDto, Protected } from '../../common';
 import { CurrentUser, type AuthenticatedUser } from '../../modules/auth';
 import { AlfrescoService } from './alfresco.service';
 import { NodeAccessPolicyRegistry } from './node-access-policy.registry';
@@ -37,9 +20,7 @@ import {
   CreateFolderDto,
   ListChildrenQueryDto,
   SearchNodesQueryDto,
-  UpdateContentQueryDto,
   UpdateNodeDto,
-  UploadDocumentDto,
 } from './dto/alfresco.dto';
 import type {
   AlfrescoFolderPermissions,
@@ -47,8 +28,6 @@ import type {
   AlfrescoNode,
   AlfrescoNodeList,
   AlfrescoUserSite,
-  AlfrescoVersionList,
-  UploadedFilePayload,
 } from './types/alfresco.types';
 
 @ApiTags('Alfresco')
@@ -61,7 +40,9 @@ export class AlfrescoController {
   ) {}
 
   @Get('health')
-  @ApiOperation({ summary: 'Verificar conectividad con el repositorio Alfresco' })
+  @ApiOperation({
+    summary: 'Verificar conectividad con el repositorio Alfresco',
+  })
   checkHealth(): Promise<AlfrescoHealthStatus> {
     return this.alfrescoService.checkHealth();
   }
@@ -135,18 +116,23 @@ export class AlfrescoController {
         .join(' OR ');
     }
 
-    return this.alfrescoService.searchNodes({
+    const result = await this.alfrescoService.searchNodes({
       query: query.query,
       filterQueries: scope ? [scope] : undefined,
       skipCount: query.skipCount,
       maxItems: query.maxItems,
     });
+    return {
+      ...result,
+      items: await this.nodeAccess.filterVisible(result.items, user),
+    };
   }
 
   @Get('nodes/:nodeId')
   @ApiParam({
     name: 'nodeId',
-    description: 'ID del nodo en Alfresco o "root" para el nodo raíz configurado',
+    description:
+      'ID del nodo en Alfresco o "root" para el nodo raíz configurado',
   })
   @ApiOperation({ summary: 'Obtener metadatos de un nodo en Alfresco' })
   async getNode(
@@ -169,11 +155,15 @@ export class AlfrescoController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<AlfrescoNodeList> {
     await this.alfrescoService.assertUserNodePermission(nodeId, user, 'read');
-    return this.alfrescoService.listChildren(nodeId, {
+    const result = await this.alfrescoService.listChildren(nodeId, {
       skipCount: query.skipCount,
       maxItems: query.maxItems,
       where: query.where,
     });
+    return {
+      ...result,
+      items: await this.nodeAccess.filterVisible(result.items, user),
+    };
   }
 
   @Post('folders')
@@ -188,131 +178,6 @@ export class AlfrescoController {
       'create',
     );
     return this.alfrescoService.createFolder(dto);
-  }
-
-  @Post('documents')
-  @UseInterceptors(FileInterceptor('file'))
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['file'],
-      properties: {
-        file: { type: 'string', format: 'binary' },
-        parentId: { type: 'string' },
-        name: { type: 'string' },
-        title: { type: 'string' },
-        description: { type: 'string' },
-        autoRename: { type: 'boolean' },
-        majorVersion: { type: 'boolean' },
-        comment: { type: 'string' },
-      },
-    },
-  })
-  @ApiOperation({ summary: 'Subir un documento a Alfresco' })
-  async uploadDocument(
-    @UploadedFile() file: UploadedFilePayload | undefined,
-    @Body() dto: UploadDocumentDto,
-    @CurrentUser() user: AuthenticatedUser,
-  ): Promise<AlfrescoNode> {
-    if (!file) {
-      throw new BadRequestException(
-        'Debe adjuntar un archivo en el campo "file".',
-      );
-    }
-
-    await this.alfrescoService.assertUserNodePermission(
-      dto.parentId ?? 'root',
-      user,
-      'create',
-    );
-
-    return this.alfrescoService.uploadDocument({
-      buffer: file.buffer,
-      originalName: file.originalname,
-      mimeType: file.mimetype,
-      parentId: dto.parentId,
-      name: dto.name,
-      title: dto.title,
-      description: dto.description,
-      autoRename: dto.autoRename,
-      majorVersion: dto.majorVersion,
-      comment: dto.comment,
-    });
-  }
-
-  @Get('documents/:nodeId/content')
-  @ApiParam({ name: 'nodeId', description: 'ID del documento en Alfresco' })
-  @ApiOperation({ summary: 'Descargar o visualizar el contenido de un documento' })
-  async downloadContent(
-    @Param('nodeId') nodeId: string,
-    @Query() query: DownloadAttachmentQueryDto,
-    @CurrentUser() user: AuthenticatedUser,
-  ): Promise<StreamableFile> {
-    await this.alfrescoService.assertUserNodePermission(nodeId, user, 'read');
-    const attachment = query.attachment ?? true;
-    await this.nodeAccess.assert(
-      nodeId,
-      user,
-      attachment ? 'download' : 'preview',
-    );
-    const downloaded = await this.alfrescoService.downloadContent(
-      nodeId,
-      attachment,
-    );
-
-    return buildStreamableFile({ ...downloaded, attachment });
-  }
-
-  @Put('documents/:nodeId/content')
-  @UseInterceptors(FileInterceptor('file'))
-  @ApiConsumes('multipart/form-data')
-  @ApiParam({ name: 'nodeId', description: 'ID del documento en Alfresco' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['file'],
-      properties: {
-        file: { type: 'string', format: 'binary' },
-      },
-    },
-  })
-  @ApiOperation({
-    summary: 'Actualizar el contenido binario (nueva versión) de un documento',
-  })
-  async updateContent(
-    @Param('nodeId') nodeId: string,
-    @UploadedFile() file: UploadedFilePayload | undefined,
-    @Query() query: UpdateContentQueryDto,
-    @CurrentUser() user: AuthenticatedUser,
-  ): Promise<AlfrescoNode> {
-    if (!file) {
-      throw new BadRequestException(
-        'Debe adjuntar un archivo en el campo "file".',
-      );
-    }
-
-    await this.alfrescoService.assertUserNodePermission(nodeId, user, 'edit');
-    await this.nodeAccess.assert(nodeId, user, 'edit');
-
-    return this.alfrescoService.updateContent(nodeId, file.buffer, {
-      mimeType: file.mimetype,
-      majorVersion: query.majorVersion,
-      comment: query.comment,
-      name: query.name,
-    });
-  }
-
-  @Get('documents/:nodeId/versions')
-  @ApiParam({ name: 'nodeId', description: 'ID del documento en Alfresco' })
-  @ApiOperation({ summary: 'Listar historial de versiones de un documento' })
-  async listVersions(
-    @Param('nodeId') nodeId: string,
-    @CurrentUser() user: AuthenticatedUser,
-  ): Promise<AlfrescoVersionList> {
-    await this.alfrescoService.assertUserNodePermission(nodeId, user, 'read');
-    await this.nodeAccess.assert(nodeId, user, 'history');
-    return this.alfrescoService.listVersions(nodeId);
   }
 
   @Patch('nodes/:nodeId')

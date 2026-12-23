@@ -1,14 +1,4 @@
-import {
-  Building2,
-  ChevronDown,
-  ChevronRight,
-  Folder,
-  FolderOpen,
-  Loader2,
-  RefreshCw,
-  Search,
-  X,
-} from "lucide-react";
+import { RefreshCw, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ErrorAlert } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
@@ -18,272 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import {
-  type AlfrescoUserSite,
-  useAlfrescoSubfolders,
-  useMyAlfrescoSpaces,
-} from "@/modules/alfresco";
+import { useMyAlfrescoSpaces } from "@/modules/alfresco";
 import { useAuthStore } from "@/store";
-import { formatAlfrescoSiteRole } from "../constants";
-import type { SelectedSpaceFolder } from "../types";
-
-interface MisEspaciosTreeProps {
-  selectedFolderId: string | null;
-  onSelectFolder: (folder: SelectedSpaceFolder) => void;
-}
-
-function getRoleBadgeClass(role: string): string {
-  if (role === "SiteManager") {
-    return "border-primary/25 bg-primary/10 text-primary";
-  }
-  if (role === "SiteCollaborator" || role === "SiteContributor") {
-    return "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
-  }
-  return "border-border/70 bg-muted/50 text-muted-foreground";
-}
-
-interface FolderNodeProps {
-  folderId: string;
-  folderName: string;
-  site: AlfrescoUserSite;
-  parentPath: string;
-  depth: number;
-  selectedFolderId: string | null;
-  onSelectFolder: (folder: SelectedSpaceFolder) => void;
-}
-
-function FolderTreeNode({
-  folderId,
-  folderName,
-  site,
-  parentPath,
-  depth,
-  selectedFolderId,
-  onSelectFolder,
-}: FolderNodeProps) {
-  const [expanded, setExpanded] = useState(false);
-  const subfoldersQuery = useAlfrescoSubfolders(folderId, expanded);
-  const isSelected = selectedFolderId === folderId;
-  const displayPath = `${parentPath} / ${folderName}`;
-
-  const subfolders = subfoldersQuery.data?.items ?? [];
-
-  return (
-    <div>
-      <div
-        className={cn(
-          "group flex items-center gap-1 rounded-md py-1 pr-1.5 text-xs transition-colors",
-          isSelected
-            ? "bg-primary/10 font-medium text-primary"
-            : "text-foreground/90 hover:bg-muted/70",
-        )}
-        style={{ paddingLeft: `${depth * 12 + 6}px` }}
-      >
-        <button
-          type="button"
-          className="flex size-4.5 shrink-0 items-center justify-center rounded hover:bg-muted"
-          aria-label={expanded ? "Contraer carpeta" : "Expandir carpeta"}
-          onClick={(e) => {
-            e.stopPropagation();
-            setExpanded((prev) => !prev);
-          }}
-        >
-          {expanded ? (
-            subfoldersQuery.isLoading ? (
-              <Loader2 className="size-3 animate-spin text-muted-foreground" />
-            ) : (
-              <ChevronDown className="size-3 text-muted-foreground" />
-            )
-          ) : (
-            <ChevronRight className="size-3 text-muted-foreground" />
-          )}
-        </button>
-
-        <button
-          type="button"
-          className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-          onClick={() =>
-            onSelectFolder({
-              folderId,
-              folderName,
-              siteId: site.id,
-              siteTitle: site.title,
-              siteRole: site.role,
-              displayPath,
-            })
-          }
-        >
-          {isSelected || expanded ? (
-            <FolderOpen className="size-3.5 shrink-0 text-amber-500" />
-          ) : (
-            <Folder className="size-3.5 shrink-0 text-amber-500/80" />
-          )}
-          <span className="truncate" title={folderName}>
-            {folderName}
-          </span>
-        </button>
-      </div>
-
-      {expanded && (
-        <div className="space-y-0.5">
-          {subfoldersQuery.isError && (
-            <p
-              className="py-1 text-[11px] text-destructive"
-              style={{ paddingLeft: `${(depth + 1) * 12 + 24}px` }}
-            >
-              Error al cargar subcarpetas.
-            </p>
-          )}
-          {!subfoldersQuery.isLoading &&
-            !subfoldersQuery.isError &&
-            subfolders.length === 0 && (
-              <p
-                className="py-0.5 text-[11px] text-muted-foreground/80"
-                style={{ paddingLeft: `${(depth + 1) * 12 + 24}px` }}
-              >
-                Sin subcarpetas
-              </p>
-            )}
-          {subfolders.map((child) => (
-            <FolderTreeNode
-              key={child.id}
-              folderId={child.id}
-              folderName={child.name}
-              site={site}
-              parentPath={displayPath}
-              depth={depth + 1}
-              selectedFolderId={selectedFolderId}
-              onSelectFolder={onSelectFolder}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-interface SiteNodeProps {
-  site: AlfrescoUserSite;
-  selectedFolderId: string | null;
-  onSelectFolder: (folder: SelectedSpaceFolder) => void;
-}
-
-function SiteTreeNode({
-  site,
-  selectedFolderId,
-  onSelectFolder,
-}: SiteNodeProps) {
-  const [expanded, setExpanded] = useState(false);
-  const subfoldersQuery = useAlfrescoSubfolders(
-    site.documentLibraryId,
-    expanded && Boolean(site.documentLibraryId),
-  );
-  const isSelected =
-    Boolean(site.documentLibraryId) &&
-    selectedFolderId === site.documentLibraryId;
-
-  const subfolders = subfoldersQuery.data?.items ?? [];
-
-  const handleSelectSiteRoot = () => {
-    if (!site.documentLibraryId) return;
-    onSelectFolder({
-      folderId: site.documentLibraryId,
-      folderName: "Biblioteca de documentos",
-      siteId: site.id,
-      siteTitle: site.title,
-      siteRole: site.role,
-      displayPath: `${site.title} / Biblioteca de documentos`,
-    });
-  };
-
-  return (
-    <div className="space-y-0.5">
-      <div
-        className={cn(
-          "flex items-center gap-1 rounded-md px-1.5 py-1.5 text-xs transition-colors",
-          isSelected
-            ? "bg-primary/10 font-medium text-primary"
-            : "text-foreground hover:bg-muted/70",
-        )}
-      >
-        <button
-          type="button"
-          disabled={!site.documentLibraryId}
-          className="flex size-4.5 shrink-0 items-center justify-center rounded hover:bg-muted disabled:opacity-40"
-          aria-label={expanded ? "Contraer sitio" : "Expandir sitio"}
-          onClick={(e) => {
-            e.stopPropagation();
-            if (site.documentLibraryId) {
-              setExpanded((prev) => !prev);
-            }
-          }}
-        >
-          {expanded ? (
-            subfoldersQuery.isLoading ? (
-              <Loader2 className="size-3 animate-spin text-muted-foreground" />
-            ) : (
-              <ChevronDown className="size-3 text-muted-foreground" />
-            )
-          ) : (
-            <ChevronRight className="size-3 text-muted-foreground" />
-          )}
-        </button>
-
-        <button
-          type="button"
-          disabled={!site.documentLibraryId}
-          onClick={handleSelectSiteRoot}
-          className="flex min-w-0 flex-1 items-center justify-between gap-1.5 text-left disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <span className="flex min-w-0 items-center gap-1.5">
-            <Building2 className="size-3.5 shrink-0 text-primary" />
-            <span className="truncate font-medium" title={site.title}>
-              {site.title}
-            </span>
-          </span>
-          <Badge
-            variant="outline"
-            className={cn(
-              "h-4 shrink-0 px-1.5 text-[9px] font-medium",
-              getRoleBadgeClass(site.role),
-            )}
-          >
-            {formatAlfrescoSiteRole(site.role)}
-          </Badge>
-        </button>
-      </div>
-
-      {expanded && site.documentLibraryId && (
-        <div className="space-y-0.5">
-          {subfoldersQuery.isError && (
-            <p className="py-1 pl-7 text-[11px] text-destructive">
-              No se pudieron cargar las carpetas del sitio.
-            </p>
-          )}
-          {!subfoldersQuery.isLoading &&
-            !subfoldersQuery.isError &&
-            subfolders.length === 0 && (
-              <p className="py-0.5 pl-7 text-[11px] text-muted-foreground/80">
-                Sin subcarpetas en este sitio
-              </p>
-            )}
-          {subfolders.map((child) => (
-            <FolderTreeNode
-              key={child.id}
-              folderId={child.id}
-              folderName={child.name}
-              site={site}
-              parentPath={site.title}
-              depth={1}
-              selectedFolderId={selectedFolderId}
-              onSelectFolder={onSelectFolder}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+import { type MisEspaciosTreeProps } from "@/modules/documentos/components/mis-espacios-tree/MisEspaciosTree.shared";
+import { SiteTreeNode } from "@/modules/documentos/components/mis-espacios-tree/SiteTreeNode";
 
 export function MisEspaciosTree({
   selectedFolderId,
@@ -330,10 +58,7 @@ export function MisEspaciosTree({
           disabled={spacesQuery.isFetching}
         >
           <RefreshCw
-            className={cn(
-              "size-3.5",
-              spacesQuery.isFetching && "animate-spin",
-            )}
+            className={cn("size-3.5", spacesQuery.isFetching && "animate-spin")}
           />
         </Button>
       </CardHeader>
@@ -375,13 +100,15 @@ export function MisEspaciosTree({
           <ErrorAlert message={getApiErrorMessage(spacesQuery.error)} />
         )}
 
-        {!spacesQuery.isLoading && !spacesQuery.isError && sites.length === 0 && (
-          <div className="rounded-lg border border-dashed p-3.5 text-center text-[11px] leading-relaxed text-muted-foreground">
-            Tu cuenta{username ? ` (${username})` : ""} aún no pertenece a
-            ningún sitio en Alfresco. Agrégala como miembro de un sitio para ver
-            sus carpetas aquí.
-          </div>
-        )}
+        {!spacesQuery.isLoading &&
+          !spacesQuery.isError &&
+          sites.length === 0 && (
+            <div className="rounded-lg border border-dashed p-3.5 text-center text-[11px] leading-relaxed text-muted-foreground">
+              Tu cuenta{username ? ` (${username})` : ""} aún no pertenece a
+              ningún sitio en Alfresco. Agrégala como miembro de un sitio para
+              ver sus carpetas aquí.
+            </div>
+          )}
 
         {!spacesQuery.isLoading &&
           !spacesQuery.isError &&

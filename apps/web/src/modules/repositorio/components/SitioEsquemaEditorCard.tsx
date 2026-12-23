@@ -1,132 +1,33 @@
-import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  ArrowDown,
-  ArrowUp,
-  Loader2,
-  Plus,
-  Save,
-  Trash2,
-} from "lucide-react";
-import { useMemo } from "react";
-import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
+import { Loader2, Plus, Save } from "lucide-react";
+import { Controller } from "react-hook-form";
 import { ErrorAlert, FormField } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { getApiErrorMessage } from "@/lib/api";
-import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import {
-  type CatEsquemaCodificacionItem,
-  type EsquemaCodificacionFormValues,
-  esquemaCodificacionFormSchema,
-  useCamposDocumentoQuery,
-  useUpdateEsquemaCodificacionMutation,
-} from "@/modules/catalogos";
-
-interface SitioEsquemaEditorCardProps {
-  esquema: CatEsquemaCodificacionItem;
-}
+import { type SitioEsquemaEditorCardProps } from "@/modules/repositorio/components/sitio-esquema-editor-card/SitioEsquemaEditorCardProps";
+import { useSitioEsquemaEditorCardModel } from "@/modules/repositorio/hooks/sitio-esquema-editor-card/useSitioEsquemaEditorCardModel";
+import { SitioEsquemaEditorCardSelect } from "@/modules/repositorio/components/sitio-esquema-editor-card/SitioEsquemaEditorCardSelect";
 
 export function SitioEsquemaEditorCard({
   esquema,
 }: SitioEsquemaEditorCardProps) {
-  const camposQuery = useCamposDocumentoQuery(true, true, "DOCUMENTO");
-  const updateMutation = useUpdateEsquemaCodificacionMutation();
-
-  const metadataFieldOptions = useMemo(() => {
-    const base = [
-      { value: "proyectoCodigo", label: "Proyecto (proyectoCodigo)" },
-    ];
-    for (const c of camposQuery.data ?? []) {
-      base.push({ value: c.clave, label: `${c.etiqueta} (${c.clave})` });
-    }
-    return base;
-  }, [camposQuery.data]);
-
-  const form = useForm<EsquemaCodificacionFormValues>({
-    resolver: zodResolver(esquemaCodificacionFormSchema),
-    defaultValues: {
-      nombre: esquema.nombre,
-      separador: esquema.separador,
-      digitosCorrelativo: esquema.digitosCorrelativo,
-      prefijoRevision: esquema.prefijoRevision,
-      digitosRevision: esquema.digitosRevision,
-      correlativoPorCarpeta: esquema.correlativoPorCarpeta,
-      segmentos: [...esquema.segmentos]
-        .sort((a, b) => a.orden - b.orden)
-        .map((s) => ({
-          orden: s.orden,
-          tipo: s.tipo,
-          etiqueta: s.etiqueta,
-          valorFijo: s.valorFijo ?? "",
-          campoClave: s.campoClave ?? "",
-          usaEnCorrelativo: s.usaEnCorrelativo,
-          obligatorio: s.obligatorio,
-        })),
-    },
-  });
-
-  const { fields, append, remove, swap } = useFieldArray({
-    control: form.control,
-    name: "segmentos",
-  });
-
-  const watched = useWatch({ control: form.control });
-
-  const previewCode = useMemo(() => {
-    const sep = watched.separador || "-";
-    const corr = "0".repeat(Math.max(1, (watched.digitosCorrelativo ?? 3) - 1)) + "1";
-    const rev = `${watched.prefijoRevision || "RV"}${"0".repeat(watched.digitosRevision ?? 2)}`;
-    return (watched.segmentos ?? [])
-      .map((seg) => {
-        if (seg.tipo === "PREFIJO_FIJO") return (seg.valorFijo || "PRE").toUpperCase();
-        if (seg.tipo === "CORRELATIVO") return corr;
-        if (seg.tipo === "REVISION") return rev;
-        return (seg.campoClave || "CAMPO").slice(0, 6).toUpperCase();
-      })
-      .join(sep);
-  }, [watched]);
-
-  const onSubmit = form.handleSubmit((values) => {
-    updateMutation.mutate(
-      {
-        id: esquema.id,
-        payload: {
-          nombre: values.nombre,
-          separador: values.separador,
-          digitosCorrelativo: values.digitosCorrelativo,
-          prefijoRevision: values.prefijoRevision,
-          digitosRevision: values.digitosRevision,
-          correlativoPorCarpeta: values.correlativoPorCarpeta,
-          segmentos: values.segmentos.map((s, idx) => ({
-            orden: idx + 1,
-            tipo: s.tipo,
-            etiqueta: s.etiqueta,
-            valorFijo: s.tipo === "PREFIJO_FIJO" ? s.valorFijo : null,
-            campoClave: s.tipo === "METADATO" ? s.campoClave : null,
-            usaEnCorrelativo: s.tipo === "METADATO" ? s.usaEnCorrelativo : false,
-            obligatorio: s.obligatorio,
-          })),
-        },
-      },
-      {
-        onSuccess: () => {
-          toast.success("Estructura de código actualizada", values.nombre);
-        },
-      },
-    );
-  });
+  const m0 = useSitioEsquemaEditorCardModel({ esquema });
+  const {
+    updateMutation,
+    metadataFieldOptions,
+    form,
+    fields,
+    append,
+    remove,
+    swap,
+    watched,
+    previewCode,
+    onSubmit,
+  } = m0;
 
   return (
     <form onSubmit={onSubmit} className="min-w-0 space-y-4">
@@ -188,7 +89,9 @@ export function SitioEsquemaEditorCard({
               error={form.formState.errors.digitosCorrelativo?.message}
             >
               <Input
-                {...form.register("digitosCorrelativo", { valueAsNumber: true })}
+                {...form.register("digitosCorrelativo", {
+                  valueAsNumber: true,
+                })}
                 type="number"
                 min={1}
                 max={8}
@@ -273,140 +176,17 @@ export function SitioEsquemaEditorCard({
               {fields.map((fieldItem, idx) => {
                 const tipo = watched.segmentos?.[idx]?.tipo ?? fieldItem.tipo;
                 return (
-                  <div
+                  <SitioEsquemaEditorCardSelect
                     key={fieldItem.id}
-                    className="grid items-end gap-2.5 rounded-lg border border-border/75 bg-muted/15 p-3 lg:grid-cols-[140px_minmax(0,1fr)_minmax(0,1fr)_auto]"
-                  >
-                    <FormField label="Tipo">
-                      <Controller
-                        control={form.control}
-                        name={`segmentos.${idx}.tipo`}
-                        render={({ field }) => (
-                          <Select
-                            value={field.value}
-                            onValueChange={field.onChange}
-                          >
-                            <SelectTrigger className="h-9 w-full text-xs">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="PREFIJO_FIJO" className="text-xs">
-                                Prefijo fijo
-                              </SelectItem>
-                              <SelectItem value="METADATO" className="text-xs">
-                                Metadato
-                              </SelectItem>
-                              <SelectItem value="CORRELATIVO" className="text-xs">
-                                Correlativo
-                              </SelectItem>
-                              <SelectItem value="REVISION" className="text-xs">
-                                Revisión
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
-                        )}
-                      />
-                    </FormField>
-
-                    <FormField label="Etiqueta">
-                      <Input
-                        {...form.register(`segmentos.${idx}.etiqueta`)}
-                        className="h-9 text-xs"
-                      />
-                    </FormField>
-
-                    {tipo === "PREFIJO_FIJO" ? (
-                      <FormField label="Valor fijo">
-                        <Input
-                          {...form.register(`segmentos.${idx}.valorFijo`)}
-                          placeholder="Ej. EC"
-                          className="h-9 font-mono text-xs uppercase"
-                        />
-                      </FormField>
-                    ) : tipo === "METADATO" ? (
-                      <FormField label="Campo metadato">
-                        <Controller
-                          control={form.control}
-                          name={`segmentos.${idx}.campoClave`}
-                          render={({ field }) => (
-                            <Select
-                              value={field.value}
-                              onValueChange={field.onChange}
-                            >
-                              <SelectTrigger className="h-9 w-full text-xs">
-                                <SelectValue placeholder="Seleccionar campo..." />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {metadataFieldOptions.map((opt) => (
-                                  <SelectItem
-                                    key={opt.value}
-                                    value={opt.value}
-                                    className="text-xs"
-                                  >
-                                    {opt.label}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          )}
-                        />
-                      </FormField>
-                    ) : (
-                      <div className="flex h-9 items-center text-xs text-muted-foreground">
-                        {tipo === "CORRELATIVO"
-                          ? "Secuencia automática"
-                          : "Revisión automática"}
-                      </div>
-                    )}
-
-                    <div className="flex h-9 items-center gap-1.5">
-                      {tipo === "METADATO" && (
-                        <Controller
-                          control={form.control}
-                          name={`segmentos.${idx}.usaEnCorrelativo`}
-                          render={({ field }) => (
-                            <label className="mr-1 flex cursor-pointer items-center gap-1.5 text-[11px] text-muted-foreground">
-                              <Checkbox
-                                checked={field.value}
-                                onCheckedChange={(v) => field.onChange(Boolean(v))}
-                              />
-                              <span>Clave</span>
-                            </label>
-                          )}
-                        />
-                      )}
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        className="size-7"
-                        disabled={idx === 0}
-                        onClick={() => swap(idx, idx - 1)}
-                      >
-                        <ArrowUp className="size-3.5" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        className="size-7"
-                        disabled={idx === fields.length - 1}
-                        onClick={() => swap(idx, idx + 1)}
-                      >
-                        <ArrowDown className="size-3.5" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        className="size-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        disabled={fields.length <= 1}
-                        onClick={() => remove(idx)}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </Button>
-                    </div>
-                  </div>
+                    fieldItem={fieldItem}
+                    form={form}
+                    idx={idx}
+                    tipo={tipo}
+                    metadataFieldOptions={metadataFieldOptions}
+                    swap={swap}
+                    fields={fields}
+                    remove={remove}
+                  />
                 );
               })}
             </div>

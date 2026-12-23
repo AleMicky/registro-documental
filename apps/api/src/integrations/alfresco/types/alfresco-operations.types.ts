@@ -1,0 +1,92 @@
+import type {
+  AlfrescoPermissionElement,
+  AlfrescoSiteVisibility,
+} from './alfresco-admin.types';
+
+export interface CreateSiteParams {
+  id?: string;
+  title: string;
+  description?: string;
+  visibility: AlfrescoSiteVisibility;
+}
+
+export interface UpdateSiteParams {
+  title?: string;
+  description?: string;
+  visibility?: AlfrescoSiteVisibility;
+}
+
+export interface UpdateNodePermissionsParams {
+  isInheritanceEnabled?: boolean;
+  locallySet?: AlfrescoPermissionElement[];
+}
+
+export interface ListChildrenOptions {
+  skipCount?: number;
+  maxItems?: number;
+  relativePath?: string;
+  where?: string;
+}
+
+export interface CreateFolderParams {
+  name: string;
+  parentId?: string;
+  relativePath?: string;
+  title?: string;
+  description?: string;
+  autoRename?: boolean;
+  properties?: Record<string, unknown>;
+}
+
+export interface UploadDocumentParams {
+  buffer: Buffer;
+  originalName: string;
+  mimeType?: string;
+  parentId?: string;
+  name?: string;
+  relativePath?: string;
+  title?: string;
+  description?: string;
+  autoRename?: boolean;
+  overwrite?: boolean;
+  majorVersion?: boolean;
+  comment?: string;
+  properties?: Record<string, unknown>;
+}
+
+export interface UpdateNodeParams {
+  name?: string;
+  title?: string;
+  description?: string;
+  aspectNames?: string[];
+  properties?: Record<string, unknown>;
+}
+
+export interface UpdateContentOptions {
+  mimeType?: string;
+  majorVersion?: boolean;
+  comment?: string;
+  name?: string;
+}
+
+export interface SearchNodesOptions {
+  query: string;
+  /** Restricciones de alcance; Alfresco las aplica aparte de la consulta. */
+  filterQueries?: string[];
+  skipCount?: number;
+  maxItems?: number;
+}
+
+export interface DownloadedContent {
+  buffer: Buffer;
+  contentType: string;
+  fileName?: string;
+  contentLength?: number;
+}
+
+export interface UploadedFilePayload {
+  originalname: string;
+  mimetype: string;
+  size: number;
+  buffer: Buffer;
+}

@@ -1,0 +1,131 @@
+import {
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  FolderOpen,
+  Loader2,
+} from "lucide-react";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
+import {
+  type AlfrescoUserSite,
+  useAlfrescoSubfolders,
+} from "@/modules/alfresco";
+import type { SelectedSpaceFolder } from "@/modules/documentos/types";
+import { type FolderNodeProps } from "@/modules/documentos/components/mis-espacios-tree/MisEspaciosTree.shared";
+
+export function FolderTreeNode({
+  folderId,
+  folderName,
+  site,
+  parentPath,
+  depth,
+  selectedFolderId,
+  onSelectFolder,
+}: FolderNodeProps) {
+  const [expanded, setExpanded] = useState(false);
+  const subfoldersQuery = useAlfrescoSubfolders(folderId, expanded);
+  const isSelected = selectedFolderId === folderId;
+  const displayPath = `${parentPath} / ${folderName}`;
+
+  const subfolders = subfoldersQuery.data?.items ?? [];
+
+  return (
+    <div>
+      <div
+        className={cn(
+          "group flex items-center gap-1 rounded-md py-1 pr-1.5 text-xs transition-colors",
+          isSelected
+            ? "bg-primary/10 font-medium text-primary"
+            : "text-foreground/90 hover:bg-muted/70",
+        )}
+        style={{ paddingLeft: `${depth * 12 + 6}px` }}
+      >
+        <button
+          type="button"
+          className="flex size-4.5 shrink-0 items-center justify-center rounded hover:bg-muted"
+          aria-label={expanded ? "Contraer carpeta" : "Expandir carpeta"}
+          onClick={(e) => {
+            e.stopPropagation();
+            setExpanded((prev) => !prev);
+          }}
+        >
+          {expanded ? (
+            subfoldersQuery.isLoading ? (
+              <Loader2 className="size-3 animate-spin text-muted-foreground" />
+            ) : (
+              <ChevronDown className="size-3 text-muted-foreground" />
+            )
+          ) : (
+            <ChevronRight className="size-3 text-muted-foreground" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+          onClick={() =>
+            onSelectFolder({
+              folderId,
+              folderName,
+              siteId: site.id,
+              siteTitle: site.title,
+              siteRole: site.role,
+              displayPath,
+            })
+          }
+        >
+          {isSelected || expanded ? (
+            <FolderOpen className="size-3.5 shrink-0 text-amber-500" />
+          ) : (
+            <Folder className="size-3.5 shrink-0 text-amber-500/80" />
+          )}
+          <span className="truncate" title={folderName}>
+            {folderName}
+          </span>
+        </button>
+      </div>
+
+      {expanded && (
+        <div className="space-y-0.5">
+          {subfoldersQuery.isError && (
+            <p
+              className="py-1 text-[11px] text-destructive"
+              style={{ paddingLeft: `${(depth + 1) * 12 + 24}px` }}
+            >
+              Error al cargar subcarpetas.
+            </p>
+          )}
+          {!subfoldersQuery.isLoading &&
+            !subfoldersQuery.isError &&
+            subfolders.length === 0 && (
+              <p
+                className="py-0.5 text-[11px] text-muted-foreground/80"
+                style={{ paddingLeft: `${(depth + 1) * 12 + 24}px` }}
+              >
+                Sin subcarpetas
+              </p>
+            )}
+          {subfolders.map((child) => (
+            <FolderTreeNode
+              key={child.id}
+              folderId={child.id}
+              folderName={child.name}
+              site={site}
+              parentPath={displayPath}
+              depth={depth + 1}
+              selectedFolderId={selectedFolderId}
+              onSelectFolder={onSelectFolder}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export interface SiteNodeProps {
+  site: AlfrescoUserSite;
+  selectedFolderId: string | null;
+  onSelectFolder: (folder: SelectedSpaceFolder) => void;
+}

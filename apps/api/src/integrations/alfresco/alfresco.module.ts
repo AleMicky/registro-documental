@@ -7,13 +7,14 @@ import { AlfrescoHttpClient } from './alfresco-http.client';
 import { AlfrescoModelsService } from './alfresco-models.service';
 import { AlfrescoNodesExtendedService } from './alfresco-nodes-extended.service';
 import { AlfrescoSharedLinksService } from './alfresco-shared-links.service';
+import { AlfrescoDocumentsController } from './alfresco-documents.controller';
 import { AlfrescoController } from './alfresco.controller';
 import { AlfrescoService } from './alfresco.service';
 import { NodeAccessPolicyRegistry } from './node-access-policy.registry';
 
 @Module({
   imports: [AuthModule],
-  controllers: [AlfrescoController],
+  controllers: [AlfrescoController, AlfrescoDocumentsController],
   providers: [
     AlfrescoHttpClient,
     AlfrescoService,
