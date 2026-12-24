@@ -25,7 +25,6 @@ export function buildDocumentosActionsColumn({
   downloadingId,
   onPreview,
   onEditFicha,
-  puedeDescargar,
   onDownload,
   onMove,
   onUploadVersion,
@@ -37,7 +36,6 @@ export function buildDocumentosActionsColumn({
   downloadingId: string | null;
   onPreview: (documento: Documento) => void;
   onEditFicha: (documento: Documento) => void;
-  puedeDescargar: boolean;
   onDownload: (documento: Documento) => void;
   onMove: (documento: Documento) => void;
   onUploadVersion: (documento: Documento) => void;
@@ -88,24 +86,22 @@ export function buildDocumentosActionsColumn({
             <Pencil className="size-3.5" />
           </Button>
 
-          {puedeDescargar && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-7 text-muted-foreground hover:text-foreground"
-              title="Descargar"
-              aria-label="Descargar"
-              disabled={isDownloading}
-              onClick={() => onDownload(doc)}
-            >
-              {isDownloading ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Download className="size-3.5" />
-              )}
-            </Button>
-          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-7 text-muted-foreground hover:text-foreground"
+            title="Descargar"
+            aria-label="Descargar"
+            disabled={isDownloading}
+            onClick={() => onDownload(doc)}
+          >
+            {isDownloading ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Download className="size-3.5" />
+            )}
+          </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

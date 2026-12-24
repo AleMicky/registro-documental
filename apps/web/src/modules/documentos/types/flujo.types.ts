@@ -8,7 +8,6 @@ export interface CatFlujoTransicion {
   requiereEvidencia: boolean;
   marcaAprobado: boolean;
   marcaVigente: boolean;
-  permisoRequerido: string | null;
   orden: number;
 }
 

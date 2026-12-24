@@ -47,7 +47,10 @@ describe('DocumentosFlujoService', () => {
       create: vi.fn((d: Partial<DocumentoRevision>) => d),
       save: vi.fn(async (r: DocumentoRevision) => r),
     };
-    const accessService = { findOne: vi.fn().mockResolvedValue(doc) };
+    const accessService = {
+      findOne: vi.fn().mockResolvedValue(doc),
+      assertPuedeEditar: vi.fn(),
+    };
     const alfrescoSync = { syncDocumentoFicha: vi.fn() };
     const auditoria = { registrar: vi.fn() };
 

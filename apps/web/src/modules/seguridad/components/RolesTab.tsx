@@ -1,4 +1,4 @@
-import { CheckCircle2, KeyRound, Plus, Shield, X } from "lucide-react";
+import { CheckCircle2, Plus, Shield, X } from "lucide-react";
 import {
   ConfirmDialog,
   DataTable,
@@ -38,7 +38,6 @@ export function RolesTab() {
     createMutation,
     updateMutation,
     deleteMutation,
-    initPermisosMutation,
     roles,
     columns,
   } = m0;
@@ -90,30 +89,6 @@ export function RolesTab() {
           </div>
 
           <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-8 text-xs"
-              disabled={initPermisosMutation.isPending}
-              onClick={() => {
-                setActionError(null);
-                setActionSuccess(null);
-                initPermisosMutation.mutate(undefined, {
-                  onSuccess: (res) => {
-                    setActionSuccess(
-                      res.creados.length > 0
-                        ? `Roles creados en Keycloak: ${res.creados.join(", ")}.`
-                        : "Todos los roles de permisos ya existen en Keycloak.",
-                    );
-                  },
-                  onError: (err) => setActionError(getApiErrorMessage(err)),
-                });
-              }}
-            >
-              <KeyRound className="mr-1.5 size-3.5" />
-              Inicializar roles permisos
-            </Button>
-
             <Button
               size="sm"
               className="h-8 text-xs"

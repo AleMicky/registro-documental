@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  Optional,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
@@ -12,8 +8,6 @@ import {
 } from '../../../common';
 import { AuditoriaService } from '../../auditoria';
 import type { AuthenticatedUser } from '../../auth';
-import type { PermisoAccion } from '../../seguridad/dto/permisos-granulares.dto';
-import { PermisosGranularesService } from '../../seguridad/services/permisos-granulares.service';
 import type { EjecutarTransicionFlujoDto } from '../dto/flujo-documento.dto';
 import { CatFlujoTransicion } from '../entities/cat-flujo-transicion.entity';
 import { DocumentoFlujoEvento } from '../entities/documento-flujo-evento.entity';
@@ -37,8 +31,6 @@ export class DocumentosFlujoService {
     @Optional()
     private readonly alfrescoSyncService?: AlfrescoMetadatosSyncService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
-    @Optional()
-    private readonly permisosService?: PermisosGranularesService,
   ) {}
 
   async listTransicionesDisponibles(
@@ -80,6 +72,8 @@ export class DocumentosFlujoService {
     user: AuthenticatedUser,
   ): Promise<Documento> {
     const documento = await this.accessService.findOne(documentoId, user);
+    // Cambiar el estado exige permiso de edición en Alfresco.
+    await this.accessService.assertPuedeEditar(documento, user);
     const estadoOrigen = documento.estado;
     const estadoDestino = dto.estadoDestino.trim().toUpperCase();
 
@@ -90,13 +84,6 @@ export class DocumentosFlujoService {
     if (!regla) {
       throw new BadRequestException(
         `Transición no permitida de "${estadoOrigen}" a "${estadoDestino}" según la configuración de flujo.`,
-      );
-    }
-
-    if (regla.permisoRequerido && this.permisosService) {
-      await this.permisosService.assertPermiso(
-        user,
-        regla.permisoRequerido as PermisoAccion,
       );
     }
 

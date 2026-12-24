@@ -17,25 +17,20 @@ import {
 import type { Documento } from "@/modules/documentos/types";
 import { getFileTypeVisual } from "@/modules/documentos/utils/file.utils";
 import { type DocumentosTableProps } from "@/modules/documentos/components/documentos-table/DocumentosTableProps";
-import { useDocumentosTableState } from "@/modules/documentos/hooks/documentos-table/useDocumentosTableState";
 import { buildDocumentosActionsColumn } from "@/modules/documentos/hooks/documentos-table/buildDocumentosActionsColumn";
 
-export function useDocumentosTableActions(
-  {
-    downloadingId,
-    isDeleting,
-    onPreview,
-    onEditFicha,
-    onMove,
-    onDownload,
-    onUploadVersion,
-    onViewVersions,
-    onOpenFlujo,
-    onDelete,
-  }: DocumentosTableProps,
-  m0: ReturnType<typeof useDocumentosTableState>,
-) {
-  const { puedeDescargar } = m0;
+export function useDocumentosTableActions({
+  downloadingId,
+  isDeleting,
+  onPreview,
+  onEditFicha,
+  onMove,
+  onDownload,
+  onUploadVersion,
+  onViewVersions,
+  onOpenFlujo,
+  onDelete,
+}: DocumentosTableProps) {
   const columns = useMemo<DataTableColumnDef<Documento>[]>(
     () => [
       {
@@ -192,7 +187,6 @@ export function useDocumentosTableActions(
         downloadingId,
         onPreview,
         onEditFicha,
-        puedeDescargar,
         onDownload,
         onMove,
         onUploadVersion,
@@ -207,7 +201,6 @@ export function useDocumentosTableActions(
       isDeleting,
       onDelete,
       onDownload,
-      puedeDescargar,
       onEditFicha,
       onMove,
       onPreview,

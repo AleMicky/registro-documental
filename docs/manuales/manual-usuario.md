@@ -6,7 +6,7 @@
 
 ## 1. Ingreso al Sistema
 1. Abrir el portal web institucional e ingresar con sus credenciales de **Keycloak**.
-2. Sus botones y acciones visibles se ajustan automáticamente a sus roles de Keycloak (por ejemplo, usuarios con rol `doc_consultar` sin `doc_descargar` podrán ver documentos en línea sin opción de descarga).
+2. Sus botones y acciones visibles se ajustan automáticamente a sus roles de Keycloak. Lo que puede hacer con cada documento depende de su rol en el sitio o carpeta de Alfresco.
 
 ---
 
@@ -31,7 +31,7 @@
 
 ## 4. Consulta, Descarga y Versiones (`RV00`, `RV01`...)
 - **Consultar en línea:** Hacer clic sobre cualquier fila del listado para abrir el visor integrado.
-- **Descargar:** Disponible únicamente para usuarios con rol `doc_descargar`.
+- **Descargar:** Disponible para quien puede leer el documento en Alfresco.
 - **Subir nueva revisión:** En el menú de acciones (`...`) → **Subir nueva versión**. El sistema conserva el código base, incrementa automáticamente la revisión (`RV00 → RV01 → RV02...`) y mantiene todas las versiones anteriores accesibles en el historial.
 
 ---

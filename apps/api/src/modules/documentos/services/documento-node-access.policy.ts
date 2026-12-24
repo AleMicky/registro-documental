@@ -8,7 +8,6 @@ import {
 } from '../../../integrations/alfresco';
 import { AuditoriaService } from '../../auditoria';
 import type { AuthenticatedUser } from '../../auth';
-import { PermisosGranularesService } from '../../seguridad/services/permisos-granulares.service';
 import { Documento } from '../entities/documento.entity';
 import { DocumentosAccessService } from './documentos-access.service';
 
@@ -22,7 +21,6 @@ export class DocumentoNodeAccessPolicy
     private readonly documentoRepo: Repository<Documento>,
     private readonly registry: NodeAccessPolicyRegistry,
     private readonly accessService: DocumentosAccessService,
-    private readonly permisosService: PermisosGranularesService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
   ) {}
 
@@ -53,10 +51,6 @@ export class DocumentoNodeAccessPolicy
 
     if (action !== 'download' && action !== 'preview') return;
 
-    await this.permisosService.assertPermiso(
-      user,
-      action === 'download' ? 'DESCARGAR' : 'CONSULTAR',
-    );
     await this.auditoriaService?.registrar({
       usuario: user.username,
       accion:

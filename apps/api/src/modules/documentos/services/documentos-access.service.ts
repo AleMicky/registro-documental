@@ -96,6 +96,18 @@ export class DocumentosAccessService {
     }
   }
 
+  async assertPuedeEditar(
+    documento: Documento,
+    user: AuthenticatedUser,
+  ): Promise<void> {
+    await this.alfrescoService.assertUserNodePermission(
+      documento.alfrescoNodeId,
+      user,
+      'edit',
+      { ownerUsername: documento.creadoPor },
+    );
+  }
+
   async findOne(id: string, user?: AuthenticatedUser): Promise<Documento> {
     const documento = await this.documentoRepo.findOne({
       where: { id },

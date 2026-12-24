@@ -16,20 +16,9 @@
 
 > **Regla institucional:** Todos los usuarios, roles y grupos se administran exclusivamente en **Keycloak** desde `/seguridad` y se sincronizan hacia Alfresco.
 
-1. **Inicializar los 7 roles de permisos granulares:**
-   - Ir a **Seguridad → Roles** y presionar **«Inicializar roles permisos»**.
-   - Se crean automáticamente en Keycloak:
-     - `doc_consultar` (ver en línea)
-     - `doc_descargar` (descargar archivo)
-     - `doc_cargar` (subir / catalogar)
-     - `doc_modificar` (editar ficha / subir nueva versión)
-     - `doc_revisar` (registrar observaciones técnicas)
-     - `doc_aprobar` (aprobar con evidencia y publicar vigente)
-     - `doc_eliminar` (eliminar documentos no vigentes)
-2. **Crear grupos organizacionales:**
-   - Ir a **Seguridad → Grupos** y crear: `GG`, `GAF`, `GPP`, `GOM`, `GRS`.
-3. **Asignar permisos a usuarios:**
-   - Desde **Seguridad → Usuarios**, asignar el grupo de Gerencia y los roles según la matriz aprobada (por ejemplo, usuarios solo consulta / consultores llevan `doc_consultar` **sin** `doc_descargar`).
+1. **Grupos:** se toman de Active Directory o se crean en **Seguridad → Grupos** (`GG`, `GAF`, `GPP`, `GOM`, `GRS`).
+2. **Permisos sobre documentos:** los controla **Alfresco**. Asigne a cada grupo un rol en el sitio o carpeta (`Consumer`, `Contributor`, `Collaborator`, `Manager`).
+3. **Flujo documental:** para cambiar el estado de un documento (revisar, observar, aprobar) se requiere permiso de edición en Alfresco.
 4. **Reconciliación Keycloak ↔ Alfresco:**
    - Ir a **Seguridad → Sincronización** para previsualizar y reconciliar usuarios y grupos entre Keycloak y Alfresco.
 

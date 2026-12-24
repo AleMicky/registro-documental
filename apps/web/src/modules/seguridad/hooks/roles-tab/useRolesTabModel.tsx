@@ -6,7 +6,6 @@ import {
   type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
-import { useInicializarRolesKeycloakMutation } from "@/modules/seguridad/hooks/usePermisosGranulares";
 import {
   useCreateRolMutation,
   useDeleteRolMutation,
@@ -33,7 +32,6 @@ export function useRolesTabModel() {
   const createMutation = useCreateRolMutation();
   const updateMutation = useUpdateRolMutation();
   const deleteMutation = useDeleteRolMutation();
-  const initPermisosMutation = useInicializarRolesKeycloakMutation();
   const roles = rolesQuery.data ?? [];
   const columns = useMemo<DataTableColumnDef<SeguridadRol>[]>(
     () => [
@@ -198,7 +196,6 @@ export function useRolesTabModel() {
     createMutation,
     updateMutation,
     deleteMutation,
-    initPermisosMutation,
     roles,
     columns,
   };

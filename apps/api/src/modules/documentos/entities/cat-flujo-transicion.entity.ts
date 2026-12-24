@@ -27,14 +27,6 @@ export class CatFlujoTransicion extends AuditableEntity {
   @Column({ name: 'marca_vigente', type: 'boolean', default: false })
   marcaVigente: boolean;
 
-  @Column({
-    name: 'permiso_requerido',
-    type: 'varchar',
-    length: 40,
-    nullable: true,
-  })
-  permisoRequerido: string | null;
-
   @Column({ type: 'int', default: 0 })
   orden: number;
 

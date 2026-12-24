@@ -10,7 +10,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { getApiErrorMessage } from "@/lib/api";
-import { useMisPermisosQuery } from "@/modules/seguridad/hooks/usePermisosGranulares";
 import { fetchNodePreviewBlob } from "../services";
 
 export interface PreviewDocumentTarget {
@@ -53,8 +52,6 @@ export function DocumentoPreviewDialog({
     error: null,
   });
   const [isDownloadingOnDemand, setIsDownloadingOnDemand] = useState(false);
-  const permisosQuery = useMisPermisosQuery(Boolean(target));
-  const puedeDescargar = permisosQuery.data?.puedeDescargar ?? true;
   const [downloadError, setDownloadError] = useState<{
     nodeId: string;
     message: string;
@@ -179,7 +176,7 @@ export function DocumentoPreviewDialog({
                   </a>
                 </Button>
               )}
-              {puedeDescargar && blobUrl && (
+              {blobUrl && (
                 <Button
                   type="button"
                   size="sm"
@@ -192,7 +189,7 @@ export function DocumentoPreviewDialog({
                   Abrir pestaña
                 </Button>
               )}
-              {puedeDescargar && (blobUrl || !shouldFetchPreview) && (
+              {(blobUrl || !shouldFetchPreview) && (
                 <Button
                   type="button"
                   size="sm"

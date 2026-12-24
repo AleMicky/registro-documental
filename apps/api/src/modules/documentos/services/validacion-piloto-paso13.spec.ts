@@ -6,7 +6,6 @@ import type { AuditoriaService } from '../../auditoria';
 import type { AuthenticatedUser } from '../../auth';
 import type { PalabrasClaveService } from '../../catalogos/services/palabras-clave.service';
 import type { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
-import { PermisosGranularesService } from '../../seguridad/services/permisos-granulares.service';
 import type { CatFlujoTransicion } from '../entities/cat-flujo-transicion.entity';
 import type { DocumentoFlujoEvento } from '../entities/documento-flujo-evento.entity';
 import type { DocumentoRevision } from '../entities/documento-revision.entity';
@@ -18,7 +17,7 @@ import { DocumentosBusquedaService } from './documentos-busqueda.service';
 import { DocumentosFlujoService } from './documentos-flujo.service';
 
 describe('Validación Integral Piloto GPP (Paso 13)', () => {
-  it('valida ciclo completo: codificación, metadatos Alfresco, flujo, RVXX, permisos Keycloak y sinónimos', async () => {
+  it('valida ciclo completo: codificación, metadatos Alfresco, flujo, RVXX, permisos de Alfresco y sinónimos', async () => {
     // 1. Parámetros dinámicos (sin valores quemados)
     const parametrosService = {
       getValor: vi.fn(async (clave: string, fallback: string) => {
@@ -64,32 +63,26 @@ describe('Validación Integral Piloto GPP (Paso 13)', () => {
     });
     expect(generated.codigoCompleto).toBe('EC-PRY-001-ET04-CIV-MEM-001-RV00');
 
-    // 3. Permisos Keycloak JWT: Consultor solo consulta, no descarga ni aprueba
+    // 3. Alfresco decide: el consultor no puede editar, el aprobador sí
     const alfresco = {
       isAppAdmin: vi.fn().mockReturnValue(false),
       updateNode: vi.fn().mockResolvedValue({}),
     } as unknown as AlfrescoService;
-    const permisos = new PermisosGranularesService(alfresco);
 
     const consultor: AuthenticatedUser = {
       sub: 'sub-consultor',
       username: 'consultores',
       email: 'consultores@corani.bo',
       name: 'Consultor Externo',
-      roles: ['doc_consultar'],
+      roles: [],
     };
     const aprobador: AuthenticatedUser = {
       sub: 'sub-aprobador',
       username: 'jrodriguez',
       email: 'jrodriguez@corani.bo',
       name: 'Julio Rodriguez',
-      roles: ['doc_consultar', 'doc_descargar', 'doc_revisar', 'doc_aprobar'],
+      roles: [],
     };
-
-    await expect(permisos.assertPermiso(consultor, 'CONSULTAR')).resolves.toBeUndefined();
-    await expect(permisos.assertPermiso(consultor, 'DESCARGAR')).rejects.toThrow(
-      ForbiddenException,
-    );
 
     // 4. Flujo documental + sincronización Alfresco + auditoría
     const doc = {
@@ -119,7 +112,6 @@ describe('Validación Integral Piloto GPP (Paso 13)', () => {
         requiereEvidencia: true,
         marcaAprobado: true,
         marcaVigente: false,
-        permisoRequerido: 'APROBAR',
       }),
     };
     const auditoria = { registrar: vi.fn() };
@@ -129,7 +121,9 @@ describe('Validación Integral Piloto GPP (Paso 13)', () => {
     );
 
     const flujo = new DocumentosFlujoService(
-      { save: vi.fn(async (d: Documento) => d) } as unknown as Repository<Documento>,
+      {
+        save: vi.fn(async (d: Documento) => d),
+      } as unknown as Repository<Documento>,
       transicionRepo as unknown as Repository<CatFlujoTransicion>,
       {
         create: vi.fn((e: Partial<DocumentoFlujoEvento>) => e),
@@ -141,10 +135,17 @@ describe('Validación Integral Piloto GPP (Paso 13)', () => {
         create: vi.fn((r: Partial<DocumentoRevision>) => r),
         save: vi.fn(async (r: DocumentoRevision) => r),
       } as unknown as Repository<DocumentoRevision>,
-      { findOne: vi.fn().mockResolvedValue(doc) } as unknown as DocumentosAccessService,
+      {
+        findOne: vi.fn().mockResolvedValue(doc),
+        assertPuedeEditar: vi.fn(
+          async (_doc: Documento, user: AuthenticatedUser) => {
+            if (user.username === consultor.username)
+              throw new ForbiddenException();
+          },
+        ),
+      } as unknown as DocumentosAccessService,
       alfrescoSync,
       auditoria as unknown as AuditoriaService,
-      permisos,
     );
 
     // Consultor no puede aprobar
@@ -185,7 +186,11 @@ describe('Validación Integral Piloto GPP (Paso 13)', () => {
     );
     const expanded = await busqueda.expandKeywordTerms('penstock');
     expect(expanded).toEqual(
-      expect.arrayContaining(['penstock', 'Tubería de presión', 'tuberia forzada']),
+      expect.arrayContaining([
+        'penstock',
+        'Tubería de presión',
+        'tuberia forzada',
+      ]),
     );
   });
 });

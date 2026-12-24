@@ -32,13 +32,13 @@ describe('política de tokens de Keycloak', () => {
       {
         realm_access: { roles: ['registro_operador'] },
         resource_access: {
-          web: { roles: ['doc_cargar'] },
+          web: { roles: ['registro_reservado'] },
           'otra-app': { roles: ['registro_admin'] },
         },
       },
       policy,
     );
 
-    expect(user.roles).toEqual(['registro_operador', 'doc_cargar']);
+    expect(user.roles).toEqual(['registro_operador', 'registro_reservado']);
   });
 });

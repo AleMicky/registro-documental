@@ -97,7 +97,7 @@
 - [x] **Administración de usuarios, grupos y roles:** Módulo `seguridad` conectado a Keycloak y sincronizado con Alfresco.
 - [x] **Permisos sobre carpetas y sitios en Alfresco:** `CarpetasPermisosTab` y `SitioMiembrosPanel`.
 - [x] **Restricción por confidencialidad en documentos:** `DocumentosAccessService.assertConfidencialidadAccess`.
-- [x] **Permisos granulares sobre roles de Keycloak (`Sprint 4`):** `PermisosGranularesService` evalúa directamente los roles JWT de Keycloak (`doc_consultar`, `doc_descargar`, `doc_cargar`, `doc_modificar`, `doc_revisar`, `doc_aprobar`, `doc_eliminar`, configurables por variables `KEYCLOAK_ROLE_*`), aplicando separación estricta **Consultar (inline) vs. Descargar (attachment)** en `DocumentosVersionesService` y control de `permisoRequerido` en `DocumentosFlujoService`. Además expone `POST /seguridad/permisos/inicializar-roles-keycloak` para crear los 7 roles en Keycloak vía `KeycloakAdminService`.
+- [x] **Permisos sobre documentos:** delegados a los roles de sitio y carpeta de Alfresco; los roles propios `doc_*` se retiraron.
 - [ ] **🟡 Pendiente operativo (en Keycloak UI / `/seguridad`):** Crear los 5 grupos (`GG`, `GAF`, `GPP`, `GOM`, `GRS`) y asignar los roles de Keycloak a los 23 usuarios piloto de GPP directamente desde `/seguridad` (sin duplicar usuarios en PostgreSQL).
 
 ---

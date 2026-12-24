@@ -5,7 +5,6 @@ import { NodeAccessPolicyRegistry } from '../../../integrations/alfresco';
 import type { AlfrescoService } from '../../../integrations/alfresco';
 import type { AuthenticatedUser } from '../../auth';
 import type { NivelesConfidencialidadService } from '../../catalogos/services/niveles-confidencialidad.service';
-import type { PermisosGranularesService } from '../../seguridad/services/permisos-granulares.service';
 import type { Documento } from '../entities/documento.entity';
 import { DocumentoNodeAccessPolicy } from './documento-node-access.policy';
 import { DocumentosAccessService } from './documentos-access.service';
@@ -21,7 +20,6 @@ const user: AuthenticatedUser = {
 describe('DocumentoNodeAccessPolicy', () => {
   const findOne = vi.fn();
   const find = vi.fn();
-  const assertPermiso = vi.fn();
   let policy: DocumentoNodeAccessPolicy;
 
   beforeEach(() => {
@@ -42,7 +40,6 @@ describe('DocumentoNodeAccessPolicy', () => {
       repo,
       new NodeAccessPolicyRegistry(),
       access,
-      { assertPermiso } as unknown as PermisosGranularesService,
     );
   });
 
@@ -57,13 +54,12 @@ describe('DocumentoNodeAccessPolicy', () => {
     );
   });
 
-  it('exige el permiso de descarga y normaliza el identificador', async () => {
+  it('normaliza el identificador del nodo', async () => {
     findOne.mockResolvedValue({ id: 'd1', confidencialidad: 'INTERNO' });
 
     await policy.assert('workspace://SpacesStore/n1;1.0', user, 'download');
 
     expect(findOne).toHaveBeenCalledWith({ where: { alfrescoNodeId: 'n1' } });
-    expect(assertPermiso).toHaveBeenCalledWith(user, 'DESCARGAR');
   });
 
   it('oculta de los listados los documentos restringidos ajenos', async () => {
@@ -77,8 +73,8 @@ describe('DocumentoNodeAccessPolicy', () => {
   it('no restringe los archivos sin ficha documental', async () => {
     findOne.mockResolvedValue(null);
 
-    await policy.assert('n1', user, 'download');
-
-    expect(assertPermiso).not.toHaveBeenCalled();
+    await expect(
+      policy.assert('n1', user, 'download'),
+    ).resolves.toBeUndefined();
   });
 });
