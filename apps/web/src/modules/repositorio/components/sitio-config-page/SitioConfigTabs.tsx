@@ -6,7 +6,6 @@ import type { SitioConfigDetalle } from "@/modules/repositorio/types/sitio-confi
 import {
   FileCode2,
   FolderLock,
-  Library,
   Mail,
   Settings2,
   SlidersHorizontal,
@@ -17,7 +16,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
 import { SitioCarpetasTab } from "@/modules/repositorio/components/SitioCarpetasTab";
-import { SitioCatalogosTab } from "@/modules/repositorio/components/SitioCatalogosTab";
 import { SitioEstructuraCodigoTab } from "@/modules/repositorio/components/SitioEstructuraCodigoTab";
 import { SitioMetadatosTab } from "@/modules/repositorio/components/SitioMetadatosTab";
 import { SitioMiembrosPanel } from "@/modules/repositorio/components/SitioMiembrosPanel";
@@ -62,11 +60,7 @@ export function SitioConfigTabs({
           </TabsTrigger>
           <TabsTrigger value="metadatos" className="gap-1.5 px-3 text-xs">
             <SlidersHorizontal className="size-3.5" />
-            Metadatos del Sitio
-          </TabsTrigger>
-          <TabsTrigger value="catalogos" className="gap-1.5 px-3 text-xs">
-            <Library className="size-3.5" />
-            Catálogos del Sitio
+            Metadatos
           </TabsTrigger>
           <TabsTrigger value="estructura" className="gap-1.5 px-3 text-xs">
             <FileCode2 className="size-3.5" />
@@ -100,11 +94,7 @@ export function SitioConfigTabs({
       </TabsContent>
 
       <TabsContent value="metadatos" className="mt-0 min-w-0">
-        <SitioMetadatosTab sitio={sitio} />
-      </TabsContent>
-
-      <TabsContent value="catalogos" className="mt-0 min-w-0">
-        <SitioCatalogosTab key={sitio.id} siteId={sitio.id} />
+        <SitioMetadatosTab key={sitio.id} sitio={sitio} />
       </TabsContent>
 
       <TabsContent value="estructura" className="mt-0 min-w-0">

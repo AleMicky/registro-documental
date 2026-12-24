@@ -38,10 +38,12 @@ export function buildInitialDefaultsMap(
 }
 
 export interface CarpetaDocumentosConfigFormProps {
+  siteId: string;
   nodeId: string;
   folderName: string;
   campos: CatCampoDocumentoItem[];
   onEditCampo: (campo: CatCampoDocumentoItem) => void;
+  onValoresCampo: (campo: CatCampoDocumentoItem) => void;
   config: CarpetaMetadatosConfigItem | null;
   effectiveConfig: CarpetaMetadatosConfigItem | null;
 }

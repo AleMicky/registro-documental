@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { List, Pencil, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,8 +21,10 @@ import {
   useNivelesConfidencialidadQuery,
   useTiposDocumentalesQuery,
 } from "@/modules/catalogos";
+import { CATALOGOS_DE_SITIO } from "@/modules/repositorio/components/CampoValoresDialog";
 
 interface CarpetaCamposMatrixTableProps {
+  siteId: string;
   campos: CatCampoDocumentoItem[];
   camposVisibles: string[];
   camposObligatorios: string[];
@@ -33,6 +35,7 @@ interface CarpetaCamposMatrixTableProps {
   onChangeDefault: (clave: string, value: string) => void;
   onDeleteCampo: (campo: CatCampoDocumentoItem) => void;
   onEditCampo: (campo: CatCampoDocumentoItem) => void;
+  onValoresCampo: (campo: CatCampoDocumentoItem) => void;
 }
 
 export function CarpetaCamposMatrixTable({
@@ -46,10 +49,12 @@ export function CarpetaCamposMatrixTable({
   onChangeDefault,
   onDeleteCampo,
   onEditCampo,
+  onValoresCampo,
+  siteId,
 }: CarpetaCamposMatrixTableProps) {
-  const tiposQuery = useTiposDocumentalesQuery(true);
-  const especialidadesQuery = useEspecialidadesQuery(true);
-  const etapasQuery = useEtapasQuery(true);
+  const tiposQuery = useTiposDocumentalesQuery(true, true, siteId);
+  const especialidadesQuery = useEspecialidadesQuery(true, true, siteId);
+  const etapasQuery = useEtapasQuery(true, true, siteId);
   const nivelesQuery = useNivelesConfidencialidadQuery(true);
   const estadosQuery = useEstadosDocumentalesQuery(true);
 
@@ -107,7 +112,7 @@ export function CarpetaCamposMatrixTable({
             <TableHead className="h-8 min-w-[200px] text-xs">
               Valor por defecto
             </TableHead>
-            <TableHead className="h-8 w-24 text-right text-xs">
+            <TableHead className="h-8 w-40 text-right text-xs">
               Acciones
             </TableHead>
           </TableRow>
@@ -168,6 +173,21 @@ export function CarpetaCamposMatrixTable({
                 </TableCell>
                 <TableCell className="py-2 text-right">
                   <div className="flex justify-end gap-1">
+                    {(campo.tipoControl.startsWith("SELECCION") ||
+                      (campo.catalogoFuente ?? "") in CATALOGOS_DE_SITIO) && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        className="h-7 gap-1 text-[11px]"
+                        aria-label={`Valores de ${campo.etiqueta}`}
+                        disabled={disabled}
+                        onClick={() => onValoresCampo(campo)}
+                      >
+                        <List className="size-3.5" />
+                        Valores
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       variant="outline"

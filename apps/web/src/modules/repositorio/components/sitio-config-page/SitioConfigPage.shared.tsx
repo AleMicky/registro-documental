@@ -2,7 +2,6 @@ export type SitioTabValue =
   | "carpetas"
   | "miembros"
   | "metadatos"
-  | "catalogos"
   | "estructura"
   | "parametros"
   | "notificaciones";
@@ -11,7 +10,6 @@ export const VALID_TABS: readonly SitioTabValue[] = [
   "carpetas",
   "miembros",
   "metadatos",
-  "catalogos",
   "estructura",
   "parametros",
   "notificaciones",

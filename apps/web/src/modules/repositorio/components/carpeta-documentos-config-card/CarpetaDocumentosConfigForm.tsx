@@ -12,20 +12,24 @@ import { type CarpetaDocumentosConfigFormProps } from "@/modules/repositorio/com
 import { useCarpetaDocumentosConfigFormModel } from "@/modules/repositorio/hooks/carpeta-documentos-config-form/useCarpetaDocumentosConfigFormModel";
 
 export function CarpetaDocumentosConfigForm({
+  siteId,
   nodeId,
   folderName,
   campos,
   config,
   effectiveConfig,
   onEditCampo,
+  onValoresCampo,
 }: CarpetaDocumentosConfigFormProps) {
   const m0 = useCarpetaDocumentosConfigFormModel({
+    siteId,
     nodeId,
     folderName,
     campos,
     config,
     effectiveConfig,
     onEditCampo,
+    onValoresCampo,
   });
   const {
     submitError,
@@ -133,6 +137,8 @@ export function CarpetaDocumentosConfigForm({
         onChangeDefault={handleChangeDefault}
         onDeleteCampo={setDeleteCampoTarget}
         onEditCampo={onEditCampo}
+        onValoresCampo={onValoresCampo}
+        siteId={siteId}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">

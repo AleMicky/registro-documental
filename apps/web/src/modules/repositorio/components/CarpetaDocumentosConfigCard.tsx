@@ -17,10 +17,12 @@ import {
   type CatCampoDocumentoItem,
   useCamposDocumentoQuery,
 } from "@/modules/catalogos";
+import { CampoValoresDialog } from "@/modules/repositorio/components/CampoValoresDialog";
 import { CarpetaDocumentosConfigForm } from "@/modules/repositorio/components/carpeta-documentos-config-card/CarpetaDocumentosConfigForm";
 import { type CarpetaDocumentosConfigCardProps } from "@/modules/repositorio/components/carpeta-documentos-config-card/CarpetaDocumentosConfigCardProps";
 
 export function CarpetaDocumentosConfigCard({
+  siteId,
   nodeId,
   folderName,
   config,
@@ -30,6 +32,8 @@ export function CarpetaDocumentosConfigCard({
   const [editCampo, setEditCampo] = useState<CatCampoDocumentoItem | null>(
     null,
   );
+  const [valoresCampo, setValoresCampo] =
+    useState<CatCampoDocumentoItem | null>(null);
   const camposQuery = useCamposDocumentoQuery(true, true, "DOCUMENTO");
   const isInheritedOnly = !config && Boolean(effectiveConfig);
 
@@ -86,12 +90,19 @@ export function CarpetaDocumentosConfigCard({
         ) : (
           <CarpetaDocumentosConfigForm
             key={`cfg-form-${nodeId}-${config?.updatedAt ?? effectiveConfig?.updatedAt ?? "none"}-${camposQuery.data?.length ?? 0}`}
+            siteId={siteId}
             nodeId={nodeId}
             folderName={folderName}
             campos={camposQuery.data ?? []}
             config={config}
             effectiveConfig={effectiveConfig}
             onEditCampo={setEditCampo}
+            onValoresCampo={(campo) =>
+              // Las opciones de un campo de selección viven en el propio campo.
+              campo.tipoControl.startsWith("SELECCION")
+                ? setEditCampo(campo)
+                : setValoresCampo(campo)
+            }
           />
         )}
       </CardContent>
@@ -102,6 +113,14 @@ export function CarpetaDocumentosConfigCard({
         lockAmbito
         onClose={() => setNewFieldOpen(false)}
       />
+
+      {valoresCampo && (
+        <CampoValoresDialog
+          campo={valoresCampo}
+          siteId={siteId}
+          onClose={() => setValoresCampo(null)}
+        />
+      )}
 
       {editCampo && (
         <CampoMetadatoFormDialog

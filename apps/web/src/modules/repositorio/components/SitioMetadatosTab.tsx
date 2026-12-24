@@ -31,6 +31,7 @@ export function SitioMetadatosTab({ sitio }: SitioMetadatosTabProps) {
       </Card>
 
       <CarpetaMetadatosPanel
+        siteId={sitio.id}
         nodeId={sitio.documentLibraryId}
         folderName={sitio.title}
       />

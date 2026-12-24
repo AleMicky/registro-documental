@@ -6,11 +6,13 @@ import { CarpetaAlfrescoMetadatosCard } from "./CarpetaAlfrescoMetadatosCard";
 import { CarpetaDocumentosConfigCard } from "./CarpetaDocumentosConfigCard";
 
 interface CarpetaMetadatosPanelProps {
+  siteId: string;
   nodeId: string;
   folderName: string;
 }
 
 export function CarpetaMetadatosPanel({
+  siteId,
   nodeId,
   folderName,
 }: CarpetaMetadatosPanelProps) {
@@ -41,6 +43,7 @@ export function CarpetaMetadatosPanel({
       />
       <CarpetaDocumentosConfigCard
         key={`config-${nodeId}-${config?.updatedAt ?? effectiveConfig?.updatedAt ?? "none"}`}
+        siteId={siteId}
         nodeId={nodeId}
         folderName={folderName}
         config={config}
