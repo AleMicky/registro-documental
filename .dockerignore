@@ -22,3 +22,6 @@ packages/*/dist
 coverage
 docs
 infrastructure/alfresco
+
+# Respaldos locales (no enviarlos al build)
+backups
