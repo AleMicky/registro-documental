@@ -1,5 +1,6 @@
 import {
   FileText,
+  FolderKanban,
   FolderLock,
   FolderPlus,
   MessageSquare,
@@ -21,6 +22,7 @@ import {
 } from "../hooks/useNodos";
 import type { RepositorioAutoridadesResponse } from "../types/autoridades.types";
 import type { RepositorioSitio } from "../types/sitios.types";
+import { AplicarPlantillaDialog } from "./AplicarPlantillaDialog";
 import { FolderFormDialog } from "./FolderFormDialog";
 import { NodoComentariosPanel } from "./NodoComentariosPanel";
 import { NodoContenidoList } from "./NodoContenidoList";
@@ -52,6 +54,7 @@ export function SitioCarpetasTab({
     "create" | "edit" | null
   >(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [plantillaDialogOpen, setPlantillaDialogOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const createFolderMutation = useCreateRepoFolderMutation();
@@ -101,6 +104,16 @@ export function SitioCarpetasTab({
               >
                 <FolderPlus className="size-3.5" />
                 Nueva subcarpeta
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8 gap-1.5 text-xs"
+                onClick={() => setPlantillaDialogOpen(true)}
+              >
+                <FolderKanban className="size-3.5" />
+                Aplicar plantilla
               </Button>
               {selectedFolder.canRenameOrDelete && (
                 <>
@@ -189,6 +202,14 @@ export function SitioCarpetasTab({
           </TabsContent>
         </Tabs>
       </div>
+
+      {plantillaDialogOpen && (
+        <AplicarPlantillaDialog
+          nodeId={selectedFolder.nodeId}
+          folderLabel={selectedFolder.label}
+          onClose={() => setPlantillaDialogOpen(false)}
+        />
+      )}
 
       <FolderFormDialog
         open={folderDialogMode !== null}

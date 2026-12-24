@@ -1,5 +1,4 @@
 import {
-  FolderKanban,
   Loader2,
   Lock,
   LockOpen,
@@ -8,26 +7,10 @@ import {
   User,
   Users,
 } from "lucide-react";
-import { Controller } from "react-hook-form";
-import { ErrorAlert, FormField } from "@/components/common";
+import { ErrorAlert } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { getApiErrorMessage } from "@/lib/api";
@@ -44,25 +27,19 @@ export function SitioFolderAclCard({
   const {
     permsQuery,
     updatePermsMutation,
-    plantillasQuery,
-    applyPlantillaMutation,
     isInheritanceEnabled,
     setIsInheritanceEnabled,
     localEntries,
     setLocalEntries,
     dirty,
     setDirty,
-    templateDialogOpen,
-    setTemplateDialogOpen,
     actionError,
     authorityKind,
     setAuthorityKind,
     authorityOptions,
     addRuleForm,
-    plantillaForm,
     handleAddRule,
     handleSave,
-    handleApplyPlantilla,
   } = m0;
 
   if (permsQuery.isLoading) {
@@ -91,16 +68,6 @@ export function SitioFolderAclCard({
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-8 gap-1.5 text-xs"
-              onClick={() => setTemplateDialogOpen(true)}
-            >
-              <FolderKanban className="size-3.5" />
-              Aplicar plantilla ACL
-            </Button>
             <Button
               type="button"
               size="sm"
@@ -217,67 +184,6 @@ export function SitioFolderAclCard({
           </div>
         </CardContent>
       </Card>
-
-      <Dialog open={templateDialogOpen} onOpenChange={setTemplateDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base">
-              Aplicar plantilla de carpetas y ACL
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              Crea la estructura predefinida dentro de{" "}
-              <span className="font-medium text-foreground">{folderLabel}</span>
-              .
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleApplyPlantilla} className="space-y-4">
-            <FormField
-              label="Plantilla"
-              required
-              error={plantillaForm.formState.errors.plantillaId?.message}
-            >
-              <Controller
-                control={plantillaForm.control}
-                name="plantillaId"
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="h-9 w-full text-xs">
-                      <SelectValue placeholder="Seleccionar plantilla..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(plantillasQuery.data ?? []).map((p) => (
-                        <SelectItem key={p.id} value={p.id} className="text-xs">
-                          {p.nombre}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </FormField>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setTemplateDialogOpen(false)}
-              >
-                Cancelar
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={applyPlantillaMutation.isPending}
-              >
-                {applyPlantillaMutation.isPending && (
-                  <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-                )}
-                Aplicar plantilla
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

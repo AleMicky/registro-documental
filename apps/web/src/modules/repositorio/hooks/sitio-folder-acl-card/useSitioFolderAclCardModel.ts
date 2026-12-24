@@ -4,12 +4,6 @@ import { useForm } from "react-hook-form";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import {
-  type ApplyPlantillaFormValues,
-  applyPlantillaFormSchema,
-  useApplyPlantillaMutation,
-  usePlantillasQuery,
-} from "@/modules/catalogos";
-import {
   useNodePermissionsQuery,
   useUpdateNodePermissionsMutation,
 } from "@/modules/repositorio/hooks/useNodos";
@@ -28,12 +22,9 @@ export function useSitioFolderAclCardModel({
 }: SitioFolderAclCardProps) {
   const permsQuery = useNodePermissionsQuery(nodeId);
   const updatePermsMutation = useUpdateNodePermissionsMutation();
-  const plantillasQuery = usePlantillasQuery(true);
-  const applyPlantillaMutation = useApplyPlantillaMutation();
   const [isInheritanceEnabled, setIsInheritanceEnabled] = useState(true);
   const [localEntries, setLocalEntries] = useState<NodePermissionEntry[]>([]);
   const [dirty, setDirty] = useState(false);
-  const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [authorityKind, setAuthorityKind] = useState<"group" | "user">("group");
   useEffect(() => {
@@ -66,10 +57,6 @@ export function useSitioFolderAclCardModel({
       name: "Collaborator",
       accessStatus: "ALLOWED",
     },
-  });
-  const plantillaForm = useForm<ApplyPlantillaFormValues>({
-    resolver: zodResolver(applyPlantillaFormSchema),
-    defaultValues: { plantillaId: "" },
   });
   const handleAddRule = addRuleForm.handleSubmit((values) => {
     const exists = localEntries.some(
@@ -113,47 +100,21 @@ export function useSitioFolderAclCardModel({
       },
     );
   };
-  const handleApplyPlantilla = plantillaForm.handleSubmit((values) => {
-    applyPlantillaMutation.mutate(
-      {
-        id: values.plantillaId,
-        targetFolderId: nodeId,
-      },
-      {
-        onSuccess: (res) => {
-          setTemplateDialogOpen(false);
-          plantillaForm.reset();
-          toast.success(
-            "Plantilla ACL aplicada",
-            `${res.createdCount} carpeta(s) creadas y ${res.aclAppliedCount} ACL aplicadas.`,
-          );
-        },
-        onError: (err) => setActionError(getApiErrorMessage(err)),
-      },
-    );
-  });
-
   return {
     permsQuery,
     updatePermsMutation,
-    plantillasQuery,
-    applyPlantillaMutation,
     isInheritanceEnabled,
     setIsInheritanceEnabled,
     localEntries,
     setLocalEntries,
     dirty,
     setDirty,
-    templateDialogOpen,
-    setTemplateDialogOpen,
     actionError,
     authorityKind,
     setAuthorityKind,
     authorityOptions,
     addRuleForm,
-    plantillaForm,
     handleAddRule,
     handleSave,
-    handleApplyPlantilla,
   };
 }
