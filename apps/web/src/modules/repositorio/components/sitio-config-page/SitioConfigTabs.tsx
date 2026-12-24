@@ -1,4 +1,7 @@
-import type { SitioTabValue } from "@/modules/repositorio/components/sitio-config-page/SitioConfigPage.shared";
+import {
+  type SitioTabValue,
+  TAB_DESCRIPTIONS,
+} from "@/modules/repositorio/components/sitio-config-page/SitioConfigPage.shared";
 import type { RepositorioSitio } from "@/modules/repositorio/types/sitios.types";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { RepositorioAutoridadesResponse } from "@/modules/repositorio/types/autoridades.types";
@@ -76,6 +79,10 @@ export function SitioConfigTabs({
           </TabsTrigger>
         </TabsList>
       </div>
+
+      <p className="px-0.5 text-xs text-muted-foreground">
+        {TAB_DESCRIPTIONS[activeTab]}
+      </p>
 
       <TabsContent value="carpetas" className="mt-0 min-w-0">
         <SitioCarpetasTab

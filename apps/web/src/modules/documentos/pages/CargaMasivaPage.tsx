@@ -12,6 +12,8 @@ import {
   CargaMasivaToolbar,
 } from "../components/carga-masiva";
 import { CargaMasivaHeader } from "../components/carga-masiva/CargaMasivaHeader";
+import { CargaMasivaMetadatos } from "../components/carga-masiva/CargaMasivaMetadatos";
+import { useBulkMetadatos } from "../hooks/carga-masiva/useBulkMetadatos";
 import { useBulkCsv } from "../hooks/carga-masiva/useBulkCsv";
 import { useBulkDerived } from "../hooks/carga-masiva/useBulkDerived";
 import { useBulkGridInput } from "../hooks/carga-masiva/useBulkGridInput";
@@ -48,6 +50,7 @@ export function CargaMasivaPage() {
     tipoDocumental: "",
     confidencialidad: "",
     comment: "",
+    metadatos: {},
   });
 
   const [filterMode, setFilterMode] = useState<BulkFilterMode>("all");
@@ -89,6 +92,9 @@ export function CargaMasivaPage() {
     filterMode,
   });
 
+  const metadatos = useBulkMetadatos(defaults, destinationMode, selectedFolder);
+  const faltantes = metadatos.faltantes.join(", ");
+
   const uploadDisabledReason = useMemo(() => {
     if (destinationMode === "folder") {
       if (!selectedFolder) return "Seleccione una carpeta destino en Alfresco";
@@ -105,8 +111,10 @@ export function CargaMasivaPage() {
         );
       }
     }
+    if (faltantes) return `Completa los metadatos del lote: ${faltantes}`;
     return null;
   }, [
+    faltantes,
     destinationMode,
     folderPermissionsQuery.data?.canUpload,
     folderPermissionsQuery.data?.reason,
@@ -149,6 +157,7 @@ export function CargaMasivaPage() {
     grid,
     errorsMap,
     defaults,
+    metadatosPayload: metadatos.payload,
     destinationMode,
     commonExpedienteId,
     selectedFolder,
@@ -201,6 +210,18 @@ export function CargaMasivaPage() {
         onExportCsv={handleExportCsv}
         onImportCsvFile={handleImportCsvFile}
         onUndo={handleUndo}
+      />
+
+      <CargaMasivaMetadatos
+        metadatos={metadatos}
+        tipoDocumental={defaults.tipoDocumental}
+        disabled={isUploading}
+        onChange={(clave, value) =>
+          setDefaults((prev) => ({
+            ...prev,
+            metadatos: { ...prev.metadatos, [clave]: value },
+          }))
+        }
       />
 
       {rows.length === 0 ? (

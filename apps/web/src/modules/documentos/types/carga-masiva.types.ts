@@ -46,6 +46,8 @@ export interface BulkDefaults {
   tipoDocumental: string;
   confidencialidad: DocumentoConfidencialidad | "";
   comment: string;
+  /** Metadatos comunes del lote, por clave de campo. */
+  metadatos: Record<string, string>;
 }
 
 export interface CargaMasivaLocationState {

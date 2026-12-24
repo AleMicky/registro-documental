@@ -12,6 +12,7 @@ import { createDocumento } from "../../services";
 import type {
   BulkDefaults,
   BulkDestinationMode,
+  CreateDocumentoPayload,
   SelectedSpaceFolder,
 } from "../../types";
 import {
@@ -25,6 +26,7 @@ interface Params {
   grid: BulkHistory;
   errorsMap: ReturnType<typeof validateBulkRows>;
   defaults: BulkDefaults;
+  metadatosPayload: Partial<CreateDocumentoPayload>;
   destinationMode: BulkDestinationMode;
   commonExpedienteId: string;
   selectedFolder: SelectedSpaceFolder | null;
@@ -39,6 +41,7 @@ export function useBulkUpload({
   grid,
   errorsMap,
   defaults,
+  metadatosPayload,
   destinationMode,
   commonExpedienteId,
   selectedFolder,
@@ -99,7 +102,10 @@ export function useBulkUpload({
               selectedFolder,
               defaultComment: defaults.comment,
             });
-            const created = await createDocumento(payload);
+            const created = await createDocumento({
+              ...payload,
+              ...metadatosPayload,
+            });
             uploadedOk += 1;
 
             setRows((prev) =>
@@ -168,6 +174,7 @@ export function useBulkUpload({
       destinationMode,
       errorsMap,
       isUploading,
+      metadatosPayload,
       queryClient,
       rows,
       selectedFolder,

@@ -1,0 +1,47 @@
+import { useCamposDocumentoQuery } from "@/modules/catalogos";
+import { useCarpetaMetadatosEfectivaQuery } from "@/modules/repositorio";
+import type {
+  BulkDefaults,
+  BulkDestinationMode,
+  SelectedSpaceFolder,
+} from "../../types";
+import { camposDelMotor, payloadDeCampos } from "../../utils/campos-motor";
+
+export function useBulkMetadatos(
+  defaults: BulkDefaults,
+  destinationMode: BulkDestinationMode,
+  selectedFolder: SelectedSpaceFolder | null,
+) {
+  const folder = destinationMode === "folder" ? selectedFolder : null;
+  const config = useCarpetaMetadatosEfectivaQuery(
+    folder?.folderId ?? null,
+  ).data;
+  const camposQuery = useCamposDocumentoQuery(true, true, "DOCUMENTO");
+  const campos = camposDelMotor(camposQuery.data ?? [], config?.camposVisibles);
+
+  // Lo elegido para el lote tiene prioridad sobre el valor de la carpeta.
+  const valores: Record<string, string> = {};
+  for (const campo of campos) {
+    const carpeta = config?.valoresPorDefecto?.[campo.clave];
+    valores[campo.clave] =
+      defaults.metadatos[campo.clave] ??
+      (typeof carpeta === "string" ? carpeta : "");
+  }
+
+  const faltantes = campos
+    .filter(
+      (c) =>
+        config?.camposObligatorios.includes(c.clave) &&
+        !valores[c.clave]?.trim(),
+    )
+    .map((c) => c.etiqueta);
+
+  return {
+    campos,
+    valores,
+    obligatorios: config?.camposObligatorios ?? [],
+    siteId: folder?.siteId ?? undefined,
+    faltantes,
+    payload: payloadDeCampos(campos, valores),
+  };
+}

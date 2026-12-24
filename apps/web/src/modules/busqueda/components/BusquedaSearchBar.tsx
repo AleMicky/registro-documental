@@ -16,7 +16,6 @@ import {
   DOCUMENTO_CONFIDENCIALIDADES,
   DOCUMENTO_ESTADO_LABELS,
   DOCUMENTO_ESTADOS,
-  TIPOS_DOCUMENTALES,
 } from "@/modules/documentos";
 import { ALL_VALUE } from "@/modules/busqueda/constants/busqueda.constants";
 import { type BusquedaSearchBarProps } from "@/modules/busqueda/components/busqueda-search-bar/BusquedaSearchBarProps";
@@ -110,19 +109,13 @@ export function BusquedaSearchBar({
                   <SelectItem value={ALL_VALUE} className="text-xs">
                     Tipo: Todos
                   </SelectItem>
-                  {catalogTipos.length > 0
-                    ? catalogTipos.map((t) => (
+                  {catalogTipos.map((t) => (
                         <SelectItem
                           key={t.id}
                           value={t.codigo}
                           className="text-xs"
                         >
                           {t.nombre}
-                        </SelectItem>
-                      ))
-                    : TIPOS_DOCUMENTALES.map((t) => (
-                        <SelectItem key={t} value={t} className="text-xs">
-                          {t}
                         </SelectItem>
                       ))}
                 </SelectContent>

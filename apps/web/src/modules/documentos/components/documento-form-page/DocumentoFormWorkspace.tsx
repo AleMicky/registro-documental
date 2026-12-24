@@ -1,14 +1,13 @@
 import { Tags } from "lucide-react";
 import { ErrorAlert, PageContainer } from "@/components/common";
 import { DocumentoCodigoPreviewCard } from "@/modules/documentos/components/form/DocumentoCodigoPreviewCard";
-import { DocumentoMetadatosDinamicosSection } from "@/modules/documentos/components/form/DocumentoMetadatosDinamicosSection";
+import { DocumentoMetadatosSection } from "@/modules/documentos/components/form/DocumentoMetadatosSection";
 import { DocumentoPreviewDialog } from "@/modules/documentos/components/DocumentoPreviewDialog";
 import {
   DocumentoClasificacionSection,
   DocumentoFileSection,
   DocumentoFormHeader,
   DocumentoFormSummary,
-  DocumentoMetadatosCoraniSection,
 } from "@/modules/documentos/components/form";
 import type { DocumentoEstado } from "@/modules/documentos/types";
 import { type DocumentoFormWorkspaceProps } from "@/modules/documentos/components/documento-form-page/DocumentoFormWorkspaceProps";
@@ -64,7 +63,7 @@ export function DocumentoFormWorkspace({
     folderMetaQuery,
     resolvedSiteId,
     catalogTipos,
-    dynamicCamposDoc,
+    camposDocQuery,
     form,
     watchedCodigo,
     watchedEtapa,
@@ -163,15 +162,9 @@ export function DocumentoFormWorkspace({
             descripcionLength={(watchedDescripcion ?? "").length}
           />
 
-          <DocumentoMetadatosCoraniSection
+          <DocumentoMetadatosSection
             form={form}
-            isSubmitting={isSubmitting}
-            siteId={resolvedSiteId}
-          />
-
-          <DocumentoMetadatosDinamicosSection
-            form={form}
-            camposDinamicos={dynamicCamposDoc}
+            campos={camposDocQuery.data ?? []}
             camposVisibles={folderMetaQuery.data?.camposVisibles}
             camposObligatorios={folderMetaQuery.data?.camposObligatorios}
             isSubmitting={isSubmitting}

@@ -1,11 +1,4 @@
-import {
-  ArrowLeft,
-  Building2,
-  Check,
-  Copy,
-  Pencil,
-  Trash2,
-} from "lucide-react";
+import { ArrowLeft, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import {
   Link,
@@ -15,13 +8,12 @@ import {
 } from "react-router-dom";
 import { ConfirmDialog, ErrorAlert, PageContainer } from "@/components/common";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { useMiAccesoQuery } from "@/modules/seguridad/hooks/useAcceso";
 import { SitioFormDialog } from "@/modules/repositorio/components/SitioFormDialog";
-import { SitioVisibilityBadge } from "@/modules/repositorio/components/SitioVisibilityBadge";
+import { SitioConfigHeader } from "@/modules/repositorio/components/sitio-config-page/SitioConfigHeader";
 import { useAutoridadesQuery } from "@/modules/repositorio/hooks/useAutoridades";
 import { useSitioConfigQuery } from "@/modules/repositorio/hooks/useSitioConfig";
 import {
@@ -36,7 +28,6 @@ export function SitioConfigPage() {
   const { siteId = "" } = useParams<{ siteId: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [copiedPath, setCopiedPath] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -71,18 +62,6 @@ export function SitioConfigPage() {
     (detalleQuery.data?.groupMembers.length ?? 0) +
     (detalleQuery.data?.personMembers.length ?? 0);
 
-  const handleCopyPath = async () => {
-    const path = `/Sites/${siteId}`;
-    try {
-      await navigator.clipboard.writeText(path);
-      setCopiedPath(true);
-      toast.success("Ruta copiada", path);
-      setTimeout(() => setCopiedPath(false), 1800);
-    } catch {
-      toast.error("No se pudo copiar la ruta");
-    }
-  };
-
   return (
     <PageContainer className="min-w-0 space-y-3 sm:space-y-4">
       <nav
@@ -112,72 +91,32 @@ export function SitioConfigPage() {
           <Skeleton className="h-9 w-full max-w-xl rounded-lg" />
           <Skeleton className="h-96 w-full rounded-xl" />
         </div>
+      ) : !canManage ? (
+        <div className="flex items-start gap-3 rounded-xl border border-border/80 p-4">
+          <ShieldAlert className="size-5 shrink-0 text-amber-600" />
+          <div className="space-y-0.5">
+            <p className="text-sm font-semibold">Acceso restringido</p>
+            <p className="text-xs text-muted-foreground">
+              Solo las cuentas administradoras pueden configurar este sitio.
+            </p>
+          </div>
+        </div>
       ) : detalleQuery.isError ? (
         <ErrorAlert message={getApiErrorMessage(detalleQuery.error)} />
       ) : !sitio ? (
         <ErrorAlert message="No se encontró el sitio solicitado en Alfresco." />
       ) : (
         <>
-          <Card className="gap-0 overflow-hidden border-border/80 py-0">
-            <CardContent className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex min-w-0 items-start gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <Building2 className="size-5" />
-                </div>
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="truncate text-base font-semibold tracking-tight text-foreground">
-                      {sitio.title}
-                    </h1>
-                    <SitioVisibilityBadge visibility={sitio.visibility} />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyPath()}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-muted/50 px-2 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    >
-                      <span>/Sites/{sitio.id}</span>
-                      {copiedPath ? (
-                        <Check className="size-3 text-emerald-600" />
-                      ) : (
-                        <Copy className="size-3 opacity-70" />
-                      )}
-                    </button>
-                  </div>
-                  {sitio.description && (
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      {sitio.description}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-8 gap-1.5 text-xs"
-                  onClick={() => {
-                    setFormError(null);
-                    setEditOpen(true);
-                  }}
-                >
-                  <Pencil className="size-3.5" />
-                  Editar sitio
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-8 gap-1.5 text-xs text-destructive hover:border-destructive/40 hover:bg-destructive/8 hover:text-destructive"
-                  onClick={() => setDeleteOpen(true)}
-                >
-                  <Trash2 className="size-3.5" />
-                  Eliminar
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          <SitioConfigHeader
+            sitio={sitio}
+            totalMiembros={totalMiembros}
+            onShowMembers={() => handleTabChange("miembros")}
+            onEdit={() => {
+              setFormError(null);
+              setEditOpen(true);
+            }}
+            onDelete={() => setDeleteOpen(true)}
+          />
 
           <SitioConfigTabs
             activeTab={activeTab}

@@ -62,10 +62,6 @@ export function useDocumentoFormWorkspaceState({
   const tiposQuery = useTiposDocumentalesQuery(true, true, resolvedSiteId);
   const catalogTipos = useMemo(() => tiposQuery.data ?? [], [tiposQuery.data]);
   const camposDocQuery = useCamposDocumentoQuery(true, true, "DOCUMENTO");
-  const dynamicCamposDoc = useMemo(
-    () => (camposDocQuery.data ?? []).filter((c) => !c.esSistema),
-    [camposDocQuery.data],
-  );
   const appliedFolderConfigIdRef = useRef<string | null>(null);
   const initialTitle = isEdit
     ? (documento?.titulo ?? "")
@@ -235,7 +231,6 @@ export function useDocumentoFormWorkspaceState({
     resolvedSiteId,
     catalogTipos,
     camposDocQuery,
-    dynamicCamposDoc,
     form,
     watchedCodigo,
     watchedEtapa,

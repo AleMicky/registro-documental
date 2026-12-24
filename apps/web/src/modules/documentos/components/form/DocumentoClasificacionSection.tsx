@@ -19,7 +19,6 @@ import {
   DOCUMENTO_CONFIDENCIALIDADES,
   DOCUMENTO_ESTADO_LABELS,
   DOCUMENTO_ESTADOS,
-  TIPOS_DOCUMENTALES,
 } from "../../constants";
 import type { DocumentoFichaFormValues } from "../../schemas";
 import type { SelectedSpaceFolder } from "../../types";
@@ -116,15 +115,9 @@ export function DocumentoClasificacionSection({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={NONE_VALUE}>Sin especificar</SelectItem>
-                    {catalogTipos.length > 0
-                      ? catalogTipos.map((tipo) => (
+                    {catalogTipos.map((tipo) => (
                           <SelectItem key={tipo.id} value={tipo.codigo}>
                             {tipo.nombre}
-                          </SelectItem>
-                        ))
-                      : TIPOS_DOCUMENTALES.map((tipo) => (
-                          <SelectItem key={tipo} value={tipo}>
-                            {tipo}
                           </SelectItem>
                         ))}
                   </SelectContent>

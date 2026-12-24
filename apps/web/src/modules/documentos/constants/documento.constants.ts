@@ -69,12 +69,3 @@ export function formatAlfrescoSiteRole(role?: string | null): string {
   return ALFRESCO_SITE_ROLE_LABELS[role] ?? role;
 }
 
-export const TIPOS_DOCUMENTALES = [
-  "RESOLUCION",
-  "INFORME",
-  "CONTRATO",
-  "CARTA",
-  "ACTA",
-  "MEMORANDUM",
-  "OTRO",
-] as const;
