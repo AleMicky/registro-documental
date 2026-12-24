@@ -1,4 +1,5 @@
 export { CampoMetadatoFormDialog } from "./components/CampoMetadatoFormDialog";
+export { CampoOpcionesForm } from "./components/CampoOpcionesForm";
 export { CamposDocumentoTab } from "./components/CamposDocumentoTab";
 export { EspecialidadesTab } from "./components/EspecialidadesTab";
 export { EtapasTab } from "./components/EtapasTab";
@@ -28,6 +29,7 @@ export {
   useUpdateEsquemaCodificacionMutation,
 } from "./hooks";
 export { CatalogosPage } from "./pages/CatalogosPage";
+export { TIPOS_CONTROL_OPTIONS } from "./schemas/campos-documento.schema";
 export {
   type EsquemaCodificacionFormValues,
   esquemaCodificacionFormSchema,

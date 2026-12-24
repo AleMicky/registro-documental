@@ -7,7 +7,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,7 +16,7 @@ import {
   type CatCampoDocumentoItem,
   useCamposDocumentoQuery,
 } from "@/modules/catalogos";
-import { CampoValoresDialog } from "@/modules/repositorio/components/CampoValoresDialog";
+import { CampoValoresDrawer } from "@/modules/repositorio/components/CampoValoresDrawer";
 import { CarpetaDocumentosConfigForm } from "@/modules/repositorio/components/carpeta-documentos-config-card/CarpetaDocumentosConfigForm";
 import { type CarpetaDocumentosConfigCardProps } from "@/modules/repositorio/components/carpeta-documentos-config-card/CarpetaDocumentosConfigCardProps";
 
@@ -39,7 +38,7 @@ export function CarpetaDocumentosConfigCard({
 
   return (
     <Card className="gap-0 border-border/80 py-0">
-      <CardHeader className="gap-1 border-b border-border/70 px-4 py-3.5 sm:px-5">
+      <div className="flex flex-col gap-1 border-b border-border/70 px-4 py-3.5 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="size-4 text-primary" />
@@ -80,7 +79,7 @@ export function CarpetaDocumentosConfigCard({
           Parametriza qué campos de documento (propiedades en Alfresco) son
           visibles, obligatorios y sus valores por defecto en esta carpeta.
         </CardDescription>
-      </CardHeader>
+      </div>
 
       <CardContent className="p-4 sm:p-5">
         {camposQuery.isLoading ? (
@@ -97,12 +96,7 @@ export function CarpetaDocumentosConfigCard({
             config={config}
             effectiveConfig={effectiveConfig}
             onEditCampo={setEditCampo}
-            onValoresCampo={(campo) =>
-              // Las opciones de un campo de selección viven en el propio campo.
-              campo.tipoControl.startsWith("SELECCION")
-                ? setEditCampo(campo)
-                : setValoresCampo(campo)
-            }
+            onValoresCampo={setValoresCampo}
           />
         )}
       </CardContent>
@@ -115,7 +109,7 @@ export function CarpetaDocumentosConfigCard({
       />
 
       {valoresCampo && (
-        <CampoValoresDialog
+        <CampoValoresDrawer
           campo={valoresCampo}
           siteId={siteId}
           onClose={() => setValoresCampo(null)}
