@@ -1,5 +1,5 @@
 # =============================================================================
-# ENDE Registro Documental — Frontend Web (React + Vite + Nginx)
+# ENDE Registro Documental — Nginx (Web React/Vite + proxy a la API)
 # =============================================================================
 FROM oven/bun:1-alpine AS builder
 
@@ -20,16 +20,17 @@ ENV VITE_API_URL=${VITE_API_URL}
 RUN bun run --cwd apps/web build
 
 # -----------------------------------------------------------------------------
-# Etapa final con Nginx liviano sirviendo estáticos SPA
+# Etapa final: único Nginx (estáticos SPA + proxy /api)
 # -----------------------------------------------------------------------------
 FROM nginx:1.27-alpine AS runner
 
-COPY infrastructure/nginx/web.conf /etc/nginx/conf.d/default.conf
+COPY infrastructure/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY infrastructure/nginx/snippets /etc/nginx/snippets
 COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
 
-EXPOSE 80
+EXPOSE 80 443
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://127.0.0.1/healthz || exit 1
+  CMD wget -qO- http://127.0.0.1/nginx-health || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]

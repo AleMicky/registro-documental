@@ -34,3 +34,5 @@ Thumbs.db
 *.suo
 *.user
 *.sw?
+# Certificados TLS de Nginx
+infrastructure/nginx/certs/
