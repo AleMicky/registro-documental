@@ -74,7 +74,8 @@ export class SeguridadImportacionService extends SeguridadBaseService {
   }
 
   async importarUsuariosAlfresco(
-    dto: ImportAlfrescoUsersDto,
+    // La importación programada no asigna contraseña inicial.
+    dto: Partial<ImportAlfrescoUsersDto>,
   ): Promise<ImportAlfrescoUsersResult> {
     const resolvedRoles =
       dto.roles && dto.roles.length > 0

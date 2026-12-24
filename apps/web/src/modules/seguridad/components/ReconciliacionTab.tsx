@@ -36,6 +36,7 @@ export function ReconciliacionTab() {
     totalIssues,
     groupColumns,
     userColumns,
+    membershipColumns,
   } = m0;
 
   return (
@@ -223,6 +224,23 @@ export function ReconciliacionTab() {
                       Keycloak y Alfresco.
                     </p>
                   </div>
+                </div>
+              )}
+
+              {data.membershipIssues.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Miembros de grupos ({data.membershipIssues.length})
+                  </h4>
+                  <DataTable
+                    columns={membershipColumns}
+                    data={data.membershipIssues}
+                    getRowId={(m) => `${m.alfrescoGroupId}/${m.username}`}
+                    showColumnToggle={false}
+                    tableClassName="[&_th]:h-8 [&_td]:py-1.5"
+                    searchable={data.membershipIssues.length > 5}
+                    searchPlaceholder="Filtrar miembros..."
+                  />
                 </div>
               )}
 

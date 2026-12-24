@@ -38,6 +38,7 @@ export class AlfrescoService {
   readonly listUserGroups: AlfrescoGroupsApi['listUserGroups'];
   readonly toAlfrescoGroupId: AlfrescoApiBase['toAlfrescoGroupId'];
   readonly listGroups: AlfrescoGroupsApi['listGroups'];
+  readonly listGroupPersonIds: AlfrescoGroupsApi['listGroupPersonIds'];
   readonly ensureGroupExists: AlfrescoGroupsApi['ensureGroupExists'];
   readonly updateGroup: AlfrescoGroupsApi['updateGroup'];
   readonly deleteGroup: AlfrescoGroupsApi['deleteGroup'];
@@ -104,6 +105,7 @@ export class AlfrescoService {
     this.listUserGroups = groups.listUserGroups.bind(groups);
     this.toAlfrescoGroupId = base.toAlfrescoGroupId.bind(base);
     this.listGroups = groups.listGroups.bind(groups);
+    this.listGroupPersonIds = groups.listGroupPersonIds.bind(groups);
     this.ensureGroupExists = groups.ensureGroupExists.bind(groups);
     this.updateGroup = groups.updateGroup.bind(groups);
     this.deleteGroup = groups.deleteGroup.bind(groups);

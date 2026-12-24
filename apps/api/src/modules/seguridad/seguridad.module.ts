@@ -11,6 +11,7 @@ import { SeguridadAdminGuard } from './guards/seguridad-admin.guard';
 import { SeguridadController } from './seguridad.controller';
 import { SeguridadService } from './seguridad.service';
 import { PermisosGranularesService } from './services/permisos-granulares.service';
+import { SincronizacionProgramadaService } from './services/sincronizacion-programada.service';
 
 @Module({
   imports: [AuthModule, KeycloakAdminModule, AlfrescoModule],
@@ -22,7 +23,12 @@ import { PermisosGranularesService } from './services/permisos-granulares.servic
     SeguridadRolesController,
     SeguridadGruposController,
   ],
-  providers: [SeguridadService, SeguridadAdminGuard, PermisosGranularesService],
+  providers: [
+    SeguridadService,
+    SeguridadAdminGuard,
+    PermisosGranularesService,
+    SincronizacionProgramadaService,
+  ],
   exports: [SeguridadService, SeguridadAdminGuard, PermisosGranularesService],
 })
 export class SeguridadModule {}

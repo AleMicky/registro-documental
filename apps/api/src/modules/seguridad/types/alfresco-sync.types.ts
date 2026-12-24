@@ -44,7 +44,7 @@ export interface ReconciliacionUserIssue {
   email: string;
   keycloakEnabled: boolean;
   alfrescoEnabled: boolean | null;
-  issueType: 'missing_in_alfresco' | 'status_mismatch';
+  issueType: 'missing_in_alfresco' | 'status_mismatch' | 'data_mismatch';
 }
 
 export interface ReconciliacionGroupIssue {
@@ -53,7 +53,14 @@ export interface ReconciliacionGroupIssue {
   path: string;
   alfrescoGroupId: string;
   parentAlfrescoGroupId?: string;
-  issueType: 'missing_in_alfresco';
+  issueType: 'missing_in_alfresco' | 'name_mismatch';
+}
+
+export interface ReconciliacionMembershipIssue {
+  alfrescoGroupId: string;
+  groupName: string;
+  username: string;
+  issueType: 'missing_member' | 'extra_member';
 }
 
 export interface ReconciliacionPreviewResponse {
@@ -65,10 +72,14 @@ export interface ReconciliacionPreviewResponse {
     usersMissingInAlfresco: number;
     usersStatusMismatch: number;
     groupsMissingInAlfresco: number;
+    usersDataMismatch: number;
+    groupsNameMismatch: number;
+    membershipMismatches: number;
     isInSync: boolean;
   };
   userIssues: ReconciliacionUserIssue[];
   groupIssues: ReconciliacionGroupIssue[];
+  membershipIssues: ReconciliacionMembershipIssue[];
 }
 
 export interface ReconciliacionItemResult {

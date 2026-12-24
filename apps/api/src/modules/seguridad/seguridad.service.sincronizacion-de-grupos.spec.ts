@@ -193,13 +193,7 @@ describe('SeguridadService', () => {
       keycloakAdmin.getUserRealmRoles.mockResolvedValueOnce([]);
       keycloakAdmin.getUserGroups.mockResolvedValueOnce([]);
       keycloakAdmin.listGroups.mockResolvedValueOnce([]);
-      await service.deleteGrupo('g-10', {
-        sub: 'actor-admin',
-        username: 'admin.test',
-        email: '',
-        name: '',
-        roles: ['registro_admin'],
-      });
+      await service.deleteGrupo('g-10', adminActor);
       expect(alfrescoService.deleteGroup).toHaveBeenCalledWith(
         'GROUP_GERENCIA_LEGAL',
         true,

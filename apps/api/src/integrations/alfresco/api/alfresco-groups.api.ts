@@ -69,6 +69,32 @@ export class AlfrescoGroupsApi extends AlfrescoApiBase {
     };
   }
 
+  /** Usuarios miembros directos del grupo; vacío si el grupo no existe. */
+  async listGroupPersonIds(groupIdOrName: string): Promise<string[]> {
+    const groupId = this.toAlfrescoGroupId(groupIdOrName);
+    const ids: string[] = [];
+    let skipCount = 0;
+
+    for (let page = 0; page < 200; page += 1) {
+      const url = this.buildCoreUrl(
+        `/groups/${encodeURIComponent(groupId)}/members`,
+        { skipCount, maxItems: 100, where: "(memberType='PERSON')" },
+      );
+      let data: AlfrescoListResponse<{ id: string }>;
+      try {
+        data = await this.requestJson(url, { method: 'GET' });
+      } catch (error) {
+        if (error instanceof NotFoundException) return [];
+        throw error;
+      }
+      ids.push(...data.list.entries.map((item) => item.entry.id));
+      if (!data.list.pagination.hasMoreItems) break;
+      skipCount += data.list.entries.length;
+    }
+
+    return ids;
+  }
+
   async ensureGroupExists(
     input: AlfrescoEnsureGroupInput,
   ): Promise<{ id: string; displayName: string; created: boolean }> {

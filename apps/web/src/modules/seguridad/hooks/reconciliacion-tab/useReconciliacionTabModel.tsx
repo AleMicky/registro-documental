@@ -12,6 +12,7 @@ import {
 import type {
   ReconciliacionEjecutarResult,
   ReconciliacionGroupIssue,
+  ReconciliacionMembershipIssue,
   ReconciliacionUserIssue,
 } from "@/modules/seguridad/types/alfresco-sync.types";
 
@@ -32,7 +33,36 @@ export function useReconciliacionTabModel() {
   };
   const data = query.data;
   const totalIssues =
-    (data?.userIssues.length ?? 0) + (data?.groupIssues.length ?? 0);
+    (data?.userIssues.length ?? 0) +
+    (data?.groupIssues.length ?? 0) +
+    (data?.membershipIssues.length ?? 0);
+  const membershipColumns = useMemo<
+    DataTableColumnDef<ReconciliacionMembershipIssue>[]
+  >(
+    () =>
+      (
+        [
+          ["groupName", "Grupo"],
+          ["username", "Usuario"],
+          ["issueType", "Al reparar"],
+        ] as const
+      ).map(([key, title]) => ({
+        accessorKey: key,
+        meta: {
+          label: title,
+          headerClassName: "h-8 text-xs",
+          cellClassName: "py-2 text-xs whitespace-normal",
+        },
+        header: title,
+        cell: ({ row }) =>
+          key !== "issueType"
+            ? row.original[key]
+            : row.original.issueType === "missing_member"
+              ? "Se agregará en Alfresco"
+              : "Se quitará de Alfresco",
+      })),
+    [],
+  );
   const groupColumns = useMemo<DataTableColumnDef<ReconciliacionGroupIssue>[]>(
     () => [
       {
@@ -67,9 +97,11 @@ export function useReconciliacionTabModel() {
           cellClassName: "py-2",
         },
         header: "Diagnóstico",
-        cell: () => (
+        cell: ({ row }) => (
           <Badge variant="destructive" className="text-[10px]">
-            No existe en Alfresco
+            {row.original.issueType === "name_mismatch"
+              ? "Nombre distinto"
+              : "No existe en Alfresco"}
           </Badge>
         ),
       },
@@ -163,7 +195,9 @@ export function useReconciliacionTabModel() {
           <Badge variant="destructive" className="text-[10px]">
             {row.original.issueType === "missing_in_alfresco"
               ? "Faltante en Alfresco"
-              : "Estado distinto"}
+              : row.original.issueType === "status_mismatch"
+                ? "Estado distinto"
+                : "Datos distintos"}
           </Badge>
         ),
       },
@@ -182,5 +216,6 @@ export function useReconciliacionTabModel() {
     totalIssues,
     groupColumns,
     userColumns,
+    membershipColumns,
   };
 }
