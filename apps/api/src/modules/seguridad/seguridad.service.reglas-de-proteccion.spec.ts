@@ -190,9 +190,19 @@ describe('SeguridadService', () => {
       ]);
       keycloakAdmin.getUserGroups.mockResolvedValueOnce([]);
 
-      await service.syncUsuarioRoles('u-10', {
-        roles: ['registro_consulta'],
-      });
+      await service.syncUsuarioRoles(
+        'u-10',
+        {
+          roles: ['registro_consulta'],
+        },
+        {
+          sub: 'actor-admin',
+          username: 'admin.test',
+          email: '',
+          name: '',
+          roles: ['registro_admin'],
+        },
+      );
 
       expect(keycloakAdmin.addUserRealmRoles).toHaveBeenCalledWith('u-10', [
         { id: 'r-2', name: 'registro_consulta' },

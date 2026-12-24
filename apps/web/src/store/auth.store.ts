@@ -4,7 +4,6 @@ import { persist } from "zustand/middleware";
 import { api, getApiErrorMessage, registerApiAuthHandlers } from "@/lib/api";
 
 export type AuthLoginErrorCode =
-  | "TOTP_REQUIRED"
   | "TOTP_SETUP_REQUIRED"
   | "ACCOUNT_SETUP_REQUIRED"
   | "INVALID_TOTP_OR_CREDENTIALS";

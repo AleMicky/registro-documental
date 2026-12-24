@@ -28,7 +28,7 @@ export class AlfrescoApiBase {
   constructor(protected readonly configService: ConfigService) {
     this.alfrescoConfig = buildAlfrescoConfig(this.configService);
     const keycloakAdminConfig = buildKeycloakAdminConfig(this.configService);
-    this.adminRoles = new Set(['admin', ...keycloakAdminConfig.adminRoles]);
+    this.adminRoles = new Set(keycloakAdminConfig.adminRoles);
     this.coreApiBaseUrl = `${this.alfrescoConfig.baseUrl}/alfresco/api/-default-/public/alfresco/versions/1`;
     this.searchApiBaseUrl = `${this.alfrescoConfig.baseUrl}/alfresco/api/-default-/public/search/versions/1`;
 
@@ -41,9 +41,6 @@ export class AlfrescoApiBase {
 
   isAppAdmin(user?: AlfrescoUserContext | null): boolean {
     if (!user) return false;
-    if (user.username?.trim().toLowerCase() === 'admin') {
-      return true;
-    }
     return (user.roles ?? []).some((role) => this.adminRoles.has(role));
   }
 

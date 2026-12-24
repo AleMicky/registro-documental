@@ -55,26 +55,11 @@ export class AuthTokenClient extends AuthSessionBase {
         await this.otp.throwAccountSetupException(context.username);
       }
 
+      // Keycloak responde igual ante contraseña errónea o código 2FA faltante.
+      // No consultar la cuenta aquí: revelaría qué usuarios existen y usan 2FA.
       if (!context.hasTotp) {
-        const otpCheck = await this.otp.inspectUserOtpState(context.username);
-
-        if (otpCheck === 'setup_required') {
-          this.throwStructuredUnauthorized(
-            'TOTP_SETUP_REQUIRED',
-            'Tu cuenta requiere configurar la autenticación de doble factor (2FA) en Keycloak antes de ingresar.',
-            this.accountConsoleUrl,
-          );
-        }
-
-        if (otpCheck === 'otp_required') {
-          this.throwStructuredUnauthorized(
-            'TOTP_REQUIRED',
-            'Ingrese el código de verificación de 6 dígitos de su aplicación autenticadora.',
-          );
-        }
-
         throw new UnauthorizedException(
-          description || 'Credenciales inválidas.',
+          'Credenciales inválidas. Si tu cuenta usa verificación en dos pasos, ingresa también tu código 2FA.',
         );
       }
 

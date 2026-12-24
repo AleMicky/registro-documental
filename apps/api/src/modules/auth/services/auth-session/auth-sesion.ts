@@ -4,14 +4,15 @@ import { KeycloakAdminService } from '../../../../integrations/keycloak';
 import type { LoginDto } from '../../dto/login.dto';
 import type { LogoutDto } from '../../dto/logout.dto';
 import type { RefreshTokenDto } from '../../dto/refresh-token.dto';
-import type { AuthenticatedUser } from '../../types/auth.types';
 import type { AuthSessionResponse } from '../../types/session.types';
 import { AuthSessionBase } from './auth-session.base';
 import { AuthTokenClient } from './auth-token-client';
 import {
-  KeycloakTokenResponse,
-  KeycloakJwtPayload,
-} from './auth-session.types';
+  buildKeycloakTokenPolicy,
+  mapKeycloakPayloadToUser,
+  type KeycloakJwtPayload,
+} from '../../utils/keycloak-token.util';
+import { KeycloakTokenResponse } from './auth-session.types';
 
 export class AuthSesion extends AuthSessionBase {
   constructor(
@@ -94,18 +95,10 @@ export class AuthSesion extends AuthSessionBase {
 
   buildSessionResponse(tokenData: KeycloakTokenResponse): AuthSessionResponse {
     const payload = decodeJwt<KeycloakJwtPayload>(tokenData.access_token);
-    const realmRoles = payload.realm_access?.roles ?? [];
-    const clientRoles = Object.values(payload.resource_access ?? {}).flatMap(
-      (entry) => entry.roles ?? [],
+    const user = mapKeycloakPayloadToUser(
+      payload,
+      buildKeycloakTokenPolicy(this.config),
     );
-
-    const user: AuthenticatedUser = {
-      sub: payload.sub ?? '',
-      username: payload.preferred_username ?? '',
-      email: payload.email ?? '',
-      name: payload.name ?? payload.preferred_username ?? '',
-      roles: Array.from(new Set([...realmRoles, ...clientRoles])),
-    };
 
     return {
       accessToken: tokenData.access_token,

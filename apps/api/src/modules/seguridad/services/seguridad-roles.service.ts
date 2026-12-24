@@ -1,6 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
 import { AlfrescoService } from '../../../integrations/alfresco';
-import { KeycloakAdminService } from '../../../integrations/keycloak';
+import {
+  fetchAllPages,
+  KeycloakAdminService,
+} from '../../../integrations/keycloak';
 import type {
   CreateRolDto,
   ListRolesQueryDto,
@@ -22,11 +25,9 @@ export class SeguridadRolesService extends SeguridadBaseService {
   // ==================== ROLES ====================
 
   async listRoles(query: ListRolesQueryDto): Promise<SeguridadRol[]> {
-    const roles = await this.keycloakAdmin.listRealmRoles({
-      search: query.search,
-      first: 0,
-      max: 200,
-    });
+    const roles = await fetchAllPages((first, max) =>
+      this.keycloakAdmin.listRealmRoles({ search: query.search, first, max }),
+    );
 
     const mapped = roles.map((role) => this.mappers.mapRol(role));
     const filtered = query.includeSystem
@@ -39,7 +40,9 @@ export class SeguridadRolesService extends SeguridadBaseService {
   async getRolDetalle(roleName: string): Promise<SeguridadRolDetalle> {
     const [role, users] = await Promise.all([
       this.keycloakAdmin.getRealmRoleByName(roleName),
-      this.keycloakAdmin.getUsersInRealmRole(roleName, 0, 100),
+      fetchAllPages((first, max) =>
+        this.keycloakAdmin.getUsersInRealmRole(roleName, first, max),
+      ),
     ]);
 
     return {

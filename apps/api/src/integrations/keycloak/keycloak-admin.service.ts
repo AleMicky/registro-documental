@@ -39,6 +39,7 @@ export class KeycloakAdminService {
   readonly createRealmRole: KeycloakRolesApi['createRealmRole'];
   readonly updateRealmRole: KeycloakRolesApi['updateRealmRole'];
   readonly deleteRealmRole: KeycloakRolesApi['deleteRealmRole'];
+  readonly getRealmRoleComposites: KeycloakRolesApi['getRealmRoleComposites'];
   readonly getUsersInRealmRole: KeycloakRolesApi['getUsersInRealmRole'];
   readonly listGroups: KeycloakGroupsApi['listGroups'];
   readonly getGroupById: KeycloakGroupsApi['getGroupById'];
@@ -94,6 +95,7 @@ export class KeycloakAdminService {
     this.createRealmRole = roles.createRealmRole.bind(roles);
     this.updateRealmRole = roles.updateRealmRole.bind(roles);
     this.deleteRealmRole = roles.deleteRealmRole.bind(roles);
+    this.getRealmRoleComposites = roles.getRealmRoleComposites.bind(roles);
     this.getUsersInRealmRole = roles.getUsersInRealmRole.bind(roles);
     this.listGroups = groups.listGroups.bind(groups);
     this.getGroupById = groups.getGroupById.bind(groups);

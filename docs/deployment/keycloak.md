@@ -45,7 +45,11 @@ Guarde los cambios con **Save**.
 
 ## 3. Roles y permisos
 
-`apps/api` extrae automáticamente los roles tanto de `realm_access.roles` como de `resource_access.<client>.roles`.
+`apps/api` extrae los roles de `realm_access.roles` y de `resource_access.<client>.roles`, solo para `KEYCLOAK_CLIENT_ID` (y `KEYCLOAK_AUDIENCE` si está definido). Los roles de otros clientes se ignoran.
+
+La API rechaza los tokens cuyo `azp` no sea `KEYCLOAK_CLIENT_ID` ni figure en `KEYCLOAK_ALLOWED_CLIENTS`.
+
+Active **Realm settings → Security defenses → Brute force detection** para limitar los intentos de contraseña.
 
 ### Roles sugeridos
 - `registro_admin`: administración general y seguridad.

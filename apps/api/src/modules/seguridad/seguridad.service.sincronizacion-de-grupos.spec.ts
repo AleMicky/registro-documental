@@ -190,7 +190,16 @@ describe('SeguridadService', () => {
 
       keycloakAdmin.deleteGroup.mockResolvedValueOnce(undefined);
       alfrescoService.deleteGroup.mockResolvedValueOnce(undefined);
-      await service.deleteGrupo('g-10');
+      keycloakAdmin.getUserRealmRoles.mockResolvedValueOnce([]);
+      keycloakAdmin.getUserGroups.mockResolvedValueOnce([]);
+      keycloakAdmin.listGroups.mockResolvedValueOnce([]);
+      await service.deleteGrupo('g-10', {
+        sub: 'actor-admin',
+        username: 'admin.test',
+        email: '',
+        name: '',
+        roles: ['registro_admin'],
+      });
       expect(alfrescoService.deleteGroup).toHaveBeenCalledWith(
         'GROUP_GERENCIA_LEGAL',
         true,
@@ -242,9 +251,19 @@ describe('SeguridadService', () => {
       keycloakAdmin.getUserRealmRoles.mockResolvedValueOnce([]);
       keycloakAdmin.getUserEffectiveRealmRoles.mockResolvedValueOnce([]);
 
-      const result = await service.syncUsuarioGrupos('u-30', {
-        groupIds: ['g-new'],
-      });
+      const result = await service.syncUsuarioGrupos(
+        'u-30',
+        {
+          groupIds: ['g-new'],
+        },
+        {
+          sub: 'actor-admin',
+          username: 'admin.test',
+          email: '',
+          name: '',
+          roles: ['registro_admin'],
+        },
+      );
 
       expect(result.alfrescoSynced).toBe(true);
       expect(alfrescoService.addGroupMember).toHaveBeenCalledWith(

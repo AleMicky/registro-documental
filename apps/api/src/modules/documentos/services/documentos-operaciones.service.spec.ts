@@ -17,7 +17,7 @@ const mockUser: AuthenticatedUser = {
   username: 'alejandro.mamani',
   email: 'alejandro.mamani@ende.bo',
   name: 'Alejandro Mamani',
-  roles: ['admin'],
+  roles: ['registro_admin'],
 };
 
 const nivelesMock = {
@@ -140,7 +140,8 @@ describe('DocumentosOperacionesService', () => {
         mimeType: 'application/pdf',
         tamanoBytes: 2048,
         alfrescoNodeId: 'node-con-ficha',
-        alfrescoPath: '/Company Home/Sites/legal/documentLibrary/resolucion.pdf',
+        alfrescoPath:
+          '/Company Home/Sites/legal/documentLibrary/resolucion.pdf',
         versionLabel: '1.0',
       } as Documento,
     ]);

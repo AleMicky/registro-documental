@@ -5,26 +5,20 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
-import type {
-  AuthenticatedRequest,
-  AuthenticatedUser,
-} from '../types/auth.types';
-
-interface KeycloakJwtPayload extends JWTPayload {
-  preferred_username?: string;
-  email?: string;
-  name?: string;
-  realm_access?: {
-    roles?: string[];
-  };
-  resource_access?: Record<string, { roles?: string[] }>;
-}
+import { createRemoteJWKSet, jwtVerify } from 'jose';
+import type { AuthenticatedRequest } from '../types/auth.types';
+import {
+  buildKeycloakTokenPolicy,
+  mapKeycloakPayloadToUser,
+  type KeycloakJwtPayload,
+  type KeycloakTokenPolicy,
+} from '../utils/keycloak-token.util';
 
 @Injectable()
 export class KeycloakJwtGuard implements CanActivate {
   private readonly issuer: string;
   private readonly audience?: string;
+  private readonly policy: KeycloakTokenPolicy;
   private readonly jwks: ReturnType<typeof createRemoteJWKSet>;
 
   constructor(private readonly config: ConfigService) {
@@ -35,6 +29,7 @@ export class KeycloakJwtGuard implements CanActivate {
 
     this.issuer = `${keycloakUrl}/realms/${realm}`;
     this.audience = this.config.get<string>('KEYCLOAK_AUDIENCE');
+    this.policy = buildKeycloakTokenPolicy(this.config);
     this.jwks = createRemoteJWKSet(
       new URL(`${this.issuer}/protocol/openid-connect/certs`),
     );
@@ -58,7 +53,11 @@ export class KeycloakJwtGuard implements CanActivate {
         },
       );
 
-      request.user = this.mapPayloadToUser(payload);
+      if (!payload.azp || !this.policy.allowedClients.has(payload.azp)) {
+        throw new UnauthorizedException();
+      }
+
+      request.user = mapKeycloakPayloadToUser(payload, this.policy);
       return true;
     } catch {
       throw new UnauthorizedException('Token inválido o expirado.');
@@ -75,20 +74,5 @@ export class KeycloakJwtGuard implements CanActivate {
     }
 
     return token;
-  }
-
-  private mapPayloadToUser(payload: KeycloakJwtPayload): AuthenticatedUser {
-    const realmRoles = payload.realm_access?.roles ?? [];
-    const clientRoles = Object.values(payload.resource_access ?? {}).flatMap(
-      (entry) => entry.roles ?? [],
-    );
-
-    return {
-      sub: payload.sub ?? '',
-      username: payload.preferred_username ?? '',
-      email: payload.email ?? '',
-      name: payload.name ?? payload.preferred_username ?? '',
-      roles: Array.from(new Set([...realmRoles, ...clientRoles])),
-    };
   }
 }

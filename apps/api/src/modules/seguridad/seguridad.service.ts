@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AlfrescoService } from '../../integrations/alfresco';
 import { KeycloakAdminService } from '../../integrations/keycloak';
+import { SeguridadAutoProteccionService } from './services/seguridad-auto-proteccion.service';
 import { SeguridadMappersService } from './services/seguridad-mappers.service';
 import { SeguridadUsuarioSyncService } from './services/seguridad-usuario-sync.service';
 import { SeguridadGrupoSyncService } from './services/seguridad-grupo-sync.service';
@@ -59,12 +60,17 @@ export class SeguridadService {
       keycloakAdmin,
       alfrescoService,
     );
+    const autoProteccion = new SeguridadAutoProteccionService(
+      keycloakAdmin,
+      alfrescoService,
+    );
     const usuarios = new SeguridadUsuariosService(
       keycloakAdmin,
       alfrescoService,
       mappers,
       userSync,
       groupSync,
+      autoProteccion,
     );
     const twoFactor = new SeguridadTwoFactorService(
       keycloakAdmin,
@@ -80,6 +86,7 @@ export class SeguridadService {
       alfrescoService,
       mappers,
       groupSync,
+      autoProteccion,
     );
     const importacion = new SeguridadImportacionService(
       keycloakAdmin,

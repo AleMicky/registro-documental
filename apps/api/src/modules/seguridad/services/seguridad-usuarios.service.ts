@@ -18,6 +18,7 @@ import type {
   SeguridadUsuario,
   SeguridadUsuarioDetalle,
 } from '../types/usuarios.types';
+import { SeguridadAutoProteccionService } from './seguridad-auto-proteccion.service';
 import { SeguridadBaseService } from './seguridad-base.service';
 import { SeguridadMappersService } from './seguridad-mappers.service';
 import { SeguridadUsuarioSyncService } from './seguridad-usuario-sync.service';
@@ -30,6 +31,7 @@ export class SeguridadUsuariosService extends SeguridadBaseService {
     private readonly mappers: SeguridadMappersService,
     private readonly userSync: SeguridadUsuarioSyncService,
     private readonly groupSync: SeguridadGrupoSyncService,
+    private readonly autoProteccion: SeguridadAutoProteccionService,
   ) {
     super(keycloakAdmin, alfrescoService);
   }
@@ -190,6 +192,7 @@ export class SeguridadUsuariosService extends SeguridadBaseService {
   async syncUsuarioRoles(
     userId: string,
     dto: SyncUsuarioRolesDto,
+    actor: AuthenticatedUser,
   ): Promise<SeguridadUsuarioDetalle> {
     const [desiredRoles, currentRoles] = await Promise.all([
       this.mappers.resolveRealmRolesByNames(dto.roles),
@@ -209,6 +212,15 @@ export class SeguridadUsuariosService extends SeguridadBaseService {
       )
       .map((role) => ({ id: role.id, name: role.name }));
 
+    if (actor.sub === userId) {
+      await this.autoProteccion.assertConservaAdmin(userId, {
+        directRoles: [
+          ...desiredRoles,
+          ...currentRoles.filter((role) => this.isSystemRole(role.name)),
+        ],
+      });
+    }
+
     if (toAdd.length > 0) {
       await this.keycloakAdmin.addUserRealmRoles(userId, toAdd);
     }
@@ -222,6 +234,7 @@ export class SeguridadUsuariosService extends SeguridadBaseService {
   async syncUsuarioGrupos(
     userId: string,
     dto: SyncUsuarioGruposDto,
+    actor: AuthenticatedUser,
   ): Promise<SeguridadUsuarioDetalle> {
     const [user, currentGroups] = await Promise.all([
       this.keycloakAdmin.getUserById(userId),
@@ -235,6 +248,12 @@ export class SeguridadUsuariosService extends SeguridadBaseService {
       (group) => !desiredIds.has(group.id),
     );
     const toRemove = removedGroups.map((group) => group.id);
+
+    if (actor.sub === userId && toRemove.length > 0) {
+      await this.autoProteccion.assertConservaAdmin(userId, {
+        groupIds: dto.groupIds,
+      });
+    }
 
     await Promise.all([
       ...toAdd.map((groupId) =>

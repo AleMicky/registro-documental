@@ -109,7 +109,7 @@ export class SeguridadGruposController {
     @Body() dto: SyncGrupoRolesDto,
     @CurrentUser() actor: AuthenticatedUser,
   ): Promise<SeguridadGrupoDetalle> {
-    const updated = await this.seguridadService.syncGrupoRoles(id, dto);
+    const updated = await this.seguridadService.syncGrupoRoles(id, dto, actor);
     await this.auditoriaService?.registrar({
       usuario: actor.username,
       accion: 'GRUPO_ROLES_ACTUALIZADOS',
@@ -152,7 +152,7 @@ export class SeguridadGruposController {
     @Param('userId') userId: string,
     @CurrentUser() actor: AuthenticatedUser,
   ): Promise<void> {
-    await this.seguridadService.removeGrupoMiembro(id, userId);
+    await this.seguridadService.removeGrupoMiembro(id, userId, actor);
     await this.auditoriaService?.registrar({
       usuario: actor.username,
       accion: 'GRUPO_MIEMBRO_REMOVIDO',
@@ -173,7 +173,7 @@ export class SeguridadGruposController {
     @Param('id') id: string,
     @CurrentUser() actor: AuthenticatedUser,
   ): Promise<void> {
-    await this.seguridadService.deleteGrupo(id);
+    await this.seguridadService.deleteGrupo(id, actor);
     await this.auditoriaService?.registrar({
       usuario: actor.username,
       accion: 'GRUPO_ELIMINADO',

@@ -1,5 +1,9 @@
 import { AlfrescoService } from '../../../integrations/alfresco';
-import { KeycloakAdminService } from '../../../integrations/keycloak';
+import {
+  fetchAllPages,
+  KeycloakAdminService,
+} from '../../../integrations/keycloak';
+import type { AuthenticatedUser } from '../../auth';
 import type {
   AddGrupoMiembrosDto,
   CreateGrupoDto,
@@ -11,6 +15,7 @@ import type {
   SeguridadGrupo,
   SeguridadGrupoDetalle,
 } from '../types/grupos.types';
+import { SeguridadAutoProteccionService } from './seguridad-auto-proteccion.service';
 import { SeguridadBaseService } from './seguridad-base.service';
 import { SeguridadMappersService } from './seguridad-mappers.service';
 import { SeguridadGrupoSyncService } from './seguridad-grupo-sync.service';
@@ -22,6 +27,7 @@ export class SeguridadGruposService extends SeguridadBaseService {
     alfrescoService: AlfrescoService,
     private readonly mappers: SeguridadMappersService,
     private readonly groupSync: SeguridadGrupoSyncService,
+    private readonly autoProteccion: SeguridadAutoProteccionService,
   ) {
     super(keycloakAdmin, alfrescoService);
   }
@@ -29,11 +35,9 @@ export class SeguridadGruposService extends SeguridadBaseService {
   // ==================== GRUPOS ====================
 
   async listGrupos(query: ListGruposQueryDto): Promise<SeguridadGrupo[]> {
-    const groups = await this.keycloakAdmin.listGroups({
-      search: query.search,
-      first: 0,
-      max: 200,
-    });
+    const groups = await fetchAllPages((first, max) =>
+      this.keycloakAdmin.listGroups({ search: query.search, first, max }),
+    );
 
     return groups
       .map((group) => this.mappers.mapGrupo(group))
@@ -43,7 +47,9 @@ export class SeguridadGruposService extends SeguridadBaseService {
   async getGrupoDetalle(groupId: string): Promise<SeguridadGrupoDetalle> {
     const [group, members, roles] = await Promise.all([
       this.keycloakAdmin.getGroupById(groupId),
-      this.keycloakAdmin.getGroupMembers(groupId, 0, 100),
+      fetchAllPages((first, max) =>
+        this.keycloakAdmin.getGroupMembers(groupId, first, max),
+      ),
       this.keycloakAdmin.getGroupRealmRoles(groupId),
     ]);
 
@@ -120,7 +126,11 @@ export class SeguridadGruposService extends SeguridadBaseService {
     };
   }
 
-  async deleteGrupo(groupId: string): Promise<void> {
+  async deleteGrupo(groupId: string, actor: AuthenticatedUser): Promise<void> {
+    await this.autoProteccion.assertConservaAdmin(actor.sub, {
+      deletedGroupId: groupId,
+    });
+
     const current = await this.keycloakAdmin.getGroupById(groupId);
     const alfrescoGroupId = this.resolveAlfrescoGroupId(current);
 
@@ -131,6 +141,7 @@ export class SeguridadGruposService extends SeguridadBaseService {
   async syncGrupoRoles(
     groupId: string,
     dto: SyncGrupoRolesDto,
+    actor: AuthenticatedUser,
   ): Promise<SeguridadGrupoDetalle> {
     const [desiredRoles, currentRoles] = await Promise.all([
       this.mappers.resolveRealmRolesByNames(dto.roles),
@@ -149,6 +160,18 @@ export class SeguridadGruposService extends SeguridadBaseService {
         (role) => !desiredNames.has(role.name) && !this.isSystemRole(role.name),
       )
       .map((role) => ({ id: role.id, name: role.name }));
+
+    if (toRemove.length > 0) {
+      await this.autoProteccion.assertConservaAdmin(actor.sub, {
+        groupRoles: {
+          groupId,
+          roles: [
+            ...desiredRoles,
+            ...currentRoles.filter((role) => this.isSystemRole(role.name)),
+          ],
+        },
+      });
+    }
 
     if (toAdd.length > 0) {
       await this.keycloakAdmin.addGroupRealmRoles(groupId, toAdd);
@@ -182,7 +205,20 @@ export class SeguridadGruposService extends SeguridadBaseService {
     };
   }
 
-  async removeGrupoMiembro(groupId: string, userId: string): Promise<void> {
+  async removeGrupoMiembro(
+    groupId: string,
+    userId: string,
+    actor: AuthenticatedUser,
+  ): Promise<void> {
+    if (actor.sub === userId) {
+      const groups = await this.keycloakAdmin.getUserGroups(userId);
+      await this.autoProteccion.assertConservaAdmin(userId, {
+        groupIds: groups
+          .map((group) => group.id)
+          .filter((id) => id !== groupId),
+      });
+    }
+
     const [group, user] = await Promise.all([
       this.keycloakAdmin.getGroupById(groupId),
       this.keycloakAdmin.getUserById(userId),

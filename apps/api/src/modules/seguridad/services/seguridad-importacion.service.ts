@@ -3,6 +3,7 @@ import {
   type AlfrescoPerson,
 } from '../../../integrations/alfresco';
 import {
+  fetchAllPages,
   KeycloakAdminService,
   type KeycloakGroupRepresentation,
 } from '../../../integrations/keycloak';
@@ -88,7 +89,9 @@ export class SeguridadImportacionService extends SeguridadBaseService {
       this.alfrescoService.listAllPeople(),
       this.keycloakAdmin.listAllUsers(),
       syncGroups
-        ? this.keycloakAdmin.listGroups({ first: 0, max: 500 })
+        ? fetchAllPages((first, max) =>
+            this.keycloakAdmin.listGroups({ first, max }),
+          )
         : Promise.resolve([]),
     ]);
 

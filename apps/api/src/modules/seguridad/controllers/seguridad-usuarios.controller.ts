@@ -151,7 +151,11 @@ export class SeguridadUsuariosController {
     @Body() dto: SyncUsuarioRolesDto,
     @CurrentUser() actor: AuthenticatedUser,
   ): Promise<SeguridadUsuarioDetalle> {
-    const updated = await this.seguridadService.syncUsuarioRoles(id, dto);
+    const updated = await this.seguridadService.syncUsuarioRoles(
+      id,
+      dto,
+      actor,
+    );
     await this.auditoriaService?.registrar({
       usuario: actor.username,
       accion: 'USUARIO_ROLES_ACTUALIZADOS',
@@ -171,7 +175,11 @@ export class SeguridadUsuariosController {
     @Body() dto: SyncUsuarioGruposDto,
     @CurrentUser() actor: AuthenticatedUser,
   ): Promise<SeguridadUsuarioDetalle> {
-    const updated = await this.seguridadService.syncUsuarioGrupos(id, dto);
+    const updated = await this.seguridadService.syncUsuarioGrupos(
+      id,
+      dto,
+      actor,
+    );
     await this.auditoriaService?.registrar({
       usuario: actor.username,
       accion: 'USUARIO_GRUPOS_ACTUALIZADOS',

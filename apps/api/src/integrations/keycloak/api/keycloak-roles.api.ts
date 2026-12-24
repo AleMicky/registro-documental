@@ -82,6 +82,15 @@ export class KeycloakRolesApi extends KeycloakApiBase {
     });
   }
 
+  async getRealmRoleComposites(
+    roleName: string,
+  ): Promise<KeycloakRoleRepresentation[]> {
+    return this.requestJson<KeycloakRoleRepresentation[]>(
+      `/roles/${encodeURIComponent(roleName)}/composites`,
+      { method: 'GET' },
+    );
+  }
+
   async getUsersInRealmRole(
     roleName: string,
     first = 0,

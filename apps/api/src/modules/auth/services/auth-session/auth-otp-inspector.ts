@@ -2,34 +2,6 @@ import { UnauthorizedException } from '@nestjs/common';
 import { AuthSessionBase } from './auth-session.base';
 
 export class AuthOtpInspector extends AuthSessionBase {
-  async inspectUserOtpState(
-    username: string,
-  ): Promise<'none' | 'otp_required' | 'setup_required'> {
-    if (!this.keycloakAdmin?.isAdminConfigured()) {
-      return 'none';
-    }
-
-    try {
-      const user = await this.keycloakAdmin.findUserByUsernameOrEmail(username);
-      if (!user || !user.enabled) {
-        return 'none';
-      }
-
-      if (user.requiredActions?.includes('CONFIGURE_TOTP')) {
-        return 'setup_required';
-      }
-
-      const credentials = await this.keycloakAdmin.getUserCredentials(user.id);
-      const hasOtp = credentials.some(
-        (cred) => cred.type.toLowerCase() === 'otp',
-      );
-
-      return hasOtp ? 'otp_required' : 'none';
-    } catch {
-      return 'none';
-    }
-  }
-
   async throwAccountSetupException(username: string): Promise<never> {
     if (this.keycloakAdmin?.isAdminConfigured()) {
       try {

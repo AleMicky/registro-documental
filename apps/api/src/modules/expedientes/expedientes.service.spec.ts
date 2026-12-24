@@ -11,7 +11,7 @@ const mockUser: AuthenticatedUser = {
   username: 'alejandro.mamani',
   email: 'alejandro.mamani@ende.bo',
   name: 'Alejandro Mamani',
-  roles: ['admin'],
+  roles: ['registro_admin'],
 };
 
 describe('ExpedientesService', () => {
@@ -92,7 +92,10 @@ describe('ExpedientesService', () => {
   });
 
   it('lanza ConflictException si ya existe un expediente con el mismo código', async () => {
-    repo.findOne.mockResolvedValueOnce({ id: 'exp-1', codigo: 'EXP-2026-0001' });
+    repo.findOne.mockResolvedValueOnce({
+      id: 'exp-1',
+      codigo: 'EXP-2026-0001',
+    });
 
     await expect(
       service.create(

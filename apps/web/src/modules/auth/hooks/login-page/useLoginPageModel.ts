@@ -83,13 +83,6 @@ export function useLoginPageModel() {
     } catch (error) {
       const parsed = parseAuthLoginError(error);
 
-      if (parsed.code === "TOTP_REQUIRED") {
-        setStep("totp");
-        setValue("totp", "");
-        requestAnimationFrame(() => setFocus("totp"));
-        return;
-      }
-
       if (
         parsed.code === "TOTP_SETUP_REQUIRED" ||
         parsed.code === "ACCOUNT_SETUP_REQUIRED"

@@ -96,7 +96,7 @@ describe('AuthSessionService (2FA / TOTP con Keycloak)', () => {
     expect(sentParams.get('totp')).toBe('654321');
   });
 
-  it('responde TOTP_REQUIRED cuando Keycloak rechaza y el usuario tiene OTP configurado', async () => {
+  it('no revela si la cuenta tiene 2FA cuando Keycloak rechaza las credenciales', async () => {
     fetchMock.mockResolvedValueOnce(
       new Response(
         JSON.stringify({
@@ -106,16 +106,6 @@ describe('AuthSessionService (2FA / TOTP con Keycloak)', () => {
         { status: 401, headers: { 'Content-Type': 'application/json' } },
       ),
     );
-
-    keycloakAdmin.findUserByUsernameOrEmail.mockResolvedValueOnce({
-      id: 'user-otp-1',
-      username: 'juan.perez',
-      enabled: true,
-      requiredActions: [],
-    });
-    keycloakAdmin.getUserCredentials.mockResolvedValueOnce([
-      { id: 'cred-1', type: 'otp', userLabel: 'Google Authenticator' },
-    ]);
 
     try {
       await service.login({
@@ -128,7 +118,9 @@ describe('AuthSessionService (2FA / TOTP con Keycloak)', () => {
       const response = (error as UnauthorizedException).getResponse() as {
         code?: string;
       };
-      expect(response.code).toBe('TOTP_REQUIRED');
+      expect(response.code).toBeUndefined();
+      expect(keycloakAdmin.findUserByUsernameOrEmail).not.toHaveBeenCalled();
+      expect(keycloakAdmin.getUserCredentials).not.toHaveBeenCalled();
     }
   });
 

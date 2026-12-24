@@ -6,6 +6,7 @@ import type {
   KeycloakUserRepresentation,
   ListKeycloakGroupsParams,
 } from '../types/keycloak-admin.types';
+import { fetchAllPages } from './fetch-all-pages';
 import { KeycloakApiBase } from './keycloak-api.base';
 
 export class KeycloakGroupsApi extends KeycloakApiBase {
@@ -47,9 +48,11 @@ export class KeycloakGroupsApi extends KeycloakApiBase {
   async getGroupChildren(
     groupId: string,
   ): Promise<KeycloakGroupRepresentation[]> {
-    return this.requestJson<KeycloakGroupRepresentation[]>(
-      `/groups/${encodeURIComponent(groupId)}/children?briefRepresentation=false`,
-      { method: 'GET' },
+    return fetchAllPages((first, max) =>
+      this.requestJson<KeycloakGroupRepresentation[]>(
+        `/groups/${encodeURIComponent(groupId)}/children?briefRepresentation=false&first=${first}&max=${max}`,
+        { method: 'GET' },
+      ),
     );
   }
 

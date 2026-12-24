@@ -1,5 +1,8 @@
 import { type AlfrescoPerson } from '../../../integrations/alfresco';
-import { type KeycloakGroupRepresentation } from '../../../integrations/keycloak';
+import {
+  fetchAllPages,
+  type KeycloakGroupRepresentation,
+} from '../../../integrations/keycloak';
 import type {
   ReconciliacionEjecutarResult,
   ReconciliacionGroupIssue,
@@ -15,7 +18,9 @@ export class SeguridadReconciliacionService extends SeguridadBaseService {
   async getReconciliacion(): Promise<ReconciliacionPreviewResponse> {
     const [kcUsers, kcGroupsTree, alfPeople, alfGroupsRes] = await Promise.all([
       this.keycloakAdmin.listAllUsers(100),
-      this.keycloakAdmin.listGroups({ max: 200 }),
+      fetchAllPages((first, max) =>
+        this.keycloakAdmin.listGroups({ first, max }),
+      ),
       this.alfrescoService.listAllPeople(100),
       this.alfrescoService.listGroups({ maxItems: 200 }),
     ]);

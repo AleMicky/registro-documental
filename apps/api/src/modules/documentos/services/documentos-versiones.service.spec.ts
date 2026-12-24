@@ -18,7 +18,7 @@ const mockUser: AuthenticatedUser = {
   username: 'alejandro.mamani',
   email: 'alejandro.mamani@ende.bo',
   name: 'Alejandro Mamani',
-  roles: ['admin'],
+  roles: ['registro_admin'],
 };
 
 const mockFile: UploadedFilePayload = {
