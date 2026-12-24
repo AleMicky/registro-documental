@@ -7,16 +7,20 @@ import { useParametrosRepositorioQuery } from "@/modules/catalogos/hooks/usePara
 import {
   type CreateCampoDocumentoFormValues,
   createCampoDocumentoSchema,
+  parseOpcion,
 } from "@/modules/catalogos/schemas/campos-documento.schema";
 import { type CampoMetadatoFormDialogProps } from "@/modules/catalogos/components/campo-metadato-form-dialog/CampoMetadatoFormDialogProps";
 
 export function useCampoMetadatoFormDialogModel({
   open,
+  campo,
   defaultAmbito = "DOCUMENTO",
   onClose,
 }: CampoMetadatoFormDialogProps) {
+  const [codeDraft, setCodeDraft] = useState("");
   const [optionDraft, setOptionDraft] = useState("");
-  const { create } = useCamposDocumentoMutations();
+  const { create, update } = useCamposDocumentoMutations();
+  const mutation = campo ? update : create;
   const paramsQuery = useParametrosRepositorioQuery(true, open);
   const cmmPrefix =
     paramsQuery.data?.find((p) => p.clave === "ALFRESCO_CMM_PREFIX")?.valor ||
@@ -24,15 +28,17 @@ export function useCampoMetadatoFormDialogModel({
   const form = useForm<CreateCampoDocumentoFormValues>({
     resolver: zodResolver(createCampoDocumentoSchema),
     defaultValues: {
-      clave: "",
-      etiqueta: "",
-      alfrescoPropiedad: "",
-      ambito: defaultAmbito,
-      tipoControl: "TEXTO",
-      catalogoFuente: "",
-      opciones: [],
-      placeholder: "",
-      descripcion: "",
+      clave: campo?.clave ?? "",
+      etiqueta: campo?.etiqueta ?? "",
+      alfrescoPropiedad: campo?.alfrescoPropiedad ?? "",
+      ambito: campo?.ambito ?? defaultAmbito,
+      tipoControl:
+        (campo?.tipoControl as CreateCampoDocumentoFormValues["tipoControl"]) ??
+        "TEXTO",
+      catalogoFuente: campo?.catalogoFuente ?? "",
+      opciones: campo?.opciones ?? [],
+      placeholder: campo?.placeholder ?? "",
+      descripcion: campo?.descripcion ?? "",
     },
   });
   const tipoControl = useWatch({ control: form.control, name: "tipoControl" });
@@ -49,11 +55,26 @@ export function useCampoMetadatoFormDialogModel({
     }
   };
   const handleAddOption = () => {
-    const clean = optionDraft.trim();
-    if (!clean) return;
-    if (!opciones.includes(clean)) {
-      form.setValue("opciones", [...opciones, clean], { shouldValidate: true });
+    const codigo = codeDraft.trim();
+    const valor = optionDraft.trim();
+    if (!codigo || !valor) return;
+    // La coma separa los valores en selección múltiple y "|" separa código y valor.
+    if (/[|,]/.test(codigo)) {
+      form.setError("opciones", {
+        message: 'El código no puede contener "," ni "|".',
+      });
+      return;
     }
+    if (opciones.some((o) => parseOpcion(o).value === codigo)) {
+      form.setError("opciones", {
+        message: `Ya existe una opción con el código "${codigo}".`,
+      });
+      return;
+    }
+    form.setValue("opciones", [...opciones, `${codigo}|${valor}`], {
+      shouldValidate: true,
+    });
+    setCodeDraft("");
     setOptionDraft("");
   };
   const handleRemoveOption = (opt: string) => {
@@ -64,6 +85,28 @@ export function useCampoMetadatoFormDialogModel({
     );
   };
   const onSubmit = (values: CreateCampoDocumentoFormValues) => {
+    if (campo) {
+      update.mutate(
+        {
+          id: campo.id,
+          payload: {
+            etiqueta: values.etiqueta,
+            placeholder: values.placeholder || null,
+            ...(needsOptions && { opciones: values.opciones }),
+            ...(values.tipoControl === "SELECT_CATALOGO" && {
+              catalogoFuente: values.catalogoFuente,
+            }),
+          },
+        },
+        {
+          onSuccess: () => {
+            toast.success("Campo actualizado", values.etiqueta);
+            onClose();
+          },
+        },
+      );
+      return;
+    }
     create.mutate(
       {
         clave: values.clave,
@@ -104,6 +147,7 @@ export function useCampoMetadatoFormDialogModel({
             placeholder: "",
             descripcion: "",
           });
+          setCodeDraft("");
           setOptionDraft("");
           onClose();
         },
@@ -112,9 +156,11 @@ export function useCampoMetadatoFormDialogModel({
   };
 
   return {
+    codeDraft,
+    setCodeDraft,
     optionDraft,
     setOptionDraft,
-    create,
+    mutation,
     cmmPrefix,
     form,
     tipoControl,

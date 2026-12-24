@@ -1,4 +1,4 @@
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,8 @@ interface CarpetaCamposMatrixTableProps {
   onToggleVisible: (clave: string, checked: boolean) => void;
   onToggleRequired: (clave: string, checked: boolean) => void;
   onChangeDefault: (clave: string, value: string) => void;
-  onDeleteCampo?: (campo: CatCampoDocumentoItem) => void;
+  onDeleteCampo: (campo: CatCampoDocumentoItem) => void;
+  onEditCampo: (campo: CatCampoDocumentoItem) => void;
 }
 
 export function CarpetaCamposMatrixTable({
@@ -44,6 +45,7 @@ export function CarpetaCamposMatrixTable({
   onToggleRequired,
   onChangeDefault,
   onDeleteCampo,
+  onEditCampo,
 }: CarpetaCamposMatrixTableProps) {
   const tiposQuery = useTiposDocumentalesQuery(true);
   const especialidadesQuery = useEspecialidadesQuery(true);
@@ -51,7 +53,9 @@ export function CarpetaCamposMatrixTable({
   const nivelesQuery = useNivelesConfidencialidadQuery(true);
   const estadosQuery = useEstadosDocumentalesQuery(true);
 
-  const catalogOptionsBySource = useMemo<Record<string, DynamicCatalogOption[]>>(
+  const catalogOptionsBySource = useMemo<
+    Record<string, DynamicCatalogOption[]>
+  >(
     () => ({
       "tipos-documentales": (tiposQuery.data ?? []).map((t) => ({
         value: t.codigo,
@@ -103,11 +107,9 @@ export function CarpetaCamposMatrixTable({
             <TableHead className="h-8 min-w-[200px] text-xs">
               Valor por defecto
             </TableHead>
-            {onDeleteCampo && (
-              <TableHead className="h-8 w-16 text-right text-xs">
-                Quitar
-              </TableHead>
-            )}
+            <TableHead className="h-8 w-24 text-right text-xs">
+              Acciones
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -164,8 +166,20 @@ export function CarpetaCamposMatrixTable({
                     catalogOptionsBySource={catalogOptionsBySource}
                   />
                 </TableCell>
-                {onDeleteCampo && (
-                  <TableCell className="py-2 text-right">
+                <TableCell className="py-2 text-right">
+                  <div className="flex justify-end gap-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-xs"
+                      className="size-7"
+                      title={`Editar campo ${campo.etiqueta}`}
+                      aria-label={`Editar campo ${campo.etiqueta}`}
+                      disabled={disabled}
+                      onClick={() => onEditCampo(campo)}
+                    >
+                      <Pencil className="size-3.5" />
+                    </Button>
                     <Button
                       type="button"
                       variant="outline"
@@ -178,8 +192,8 @@ export function CarpetaCamposMatrixTable({
                     >
                       <Trash2 className="size-3.5" />
                     </Button>
-                  </TableCell>
-                )}
+                  </div>
+                </TableCell>
               </TableRow>
             );
           })}

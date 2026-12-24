@@ -41,6 +41,7 @@ export interface CarpetaDocumentosConfigFormProps {
   nodeId: string;
   folderName: string;
   campos: CatCampoDocumentoItem[];
+  onEditCampo: (campo: CatCampoDocumentoItem) => void;
   config: CarpetaMetadatosConfigItem | null;
   effectiveConfig: CarpetaMetadatosConfigItem | null;
 }

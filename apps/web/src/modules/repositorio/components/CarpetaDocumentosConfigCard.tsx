@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/api";
 import {
   CampoMetadatoFormDialog,
+  type CatCampoDocumentoItem,
   useCamposDocumentoQuery,
 } from "@/modules/catalogos";
 import { CarpetaDocumentosConfigForm } from "@/modules/repositorio/components/carpeta-documentos-config-card/CarpetaDocumentosConfigForm";
@@ -26,6 +27,9 @@ export function CarpetaDocumentosConfigCard({
   effectiveConfig,
 }: CarpetaDocumentosConfigCardProps) {
   const [newFieldOpen, setNewFieldOpen] = useState(false);
+  const [editCampo, setEditCampo] = useState<CatCampoDocumentoItem | null>(
+    null,
+  );
   const camposQuery = useCamposDocumentoQuery(true, true, "DOCUMENTO");
   const isInheritedOnly = !config && Boolean(effectiveConfig);
 
@@ -87,6 +91,7 @@ export function CarpetaDocumentosConfigCard({
             campos={camposQuery.data ?? []}
             config={config}
             effectiveConfig={effectiveConfig}
+            onEditCampo={setEditCampo}
           />
         )}
       </CardContent>
@@ -97,6 +102,15 @@ export function CarpetaDocumentosConfigCard({
         lockAmbito
         onClose={() => setNewFieldOpen(false)}
       />
+
+      {editCampo && (
+        <CampoMetadatoFormDialog
+          key={editCampo.id}
+          open
+          campo={editCampo}
+          onClose={() => setEditCampo(null)}
+        />
+      )}
     </Card>
   );
 }

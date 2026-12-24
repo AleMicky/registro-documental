@@ -3,16 +3,10 @@ import { Controller } from "react-hook-form";
 import { ConfirmDialog, ErrorAlert, FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
+import { AuthorityAutocomplete } from "@/modules/repositorio/components/AuthorityAutocomplete";
 import { CarpetaCamposMatrixTable } from "@/modules/repositorio/components/CarpetaCamposMatrixTable";
 import { type CarpetaDocumentosConfigFormProps } from "@/modules/repositorio/components/carpeta-documentos-config-card/CarpetaDocumentosConfigCard.shared";
 import { useCarpetaDocumentosConfigFormModel } from "@/modules/repositorio/hooks/carpeta-documentos-config-form/useCarpetaDocumentosConfigFormModel";
@@ -23,6 +17,7 @@ export function CarpetaDocumentosConfigForm({
   campos,
   config,
   effectiveConfig,
+  onEditCampo,
 }: CarpetaDocumentosConfigFormProps) {
   const m0 = useCarpetaDocumentosConfigFormModel({
     nodeId,
@@ -30,6 +25,7 @@ export function CarpetaDocumentosConfigForm({
     campos,
     config,
     effectiveConfig,
+    onEditCampo,
   });
   const {
     submitError,
@@ -103,28 +99,25 @@ export function CarpetaDocumentosConfigForm({
           control={form.control}
           name="esquemaCodificacionId"
           render={({ field }) => (
-            <Select
+            <AuthorityAutocomplete
+              kind="option"
+              className="h-8.5 text-xs"
+              options={[
+                {
+                  value: "__default__",
+                  label: "Usar esquema predeterminado global",
+                },
+                ...(esquemasQuery.data ?? []).map((esq) => ({
+                  value: esq.id,
+                  label: esq.correlativoPorCarpeta
+                    ? `${esq.nombre} · Correlativo por carpeta`
+                    : esq.nombre,
+                })),
+              ]}
               value={field.value}
-              onValueChange={field.onChange}
+              onChange={(next) => field.onChange(next || "__default__")}
               disabled={upsertMutation.isPending}
-            >
-              <SelectTrigger className="h-8.5 text-xs">
-                <SelectValue placeholder="Usar esquema predeterminado global" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__default__">
-                  Usar esquema predeterminado global
-                </SelectItem>
-                {(esquemasQuery.data ?? []).map((esq) => (
-                  <SelectItem key={esq.id} value={esq.id}>
-                    {esq.nombre}
-                    {esq.correlativoPorCarpeta
-                      ? " · Correlativo por carpeta"
-                      : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            />
           )}
         />
       </FormField>
@@ -139,6 +132,7 @@ export function CarpetaDocumentosConfigForm({
         onToggleRequired={handleToggleRequired}
         onChangeDefault={handleChangeDefault}
         onDeleteCampo={setDeleteCampoTarget}
+        onEditCampo={onEditCampo}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">

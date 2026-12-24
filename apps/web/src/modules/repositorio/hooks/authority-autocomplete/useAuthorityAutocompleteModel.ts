@@ -4,6 +4,24 @@ import {
   normalizeText,
 } from "@/modules/repositorio/components/authority-autocomplete/AuthorityAutocomplete.shared";
 
+const KIND_TEXTS = {
+  group: {
+    placeholder: "Buscar o elegir grupo...",
+    search: "Escribe nombre o ID de grupo...",
+    empty: "No se encontraron grupos.",
+  },
+  user: {
+    placeholder: "Buscar o elegir usuario...",
+    search: "Escribe nombre, @usuario o correo...",
+    empty: "No se encontraron usuarios.",
+  },
+  option: {
+    placeholder: "Buscar o elegir...",
+    search: "Escribe para buscar...",
+    empty: "No hay opciones disponibles.",
+  },
+};
+
 export function useAuthorityAutocompleteModel({
   kind,
   options,
@@ -87,21 +105,10 @@ export function useAuthorityAutocompleteModel({
       setOpen(false);
     }
   };
-  const resolvedPlaceholder =
-    placeholder ??
-    (kind === "group"
-      ? "Buscar o elegir grupo..."
-      : "Buscar o elegir usuario...");
-  const resolvedSearchPlaceholder =
-    searchPlaceholder ??
-    (kind === "group"
-      ? "Escribe nombre o ID de grupo..."
-      : "Escribe nombre, @usuario o correo...");
-  const resolvedEmptyMessage =
-    emptyMessage ??
-    (kind === "group"
-      ? "No se encontraron grupos."
-      : "No se encontraron usuarios.");
+  const texts = KIND_TEXTS[kind];
+  const resolvedPlaceholder = placeholder ?? texts.placeholder;
+  const resolvedSearchPlaceholder = searchPlaceholder ?? texts.search;
+  const resolvedEmptyMessage = emptyMessage ?? texts.empty;
 
   return {
     open,

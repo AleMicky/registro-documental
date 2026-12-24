@@ -52,6 +52,8 @@ export interface UpdateCampoDocumentoPayload {
   ambito?: CampoAmbito;
   tipoControl?: string;
   catalogoFuente?: string | null;
+  opciones?: string[];
+  placeholder?: string | null;
   visiblePorDefecto?: boolean;
   obligatorioPorDefecto?: boolean;
   orden?: number;

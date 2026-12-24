@@ -7,7 +7,8 @@ export interface AuthorityAutocompleteOption {
 }
 
 export interface AuthorityAutocompleteProps {
-  kind: "group" | "user";
+  kind: "group" | "user" | "option";
+  id?: string;
   options: AuthorityAutocompleteOption[];
   value: string;
   onChange: (value: string) => void;

@@ -29,20 +29,24 @@ import { CampoMetadatoFormDialogSection } from "@/modules/catalogos/components/c
 
 export function CampoMetadatoFormDialog({
   open,
+  campo,
   defaultAmbito = "DOCUMENTO",
   lockAmbito = false,
   onClose,
 }: CampoMetadatoFormDialogProps) {
   const m0 = useCampoMetadatoFormDialogModel({
     open,
+    campo,
     defaultAmbito,
     lockAmbito,
     onClose,
   });
   const {
+    codeDraft,
+    setCodeDraft,
     optionDraft,
     setOptionDraft,
-    create,
+    mutation,
     cmmPrefix,
     form,
     tipoControl,
@@ -53,20 +57,24 @@ export function CampoMetadatoFormDialog({
     handleRemoveOption,
     onSubmit,
   } = m0;
+  const isEdit = Boolean(campo);
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!next && !create.isPending) onClose();
+        if (!next && !mutation.isPending) onClose();
       }}
     >
-      <DialogContent className="w-[95vw] sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] w-[95vw] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Nuevo campo de metadatos</DialogTitle>
+          <DialogTitle>
+            {isEdit ? "Editar campo de metadatos" : "Nuevo campo de metadatos"}
+          </DialogTitle>
           <DialogDescription>
-            Crea un campo dinámico y regístralo automáticamente en el Custom
-            Model de Alfresco ({cmmPrefix}:*).
+            {isEdit
+              ? "Los cambios se aplican en todos los sitios y carpetas que usan este campo. La clave, la propiedad Alfresco y el tipo de control no se pueden cambiar."
+              : `Crea un campo dinámico y regístralo automáticamente en el Custom Model de Alfresco (${cmmPrefix}:*).`}
           </DialogDescription>
         </DialogHeader>
 
@@ -75,8 +83,8 @@ export function CampoMetadatoFormDialog({
           className="space-y-3"
           noValidate
         >
-          {create.isError && (
-            <ErrorAlert message={getApiErrorMessage(create.error)} />
+          {mutation.isError && (
+            <ErrorAlert message={getApiErrorMessage(mutation.error)} />
           )}
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -89,8 +97,9 @@ export function CampoMetadatoFormDialog({
               <Input
                 id="dlg-campo-clave"
                 className="h-8.5 font-mono text-xs"
+                readOnly={isEdit}
                 placeholder="Ej. prioridadDocumento"
-                disabled={create.isPending}
+                disabled={mutation.isPending}
                 {...form.register("clave", { onBlur: handleClaveBlur })}
               />
             </FormField>
@@ -105,7 +114,7 @@ export function CampoMetadatoFormDialog({
                 id="dlg-campo-etiqueta"
                 className="h-8.5 text-xs"
                 placeholder="Ej. Prioridad"
-                disabled={create.isPending}
+                disabled={mutation.isPending}
                 {...form.register("etiqueta")}
               />
             </FormField>
@@ -119,8 +128,9 @@ export function CampoMetadatoFormDialog({
               <Input
                 id="dlg-campo-alfresco"
                 className="h-8.5 font-mono text-xs"
+                readOnly={isEdit}
                 placeholder={`${cmmPrefix}:prioridadDocumento`}
-                disabled={create.isPending}
+                disabled={mutation.isPending}
                 {...form.register("alfrescoPropiedad")}
               />
             </FormField>
@@ -133,7 +143,7 @@ export function CampoMetadatoFormDialog({
                   <Select
                     value={field.value}
                     onValueChange={field.onChange}
-                    disabled={create.isPending || lockAmbito}
+                    disabled={mutation.isPending || lockAmbito || isEdit}
                   >
                     <SelectTrigger className="h-8.5 text-xs">
                       <SelectValue />
@@ -155,7 +165,7 @@ export function CampoMetadatoFormDialog({
                   <Select
                     value={field.value}
                     onValueChange={field.onChange}
-                    disabled={create.isPending}
+                    disabled={mutation.isPending || isEdit}
                   >
                     <SelectTrigger className="h-8.5 text-xs">
                       <SelectValue />
@@ -181,7 +191,7 @@ export function CampoMetadatoFormDialog({
                 id="dlg-campo-placeholder"
                 className="h-8.5 text-xs"
                 placeholder="Texto guía dentro del campo"
-                disabled={create.isPending}
+                disabled={mutation.isPending}
                 {...form.register("placeholder")}
               />
             </FormField>
@@ -200,7 +210,7 @@ export function CampoMetadatoFormDialog({
                   <Select
                     value={field.value}
                     onValueChange={field.onChange}
-                    disabled={create.isPending}
+                    disabled={mutation.isPending}
                   >
                     <SelectTrigger className="h-8.5 text-xs">
                       <SelectValue placeholder="Selecciona un catálogo" />
@@ -221,10 +231,12 @@ export function CampoMetadatoFormDialog({
           {needsOptions && (
             <CampoMetadatoFormDialogSection
               form={form}
+              codeDraft={codeDraft}
+              setCodeDraft={setCodeDraft}
               optionDraft={optionDraft}
               setOptionDraft={setOptionDraft}
               handleAddOption={handleAddOption}
-              create={create}
+              mutation={mutation}
               opciones={opciones}
               handleRemoveOption={handleRemoveOption}
             />
@@ -236,7 +248,7 @@ export function CampoMetadatoFormDialog({
               variant="outline"
               size="sm"
               onClick={onClose}
-              disabled={create.isPending}
+              disabled={mutation.isPending}
             >
               Cancelar
             </Button>
@@ -244,12 +256,12 @@ export function CampoMetadatoFormDialog({
               type="submit"
               size="sm"
               className="gap-1.5"
-              disabled={create.isPending}
+              disabled={mutation.isPending}
             >
-              {create.isPending && (
+              {mutation.isPending && (
                 <Loader2 className="size-3.5 animate-spin" />
               )}
-              Crear y sincronizar
+              {isEdit ? "Guardar cambios" : "Crear y sincronizar"}
             </Button>
           </DialogFooter>
         </form>

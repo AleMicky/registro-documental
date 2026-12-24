@@ -20,6 +20,15 @@ export const CATALOGO_FUENTE_OPTIONS = [
   { value: "estados-documentales", label: "Estados documentales" },
 ] as const;
 
+/** Las opciones se guardan como "CODIGO|Valor"; sin "|" el código es el valor. */
+export function parseOpcion(opcion: string): { value: string; label: string } {
+  const [codigo, ...resto] = opcion.split("|");
+  const valor = resto.join("|");
+  return valor
+    ? { value: codigo, label: `${codigo} — ${valor}` }
+    : { value: opcion, label: opcion };
+}
+
 export const createCampoDocumentoSchema = z
   .object({
     clave: z

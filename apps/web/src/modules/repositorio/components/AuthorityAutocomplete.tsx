@@ -6,8 +6,15 @@ import { useAuthorityAutocompleteModel } from "@/modules/repositorio/hooks/autho
 
 export { type AuthorityAutocompleteOption } from "@/modules/repositorio/components/authority-autocomplete/AuthorityAutocomplete.shared";
 
+const KIND_UNITS = {
+  group: "grupo(s)",
+  user: "usuario(s)",
+  option: "opción(es)",
+};
+
 export function AuthorityAutocomplete({
   kind,
+  id,
   options,
   value,
   onChange,
@@ -50,6 +57,7 @@ export function AuthorityAutocomplete({
     <PopoverPrimitive.Root open={open} onOpenChange={handleOpenChange}>
       <PopoverPrimitive.Trigger asChild>
         <button
+          id={id}
           type="button"
           role="combobox"
           aria-expanded={open}
@@ -63,7 +71,9 @@ export function AuthorityAutocomplete({
             {kind === "group" ? (
               <Users className="size-3.5 shrink-0 text-muted-foreground" />
             ) : (
-              <User className="size-3.5 shrink-0 text-muted-foreground" />
+              kind === "user" && (
+                <User className="size-3.5 shrink-0 text-muted-foreground" />
+              )
             )}
             {selectedOption ? (
               <span className="flex min-w-0 items-baseline gap-1.5 truncate">
@@ -179,20 +189,22 @@ export function AuthorityAutocomplete({
                       isSelected && !isHighlighted && "bg-primary/6",
                     )}
                   >
-                    <div
-                      className={cn(
-                        "flex size-6 shrink-0 items-center justify-center rounded-md",
-                        kind === "group"
-                          ? "bg-primary/10 text-primary"
-                          : "bg-muted text-muted-foreground",
-                      )}
-                    >
-                      {kind === "group" ? (
-                        <Users className="size-3" />
-                      ) : (
-                        <User className="size-3" />
-                      )}
-                    </div>
+                    {kind !== "option" && (
+                      <div
+                        className={cn(
+                          "flex size-6 shrink-0 items-center justify-center rounded-md",
+                          kind === "group"
+                            ? "bg-primary/10 text-primary"
+                            : "bg-muted text-muted-foreground",
+                        )}
+                      >
+                        {kind === "group" ? (
+                          <Users className="size-3" />
+                        ) : (
+                          <User className="size-3" />
+                        )}
+                      </div>
+                    )}
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
@@ -227,8 +239,7 @@ export function AuthorityAutocomplete({
           {/* Pie con contador de resultados */}
           <div className="flex items-center justify-between border-t border-border/70 bg-muted/25 px-2.5 py-1.5 text-[10px] text-muted-foreground">
             <span className="tabular-nums">
-              {filteredOptions.length} de {options.length}{" "}
-              {kind === "group" ? "grupo(s)" : "usuario(s)"}
+              {filteredOptions.length} de {options.length} {KIND_UNITS[kind]}
             </span>
             <span>↑↓ navegar · Enter elegir</span>
           </div>

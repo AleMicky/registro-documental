@@ -1,16 +1,9 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { AuthorityAutocomplete } from "@/modules/repositorio/components/AuthorityAutocomplete";
+import { parseOpcion } from "../schemas/campos-documento.schema";
 import type { CatCampoDocumentoItem } from "../services/campos-documento.service";
-
-const NONE_OPTION = "__none__";
 
 export interface DynamicCatalogOption {
   value: string;
@@ -38,56 +31,32 @@ export function DynamicCampoControl({
 }: DynamicCampoControlProps) {
   const heightClass = compact ? "h-7.5 text-xs" : "h-8 text-xs";
 
-  if (campo.tipoControl === "SELECT_CATALOGO") {
-    const options = campo.catalogoFuente
-      ? (catalogOptionsBySource[campo.catalogoFuente] ?? [])
-      : [];
+  if (
+    campo.tipoControl === "SELECT_CATALOGO" ||
+    campo.tipoControl === "SELECCION"
+  ) {
+    const options =
+      campo.tipoControl === "SELECCION"
+        ? (campo.opciones ?? []).map(parseOpcion)
+        : campo.catalogoFuente
+          ? (catalogOptionsBySource[campo.catalogoFuente] ?? [])
+          : [];
     return (
-      <Select
-        value={value || NONE_OPTION}
-        onValueChange={(next) => onChange(next === NONE_OPTION ? "" : next)}
+      <AuthorityAutocomplete
+        kind="option"
+        id={id}
+        className={heightClass}
+        options={options}
+        value={value}
+        onChange={onChange}
         disabled={disabled}
-      >
-        <SelectTrigger id={id} className={heightClass}>
-          <SelectValue placeholder={campo.placeholder || "Sin definir"} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={NONE_OPTION}>Sin definir</SelectItem>
-          {options.map((opt) => (
-            <SelectItem key={opt.value} value={opt.value}>
-              {opt.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    );
-  }
-
-  if (campo.tipoControl === "SELECCION") {
-    const options = campo.opciones ?? [];
-    return (
-      <Select
-        value={value || NONE_OPTION}
-        onValueChange={(next) => onChange(next === NONE_OPTION ? "" : next)}
-        disabled={disabled}
-      >
-        <SelectTrigger id={id} className={heightClass}>
-          <SelectValue placeholder={campo.placeholder || "Seleccionar..."} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={NONE_OPTION}>Sin definir</SelectItem>
-          {options.map((opt) => (
-            <SelectItem key={opt} value={opt}>
-              {opt}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        placeholder={campo.placeholder || "Sin definir"}
+      />
     );
   }
 
   if (campo.tipoControl === "SELECCION_MULTIPLE") {
-    const options = campo.opciones ?? [];
+    const options = (campo.opciones ?? []).map(parseOpcion);
     const selected = new Set(
       value
         .split(",")
@@ -111,15 +80,15 @@ export function DynamicCampoControl({
         ) : (
           options.map((opt) => (
             <label
-              key={opt}
+              key={opt.value}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-border/60 bg-muted/30 px-2 py-0.5 text-[11px] hover:bg-muted/60"
             >
               <Checkbox
-                checked={selected.has(opt)}
-                onCheckedChange={(v) => toggleOption(opt, v === true)}
+                checked={selected.has(opt.value)}
+                onCheckedChange={(v) => toggleOption(opt.value, v === true)}
                 disabled={disabled}
               />
-              <span>{opt}</span>
+              <span>{opt.label}</span>
             </label>
           ))
         )}
