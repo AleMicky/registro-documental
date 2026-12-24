@@ -10,7 +10,8 @@ import { SeguridadBaseService } from './seguridad-base.service';
 
 export class SeguridadTwoFactorService extends SeguridadBaseService {
   getMiAcceso(user: AuthenticatedUser): SeguridadAccesoResponse {
-    const requiredAdminRoles = this.keycloakAdmin.getConfig().adminRoles;
+    const { adminRoles: requiredAdminRoles, usuariosGestionadosEnAd } =
+      this.keycloakAdmin.getConfig();
     const canManageSecurity = requiredAdminRoles.some((role) =>
       user.roles.includes(role),
     );
@@ -19,6 +20,7 @@ export class SeguridadTwoFactorService extends SeguridadBaseService {
       user,
       canManageSecurity,
       requiredAdminRoles,
+      usuariosGestionadosEnAd: Boolean(usuariosGestionadosEnAd),
     };
   }
 

@@ -15,4 +15,5 @@ export interface SeguridadAccesoResponse {
   };
   canManageSecurity: boolean;
   requiredAdminRoles: string[];
+  usuariosGestionadosEnAd: boolean;
 }

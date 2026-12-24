@@ -6,6 +6,7 @@ import {
   Smartphone,
   Trash2,
 } from "lucide-react";
+import { useGestionadoEnAd } from "@/modules/seguridad/hooks/useAcceso";
 import { useMemo } from "react";
 import {
   ActionIconButton,
@@ -44,6 +45,7 @@ export function useUsuariosTabActions(
     setActionSuccess,
     deleteMutation,
   } = m0;
+  const gestionadoEnAd = useGestionadoEnAd();
   const columns = useMemo<DataTableColumnDef<SeguridadUsuario>[]>(
     () => [
       {
@@ -177,15 +179,17 @@ export function useUsuariosTabActions(
                   setManagingAccess(usuario);
                 }}
               />
-              <ActionIconButton
-                label="Editar usuario"
-                icon={<Pencil className="size-3.5" />}
-                onClick={() => {
-                  setActionError(null);
-                  setActionSuccess(null);
-                  setEditing(usuario);
-                }}
-              />
+              {!gestionadoEnAd && (
+                <ActionIconButton
+                  label="Editar usuario"
+                  icon={<Pencil className="size-3.5" />}
+                  onClick={() => {
+                    setActionError(null);
+                    setActionSuccess(null);
+                    setEditing(usuario);
+                  }}
+                />
+              )}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -219,39 +223,43 @@ export function useUsuariosTabActions(
                     <Smartphone className="size-3.5" />
                     Doble factor (2FA)
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setActionError(null);
-                      setActionSuccess(null);
-                      setResettingPassword(usuario);
-                    }}
-                  >
-                    <KeyRound className="size-3.5" />
-                    Restablecer contraseña
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setActionError(null);
-                      setActionSuccess(null);
-                      setEditing(usuario);
-                    }}
-                  >
-                    <Pencil className="size-3.5" />
-                    Editar perfil
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    disabled={isSelf || deleteMutation.isPending}
-                    onClick={() => {
-                      setActionError(null);
-                      setActionSuccess(null);
-                      setDeleting(usuario);
-                    }}
-                  >
-                    <Trash2 className="size-3.5" />
-                    {isSelf ? "Tu propia cuenta" : "Eliminar usuario"}
-                  </DropdownMenuItem>
+                  {!gestionadoEnAd && (
+                    <>
+                      <DropdownMenuItem
+                        onClick={() => {
+                          setActionError(null);
+                          setActionSuccess(null);
+                          setResettingPassword(usuario);
+                        }}
+                      >
+                        <KeyRound className="size-3.5" />
+                        Restablecer contraseña
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => {
+                          setActionError(null);
+                          setActionSuccess(null);
+                          setEditing(usuario);
+                        }}
+                      >
+                        <Pencil className="size-3.5" />
+                        Editar perfil
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        variant="destructive"
+                        disabled={isSelf || deleteMutation.isPending}
+                        onClick={() => {
+                          setActionError(null);
+                          setActionSuccess(null);
+                          setDeleting(usuario);
+                        }}
+                      >
+                        <Trash2 className="size-3.5" />
+                        {isSelf ? "Tu propia cuenta" : "Eliminar usuario"}
+                      </DropdownMenuItem>
+                    </>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -259,7 +267,7 @@ export function useUsuariosTabActions(
         },
       },
     ],
-    [currentUserId, deleteMutation.isPending],
+    [currentUserId, deleteMutation.isPending, gestionadoEnAd],
   );
 
   return { columns };

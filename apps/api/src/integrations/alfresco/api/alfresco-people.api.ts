@@ -36,7 +36,7 @@ export class AlfrescoPeopleApi extends AlfrescoApiBase {
     const results: AlfrescoPerson[] = [];
     let skipCount = 0;
 
-    for (let page = 0; page < 50; page += 1) {
+    for (let page = 0; page < 200; page += 1) {
       const response = await this.listPeople({
         skipCount,
         maxItems: pageSize,

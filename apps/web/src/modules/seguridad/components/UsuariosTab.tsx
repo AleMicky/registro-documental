@@ -1,4 +1,5 @@
 import { CheckCircle2, Download, UserPlus, Users, X } from "lucide-react";
+import { useGestionadoEnAd } from "@/modules/seguridad/hooks/useAcceso";
 import {
   ConfirmDialog,
   DataTable,
@@ -25,6 +26,7 @@ export function UsuariosTab({
   availableRoles,
   availableGrupos,
 }: UsuariosTabProps) {
+  const gestionadoEnAd = useGestionadoEnAd();
   const m0 = useUsuariosTabState();
   const m1 = useUsuariosTabActions(
     { currentUserId, availableRoles, availableGrupos },
@@ -99,33 +101,35 @@ export function UsuariosTab({
             hasActiveFilters={hasActiveFilters}
           />
 
-          <div className="flex items-center gap-1.5">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs"
-              onClick={() => {
-                setActionError(null);
-                setActionSuccess(null);
-                setIsImportOpen(true);
-              }}
-            >
-              <Download className="mr-1.5 size-3.5" />
-              Importar Alfresco
-            </Button>
-            <Button
-              size="sm"
-              className="h-8 text-xs"
-              onClick={() => {
-                setActionError(null);
-                setActionSuccess(null);
-                setIsCreateOpen(true);
-              }}
-            >
-              <UserPlus className="mr-1.5 size-3.5" />
-              Nuevo usuario
-            </Button>
-          </div>
+          {!gestionadoEnAd && (
+            <div className="flex items-center gap-1.5">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs"
+                onClick={() => {
+                  setActionError(null);
+                  setActionSuccess(null);
+                  setIsImportOpen(true);
+                }}
+              >
+                <Download className="mr-1.5 size-3.5" />
+                Importar Alfresco
+              </Button>
+              <Button
+                size="sm"
+                className="h-8 text-xs"
+                onClick={() => {
+                  setActionError(null);
+                  setActionSuccess(null);
+                  setIsCreateOpen(true);
+                }}
+              >
+                <UserPlus className="mr-1.5 size-3.5" />
+                Nuevo usuario
+              </Button>
+            </div>
+          )}
         </div>
 
         <CardContent className="p-3">
@@ -148,7 +152,11 @@ export function UsuariosTab({
               <EmptyState
                 icon={<Users className="size-8" />}
                 title="No se encontraron usuarios"
-                description="Crea un nuevo usuario o ajusta los criterios de búsqueda."
+                description={
+                  gestionadoEnAd
+                    ? "Los usuarios provienen de Active Directory."
+                    : "Crea un nuevo usuario o ajusta los criterios de búsqueda."
+                }
               />
             }
           />

@@ -50,7 +50,11 @@ export class SincronizacionProgramadaService
       const { quitarSobrantes, importarDesdeAlfresco } =
         buildSincronizacionConfig(this.config);
 
-      if (importarDesdeAlfresco) {
+      // Con AD las cuentas nacen allí: nunca se crean desde Alfresco.
+      if (
+        importarDesdeAlfresco &&
+        !this.keycloakAdmin.getConfig().usuariosGestionadosEnAd
+      ) {
         // Sin contraseña: un administrador debe asignarla para que ingresen.
         const imported = await this.seguridadService.importarUsuariosAlfresco(
           {},

@@ -6,6 +6,7 @@ import {
   Settings2,
   Trash2,
 } from "lucide-react";
+import { useGestionadoEnAd } from "@/modules/seguridad/hooks/useAcceso";
 import { useMemo, useState } from "react";
 import {
   ActionIconButton,
@@ -44,6 +45,7 @@ export function useGruposTabModel() {
   const grupos = useMemo(() => gruposQuery.data ?? [], [gruposQuery.data]);
   const flatGrupos = useMemo(() => flattenGrupos(grupos), [grupos]);
   type FlatGrupoItem = (typeof flatGrupos)[number];
+  const gestionadoEnAd = useGestionadoEnAd();
   const columns = useMemo<DataTableColumnDef<FlatGrupoItem>[]>(
     () => [
       {
@@ -144,45 +146,49 @@ export function useGruposTabModel() {
                   setManagingGrupo(item.grupo);
                 }}
               />
-              <ActionIconButton
-                label="Crear subgrupo"
-                icon={<FolderPlus className="size-3.5" />}
-                onClick={() => {
-                  setActionError(null);
-                  setActionSuccess(null);
-                  setEditingGrupo(null);
-                  setDefaultParentId(item.id);
-                  setIsFormOpen(true);
-                }}
-              />
-              <ActionIconButton
-                label="Renombrar grupo"
-                icon={<Pencil className="size-3.5" />}
-                onClick={() => {
-                  setActionError(null);
-                  setActionSuccess(null);
-                  setEditingGrupo(item.grupo);
-                  setDefaultParentId(null);
-                  setIsFormOpen(true);
-                }}
-              />
-              <ActionIconButton
-                label="Eliminar grupo"
-                icon={<Trash2 className="size-3.5" />}
-                destructive
-                disabled={deleteMutation.isPending}
-                onClick={() => {
-                  setActionError(null);
-                  setActionSuccess(null);
-                  setDeletingGrupo(item.grupo);
-                }}
-              />
+              {!gestionadoEnAd && (
+                <>
+                  <ActionIconButton
+                    label="Crear subgrupo"
+                    icon={<FolderPlus className="size-3.5" />}
+                    onClick={() => {
+                      setActionError(null);
+                      setActionSuccess(null);
+                      setEditingGrupo(null);
+                      setDefaultParentId(item.id);
+                      setIsFormOpen(true);
+                    }}
+                  />
+                  <ActionIconButton
+                    label="Renombrar grupo"
+                    icon={<Pencil className="size-3.5" />}
+                    onClick={() => {
+                      setActionError(null);
+                      setActionSuccess(null);
+                      setEditingGrupo(item.grupo);
+                      setDefaultParentId(null);
+                      setIsFormOpen(true);
+                    }}
+                  />
+                  <ActionIconButton
+                    label="Eliminar grupo"
+                    icon={<Trash2 className="size-3.5" />}
+                    destructive
+                    disabled={deleteMutation.isPending}
+                    onClick={() => {
+                      setActionError(null);
+                      setActionSuccess(null);
+                      setDeletingGrupo(item.grupo);
+                    }}
+                  />
+                </>
+              )}
             </div>
           );
         },
       },
     ],
-    [deleteMutation.isPending],
+    [deleteMutation.isPending, gestionadoEnAd],
   );
 
   return {

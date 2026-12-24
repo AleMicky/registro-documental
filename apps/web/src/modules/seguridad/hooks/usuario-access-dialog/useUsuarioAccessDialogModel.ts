@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useGestionadoEnAd } from "@/modules/seguridad/hooks/useAcceso";
 import { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { getApiErrorMessage } from "@/lib/api";
@@ -59,6 +60,7 @@ export function useUsuarioAccessDialogModel({
     setSavedNotice(null);
     onClose();
   };
+  const gestionadoEnAd = useGestionadoEnAd();
   const isSaving = syncRolesMutation.isPending || syncGruposMutation.isPending;
   const handleSaveAll = async (values: UsuarioAccessFormValues) => {
     if (!usuario) return;
@@ -70,6 +72,11 @@ export function useUsuarioAccessDialogModel({
         id: usuario.id,
         roles: values.roles,
       });
+      if (gestionadoEnAd) {
+        form.reset(values);
+        setSavedNotice("Roles actualizados correctamente.");
+        return;
+      }
       const updatedGroups = await syncGruposMutation.mutateAsync({
         id: usuario.id,
         groupIds: values.groupIds,
@@ -109,5 +116,6 @@ export function useUsuarioAccessDialogModel({
     isSaving,
     handleSaveAll,
     inheritedRoles,
+    gestionadoEnAd,
   };
 }

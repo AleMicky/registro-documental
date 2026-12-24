@@ -49,6 +49,12 @@ Guarde los cambios con **Save**.
 
 La API rechaza los tokens cuyo `azp` no sea `KEYCLOAK_CLIENT_ID` ni figure en `KEYCLOAK_ALLOWED_CLIENTS`.
 
+### Usuarios y grupos desde Active Directory
+
+Con federación LDAP hacia AD, defina `USUARIOS_GESTIONADOS_EN_AD=true`. La aplicación deja de crear, editar o eliminar usuarios y grupos; los roles, el 2FA y la reconciliación hacia Alfresco siguen disponibles.
+
+En el proveedor LDAP: `Username LDAP attribute` = `sAMAccountName`, `Edit mode` = `READ_ONLY`, sincronización periódica activa, mapper `msad-user-account-control` y mapper `group-ldap-mapper`.
+
 Active **Realm settings → Security defenses → Brute force detection** para limitar los intentos de contraseña.
 
 ### Roles sugeridos

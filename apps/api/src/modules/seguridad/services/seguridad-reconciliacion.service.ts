@@ -26,7 +26,7 @@ export class SeguridadReconciliacionService extends SeguridadBaseService {
 
   async getReconciliacion(): Promise<ReconciliacionPreviewResponse> {
     const [kcUsers, kcGroupsTree, alfPeople, alfGroups] = await Promise.all([
-      this.keycloakAdmin.listAllUsers(100),
+      this.keycloakAdmin.listAllUsers(),
       fetchAllPages((first, max) =>
         this.keycloakAdmin.listGroups({ first, max }),
       ),

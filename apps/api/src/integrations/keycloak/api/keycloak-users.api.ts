@@ -6,6 +6,7 @@ import type {
   ListKeycloakUsersParams,
   UpdateKeycloakUserParams,
 } from '../types/keycloak-admin.types';
+import { fetchAllPages } from './fetch-all-pages';
 import { KeycloakApiBase } from './keycloak-api.base';
 
 export class KeycloakUsersApi extends KeycloakApiBase {
@@ -72,20 +73,8 @@ export class KeycloakUsersApi extends KeycloakApiBase {
     );
   }
 
-  async listAllUsers(pageSize = 200): Promise<KeycloakUserRepresentation[]> {
-    const all: KeycloakUserRepresentation[] = [];
-    let first = 0;
-
-    for (let page = 0; page < 50; page += 1) {
-      const batch = await this.listUsers({ first, max: pageSize });
-      all.push(...batch);
-      if (batch.length < pageSize) {
-        break;
-      }
-      first += batch.length;
-    }
-
-    return all;
+  async listAllUsers(): Promise<KeycloakUserRepresentation[]> {
+    return fetchAllPages((first, max) => this.listUsers({ first, max }));
   }
 
   async countUsers(

@@ -1,5 +1,6 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { SeguridadGrupoDetalle } from "@/modules/seguridad/types/grupos.types";
+import { useGestionadoEnAd } from "@/modules/seguridad/hooks/useAcceso";
 import { UserMinus } from "lucide-react";
 import { ActionIconButton } from "@/components/common";
 import { useGrupoDetailDialogModel } from "@/modules/seguridad/hooks/grupo-detail-dialog/useGrupoDetailDialogModel";
@@ -19,6 +20,8 @@ export function GrupoDetailDialogSection({
   removeMemberMutation,
   handleRemoveMember,
 }: GrupoDetailDialogSectionProps) {
+  const gestionadoEnAd = useGestionadoEnAd();
+
   return (
     <div className="space-y-2">
       <p className="text-xs font-medium text-muted-foreground">
@@ -42,13 +45,15 @@ export function GrupoDetailDialogSection({
                   {member.email ? ` · ${member.email}` : ""}
                 </p>
               </div>
-              <ActionIconButton
-                label="Quitar del grupo"
-                icon={<UserMinus className="size-4" />}
-                destructive
-                disabled={removeMemberMutation.isPending}
-                onClick={() => handleRemoveMember(member.id)}
-              />
+              {!gestionadoEnAd && (
+                <ActionIconButton
+                  label="Quitar del grupo"
+                  icon={<UserMinus className="size-4" />}
+                  destructive
+                  disabled={removeMemberMutation.isPending}
+                  onClick={() => handleRemoveMember(member.id)}
+                />
+              )}
             </div>
           ))}
         </div>

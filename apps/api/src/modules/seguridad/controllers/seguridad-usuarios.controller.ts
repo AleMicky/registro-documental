@@ -29,6 +29,7 @@ import {
   SyncUsuarioRolesDto,
   UpdateUsuarioDto,
 } from '../dto/usuario.dto';
+import { DirectorioExternoGuard } from '../guards/directorio-externo.guard';
 import { SeguridadAdminGuard } from '../guards/seguridad-admin.guard';
 import { SeguridadService } from '../seguridad.service';
 import type {
@@ -69,7 +70,7 @@ export class SeguridadUsuariosController {
   }
 
   @Post('usuarios')
-  @UseGuards(SeguridadAdminGuard)
+  @UseGuards(SeguridadAdminGuard, DirectorioExternoGuard)
   @ApiOperation({
     summary:
       'Crear un usuario en Keycloak con contraseña, roles, grupos y aprovisionamiento opcional en Alfresco',
@@ -91,7 +92,7 @@ export class SeguridadUsuariosController {
   }
 
   @Patch('usuarios/:id')
-  @UseGuards(SeguridadAdminGuard)
+  @UseGuards(SeguridadAdminGuard, DirectorioExternoGuard)
   @ApiOperation({
     summary:
       'Actualizar datos y estado de un usuario en Keycloak y sincronizar en Alfresco',
@@ -117,7 +118,7 @@ export class SeguridadUsuariosController {
   }
 
   @Patch('usuarios/:id/password')
-  @UseGuards(SeguridadAdminGuard)
+  @UseGuards(SeguridadAdminGuard, DirectorioExternoGuard)
   @ApiOperation({
     summary:
       'Restablecer la contraseña de un usuario en Keycloak y sincronizar en Alfresco',
@@ -168,7 +169,7 @@ export class SeguridadUsuariosController {
   }
 
   @Put('usuarios/:id/grupos')
-  @UseGuards(SeguridadAdminGuard)
+  @UseGuards(SeguridadAdminGuard, DirectorioExternoGuard)
   @ApiOperation({ summary: 'Sincronizar grupos asignados a un usuario' })
   async syncUsuarioGrupos(
     @Param('id') id: string,
@@ -195,7 +196,7 @@ export class SeguridadUsuariosController {
   }
 
   @Delete('usuarios/:id')
-  @UseGuards(SeguridadAdminGuard)
+  @UseGuards(SeguridadAdminGuard, DirectorioExternoGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Eliminar un usuario de Keycloak' })
   async deleteUsuario(

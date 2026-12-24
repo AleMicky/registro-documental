@@ -1,4 +1,5 @@
 import { Loader2, Shield, UserPlus, Users } from "lucide-react";
+import { useGestionadoEnAd } from "@/modules/seguridad/hooks/useAcceso";
 import { Controller } from "react-hook-form";
 import { ErrorAlert, SearchInput } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,7 @@ export function GrupoDetailDialog({
   availableRoles,
   onClose,
 }: GrupoDetailDialogProps) {
+  const gestionadoEnAd = useGestionadoEnAd();
   const m0 = useGrupoDetailDialogModel({ grupo, availableRoles, onClose });
   const {
     detailQuery,
@@ -94,105 +96,107 @@ export function GrupoDetailDialog({
                 handleRemoveMember={handleRemoveMember}
               />
 
-              <form
-                onSubmit={membersForm.handleSubmit(handleAddMembers)}
-                className="space-y-2 border-t pt-3"
-                noValidate
-              >
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-xs font-medium text-muted-foreground">
-                    Agregar usuarios al grupo
-                  </p>
-                  <Button
-                    type="submit"
-                    size="sm"
-                    disabled={
-                      addMembersMutation.isPending ||
-                      availableUsersToAdd.length === 0
-                    }
-                  >
-                    {addMembersMutation.isPending ? (
-                      <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-                    ) : (
-                      <UserPlus className="mr-1.5 size-3.5" />
-                    )}
-                    Agregar ({selectedNewUserIds.length})
-                  </Button>
-                </div>
+              {!gestionadoEnAd && (
+                <form
+                  onSubmit={membersForm.handleSubmit(handleAddMembers)}
+                  className="space-y-2 border-t pt-3"
+                  noValidate
+                >
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      Agregar usuarios al grupo
+                    </p>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={
+                        addMembersMutation.isPending ||
+                        availableUsersToAdd.length === 0
+                      }
+                    >
+                      {addMembersMutation.isPending ? (
+                        <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                      ) : (
+                        <UserPlus className="mr-1.5 size-3.5" />
+                      )}
+                      Agregar ({selectedNewUserIds.length})
+                    </Button>
+                  </div>
 
-                <SearchInput
-                  value={userSearch}
-                  onChange={setUserSearch}
-                  placeholder="Buscar usuarios disponibles..."
-                />
+                  <SearchInput
+                    value={userSearch}
+                    onChange={setUserSearch}
+                    placeholder="Buscar usuarios disponibles..."
+                  />
 
-                <Controller
-                  control={membersForm.control}
-                  name="userIds"
-                  render={({ field, fieldState }) => {
-                    const toggleCandidateUser = (userId: string) => {
-                      setSuccessMessage(null);
-                      const next = field.value.includes(userId)
-                        ? field.value.filter((item) => item !== userId)
-                        : [...field.value, userId];
-                      field.onChange(next);
-                    };
+                  <Controller
+                    control={membersForm.control}
+                    name="userIds"
+                    render={({ field, fieldState }) => {
+                      const toggleCandidateUser = (userId: string) => {
+                        setSuccessMessage(null);
+                        const next = field.value.includes(userId)
+                          ? field.value.filter((item) => item !== userId)
+                          : [...field.value, userId];
+                        field.onChange(next);
+                      };
 
-                    return (
-                      <div className="space-y-1.5">
-                        <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-md border p-2.5">
-                          {candidateUsersQuery.isLoading ? (
-                            <p className="text-xs text-muted-foreground">
-                              Buscando usuarios...
-                            </p>
-                          ) : availableUsersToAdd.length === 0 ? (
-                            <p className="text-xs text-muted-foreground">
-                              No hay más usuarios disponibles para agregar.
-                            </p>
-                          ) : (
-                            availableUsersToAdd.map((user) => (
-                              <label
-                                key={user.id}
-                                className="flex cursor-pointer items-center justify-between gap-2 rounded-sm p-1 hover:bg-muted/50"
-                              >
-                                <div className="flex min-w-0 items-center gap-2">
-                                  <Checkbox
-                                    checked={field.value.includes(user.id)}
-                                    onCheckedChange={() =>
-                                      toggleCandidateUser(user.id)
-                                    }
-                                  />
-                                  <div className="min-w-0">
-                                    <p className="truncate text-xs font-medium">
-                                      {user.fullName}
-                                    </p>
-                                    <p className="truncate font-mono text-[11px] text-muted-foreground">
-                                      {user.username}
-                                    </p>
-                                  </div>
-                                </div>
-                                <Badge
-                                  variant={
-                                    user.enabled ? "outline" : "secondary"
-                                  }
-                                  className="text-[10px]"
+                      return (
+                        <div className="space-y-1.5">
+                          <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-md border p-2.5">
+                            {candidateUsersQuery.isLoading ? (
+                              <p className="text-xs text-muted-foreground">
+                                Buscando usuarios...
+                              </p>
+                            ) : availableUsersToAdd.length === 0 ? (
+                              <p className="text-xs text-muted-foreground">
+                                No hay más usuarios disponibles para agregar.
+                              </p>
+                            ) : (
+                              availableUsersToAdd.map((user) => (
+                                <label
+                                  key={user.id}
+                                  className="flex cursor-pointer items-center justify-between gap-2 rounded-sm p-1 hover:bg-muted/50"
                                 >
-                                  {user.enabled ? "Activo" : "Inactivo"}
-                                </Badge>
-                              </label>
-                            ))
+                                  <div className="flex min-w-0 items-center gap-2">
+                                    <Checkbox
+                                      checked={field.value.includes(user.id)}
+                                      onCheckedChange={() =>
+                                        toggleCandidateUser(user.id)
+                                      }
+                                    />
+                                    <div className="min-w-0">
+                                      <p className="truncate text-xs font-medium">
+                                        {user.fullName}
+                                      </p>
+                                      <p className="truncate font-mono text-[11px] text-muted-foreground">
+                                        {user.username}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <Badge
+                                    variant={
+                                      user.enabled ? "outline" : "secondary"
+                                    }
+                                    className="text-[10px]"
+                                  >
+                                    {user.enabled ? "Activo" : "Inactivo"}
+                                  </Badge>
+                                </label>
+                              ))
+                            )}
+                          </div>
+                          {fieldState.error?.message && (
+                            <p className="text-xs text-destructive">
+                              {fieldState.error.message}
+                            </p>
                           )}
                         </div>
-                        {fieldState.error?.message && (
-                          <p className="text-xs text-destructive">
-                            {fieldState.error.message}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  }}
-                />
-              </form>
+                      );
+                    }}
+                  />
+                </form>
+              )}
             </TabsContent>
 
             <TabsContent value="roles" className="pt-3">

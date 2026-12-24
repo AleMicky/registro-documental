@@ -27,6 +27,7 @@ import {
   SyncGrupoRolesDto,
   UpdateGrupoDto,
 } from '../dto/grupo.dto';
+import { DirectorioExternoGuard } from '../guards/directorio-externo.guard';
 import { SeguridadAdminGuard } from '../guards/seguridad-admin.guard';
 import { SeguridadService } from '../seguridad.service';
 import type {
@@ -63,7 +64,7 @@ export class SeguridadGruposController {
   }
 
   @Post('grupos')
-  @UseGuards(SeguridadAdminGuard)
+  @UseGuards(SeguridadAdminGuard, DirectorioExternoGuard)
   @ApiOperation({ summary: 'Crear un grupo raíz o subgrupo en Keycloak' })
   async createGrupo(
     @Body() dto: CreateGrupoDto,
@@ -82,7 +83,7 @@ export class SeguridadGruposController {
   }
 
   @Patch('grupos/:id')
-  @UseGuards(SeguridadAdminGuard)
+  @UseGuards(SeguridadAdminGuard, DirectorioExternoGuard)
   @ApiOperation({ summary: 'Renombrar un grupo en Keycloak' })
   async updateGrupo(
     @Param('id') id: string,
@@ -122,7 +123,7 @@ export class SeguridadGruposController {
   }
 
   @Post('grupos/:id/miembros')
-  @UseGuards(SeguridadAdminGuard)
+  @UseGuards(SeguridadAdminGuard, DirectorioExternoGuard)
   @ApiOperation({
     summary: 'Agregar uno o más usuarios como miembros del grupo',
   })
@@ -144,7 +145,7 @@ export class SeguridadGruposController {
   }
 
   @Delete('grupos/:id/miembros/:userId')
-  @UseGuards(SeguridadAdminGuard)
+  @UseGuards(SeguridadAdminGuard, DirectorioExternoGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Quitar un usuario de un grupo' })
   async removeGrupoMiembro(
@@ -163,7 +164,7 @@ export class SeguridadGruposController {
   }
 
   @Delete('grupos/:id')
-  @UseGuards(SeguridadAdminGuard)
+  @UseGuards(SeguridadAdminGuard, DirectorioExternoGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary:

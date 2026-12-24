@@ -11,6 +11,7 @@ import type { KeycloakHealthStatus } from '../../integrations/keycloak';
 import { AuditoriaService } from '../auditoria';
 import { CurrentUser, KeycloakJwtGuard, type AuthenticatedUser } from '../auth';
 import { ImportAlfrescoUsersDto } from './dto/alfresco-sync.dto';
+import { DirectorioExternoGuard } from './guards/directorio-externo.guard';
 import { SeguridadAdminGuard } from './guards/seguridad-admin.guard';
 import { SeguridadService } from './seguridad.service';
 import type { SeguridadAccesoResponse } from './types/acceso.types';
@@ -74,7 +75,7 @@ export class SeguridadController {
   }
 
   @Post('alfresco/importar-usuarios')
-  @UseGuards(SeguridadAdminGuard)
+  @UseGuards(SeguridadAdminGuard, DirectorioExternoGuard)
   @ApiOperation({
     summary:
       'Importar usuarios existentes de Alfresco hacia Keycloak (con roles y grupos organizacionales opcionales)',

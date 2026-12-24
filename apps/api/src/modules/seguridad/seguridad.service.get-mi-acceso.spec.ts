@@ -143,6 +143,7 @@ describe('SeguridadService', () => {
         user: adminActor,
         canManageSecurity: true,
         requiredAdminRoles: ['registro_admin'],
+        usuariosGestionadosEnAd: false,
       });
 
       const operador: AuthenticatedUser = {

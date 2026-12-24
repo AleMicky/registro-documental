@@ -42,6 +42,7 @@ export function UsuarioAccessDialog({
     isSaving,
     handleSaveAll,
     inheritedRoles,
+    gestionadoEnAd,
   } = m0;
 
   return (
@@ -201,6 +202,7 @@ export function UsuarioAccessDialog({
                                 <Checkbox
                                   checked={field.value.includes(item.id)}
                                   onCheckedChange={() => toggleGroup(item.id)}
+                                  disabled={gestionadoEnAd}
                                 />
                                 <span className="min-w-0 flex-1">
                                   <span className="block truncate text-sm font-medium">

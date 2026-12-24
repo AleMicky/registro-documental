@@ -7,6 +7,7 @@ import { SeguridadUsuariosController } from './controllers/seguridad-usuarios.co
 import { SeguridadTwoFactorController } from './controllers/seguridad-two-factor.controller';
 import { SeguridadRolesController } from './controllers/seguridad-roles.controller';
 import { SeguridadGruposController } from './controllers/seguridad-grupos.controller';
+import { DirectorioExternoGuard } from './guards/directorio-externo.guard';
 import { SeguridadAdminGuard } from './guards/seguridad-admin.guard';
 import { SeguridadController } from './seguridad.controller';
 import { SeguridadService } from './seguridad.service';
@@ -26,6 +27,7 @@ import { SincronizacionProgramadaService } from './services/sincronizacion-progr
   providers: [
     SeguridadService,
     SeguridadAdminGuard,
+    DirectorioExternoGuard,
     PermisosGranularesService,
     SincronizacionProgramadaService,
   ],

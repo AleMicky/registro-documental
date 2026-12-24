@@ -14,6 +14,11 @@ export function useMiAccesoQuery() {
   });
 }
 
+/** Usuarios y grupos federados desde AD: la interfaz no permite modificarlos. */
+export function useGestionadoEnAd() {
+  return useMiAccesoQuery().data?.usuariosGestionadosEnAd ?? false;
+}
+
 export function useMiTwoFactorQuery() {
   return useQuery({
     queryKey: SEGURIDAD_KEYS.miTwoFactor,

@@ -7,6 +7,8 @@ export interface KeycloakAdminConfig {
   adminClientSecret: string;
   timeoutMs: number;
   adminRoles: string[];
+  /** Usuarios y grupos federados desde AD: la aplicación no los modifica. */
+  usuariosGestionadosEnAd: boolean;
 }
 
 export function buildKeycloakAdminConfig(
@@ -54,5 +56,7 @@ export function buildKeycloakAdminConfig(
     adminClientSecret,
     timeoutMs,
     adminRoles: adminRoles.length > 0 ? adminRoles : ['registro_admin'],
+    usuariosGestionadosEnAd:
+      config.get<string>('USUARIOS_GESTIONADOS_EN_AD') === 'true',
   };
 }

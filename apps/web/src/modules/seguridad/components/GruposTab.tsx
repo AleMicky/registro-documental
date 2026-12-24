@@ -1,4 +1,5 @@
 import { CheckCircle2, FolderTree, Plus, X } from "lucide-react";
+import { useGestionadoEnAd } from "@/modules/seguridad/hooks/useAcceso";
 import {
   ConfirmDialog,
   DataTable,
@@ -15,6 +16,7 @@ import { type GruposTabProps } from "@/modules/seguridad/components/grupos-tab/G
 import { useGruposTabModel } from "@/modules/seguridad/hooks/grupos-tab/useGruposTabModel";
 
 export function GruposTab({ availableRoles }: GruposTabProps) {
+  const gestionadoEnAd = useGestionadoEnAd();
   const m0 = useGruposTabModel();
   const {
     search,
@@ -72,20 +74,22 @@ export function GruposTab({ availableRoles }: GruposTabProps) {
             placeholder="Buscar grupo por nombre..."
             className="w-full sm:w-64 [&_input]:h-8 [&_input]:text-xs [&_svg]:top-2 [&_svg]:size-3.5"
           />
-          <Button
-            size="sm"
-            className="h-8 text-xs"
-            onClick={() => {
-              setActionError(null);
-              setActionSuccess(null);
-              setEditingGrupo(null);
-              setDefaultParentId(null);
-              setIsFormOpen(true);
-            }}
-          >
-            <Plus className="mr-1.5 size-3.5" />
-            Nuevo grupo
-          </Button>
+          {!gestionadoEnAd && (
+            <Button
+              size="sm"
+              className="h-8 text-xs"
+              onClick={() => {
+                setActionError(null);
+                setActionSuccess(null);
+                setEditingGrupo(null);
+                setDefaultParentId(null);
+                setIsFormOpen(true);
+              }}
+            >
+              <Plus className="mr-1.5 size-3.5" />
+              Nuevo grupo
+            </Button>
+          )}
         </div>
 
         <CardContent className="p-3">
