@@ -4,7 +4,7 @@ import type { DataSource, Repository } from 'typeorm';
 import type { AlfrescoService } from '../../../integrations/alfresco';
 import type { AuditoriaService } from '../../auditoria';
 import type { AuthenticatedUser } from '../../auth';
-import type { PalabrasClaveService } from '../../catalogos/services/palabras-clave.service';
+import type { CampoSinonimosService } from '../../catalogos/services/campo-sinonimos.service';
 import type { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
 import type { CatFlujoTransicion } from '../entities/cat-flujo-transicion.entity';
 import type { DocumentoFlujoEvento } from '../entities/documento-flujo-evento.entity';
@@ -176,13 +176,13 @@ describe('Validación Integral Piloto GPP (Paso 13)', () => {
       alfresco,
       {} as DocumentosAccessService,
       {
-        list: vi.fn().mockResolvedValue([
+        listar: vi.fn().mockResolvedValue([
           {
-            nombreNormalizado: 'Tubería de presión',
+            termino: 'Tubería de presión',
             sinonimos: ['penstock', 'tuberia forzada'],
           },
         ]),
-      } as unknown as PalabrasClaveService,
+      } as unknown as CampoSinonimosService,
     );
     const expanded = await busqueda.expandKeywordTerms('penstock');
     expect(expanded).toEqual(

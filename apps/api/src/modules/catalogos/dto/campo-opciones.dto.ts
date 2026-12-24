@@ -1,8 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsNotEmpty,
   IsOptional,
@@ -73,6 +74,14 @@ export class ListCampoOpcionesQueryDto {
   @IsOptional()
   @IsString()
   siteId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Incluye las opciones de todos los sitios',
+  })
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  todos?: boolean;
 }
 
 export class CreateCampoAtributoDto {

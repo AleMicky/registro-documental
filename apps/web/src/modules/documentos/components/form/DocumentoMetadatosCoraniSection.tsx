@@ -1,20 +1,11 @@
 import { Controller, type UseFormReturn, useWatch } from "react-hook-form";
 import { FormField } from "@/components/common";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { useEspecialidadesQuery } from "@/modules/catalogos/hooks/useEspecialidades";
-import { useEtapasQuery } from "@/modules/catalogos/hooks/useEtapas";
-import { usePalabrasClaveQuery } from "@/modules/catalogos/hooks/usePalabrasClave";
+import { useValoresCondiciones } from "../../hooks/useValoresCondiciones";
 import type { DocumentoFichaFormValues } from "../../schemas";
+import { DocumentoCampoOpciones } from "./DocumentoCampoOpciones";
 import { NONE_VALUE } from "./documento-form.constants";
 
 interface DocumentoMetadatosCoraniSectionProps {
@@ -28,23 +19,11 @@ export function DocumentoMetadatosCoraniSection({
   isSubmitting,
   siteId,
 }: DocumentoMetadatosCoraniSectionProps) {
-  const especialidadesQuery = useEspecialidadesQuery(true, true, siteId);
-  const etapasQuery = useEtapasQuery(true, true, siteId);
-  const palabrasQuery = usePalabrasClaveQuery(true, true, siteId);
-
+  const valores = useValoresCondiciones(form);
   const fechaNoIdentificada = useWatch({
     control: form.control,
     name: "fechaNoIdentificada",
   });
-  const selectedKeywords =
-    useWatch({ control: form.control, name: "palabrasClave" }) ?? [];
-
-  const toggleKeyword = (term: string) => {
-    const next = selectedKeywords.includes(term)
-      ? selectedKeywords.filter((k) => k !== term)
-      : [...selectedKeywords, term];
-    form.setValue("palabrasClave", next, { shouldDirty: true });
-  };
 
   return (
     <Card className="border-border/80">
@@ -56,57 +35,35 @@ export function DocumentoMetadatosCoraniSection({
 
       <CardContent className="space-y-3.5">
         <div className="grid gap-3 sm:grid-cols-3">
-          <FormField label="Etapa del proyecto">
-            <Controller
-              control={form.control}
-              name="etapaCodigo"
-              render={({ field }) => (
-                <Select
-                  value={field.value || NONE_VALUE}
-                  onValueChange={field.onChange}
-                  disabled={isSubmitting}
-                >
-                  <SelectTrigger className="h-8 text-xs">
-                    <SelectValue placeholder="Seleccionar etapa" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE_VALUE}>Sin especificar</SelectItem>
-                    {(etapasQuery.data ?? []).map((etapa) => (
-                      <SelectItem key={etapa.id} value={etapa.codigo}>
-                        {etapa.codigo} — {etapa.nombre}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </FormField>
+          <Controller
+            control={form.control}
+            name="etapaCodigo"
+            render={({ field }) => (
+              <DocumentoCampoOpciones
+                clave="etapaCodigo"
+                value={field.value === NONE_VALUE ? "" : (field.value ?? "")}
+                onChange={(value) => field.onChange(value || NONE_VALUE)}
+                valores={valores}
+                disabled={isSubmitting}
+                siteId={siteId}
+              />
+            )}
+          />
 
-          <FormField label="Especialidad técnica">
-            <Controller
-              control={form.control}
-              name="especialidadCodigo"
-              render={({ field }) => (
-                <Select
-                  value={field.value || NONE_VALUE}
-                  onValueChange={field.onChange}
-                  disabled={isSubmitting}
-                >
-                  <SelectTrigger className="h-8 text-xs">
-                    <SelectValue placeholder="Seleccionar especialidad" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE_VALUE}>Sin especificar</SelectItem>
-                    {(especialidadesQuery.data ?? []).map((esp) => (
-                      <SelectItem key={esp.id} value={esp.codigo}>
-                        {esp.codigo} — {esp.nombre}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </FormField>
+          <Controller
+            control={form.control}
+            name="especialidadCodigo"
+            render={({ field }) => (
+              <DocumentoCampoOpciones
+                clave="especialidadCodigo"
+                value={field.value === NONE_VALUE ? "" : (field.value ?? "")}
+                onChange={(value) => field.onChange(value || NONE_VALUE)}
+                valores={valores}
+                disabled={isSubmitting}
+                siteId={siteId}
+              />
+            )}
+          />
 
           <FormField
             label="Código de origen (histórico)"
@@ -170,10 +127,7 @@ export function DocumentoMetadatosCoraniSection({
             />
           </FormField>
 
-          <FormField
-            label="Revisó (separados por coma)"
-            htmlFor="doc-reviso"
-          >
+          <FormField label="Revisó (separados por coma)" htmlFor="doc-reviso">
             <Input
               id="doc-reviso"
               className="h-8 text-xs"
@@ -195,10 +149,7 @@ export function DocumentoMetadatosCoraniSection({
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <FormField
-            label="Evidencia de aprobación"
-            htmlFor="doc-evidencia"
-          >
+          <FormField label="Evidencia de aprobación" htmlFor="doc-evidencia">
             <Input
               id="doc-evidencia"
               className="h-8 text-xs"
@@ -222,33 +173,22 @@ export function DocumentoMetadatosCoraniSection({
           </FormField>
         </div>
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-foreground">
-              Palabras clave ({selectedKeywords.length} seleccionadas — rec. 3 a 8)
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {(palabrasQuery.data ?? []).map((kw) => {
-              const active = selectedKeywords.includes(kw.nombreNormalizado);
-              return (
-                <button
-                  key={kw.id}
-                  type="button"
-                  onClick={() => toggleKeyword(kw.nombreNormalizado)}
-                  disabled={isSubmitting}
-                >
-                  <Badge
-                    variant={active ? "default" : "outline"}
-                    className="cursor-pointer text-[11px]"
-                  >
-                    {kw.nombreNormalizado}
-                  </Badge>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <Controller
+          control={form.control}
+          name="palabrasClave"
+          render={({ field }) => (
+            <DocumentoCampoOpciones
+              clave="palabrasClave"
+              value={(field.value ?? []).join(", ")}
+              onChange={(value) =>
+                field.onChange(value ? value.split(", ") : [])
+              }
+              valores={valores}
+              disabled={isSubmitting}
+              siteId={siteId}
+            />
+          )}
+        />
       </CardContent>
     </Card>
   );

@@ -10,7 +10,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AlfrescoService } from '../../../integrations/alfresco';
 import type { AuthenticatedUser } from '../../auth';
-import { PalabrasClaveService } from '../../catalogos/services/palabras-clave.service';
+import { CampoSinonimosService } from '../../catalogos/services/campo-sinonimos.service';
 import type { BuscarDocumentosQueryDto } from '../dto/buscar-documentos.dto';
 import { Documento } from '../entities/documento.entity';
 import type {
@@ -29,7 +29,7 @@ export class DocumentosBusquedaService {
     private readonly documentoRepo: Repository<Documento>,
     private readonly alfrescoService: AlfrescoService,
     private readonly accessService: DocumentosAccessService,
-    @Optional() private readonly palabrasClaveService?: PalabrasClaveService,
+    @Optional() private readonly sinonimosService?: CampoSinonimosService,
   ) {}
 
   async expandKeywordTerms(rawKeyword: string): Promise<string[]> {
@@ -38,21 +38,20 @@ export class DocumentosBusquedaService {
     const normalizedLower = clean.toLowerCase();
     const terms = new Set<string>([clean]);
 
-    if (!this.palabrasClaveService) return Array.from(terms);
+    if (!this.sinonimosService) return Array.from(terms);
 
-    const catalog = await this.palabrasClaveService.list(true).catch(() => []);
+    const catalog = await this.sinonimosService
+      .listar('palabrasClave')
+      .catch(() => []);
 
     for (const item of catalog) {
-      const nameMatch =
-        item.nombreNormalizado.toLowerCase() === normalizedLower;
-      const synMatch = (item.sinonimos ?? []).some(
+      const nameMatch = item.termino.toLowerCase() === normalizedLower;
+      const synMatch = item.sinonimos.some(
         (s) => s.toLowerCase() === normalizedLower,
       );
       if (nameMatch || synMatch) {
-        terms.add(item.nombreNormalizado);
-        for (const syn of item.sinonimos ?? []) {
-          if (syn.trim()) terms.add(syn.trim());
-        }
+        terms.add(item.termino);
+        for (const syn of item.sinonimos) terms.add(syn);
       }
     }
 

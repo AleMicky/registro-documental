@@ -14,8 +14,6 @@ export const TIPOS_CONTROL_OPTIONS = [
 
 export const CATALOGO_FUENTE_OPTIONS = [
   { value: "tipos-documentales", label: "Tipos documentales" },
-  { value: "especialidades", label: "Especialidades" },
-  { value: "etapas", label: "Etapas del proyecto" },
   { value: "niveles-confidencialidad", label: "Niveles de confidencialidad" },
   { value: "estados-documentales", label: "Estados documentales" },
 ] as const;

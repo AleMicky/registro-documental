@@ -10,8 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { useEspecialidadesQuery } from "@/modules/catalogos/hooks/useEspecialidades";
-import { useEtapasQuery } from "@/modules/catalogos/hooks/useEtapas";
+import { useOpcionesDeTodosLosSitios } from "@/modules/catalogos/hooks/useCampoOpciones";
 import {
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
   DOCUMENTO_CONFIDENCIALIDADES,
@@ -32,8 +31,8 @@ export function BusquedaSearchBar({
   onReset,
 }: BusquedaSearchBarProps) {
   const currentQuery = useWatch({ control: form.control, name: "q" }) ?? "";
-  const especialidadesQuery = useEspecialidadesQuery(true);
-  const etapasQuery = useEtapasQuery(true);
+  const especialidades = useOpcionesDeTodosLosSitios("especialidadCodigo");
+  const etapas = useOpcionesDeTodosLosSitios("etapaCodigo");
 
   return (
     <div className="border-b border-border/70 bg-muted/20 px-3 py-2.5">
@@ -228,13 +227,13 @@ export function BusquedaSearchBar({
                   <SelectItem value={ALL_VALUE} className="text-xs">
                     Especialidad: Todas
                   </SelectItem>
-                  {(especialidadesQuery.data ?? []).map((esp) => (
+                  {especialidades.map((esp) => (
                     <SelectItem
                       key={esp.id}
                       value={esp.codigo}
                       className="text-xs"
                     >
-                      {esp.codigo} — {esp.nombre}
+                      {esp.codigo} — {esp.valor}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -258,13 +257,13 @@ export function BusquedaSearchBar({
                   <SelectItem value={ALL_VALUE} className="text-xs">
                     Etapa: Todas
                   </SelectItem>
-                  {(etapasQuery.data ?? []).map((et) => (
+                  {etapas.map((et) => (
                     <SelectItem
                       key={et.id}
                       value={et.codigo}
                       className="text-xs"
                     >
-                      {et.codigo} — {et.nombre}
+                      {et.codigo} — {et.valor}
                     </SelectItem>
                   ))}
                 </SelectContent>

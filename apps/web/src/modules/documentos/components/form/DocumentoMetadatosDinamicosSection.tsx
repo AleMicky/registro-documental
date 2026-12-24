@@ -8,12 +8,11 @@ import {
   type CatCampoDocumentoItem,
   DynamicCampoControl,
   type DynamicCatalogOption,
-  useEspecialidadesQuery,
   useEstadosDocumentalesQuery,
-  useEtapasQuery,
   useNivelesConfidencialidadQuery,
   useTiposDocumentalesQuery,
 } from "@/modules/catalogos";
+import { useValoresCondiciones } from "../../hooks/useValoresCondiciones";
 import type { DocumentoFichaFormValues } from "../../schemas";
 
 interface DocumentoMetadatosDinamicosSectionProps {
@@ -36,8 +35,7 @@ export function DocumentoMetadatosDinamicosSection({
   const metadatosExtra =
     useWatch({ control: form.control, name: "metadatosExtra" }) ?? {};
 
-  const tipoDocumental =
-    useWatch({ control: form.control, name: "tipoDocumental" }) ?? "";
+  const valores = useValoresCondiciones(form);
 
   const visibleSet =
     camposVisibles && camposVisibles.length > 0
@@ -53,12 +51,6 @@ export function DocumentoMetadatosDinamicosSection({
     (c) => c.tipoControl === "SELECT_CATALOGO",
   );
   const tiposQuery = useTiposDocumentalesQuery(true, needsCatalog, siteId);
-  const especialidadesQuery = useEspecialidadesQuery(
-    true,
-    needsCatalog,
-    siteId,
-  );
-  const etapasQuery = useEtapasQuery(true, needsCatalog, siteId);
   const nivelesQuery = useNivelesConfidencialidadQuery(true, needsCatalog);
   const estadosQuery = useEstadosDocumentalesQuery(true, needsCatalog);
 
@@ -70,14 +62,6 @@ export function DocumentoMetadatosDinamicosSection({
         value: t.codigo,
         label: `${t.codigo} — ${t.nombre}`,
       })),
-      especialidades: (especialidadesQuery.data ?? []).map((e) => ({
-        value: e.codigo,
-        label: `${e.codigo} — ${e.nombre}`,
-      })),
-      etapas: (etapasQuery.data ?? []).map((et) => ({
-        value: et.codigo,
-        label: `${et.codigo} — ${et.nombre}`,
-      })),
       "niveles-confidencialidad": (nivelesQuery.data ?? []).map((n) => ({
         value: n.codigo,
         label: n.nombre,
@@ -87,13 +71,7 @@ export function DocumentoMetadatosDinamicosSection({
         label: est.nombre,
       })),
     }),
-    [
-      tiposQuery.data,
-      especialidadesQuery.data,
-      etapasQuery.data,
-      nivelesQuery.data,
-      estadosQuery.data,
-    ],
+    [tiposQuery.data, nivelesQuery.data, estadosQuery.data],
   );
 
   if (visibleCampos.length === 0) return null;
@@ -145,7 +123,7 @@ export function DocumentoMetadatosDinamicosSection({
                 disabled={isSubmitting}
                 catalogOptionsBySource={catalogOptionsBySource}
                 siteId={siteId}
-                valores={{ ...metadatosExtra, tipoDocumental }}
+                valores={valores}
               />
             </FormField>
           );

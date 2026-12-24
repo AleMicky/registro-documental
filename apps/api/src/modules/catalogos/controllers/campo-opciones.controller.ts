@@ -40,7 +40,7 @@ export class CampoOpcionesController {
   @Get()
   @ApiOperation({ summary: 'Opciones, atributos y condiciones de los campos' })
   list(@Query() query: ListCampoOpcionesQueryDto) {
-    return this.opciones.list(query.siteId);
+    return this.opciones.list(query.siteId, query.todos);
   }
 
   @Post()

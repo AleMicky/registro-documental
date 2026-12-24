@@ -9,9 +9,10 @@ const BASE = "/catalogos/campo-opciones";
 
 export async function listCampoOpciones(
   siteId?: string,
+  todos = false,
 ): Promise<CampoOpcionesResponse> {
   const { data } = await api.get<CampoOpcionesResponse>(BASE, {
-    params: siteId ? { siteId } : undefined,
+    params: { siteId: siteId || undefined, todos: todos || undefined },
   });
   return data;
 }

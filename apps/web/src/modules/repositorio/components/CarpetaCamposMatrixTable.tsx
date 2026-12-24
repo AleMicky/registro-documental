@@ -11,9 +11,7 @@ import {
 import {
   type CatCampoDocumentoItem,
   type DynamicCatalogOption,
-  useEspecialidadesQuery,
   useEstadosDocumentalesQuery,
-  useEtapasQuery,
   useNivelesConfidencialidadQuery,
   useTiposDocumentalesQuery,
 } from "@/modules/catalogos";
@@ -43,8 +41,6 @@ export function CarpetaCamposMatrixTable({
 }: CarpetaCamposMatrixTableProps) {
   const [search, setSearch] = useState("");
   const tiposQuery = useTiposDocumentalesQuery(true, true, siteId);
-  const especialidadesQuery = useEspecialidadesQuery(true, true, siteId);
-  const etapasQuery = useEtapasQuery(true, true, siteId);
   const nivelesQuery = useNivelesConfidencialidadQuery(true);
   const estadosQuery = useEstadosDocumentalesQuery(true);
 
@@ -56,14 +52,6 @@ export function CarpetaCamposMatrixTable({
         value: t.codigo,
         label: `${t.codigo} — ${t.nombre}`,
       })),
-      especialidades: (especialidadesQuery.data ?? []).map((e) => ({
-        value: e.codigo,
-        label: `${e.codigo} — ${e.nombre}`,
-      })),
-      etapas: (etapasQuery.data ?? []).map((et) => ({
-        value: et.codigo,
-        label: `${et.codigo} — ${et.nombre}`,
-      })),
       "niveles-confidencialidad": (nivelesQuery.data ?? []).map((n) => ({
         value: n.codigo,
         label: n.nombre,
@@ -73,13 +61,7 @@ export function CarpetaCamposMatrixTable({
         label: est.nombre,
       })),
     }),
-    [
-      tiposQuery.data,
-      especialidadesQuery.data,
-      etapasQuery.data,
-      nivelesQuery.data,
-      estadosQuery.data,
-    ],
+    [tiposQuery.data, nivelesQuery.data, estadosQuery.data],
   );
 
   const visibleSet = new Set(camposVisibles);

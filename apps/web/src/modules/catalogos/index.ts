@@ -2,9 +2,6 @@ export { CampoMetadatoFormDialog } from "./components/CampoMetadatoFormDialog";
 export { CampoOpcionesPanel } from "./components/campo-opciones/CampoOpcionesPanel";
 export { useCampoOpcionesQuery } from "./hooks/useCampoOpciones";
 export { CamposDocumentoTab } from "./components/CamposDocumentoTab";
-export { EspecialidadesTab } from "./components/EspecialidadesTab";
-export { EtapasTab } from "./components/EtapasTab";
-export { PalabrasClaveTab } from "./components/PalabrasClaveTab";
 export { TiposDocumentalesTab } from "./components/TiposDocumentalesTab";
 export {
   DynamicCampoControl,
@@ -16,13 +13,10 @@ export {
   useCamposDocumentoQuery,
   useCreateEsquemaCodificacionMutation,
   useDeleteEsquemaCodificacionMutation,
-  useEspecialidadesQuery,
   useEsquemaCodificacionActivoQuery,
   useEsquemasCodificacionQuery,
   useEstadosDocumentalesQuery,
-  useEtapasQuery,
   useNivelesConfidencialidadQuery,
-  usePalabrasClaveQuery,
   useParametrosRepositorioQuery,
   usePlantillasQuery,
   useRetencionAlertasQuery,

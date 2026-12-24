@@ -43,11 +43,11 @@ export class CampoOpcionesService {
   ) {}
 
   /** Opciones globales más las del sitio indicado. */
-  async list(siteId?: string): Promise<CampoOpcionesResponse> {
+  async list(siteId?: string, todos = false): Promise<CampoOpcionesResponse> {
     const global = { siteId: IsNull() };
     const [opciones, atributos, campos] = await Promise.all([
       this.opciones.find({
-        where: siteId ? [global, { siteId }] : global,
+        where: todos ? {} : siteId ? [global, { siteId }] : global,
         order: { createdAt: 'ASC', codigo: 'ASC' },
       }),
       this.atributos.find({ order: { createdAt: 'ASC' } }),
