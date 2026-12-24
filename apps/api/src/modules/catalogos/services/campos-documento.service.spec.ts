@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { Repository } from 'typeorm';
 import type { AuditoriaService } from '../../auditoria';
@@ -77,26 +77,6 @@ describe('CamposDocumentoService', () => {
     await expect(
       service.update('missing', { activo: false }, { sub: 'u-1' }),
     ).rejects.toThrow(NotFoundException);
-  });
-
-  it('rechaza crear campo SELECCION sin opciones', async () => {
-    const repo = { findOne: vi.fn().mockResolvedValue(null) };
-    const service = new CamposDocumentoService(
-      repo as unknown as Repository<CatCampoDocumento>,
-    );
-
-    await expect(
-      service.create(
-        {
-          clave: 'prioridad',
-          etiqueta: 'Prioridad',
-          alfrescoPropiedad: 'endedin:prioridad',
-          tipoControl: 'SELECCION',
-          opciones: [],
-        },
-        { sub: 'u-1', username: 'admin' },
-      ),
-    ).rejects.toThrow(BadRequestException);
   });
 
   it('elimina cualquier campo de metadatos y registra auditoría', async () => {

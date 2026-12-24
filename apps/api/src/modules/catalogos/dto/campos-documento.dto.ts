@@ -1,8 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
-  ArrayMaxSize,
-  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -79,16 +77,6 @@ export class CreateCampoDocumentoDto {
   @MaxLength(60)
   catalogoFuente?: string | null;
 
-  @ApiPropertyOptional({
-    description: 'Opciones permitidas para SELECCION y SELECCION_MULTIPLE',
-    type: [String],
-  })
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  @ArrayMaxSize(100)
-  opciones?: string[];
-
   @ApiPropertyOptional({ maxLength: 160 })
   @IsOptional()
   @IsString()
@@ -152,13 +140,6 @@ export class UpdateCampoDocumentoDto {
   @IsString()
   @MaxLength(60)
   catalogoFuente?: string | null;
-
-  @ApiPropertyOptional({ type: [String] })
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  @ArrayMaxSize(100)
-  opciones?: string[];
 
   @ApiPropertyOptional({ maxLength: 160 })
   @IsOptional()

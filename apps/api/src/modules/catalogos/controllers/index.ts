@@ -1,3 +1,4 @@
+export { CampoOpcionesController } from './campo-opciones.controller';
 export { CamposDocumentoController } from './campos-documento.controller';
 export { EspecialidadesController } from './especialidades.controller';
 export { EsquemaCodificacionController } from './esquema-codificacion.controller';

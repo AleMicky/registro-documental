@@ -25,7 +25,6 @@ import {
 } from "@/modules/catalogos/schemas/campos-documento.schema";
 import { type CampoMetadatoFormDialogProps } from "@/modules/catalogos/components/campo-metadato-form-dialog/CampoMetadatoFormDialogProps";
 import { useCampoMetadatoFormDialogModel } from "@/modules/catalogos/hooks/campo-metadato-form-dialog/useCampoMetadatoFormDialogModel";
-import { CampoMetadatoFormDialogSection } from "@/modules/catalogos/components/campo-metadato-form-dialog/CampoMetadatoFormDialogSection";
 
 export function CampoMetadatoFormDialog({
   open,
@@ -41,22 +40,8 @@ export function CampoMetadatoFormDialog({
     lockAmbito,
     onClose,
   });
-  const {
-    codeDraft,
-    setCodeDraft,
-    optionDraft,
-    setOptionDraft,
-    mutation,
-    cmmPrefix,
-    form,
-    tipoControl,
-    opciones,
-    needsOptions,
-    handleClaveBlur,
-    handleAddOption,
-    handleRemoveOption,
-    onSubmit,
-  } = m0;
+  const { mutation, cmmPrefix, form, tipoControl, handleClaveBlur, onSubmit } =
+    m0;
   const isEdit = Boolean(campo);
 
   return (
@@ -228,18 +213,11 @@ export function CampoMetadatoFormDialog({
             </FormField>
           )}
 
-          {needsOptions && (
-            <CampoMetadatoFormDialogSection
-              form={form}
-              codeDraft={codeDraft}
-              setCodeDraft={setCodeDraft}
-              optionDraft={optionDraft}
-              setOptionDraft={setOptionDraft}
-              handleAddOption={handleAddOption}
-              mutation={mutation}
-              opciones={opciones}
-              handleRemoveOption={handleRemoveOption}
-            />
+          {tipoControl.startsWith("SELECCION") && (
+            <p className="text-[11px] text-muted-foreground">
+              Las opciones se administran con el botón Valores de la tabla de
+              campos del sitio.
+            </p>
           )}
 
           <DialogFooter>

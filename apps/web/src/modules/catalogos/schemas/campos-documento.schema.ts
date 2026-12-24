@@ -20,15 +20,6 @@ export const CATALOGO_FUENTE_OPTIONS = [
   { value: "estados-documentales", label: "Estados documentales" },
 ] as const;
 
-/** Las opciones se guardan como "CODIGO|Valor"; sin "|" el código es el valor. */
-export function parseOpcion(opcion: string): { value: string; label: string } {
-  const [codigo, ...resto] = opcion.split("|");
-  const valor = resto.join("|");
-  return valor
-    ? { value: codigo, label: `${codigo} — ${valor}` }
-    : { value: opcion, label: opcion };
-}
-
 export const createCampoDocumentoSchema = z
   .object({
     clave: z
@@ -64,22 +55,10 @@ export const createCampoDocumentoSchema = z
       "SELECT_CATALOGO",
     ]),
     catalogoFuente: z.string().trim().max(60),
-    opciones: z.array(z.string().trim().min(1)).max(100),
     placeholder: z.string().trim().max(160),
     descripcion: z.string().trim().max(255),
   })
   .superRefine((data, ctx) => {
-    if (
-      (data.tipoControl === "SELECCION" ||
-        data.tipoControl === "SELECCION_MULTIPLE") &&
-      data.opciones.length === 0
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["opciones"],
-        message: "Agrega al menos una opción para este tipo de campo.",
-      });
-    }
     if (data.tipoControl === "SELECT_CATALOGO" && !data.catalogoFuente) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -67,18 +66,6 @@ export class CamposDocumentoService {
     }
 
     const tipoControl = dto.tipoControl ?? 'TEXTO';
-    const opciones = Array.from(
-      new Set((dto.opciones ?? []).map((o) => o.trim()).filter(Boolean)),
-    );
-    if (
-      (tipoControl === 'SELECCION' || tipoControl === 'SELECCION_MULTIPLE') &&
-      opciones.length === 0
-    ) {
-      throw new BadRequestException(
-        'Los campos de tipo selección requieren al menos una opción.',
-      );
-    }
-
     const saved = await this.repo.save(
       this.repo.create({
         clave,
@@ -87,7 +74,6 @@ export class CamposDocumentoService {
         ambito: dto.ambito ?? 'DOCUMENTO',
         tipoControl,
         catalogoFuente: dto.catalogoFuente?.trim() || null,
-        opciones,
         placeholder: dto.placeholder?.trim() || null,
         descripcion: dto.descripcion?.trim() || null,
         grupo: dto.grupo?.trim().toUpperCase() || 'METADATOS',
@@ -133,11 +119,6 @@ export class CamposDocumentoService {
     if (dto.catalogoFuente !== undefined) {
       existing.catalogoFuente = dto.catalogoFuente?.trim() || null;
     }
-    if (dto.opciones !== undefined) {
-      existing.opciones = Array.from(
-        new Set(dto.opciones.map((o) => o.trim()).filter(Boolean)),
-      );
-    }
     if (dto.placeholder !== undefined) {
       existing.placeholder = dto.placeholder?.trim() || null;
     }
@@ -165,10 +146,7 @@ export class CamposDocumentoService {
     return saved;
   }
 
-  async syncToAlfresco(
-    id: string,
-    user: AuditActor,
-  ): Promise<CmmSyncResult> {
+  async syncToAlfresco(id: string, user: AuditActor): Promise<CmmSyncResult> {
     const existing = await this.repo.findOne({ where: { id } });
     if (!existing) {
       throw new NotFoundException(`Campo de documento ${id} no encontrado.`);

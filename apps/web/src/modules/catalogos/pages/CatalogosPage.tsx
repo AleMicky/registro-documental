@@ -1,10 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  FileType,
   FolderKanban,
+  GitBranch,
   HardDrive,
+  Layers,
   RefreshCw,
   Settings2,
   ShieldAlert,
+  Tags,
 } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -17,14 +21,29 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useMiAccesoQuery } from "@/modules/seguridad/hooks/useAcceso";
+import { EspecialidadesTab } from "../components/EspecialidadesTab";
+import { EtapasTab } from "../components/EtapasTab";
 import { FormatosArchivoTab } from "../components/FormatosArchivoTab";
 import { ParametrosRepositorioTab } from "../components/ParametrosRepositorioTab";
+import { PalabrasClaveTab } from "../components/PalabrasClaveTab";
 import { PlantillasTab } from "../components/PlantillasTab";
+import { TiposDocumentalesTab } from "../components/TiposDocumentalesTab";
 import { usePlantillasQuery } from "../hooks/usePlantillas";
 
-type CatalogoTabValue = "formatos" | "parametros" | "plantillas";
+type CatalogoTabValue =
+  | "tipos"
+  | "especialidades"
+  | "etapas"
+  | "palabras"
+  | "formatos"
+  | "parametros"
+  | "plantillas";
 
 const VALID_TABS: readonly CatalogoTabValue[] = [
+  "tipos",
+  "especialidades",
+  "etapas",
+  "palabras",
   "formatos",
   "parametros",
   "plantillas",
@@ -34,7 +53,7 @@ function parseTabParam(raw: string | null): CatalogoTabValue {
   if (raw && (VALID_TABS as readonly string[]).includes(raw)) {
     return raw as CatalogoTabValue;
   }
-  return "formatos";
+  return "tipos";
 }
 
 export function CatalogosPage() {
@@ -49,7 +68,7 @@ export function CatalogosPage() {
     setSearchParams(
       (prev) => {
         const updated = new URLSearchParams(prev);
-        if (tab === "formatos") {
+        if (tab === "tipos") {
           updated.delete("tab");
         } else {
           updated.set("tab", tab);
@@ -82,7 +101,7 @@ export function CatalogosPage() {
     <PageContainer className="min-w-0 space-y-3">
       <PageHeader
         title="Catálogos Globales"
-        description="Formatos técnicos MIME, parámetros globales por defecto y plantillas ACL reutilizables. Los catálogos de negocio (tipos, especialidades, etapas y palabras clave) se configuran en cada sitio."
+        description="Catálogos comunes a todos los sitios, formatos de archivo, parámetros y plantillas ACL. Cada sitio puede agregar sus propios valores desde sus metadatos."
         actions={
           canManageSecurity ? (
             <Button
@@ -148,6 +167,29 @@ export function CatalogosPage() {
         >
           <div className="overflow-x-auto pb-0.5">
             <TabsList className="inline-flex h-9 w-max gap-0.5 rounded-lg bg-muted/70 p-0.5">
+              <TabsTrigger value="tipos" className="gap-1.5 px-3 text-xs">
+                <FileType className="size-3.5" />
+                <span>Tipos documentales</span>
+              </TabsTrigger>
+
+              <TabsTrigger
+                value="especialidades"
+                className="gap-1.5 px-3 text-xs"
+              >
+                <Layers className="size-3.5" />
+                <span>Especialidades</span>
+              </TabsTrigger>
+
+              <TabsTrigger value="etapas" className="gap-1.5 px-3 text-xs">
+                <GitBranch className="size-3.5" />
+                <span>Etapas</span>
+              </TabsTrigger>
+
+              <TabsTrigger value="palabras" className="gap-1.5 px-3 text-xs">
+                <Tags className="size-3.5" />
+                <span>Palabras clave</span>
+              </TabsTrigger>
+
               <TabsTrigger value="formatos" className="gap-1.5 px-3 text-xs">
                 <HardDrive className="size-3.5" />
                 <span>Formatos</span>
@@ -169,6 +211,22 @@ export function CatalogosPage() {
               </TabsTrigger>
             </TabsList>
           </div>
+
+          <TabsContent value="tipos" className="mt-0 min-w-0">
+            <TiposDocumentalesTab />
+          </TabsContent>
+
+          <TabsContent value="especialidades" className="mt-0 min-w-0">
+            <EspecialidadesTab />
+          </TabsContent>
+
+          <TabsContent value="etapas" className="mt-0 min-w-0">
+            <EtapasTab />
+          </TabsContent>
+
+          <TabsContent value="palabras" className="mt-0 min-w-0">
+            <PalabrasClaveTab />
+          </TabsContent>
 
           <TabsContent value="formatos" className="mt-0 min-w-0">
             <FormatosArchivoTab />

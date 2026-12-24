@@ -31,9 +31,6 @@ export class CatCampoDocumento extends AuditableEntity {
   })
   catalogoFuente: string | null;
 
-  @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
-  opciones: string[];
-
   @Column({ type: 'varchar', length: 160, nullable: true })
   placeholder: string | null;
 

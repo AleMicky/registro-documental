@@ -54,7 +54,7 @@ export function AuthorityAutocomplete({
   } = m0;
 
   return (
-    <PopoverPrimitive.Root open={open} onOpenChange={handleOpenChange}>
+    <PopoverPrimitive.Root modal open={open} onOpenChange={handleOpenChange}>
       <PopoverPrimitive.Trigger asChild>
         <button
           id={id}

@@ -36,8 +36,13 @@ export function DocumentoMetadatosDinamicosSection({
   const metadatosExtra =
     useWatch({ control: form.control, name: "metadatosExtra" }) ?? {};
 
+  const tipoDocumental =
+    useWatch({ control: form.control, name: "tipoDocumental" }) ?? "";
+
   const visibleSet =
-    camposVisibles && camposVisibles.length > 0 ? new Set(camposVisibles) : null;
+    camposVisibles && camposVisibles.length > 0
+      ? new Set(camposVisibles)
+      : null;
   const requiredSet = new Set(camposObligatorios);
 
   const visibleCampos = camposDinamicos.filter((campo) =>
@@ -57,7 +62,9 @@ export function DocumentoMetadatosDinamicosSection({
   const nivelesQuery = useNivelesConfidencialidadQuery(true, needsCatalog);
   const estadosQuery = useEstadosDocumentalesQuery(true, needsCatalog);
 
-  const catalogOptionsBySource = useMemo<Record<string, DynamicCatalogOption[]>>(
+  const catalogOptionsBySource = useMemo<
+    Record<string, DynamicCatalogOption[]>
+  >(
     () => ({
       "tipos-documentales": (tiposQuery.data ?? []).map((t) => ({
         value: t.codigo,
@@ -137,6 +144,8 @@ export function DocumentoMetadatosDinamicosSection({
                 onChange={(val) => handleFieldChange(campo.clave, val)}
                 disabled={isSubmitting}
                 catalogOptionsBySource={catalogOptionsBySource}
+                siteId={siteId}
+                valores={{ ...metadatosExtra, tipoDocumental }}
               />
             </FormField>
           );

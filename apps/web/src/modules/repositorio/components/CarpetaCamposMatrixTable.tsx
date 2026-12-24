@@ -136,6 +136,8 @@ export function CarpetaCamposMatrixTable({
             {filtered.map((campo) => (
               <CarpetaCamposMatrixRow
                 key={campo.id}
+                siteId={siteId}
+                valores={valoresPorDefecto}
                 campo={campo}
                 visible={visibleSet.has(campo.clave)}
                 required={requiredSet.has(campo.clave)}

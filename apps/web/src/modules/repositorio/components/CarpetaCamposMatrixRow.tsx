@@ -8,6 +8,7 @@ import {
   DynamicCampoControl,
   type DynamicCatalogOption,
   TIPOS_CONTROL_OPTIONS,
+  useCampoOpcionesQuery,
 } from "@/modules/catalogos";
 import { tieneValores } from "@/modules/repositorio/components/campo-valores.shared";
 
@@ -21,6 +22,8 @@ export interface CampoRowActions {
 }
 
 interface CarpetaCamposMatrixRowProps extends CampoRowActions {
+  siteId: string;
+  valores: Record<string, string>;
   campo: CatCampoDocumentoItem;
   visible: boolean;
   required: boolean;
@@ -30,6 +33,8 @@ interface CarpetaCamposMatrixRowProps extends CampoRowActions {
 }
 
 export function CarpetaCamposMatrixRow({
+  siteId,
+  valores,
   campo,
   visible,
   required,
@@ -46,8 +51,9 @@ export function CarpetaCamposMatrixRow({
   const tipo =
     TIPOS_CONTROL_OPTIONS.find((t) => t.value === campo.tipoControl)?.label ??
     campo.tipoControl;
+  const opciones = useCampoOpcionesQuery(siteId).data?.opciones;
   const total = campo.tipoControl.startsWith("SELECCION")
-    ? campo.opciones.length
+    ? opciones?.filter((o) => o.campoId === campo.id).length
     : catalogOptionsBySource[campo.catalogoFuente ?? ""]?.length;
 
   return (
@@ -91,6 +97,8 @@ export function CarpetaCamposMatrixRow({
               disabled={disabled || !visible}
               compact
               catalogOptionsBySource={catalogOptionsBySource}
+              siteId={siteId}
+              valores={valores}
             />
           </div>
           {tieneValores(campo) && (

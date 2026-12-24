@@ -1,8 +1,7 @@
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { AuthorityAutocomplete } from "@/modules/repositorio/components/AuthorityAutocomplete";
-import { parseOpcion } from "../schemas/campos-documento.schema";
+import { DynamicOpcionesControl } from "./DynamicOpcionesControl";
 import type { CatCampoDocumentoItem } from "../services/campos-documento.service";
 
 export interface DynamicCatalogOption {
@@ -18,6 +17,8 @@ interface DynamicCampoControlProps {
   disabled?: boolean;
   compact?: boolean;
   catalogOptionsBySource?: Record<string, DynamicCatalogOption[]>;
+  siteId?: string;
+  valores?: Record<string, string>;
 }
 
 export function DynamicCampoControl({
@@ -28,25 +29,22 @@ export function DynamicCampoControl({
   disabled = false,
   compact = false,
   catalogOptionsBySource = {},
+  siteId,
+  valores,
 }: DynamicCampoControlProps) {
   const heightClass = compact ? "h-7.5 text-xs" : "h-8 text-xs";
 
-  if (
-    campo.tipoControl === "SELECT_CATALOGO" ||
-    campo.tipoControl === "SELECCION"
-  ) {
-    const options =
-      campo.tipoControl === "SELECCION"
-        ? (campo.opciones ?? []).map(parseOpcion)
-        : campo.catalogoFuente
-          ? (catalogOptionsBySource[campo.catalogoFuente] ?? [])
-          : [];
+  if (campo.tipoControl === "SELECT_CATALOGO") {
     return (
       <AuthorityAutocomplete
         kind="option"
         id={id}
         className={heightClass}
-        options={options}
+        options={
+          campo.catalogoFuente
+            ? (catalogOptionsBySource[campo.catalogoFuente] ?? [])
+            : []
+        }
         value={value}
         onChange={onChange}
         disabled={disabled}
@@ -55,44 +53,21 @@ export function DynamicCampoControl({
     );
   }
 
-  if (campo.tipoControl === "SELECCION_MULTIPLE") {
-    const options = (campo.opciones ?? []).map(parseOpcion);
-    const selected = new Set(
-      value
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-    );
-
-    const toggleOption = (opt: string, checked: boolean) => {
-      const next = new Set(selected);
-      if (checked) next.add(opt);
-      else next.delete(opt);
-      onChange(Array.from(next).join(", "));
-    };
-
+  if (
+    campo.tipoControl === "SELECCION" ||
+    campo.tipoControl === "SELECCION_MULTIPLE"
+  ) {
     return (
-      <div className="flex flex-wrap gap-1.5 rounded-md border border-input bg-background p-1.5">
-        {options.length === 0 ? (
-          <span className="text-[11px] text-muted-foreground">
-            Sin opciones definidas
-          </span>
-        ) : (
-          options.map((opt) => (
-            <label
-              key={opt.value}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-border/60 bg-muted/30 px-2 py-0.5 text-[11px] hover:bg-muted/60"
-            >
-              <Checkbox
-                checked={selected.has(opt.value)}
-                onCheckedChange={(v) => toggleOption(opt.value, v === true)}
-                disabled={disabled}
-              />
-              <span>{opt.label}</span>
-            </label>
-          ))
-        )}
-      </div>
+      <DynamicOpcionesControl
+        id={id}
+        campo={campo}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        className={heightClass}
+        siteId={siteId}
+        valores={valores}
+      />
     );
   }
 

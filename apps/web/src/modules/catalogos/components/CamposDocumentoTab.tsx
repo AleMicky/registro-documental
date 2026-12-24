@@ -87,13 +87,17 @@ export function CamposDocumentoTab() {
               <TableRow key={item.id}>
                 <TableCell>
                   <Badge
-                    variant={item.ambito === "CARPETA" ? "secondary" : "outline"}
+                    variant={
+                      item.ambito === "CARPETA" ? "secondary" : "outline"
+                    }
                     className="h-5 text-[10px]"
                   >
                     {item.ambito}
                   </Badge>
                 </TableCell>
-                <TableCell className="font-mono text-xs">{item.clave}</TableCell>
+                <TableCell className="font-mono text-xs">
+                  {item.clave}
+                </TableCell>
                 <TableCell className="text-xs font-medium">
                   {item.etiqueta}
                 </TableCell>
@@ -103,14 +107,6 @@ export function CamposDocumentoTab() {
                 <TableCell className="text-xs text-muted-foreground">
                   <div className="flex flex-wrap items-center gap-1">
                     <span>{item.tipoControl}</span>
-                    {item.opciones?.length > 0 && (
-                      <Badge
-                        variant="outline"
-                        className="h-4.5 px-1.5 text-[10px] font-normal"
-                      >
-                        {item.opciones.length} op.
-                      </Badge>
-                    )}
                     {item.catalogoFuente && (
                       <Badge
                         variant="secondary"

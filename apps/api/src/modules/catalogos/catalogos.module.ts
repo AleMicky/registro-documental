@@ -6,6 +6,7 @@ import { Documento } from '../documentos/entities/documento.entity';
 import { SeguridadModule } from '../seguridad';
 import { CatalogosService } from './catalogos.service';
 import {
+  CampoOpcionesController,
   CamposDocumentoController,
   EspecialidadesController,
   EsquemaCodificacionController,
@@ -18,6 +19,10 @@ import {
   PlantillasController,
   TiposDocumentalesController,
 } from './controllers';
+import { CatCampoAtributo } from './entities/cat-campo-atributo.entity';
+import { CatCampoOpcion } from './entities/cat-campo-opcion.entity';
+import { CatCampoOpcionAtributo } from './entities/cat-campo-opcion-atributo.entity';
+import { CatCampoOpcionCondicion } from './entities/cat-campo-opcion-condicion.entity';
 import { CatCampoDocumento } from './entities/cat-campo-documento.entity';
 import { CatEsquemaCodificacion } from './entities/cat-esquema-codificacion.entity';
 import { CatEspecialidad } from './entities/cat-especialidad.entity';
@@ -30,6 +35,8 @@ import { CatParametroRepositorio } from './entities/cat-parametro-repositorio.en
 import { CatPlantillaCarpeta } from './entities/cat-plantilla-carpeta.entity';
 import { CatTipoDocumental } from './entities/cat-tipo-documental.entity';
 import {
+  CampoAtributosService,
+  CampoOpcionesService,
   CamposDocumentoService,
   EspecialidadesService,
   EsquemaCodificacionService,
@@ -47,6 +54,10 @@ import {
   imports: [
     TypeOrmModule.forFeature([
       CatCampoDocumento,
+      CatCampoAtributo,
+      CatCampoOpcion,
+      CatCampoOpcionAtributo,
+      CatCampoOpcionCondicion,
       CatEsquemaCodificacion,
       CatTipoDocumental,
       CatPlantillaCarpeta,
@@ -64,6 +75,7 @@ import {
     SeguridadModule,
   ],
   controllers: [
+    CampoOpcionesController,
     CamposDocumentoController,
     EsquemaCodificacionController,
     TiposDocumentalesController,
@@ -77,6 +89,8 @@ import {
     ParametrosRepositorioController,
   ],
   providers: [
+    CampoAtributosService,
+    CampoOpcionesService,
     CamposDocumentoService,
     EsquemaCodificacionService,
     TiposDocumentalesService,

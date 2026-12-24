@@ -1,3 +1,5 @@
+export { CampoAtributosService } from './campo-atributos.service';
+export { CampoOpcionesService } from './campo-opciones.service';
 export { CamposDocumentoService } from './campos-documento.service';
 export { EspecialidadesService } from './especialidades.service';
 export { EsquemaCodificacionService } from './esquema-codificacion.service';

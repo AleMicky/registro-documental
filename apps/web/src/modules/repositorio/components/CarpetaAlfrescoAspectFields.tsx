@@ -1,11 +1,11 @@
-import { Plus, Trash2 } from "lucide-react";
+import { List, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { useFieldArray, useWatch, type UseFormReturn } from "react-hook-form";
 import {
-  useFieldArray,
-  useWatch,
-  type UseFormReturn,
-} from "react-hook-form";
-import { ActionIconButton, ConfirmDialog, FormField } from "@/components/common";
+  ActionIconButton,
+  ConfirmDialog,
+  FormField,
+} from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +17,7 @@ import {
   DynamicCampoControl,
   useCamposDocumentoMutations,
 } from "@/modules/catalogos";
+import { CampoValoresDrawer } from "@/modules/repositorio/components/CampoValoresDrawer";
 import type { CarpetaAlfrescoMetadatosFormValues } from "../schemas/carpeta-metadatos.schema";
 
 interface CarpetaAlfrescoAspectFieldsProps {
@@ -33,6 +34,8 @@ export function CarpetaAlfrescoAspectFields({
   disabled,
 }: CarpetaAlfrescoAspectFieldsProps) {
   const [deleteTarget, setDeleteTarget] =
+    useState<CatCampoDocumentoItem | null>(null);
+  const [valoresCampo, setValoresCampo] =
     useState<CatCampoDocumentoItem | null>(null);
   const { remove: removeCampo } = useCamposDocumentoMutations();
   const extraFields = useFieldArray({
@@ -109,6 +112,14 @@ export function CarpetaAlfrescoAspectFields({
                         />
                       </FormField>
                     </div>
+                    {campo.tipoControl.startsWith("SELECCION") && (
+                      <ActionIconButton
+                        label={`Valores de ${campo.etiqueta}`}
+                        icon={<List className="size-3.5" />}
+                        disabled={disabled}
+                        onClick={() => setValoresCampo(campo)}
+                      />
+                    )}
                     <ActionIconButton
                       label={`Quitar campo ${campo.etiqueta}`}
                       icon={<Trash2 className="size-3.5" />}
@@ -187,6 +198,14 @@ export function CarpetaAlfrescoAspectFields({
           </div>
         ))}
       </div>
+
+      {valoresCampo && (
+        <CampoValoresDrawer
+          campo={valoresCampo}
+          siteId=""
+          onClose={() => setValoresCampo(null)}
+        />
+      )}
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
