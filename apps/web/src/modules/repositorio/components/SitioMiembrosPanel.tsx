@@ -2,6 +2,7 @@ import { Info, Loader2, Plus, User, Users } from "lucide-react";
 import { Controller } from "react-hook-form";
 import { DataTable, ErrorAlert } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
+import { AuthorityAutocomplete } from "@/modules/repositorio/components/AuthorityAutocomplete";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -128,34 +129,28 @@ export function SitioMiembrosPanel({
                 <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
                   <div className="space-y-1.5 sm:col-span-6">
                     <Label className="text-xs font-medium text-muted-foreground">
-                      Grupo organizacional
+                      Grupo
                     </Label>
                     <Controller
                       control={groupForm.control}
                       name="groupId"
                       render={({ field }) => (
-                        <Select
+                        <AuthorityAutocomplete
+                          kind="group"
+                          options={availableGroups.map((group) => ({
+                            value: group.id,
+                            label: group.displayName || group.id,
+                            subtitle: group.id,
+                          }))}
                           value={field.value}
-                          onValueChange={field.onChange}
+                          onChange={field.onChange}
                           disabled={isBusy || availableGroups.length === 0}
-                        >
-                          <SelectTrigger className="h-9 w-full min-w-0 bg-background">
-                            <SelectValue
-                              placeholder={
-                                availableGroups.length === 0
-                                  ? "Todos los grupos ya están asignados"
-                                  : "Elegir grupo..."
-                              }
-                            />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {availableGroups.map((group) => (
-                              <SelectItem key={group.id} value={group.id}>
-                                {group.displayName} ({group.id})
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                          placeholder={
+                            availableGroups.length === 0
+                              ? "Todos los grupos ya están asignados"
+                              : "Buscar grupo..."
+                          }
+                        />
                       )}
                     />
                   </div>

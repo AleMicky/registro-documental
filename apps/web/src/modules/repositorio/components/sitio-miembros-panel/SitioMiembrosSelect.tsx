@@ -1,5 +1,6 @@
 import { Info, Loader2, Plus } from "lucide-react";
 import { Controller } from "react-hook-form";
+import { AuthorityAutocomplete } from "@/modules/repositorio/components/AuthorityAutocomplete";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -48,34 +49,28 @@ export function SitioMiembrosSelect({
       <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
         <div className="space-y-1.5 sm:col-span-6">
           <Label className="text-xs font-medium text-muted-foreground">
-            Usuario de Alfresco
+            Usuario
           </Label>
           <Controller
             control={userForm.control}
             name="username"
             render={({ field }) => (
-              <Select
+              <AuthorityAutocomplete
+                kind="user"
+                options={availableUsers.map((user) => ({
+                  value: user.id,
+                  label: user.displayName || user.id,
+                  subtitle: `@${user.id}`,
+                }))}
                 value={field.value}
-                onValueChange={field.onChange}
+                onChange={field.onChange}
                 disabled={isBusy || availableUsers.length === 0}
-              >
-                <SelectTrigger className="h-9 w-full min-w-0 bg-background">
-                  <SelectValue
-                    placeholder={
-                      availableUsers.length === 0
-                        ? "Todos los usuarios ya están asignados"
-                        : "Elegir usuario..."
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableUsers.map((user) => (
-                    <SelectItem key={user.id} value={user.id}>
-                      {user.displayName || user.id} (@{user.id})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                placeholder={
+                  availableUsers.length === 0
+                    ? "Todos los usuarios ya están asignados"
+                    : "Buscar usuario..."
+                }
+              />
             )}
           />
         </div>
