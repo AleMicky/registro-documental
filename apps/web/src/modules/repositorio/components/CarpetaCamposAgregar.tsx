@@ -1,7 +1,6 @@
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ActionIconButton, ConfirmDialog } from "@/components/common";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -36,6 +35,8 @@ export function CarpetaCamposAgregar({
   const [deleteTarget, setDeleteTarget] =
     useState<CatCampoDocumentoItem | null>(null);
   const { remove } = useCamposDocumentoMutations();
+  // Solo los del sitio: los generales y del sistema no se ofrecen aquí.
+  const propios = campos.filter((campo) => campo.siteId);
 
   const handleDelete = () => {
     if (!deleteTarget) return;
@@ -66,9 +67,7 @@ export function CarpetaCamposAgregar({
           <DialogHeader>
             <DialogTitle>Agregar campo</DialogTitle>
             <DialogDescription>
-              Agregue a esta carpeta un campo ya creado, o cree uno nuevo.
-              Los campos generales se comparten entre sitios y se administran en
-              Catálogos.
+              Cree un campo nuevo o agregue uno ya creado en este sitio.
             </DialogDescription>
           </DialogHeader>
 
@@ -85,40 +84,32 @@ export function CarpetaCamposAgregar({
             Crear campo nuevo
           </Button>
 
-          {campos.length === 0 ? (
+          {propios.length === 0 ? (
             <p className="py-3 text-center text-xs text-muted-foreground">
-              Esta carpeta ya pide todos los campos creados.
+              No hay campos de este sitio por agregar.
             </p>
           ) : (
             <ul className="divide-y divide-border/70 rounded-lg border border-border/70">
-              {campos.map((campo) => (
+              {propios.map((campo) => (
                 <li key={campo.id} className="flex items-center gap-2 px-3 py-2">
                   <span className="min-w-0 flex-1 text-xs font-medium">
                     {campo.etiqueta}
                   </span>
-                  {campo.siteId ? (
-                    <>
-                      <ActionIconButton
-                        label={`Editar ${campo.etiqueta}`}
-                        icon={<Pencil className="size-3.5" />}
-                        onClick={() => {
-                          setOpen(false);
-                          onEdit(campo);
-                        }}
-                      />
-                      <ActionIconButton
-                        label={`Eliminar ${campo.etiqueta}`}
-                        icon={<Trash2 className="size-3.5" />}
-                        destructive
-                        disabled={remove.isPending}
-                        onClick={() => setDeleteTarget(campo)}
-                      />
-                    </>
-                  ) : (
-                    <Badge variant="secondary" className="h-5 text-[11px]">
-                      General
-                    </Badge>
-                  )}
+                  <ActionIconButton
+                    label={`Editar ${campo.etiqueta}`}
+                    icon={<Pencil className="size-3.5" />}
+                    onClick={() => {
+                      setOpen(false);
+                      onEdit(campo);
+                    }}
+                  />
+                  <ActionIconButton
+                    label={`Eliminar ${campo.etiqueta}`}
+                    icon={<Trash2 className="size-3.5" />}
+                    destructive
+                    disabled={remove.isPending}
+                    onClick={() => setDeleteTarget(campo)}
+                  />
                   <Button
                     type="button"
                     size="sm"
