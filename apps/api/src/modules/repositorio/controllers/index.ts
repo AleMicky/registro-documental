@@ -3,7 +3,7 @@ export { AutoridadesController } from './autoridades.controller';
 export { BusquedaAftsController } from './busqueda-afts.controller';
 export { CarpetaMetadatosController } from './carpeta-metadatos.controller';
 export { EnlacesCompartidosController } from './enlaces-compartidos.controller';
-export { ModelosCmmController } from './modelos-cmm.controller';
+export { DiccionarioController } from './diccionario.controller';
 export { NodosAccionesController } from './nodos-acciones.controller';
 export { NodosController } from './nodos.controller';
 export { PapeleraController } from './papelera.controller';

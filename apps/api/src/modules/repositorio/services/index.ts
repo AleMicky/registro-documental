@@ -3,7 +3,7 @@ export { AutoridadesService } from './autoridades.service';
 export { BusquedaAftsService } from './busqueda-afts.service';
 export { CarpetaMetadatosService } from './carpeta-metadatos.service';
 export { EnlacesCompartidosService } from './enlaces-compartidos.service';
-export { ModelosCmmService } from './modelos-cmm.service';
+export { DiccionarioService } from './diccionario.service';
 export { NodosAccionesService } from './nodos-acciones.service';
 export { NodosService } from './nodos.service';
 export { PapeleraService } from './papelera.service';

@@ -47,41 +47,6 @@ export interface AlfrescoSharedLinkList {
   pagination: AlfrescoPagination;
 }
 
-export interface AlfrescoCmmProperty {
-  name: string;
-  prefixedName?: string;
-  title?: string;
-  description?: string;
-  dataType: string;
-  multiValued: boolean;
-  mandatory: boolean;
-  defaultValue?: string;
-  indexed?: boolean;
-}
-
-export interface AlfrescoCmmClass {
-  name: string;
-  prefixedName?: string;
-  title?: string;
-  description?: string;
-  parentName?: string;
-  properties: AlfrescoCmmProperty[];
-}
-
-export interface AlfrescoCmmModel {
-  name: string;
-  author?: string;
-  description?: string;
-  namespaceUri: string;
-  namespacePrefix: string;
-  status: 'ACTIVE' | 'DRAFT' | (string & {});
-}
-
-export interface AlfrescoCmmModelDetail extends AlfrescoCmmModel {
-  types: AlfrescoCmmClass[];
-  aspects: AlfrescoCmmClass[];
-}
-
 export interface AlfrescoDictionaryClass {
   id: string;
   title?: string;

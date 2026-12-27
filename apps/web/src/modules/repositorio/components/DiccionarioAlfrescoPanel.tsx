@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import {
   useDictionaryAspectsQuery,
   useDictionaryTypesQuery,
-} from "../hooks/useModelosCmm";
+} from "../hooks/useDiccionario";
 
 export function DiccionarioAlfrescoPanel() {
   const [kind, setKind] = useState<"aspects" | "types">("aspects");

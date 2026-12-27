@@ -1,19 +1,17 @@
-import { BookOpen, Boxes, Link2, SlidersHorizontal } from "lucide-react";
+import { BookOpen, Link2, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { CamposDocumentoTab } from "@/modules/catalogos";
 import { DiccionarioAlfrescoPanel } from "./DiccionarioAlfrescoPanel";
 import { EnlacesCompartidosPanel } from "./EnlacesCompartidosPanel";
-import { ModelosCmmPanel } from "./ModelosCmmPanel";
 
-type SubSection = "cmm" | "campos" | "diccionario" | "enlaces";
+type SubSection = "campos" | "diccionario" | "enlaces";
 
 export function ModelosYRecursosTab() {
-  const [section, setSection] = useState<SubSection>("cmm");
+  const [section, setSection] = useState<SubSection>("campos");
 
-  const tabs: Array<{ id: SubSection; label: string; icon: typeof Boxes }> = [
-    { id: "cmm", label: "Modelos CMM", icon: Boxes },
-    { id: "campos", label: "Campos y Metadatos CMM", icon: SlidersHorizontal },
+  const tabs: Array<{ id: SubSection; label: string; icon: typeof BookOpen }> = [
+    { id: "campos", label: "Campos y Metadatos", icon: SlidersHorizontal },
     { id: "diccionario", label: "Diccionario", icon: BookOpen },
     { id: "enlaces", label: "Enlaces Compartidos", icon: Link2 },
   ];
@@ -42,7 +40,6 @@ export function ModelosYRecursosTab() {
         })}
       </div>
 
-      {section === "cmm" && <ModelosCmmPanel />}
       {section === "campos" && <CamposDocumentoTab />}
       {section === "diccionario" && <DiccionarioAlfrescoPanel />}
       {section === "enlaces" && <EnlacesCompartidosPanel />}

@@ -23,9 +23,6 @@ export const repositorioKeys = {
     ["repositorio", "busqueda-afts", query, skipCount, maxItems] as const,
   enlacesCompartidos: (skipCount = 0, maxItems = 50) =>
     ["repositorio", "enlaces-compartidos", skipCount, maxItems] as const,
-  cmmModels: ["repositorio", "cmm-models"] as const,
-  cmmModelDetail: (name: string) =>
-    ["repositorio", "cmm-model", name] as const,
   dictionaryTypes: ["repositorio", "dictionary-types"] as const,
   dictionaryAspects: ["repositorio", "dictionary-aspects"] as const,
   auditApps: ["repositorio", "audit-apps"] as const,

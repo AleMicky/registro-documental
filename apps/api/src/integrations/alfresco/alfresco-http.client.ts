@@ -32,7 +32,6 @@ export class AlfrescoHttpClient {
   readonly config: AlfrescoConfig;
   readonly coreApiBaseUrl: string;
   readonly searchApiBaseUrl: string;
-  readonly cmmApiBaseUrl: string;
   readonly discoveryUrl: string;
   private readonly authHeader: string;
 
@@ -40,7 +39,6 @@ export class AlfrescoHttpClient {
     this.config = buildAlfrescoConfig(this.configService);
     this.coreApiBaseUrl = `${this.config.baseUrl}/alfresco/api/-default-/public/alfresco/versions/1`;
     this.searchApiBaseUrl = `${this.config.baseUrl}/alfresco/api/-default-/public/search/versions/1`;
-    this.cmmApiBaseUrl = `${this.config.baseUrl}/alfresco/api/-default-/private/alfresco/versions/1/cmm`;
     this.discoveryUrl = `${this.config.baseUrl}/alfresco/api/discovery`;
 
     const credentials = Buffer.from(
