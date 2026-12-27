@@ -18,11 +18,12 @@ export class AlfrescoMetadatosSyncService {
     private readonly camposDocumentoService?: CamposDocumentoService,
   ) {}
 
+  /** Devuelve false si Alfresco rechazó la ficha. */
   async syncDocumentoFicha(
     documento: Documento,
     proyecto?: { codigo?: string | null; titulo?: string | null },
-  ): Promise<void> {
-    if (!documento.alfrescoNodeId) return;
+  ): Promise<boolean> {
+    if (!documento.alfrescoNodeId) return false;
 
     const aspectName =
       (await this.parametrosService
@@ -94,12 +95,14 @@ export class AlfrescoMetadatosSyncService {
         ],
         properties,
       });
+      return true;
     } catch (error) {
       this.logger.warn(
         `No se pudieron sincronizar metadatos ${aspectNames.join(', ')} en Alfresco para nodo ${documento.alfrescoNodeId}: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
+      return false;
     }
   }
 

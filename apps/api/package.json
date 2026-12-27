@@ -20,7 +20,8 @@
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "db:migrate": "bun scripts/migrate.mjs",
-    "db:migrate:status": "bun scripts/migrate.mjs --status"
+    "db:migrate:status": "bun scripts/migrate.mjs --status",
+    "alfresco:resync": "node scripts/resync-alfresco.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
