@@ -1,7 +1,7 @@
 import { openAsBlob } from 'node:fs';
 import { resolverDestinoCarga } from '../../utils/documentos-destino';
 import { resolverMetadatosCarga } from '../../utils/documentos-metadatos';
-import { ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { buildCreateAudit } from '../../../../common';
 import { type UploadedFilePayload } from '../../../../integrations/alfresco';
 import type { AuthenticatedUser } from '../../../auth';
@@ -79,12 +79,24 @@ export class DocumentosCreacion extends DocumentosBase {
           confidencialidad: resolvedConfidencialidad,
           estado: resolvedEstado,
           responsable: resolvedResponsable,
+          fechaDocumento: dto.fechaNoIdentificada
+            ? undefined
+            : dto.fechaDocumento,
+          elaboro: dto.elaboro,
+          aprobo: dto.aprobo,
+          codigoOrigen: dto.codigoOrigen,
         };
         const previewCheck =
           await this.codificacionDinamicaService.previewDinamico(
             valoresCodificacion,
             codOptions,
           );
+        // Sin los datos del formato quedaría sin código: no se registra.
+        if (!previewCheck.listoParaGenerar && !codigo) {
+          throw new BadRequestException(
+            `Faltan datos para generar el código: ${previewCheck.faltantes.join(', ')}.`,
+          );
+        }
         if (previewCheck.listoParaGenerar) {
           const generated =
             await this.codificacionDinamicaService.reservarDinamico(

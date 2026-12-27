@@ -161,6 +161,14 @@ export function useDocumentoFormWorkspaceState({
     control: form.control,
     name: "metadatosExtra",
   });
+  const watchedFecha = useWatch({
+    control: form.control,
+    name: "fechaDocumento",
+  });
+  const watchedSinFecha = useWatch({
+    control: form.control,
+    name: "fechaNoIdentificada",
+  });
   const watchedDescripcion = useWatch({
     control: form.control,
     name: "descripcion",
@@ -259,6 +267,7 @@ export function useDocumentoFormWorkspaceState({
     watchedResponsable,
     watchedMetadatosExtra,
     watchedDescripcion,
+    watchedFecha: watchedSinFecha ? undefined : watchedFecha,
     activeTipoCodigo,
     selectedCatalogTipo,
     selectedExpediente,

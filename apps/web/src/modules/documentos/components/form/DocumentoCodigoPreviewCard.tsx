@@ -16,6 +16,7 @@ interface DocumentoCodigoPreviewCardProps {
   confidencialidad?: string;
   estado?: string;
   responsable?: string;
+  fechaDocumento?: string;
   metadatosExtra?: Record<string, string>;
   selectedFileName?: string;
 }
@@ -35,6 +36,7 @@ export function DocumentoCodigoPreviewCard({
   confidencialidad,
   estado,
   responsable,
+  fechaDocumento,
   metadatosExtra,
   selectedFileName,
 }: DocumentoCodigoPreviewCardProps) {
@@ -48,6 +50,7 @@ export function DocumentoCodigoPreviewCard({
       confidencialidad: cleanSelectValue(confidencialidad),
       estado: cleanSelectValue(estado),
       responsable: cleanSelectValue(responsable),
+      fechaDocumento: fechaDocumento || undefined,
     }),
     [
       metadatosExtra,
@@ -58,6 +61,7 @@ export function DocumentoCodigoPreviewCard({
       confidencialidad,
       estado,
       responsable,
+      fechaDocumento,
     ],
   );
 

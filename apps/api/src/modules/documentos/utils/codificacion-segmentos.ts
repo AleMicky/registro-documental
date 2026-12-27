@@ -1,4 +1,7 @@
-import type { CatEsquemaCodificacion } from '../../catalogos/entities/cat-esquema-codificacion.entity';
+import type {
+  CatEsquemaCodificacion,
+  FormatoFecha,
+} from '../../catalogos/entities/cat-esquema-codificacion.entity';
 import type {
   PreviewCodigoDinamicoResponse,
   SegmentoResueltoItem,
@@ -15,11 +18,28 @@ function normalizeCodeToken(raw: unknown): string {
     .replace(/[^A-Z0-9-]/g, '');
 }
 
-/** Año del código: el metadato "gestion" si se llenó, si no el actual. */
-function resolverGestion(valores: Record<string, unknown>): string {
-  return (
-    normalizeCodeToken(valores.gestion) || String(new Date().getFullYear())
-  );
+/**
+ * Fecha del código: la del documento (hoy si no tiene). El metadato "gestion",
+ * si se llenó, reemplaza al año.
+ */
+function resolverFecha(
+  valores: Record<string, unknown>,
+  formato: FormatoFecha = 'AAAA',
+): string {
+  const texto =
+    typeof valores.fechaDocumento === 'string' ? valores.fechaDocumento : '';
+  const hoy = new Date();
+  const [, anio, mes, dia] = /^(\d{4})-(\d{2})-(\d{2})/.exec(texto) ?? [
+    '',
+    String(hoy.getFullYear()),
+    String(hoy.getMonth() + 1).padStart(2, '0'),
+    String(hoy.getDate()).padStart(2, '0'),
+  ];
+  const gestion = normalizeCodeToken(valores.gestion) || anio;
+  if (formato === 'AA') return gestion.slice(-2);
+  if (formato === 'AAMM') return `${gestion.slice(-2)}${mes}`;
+  if (formato === 'AAAAMMDD') return `${gestion}${mes}${dia}`;
+  return gestion;
 }
 
 export function evaluateInputs(
@@ -41,7 +61,7 @@ export function evaluateInputs(
 
   for (const seg of sorted) {
     if (seg.tipo === 'GESTION') {
-      if (seg.usaEnCorrelativo) keyParts.push(resolverGestion(valores));
+      if (seg.usaEnCorrelativo) keyParts.push(resolverFecha(valores, seg.formatoFecha ?? undefined));
     } else if (seg.tipo === 'METADATO') {
       const token = seg.campoClave
         ? normalizeCodeToken(valores[seg.campoClave])
@@ -109,7 +129,7 @@ export function buildResponse(
         fullParts.push(token || placeholder);
       }
     } else if (seg.tipo === 'GESTION') {
-      const gestion = resolverGestion(valores);
+      const gestion = resolverFecha(valores, seg.formatoFecha ?? undefined);
       segmentosResueltos.push({
         orden: seg.orden,
         tipo: seg.tipo,

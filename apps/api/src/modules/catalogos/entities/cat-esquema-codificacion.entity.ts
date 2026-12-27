@@ -8,6 +8,9 @@ export type SegmentoCodificacionTipo =
   | 'CORRELATIVO'
   | 'REVISION';
 
+export const FORMATOS_FECHA = ['AAAA', 'AA', 'AAMM', 'AAAAMMDD'] as const;
+export type FormatoFecha = (typeof FORMATOS_FECHA)[number];
+
 export interface SegmentoCodificacion {
   orden: number;
   tipo: SegmentoCodificacionTipo;
@@ -16,6 +19,8 @@ export interface SegmentoCodificacion {
   campoClave?: string | null;
   /** En campos de selección: el código usa el nombre de la opción. */
   usarNombre?: boolean;
+  /** Segmentos GESTION: cómo se escribe la fecha del documento. */
+  formatoFecha?: FormatoFecha | null;
   usaEnCorrelativo: boolean;
   obligatorio: boolean;
 }

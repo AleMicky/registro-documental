@@ -7,6 +7,8 @@ export type SegmentoCodificacionTipo =
   | "CORRELATIVO"
   | "REVISION";
 
+export type FormatoFecha = "AAAA" | "AA" | "AAMM" | "AAAAMMDD";
+
 export interface SegmentoCodificacionItem {
   orden: number;
   tipo: SegmentoCodificacionTipo;
@@ -14,6 +16,7 @@ export interface SegmentoCodificacionItem {
   valorFijo?: string | null;
   campoClave?: string | null;
   usarNombre?: boolean;
+  formatoFecha?: FormatoFecha | null;
   usaEnCorrelativo: boolean;
   obligatorio: boolean;
 }

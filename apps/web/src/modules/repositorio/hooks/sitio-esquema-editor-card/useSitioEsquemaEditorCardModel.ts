@@ -8,6 +8,7 @@ import { toast } from "@/lib/toast";
 import {
   type EsquemaCodificacionFormValues,
   esquemaCodificacionFormSchema,
+  fechaDeHoy,
   useCamposDocumentoQuery,
   useUpdateEsquemaCodificacionMutation,
 } from "@/modules/catalogos";
@@ -42,6 +43,7 @@ export function useSitioEsquemaEditorCardModel({
           valorFijo: s.valorFijo ?? "",
           campoClave: s.campoClave ?? "",
           usarNombre: Boolean(s.usarNombre),
+          formatoFecha: s.formatoFecha ?? "AAAA",
           usaEnCorrelativo: s.usaEnCorrelativo,
           obligatorio: s.obligatorio,
         })),
@@ -91,7 +93,13 @@ export function useSitioEsquemaEditorCardModel({
       .map((seg) => {
         if (seg.tipo === "PREFIJO_FIJO")
           return (seg.valorFijo || "PRE").toUpperCase();
-        if (seg.tipo === "GESTION") return String(new Date().getFullYear());
+        if (seg.tipo === "GESTION") {
+          const [anio, mes, dia] = fechaDeHoy().split("-");
+          if (seg.formatoFecha === "AA") return anio.slice(-2);
+          if (seg.formatoFecha === "AAMM") return `${anio.slice(-2)}${mes}`;
+          if (seg.formatoFecha === "AAAAMMDD") return `${anio}${mes}${dia}`;
+          return anio;
+        }
         if (seg.tipo === "CORRELATIVO") return corr;
         if (seg.tipo === "REVISION") return rev;
         return (seg.campoClave || "CAMPO").slice(0, 6).toUpperCase();
@@ -123,6 +131,7 @@ export function useSitioEsquemaEditorCardModel({
             valorFijo: s.tipo === "PREFIJO_FIJO" ? s.valorFijo : null,
             campoClave: s.tipo === "METADATO" ? s.campoClave : null,
             usarNombre: s.tipo === "METADATO" && s.usarNombre,
+            formatoFecha: s.tipo === "GESTION" ? s.formatoFecha : null,
             usaEnCorrelativo:
               s.tipo === "METADATO" || s.tipo === "GESTION"
                 ? s.usaEnCorrelativo

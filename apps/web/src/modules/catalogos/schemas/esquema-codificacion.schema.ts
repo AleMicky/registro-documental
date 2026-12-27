@@ -7,6 +7,7 @@ export const segmentoCodificacionSchema = z.object({
   valorFijo: z.string().trim().max(40),
   campoClave: z.string().trim().max(60),
   usarNombre: z.boolean(),
+  formatoFecha: z.enum(["AAAA", "AA", "AAMM", "AAAAMMDD"]),
   usaEnCorrelativo: z.boolean(),
   obligatorio: z.boolean(),
 });

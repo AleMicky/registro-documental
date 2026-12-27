@@ -74,6 +74,7 @@ export function DocumentoFormWorkspace({
     watchedResponsable,
     watchedMetadatosExtra,
     watchedDescripcion,
+    watchedFecha,
     activeTipoCodigo,
     selectedCatalogTipo,
     selectedExpediente,
@@ -173,6 +174,7 @@ export function DocumentoFormWorkspace({
               confidencialidad={watchedConfidencialidad}
               estado={watchedEstado}
               responsable={watchedResponsable}
+              fechaDocumento={watchedFecha}
               metadatosExtra={watchedMetadatosExtra}
               selectedFileName={
                 selectedFile?.name ?? linkedFile.fileName ?? undefined

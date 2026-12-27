@@ -1,3 +1,7 @@
+import {
+  FORMATOS_FECHA,
+  type FormatoFecha,
+} from '../entities/cat-esquema-codificacion.entity';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -52,6 +56,11 @@ export class SegmentoCodificacionDto {
   @IsOptional()
   @IsBoolean()
   usarNombre?: boolean;
+
+  @ApiPropertyOptional({ enum: FORMATOS_FECHA })
+  @IsOptional()
+  @IsIn(FORMATOS_FECHA)
+  formatoFecha?: FormatoFecha | null;
 
   @ApiProperty({ default: false })
   @IsBoolean()

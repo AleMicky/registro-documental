@@ -148,6 +148,7 @@ export function SitioEsquemaEditorCard({
                     valorFijo: "",
                     campoClave: "",
                     usarNombre: false,
+                    formatoFecha: "AAAA",
                     usaEnCorrelativo: false,
                     obligatorio: true,
                   })

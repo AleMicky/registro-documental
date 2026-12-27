@@ -20,6 +20,7 @@ interface SitioEsquemaEditorCardSelectProps {
     valorFijo: string;
     campoClave: string;
     usarNombre: boolean;
+    formatoFecha: "AAAA" | "AA" | "AAMM" | "AAAAMMDD";
     usaEnCorrelativo: boolean;
     obligatorio: boolean;
   } & Record<"id", string> & { disabled?: boolean | undefined };
@@ -72,7 +73,7 @@ export function SitioEsquemaEditorCardSelect({
                 Metadato
               </SelectItem>
               <SelectItem value="GESTION" className="text-xs">
-                Gestión (año)
+                Fecha / año
               </SelectItem>
               <SelectItem value="CORRELATIVO" className="text-xs">
                 Correlativo
@@ -155,17 +156,60 @@ export function SitioEsquemaEditorCardSelect({
             />
           )}
         </div>
+      ) : tipo === "GESTION" ? (
+        <Controller
+          control={form.control}
+          name={`segmentos.${idx}.formatoFecha`}
+          render={({ field }) => (
+            <Select value={field.value} onValueChange={field.onChange}>
+              <SelectTrigger
+                aria-label="Formato de fecha"
+                className="h-8 w-full text-xs"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[
+                  ["AAAA", "Año (2026)"],
+                  ["AA", "Año corto (26)"],
+                  ["AAMM", "Año y mes (2612)"],
+                  ["AAAAMMDD", "Fecha (20261227)"],
+                ].map(([value, label]) => (
+                  <SelectItem key={value} value={value} className="text-xs">
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
       ) : (
         <div className="flex h-8 items-center text-xs text-muted-foreground">
           {tipo === "CORRELATIVO"
             ? "Secuencia automática"
-            : tipo === "GESTION"
-              ? "Año automático"
-              : "Revisión automática"}
+            : "Revisión automática"}
         </div>
       )}
 
-      <div className="flex h-8 items-center justify-end gap-1 sm:min-w-52">
+      <div className="flex h-8 items-center justify-end gap-1 sm:min-w-72">
+        {tipo === "METADATO" && (
+          <Controller
+            control={form.control}
+            name={`segmentos.${idx}.obligatorio`}
+            render={({ field }) => (
+              <label
+                className="mr-1 flex cursor-pointer items-center gap-1.5 text-[11px] text-muted-foreground"
+                title="Si está vacío, el segmento se omite del código."
+              >
+                <Checkbox
+                  checked={!field.value}
+                  onCheckedChange={(v) => field.onChange(v !== true)}
+                />
+                <span>Opcional</span>
+              </label>
+            )}
+          />
+        )}
         {(tipo === "METADATO" || tipo === "GESTION") && (
           <Controller
             control={form.control}
