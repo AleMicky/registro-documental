@@ -1,3 +1,4 @@
+import { ConfidencialidadBadge } from "@/modules/documentos/components/ConfidencialidadBadge";
 import { EstadoDocumentoBadge } from "@/modules/documentos/components/EstadoDocumentoBadge";
 import { User } from "lucide-react";
 import { useMemo } from "react";
@@ -8,10 +9,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import {
-  DOCUMENTO_CONFIDENCIALIDAD_LABELS,
-  DOCUMENTO_CONFIDENCIALIDAD_VARIANTS,
-} from "@/modules/documentos/constants";
 import type { Documento } from "@/modules/documentos/types";
 import { getFileTypeVisual } from "@/modules/documentos/utils/file.utils";
 import { type DocumentosTableProps } from "@/modules/documentos/components/documentos-table/DocumentosTableProps";
@@ -110,14 +107,7 @@ export function useDocumentosTableActions({
                 </Badge>
               )}
               {doc.confidencialidad && (
-                <Badge
-                  variant={
-                    DOCUMENTO_CONFIDENCIALIDAD_VARIANTS[doc.confidencialidad]
-                  }
-                  className="h-5 px-1.5 text-[11px]"
-                >
-                  {DOCUMENTO_CONFIDENCIALIDAD_LABELS[doc.confidencialidad]}
-                </Badge>
+                <ConfidencialidadBadge nivel={doc.confidencialidad} className="h-5 px-1.5 text-[11px]" />
               )}
               {!doc.tipoDocumental && !doc.confidencialidad && (
                 <span className="text-[11px] text-muted-foreground">—</span>

@@ -1,3 +1,4 @@
+import { useNivelesDocumento } from "@/modules/documentos/hooks/useNivelesDocumento";
 import { useEstadosDocumento } from "@/modules/documentos/hooks/useEstadosDocumento";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FileSearch, RefreshCw, Sparkles } from "lucide-react";
@@ -70,6 +71,7 @@ export function BusquedaPage() {
   const items = searchQuery.data?.items ?? [];
 
   const { etiqueta: etiquetaEstado } = useEstadosDocumento();
+  const { etiqueta: etiquetaNivel } = useNivelesDocumento();
   const activeChips = useMemo(
     () =>
       hasSearched
@@ -78,9 +80,10 @@ export function BusquedaPage() {
             catalogTipos,
             expedientes,
             etiquetaEstado,
+            etiquetaNivel,
           )
         : [],
-    [appliedParams, catalogTipos, expedientes, etiquetaEstado, hasSearched],
+    [appliedParams, catalogTipos, expedientes, etiquetaEstado, etiquetaNivel, hasSearched],
   );
 
   const hasAnyInput =

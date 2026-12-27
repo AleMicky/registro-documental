@@ -1,3 +1,4 @@
+import { useNivelesDocumento } from "@/modules/documentos/hooks/useNivelesDocumento";
 import { useMemo } from "react";
 import type { BulkFilterMode, BulkRowItem } from "../../types";
 import {
@@ -17,7 +18,8 @@ export function useBulkDerived({ rows, camposVisibles, filterMode }: Params) {
     [camposVisibles],
   );
 
-  const errorsMap = useMemo(() => validateBulkRows({ rows }), [rows]);
+  const { opciones: niveles } = useNivelesDocumento();
+  const errorsMap = useMemo(() => validateBulkRows({ rows, niveles }), [rows, niveles]);
 
   const counts = useMemo(() => {
     let pending = 0;

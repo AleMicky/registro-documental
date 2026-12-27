@@ -1,3 +1,4 @@
+import { useNivelesDocumento } from "@/modules/documentos/hooks/useNivelesDocumento";
 import { useCallback } from "react";
 import { toast } from "@/lib/toast";
 import type { CatTipoDocumental } from "@/modules/catalogos";
@@ -26,6 +27,7 @@ export function useBulkGridInput({
 }: Params) {
   const { setRows, selectedIds, pushUndoSnapshot } = grid;
 
+  const { opciones: niveles } = useNivelesDocumento();
   const handleFillDown = useCallback(
     (
       visibleRowIndex: number,
@@ -113,6 +115,7 @@ export function useBulkGridInput({
             raw: line[cOffset],
             col: targetCol,
             tipos,
+            niveles,
           });
 
           const list = updatesByRowId.get(targetVisibleRow.id) ?? [];
@@ -142,7 +145,7 @@ export function useBulkGridInput({
       toast.success(`Se pegaron ${cellsCount} celda(s) desde el portapapeles.`);
       return true;
     },
-    [columns, pushUndoSnapshot, setRows, tipos, visibleRows],
+    [columns, pushUndoSnapshot, setRows, tipos, niveles, visibleRows],
   );
 
   return { handleFillDown, handlePasteGrid };

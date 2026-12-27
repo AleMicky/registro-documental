@@ -1,8 +1,4 @@
 import type { CatTipoDocumental } from "@/modules/catalogos";
-import {
-  DOCUMENTO_CONFIDENCIALIDAD_LABELS,
-  DOCUMENTO_CONFIDENCIALIDADES,
-} from "@/modules/documentos/constants";
 import type {
   BulkColumnDef,
   BulkRowErrorsMap,
@@ -14,11 +10,13 @@ import type {
 
 export function validateBulkRows({
   rows,
+  niveles,
 }: {
   rows: BulkRowItem[];
+  niveles: { value: string }[];
 }): BulkRowErrorsMap {
   const errorsMap: BulkRowErrorsMap = {};
-  const validConfids = new Set<string>(DOCUMENTO_CONFIDENCIALIDADES);
+  const validConfids = new Set(niveles.map((n) => n.value));
 
   for (const row of rows) {
     if (row.status === "success") continue;
@@ -36,7 +34,9 @@ export function validateBulkRows({
       rowErrors.descripcion = "Máximo 2000 caracteres.";
     }
 
-    if (row.confidencialidad && !validConfids.has(row.confidencialidad)) {
+    if (validConfids.size > 0 &&
+      row.confidencialidad &&
+      !validConfids.has(row.confidencialidad)) {
       rowErrors.confidencialidad = "Confidencialidad inválida.";
     }
 
@@ -92,10 +92,12 @@ export function coercePastedCellValue({
   raw,
   col,
   tipos,
+  niveles,
 }: {
   raw: string;
   col: BulkColumnDef;
   tipos: CatTipoDocumental[];
+  niveles: { value: string; label: string }[];
 }): unknown {
   const trimmed = raw.trim();
 
@@ -113,12 +115,12 @@ export function coercePastedCellValue({
   if (col.key === "confidencialidad") {
     if (!trimmed) return "";
     const norm = normalizeLookup(trimmed);
-    const match = DOCUMENTO_CONFIDENCIALIDADES.find(
-      (c) =>
-        normalizeLookup(c) === norm ||
-        normalizeLookup(DOCUMENTO_CONFIDENCIALIDAD_LABELS[c]) === norm,
+    const match = niveles.find(
+      (n) =>
+        normalizeLookup(n.value) === norm ||
+        normalizeLookup(n.label) === norm,
     );
-    return match ?? "";
+    return match?.value ?? "";
   }
 
   return trimmed;

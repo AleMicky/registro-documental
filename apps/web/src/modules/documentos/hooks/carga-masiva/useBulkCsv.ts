@@ -1,3 +1,4 @@
+import { useNivelesDocumento } from "@/modules/documentos/hooks/useNivelesDocumento";
 import { useCallback } from "react";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
@@ -30,6 +31,7 @@ function normalizeHeader(value: string): string {
 export function useBulkCsv({ grid, columns, tipos }: Params) {
   const { rows, setRows, pushUndoSnapshot } = grid;
 
+  const { opciones: niveles } = useNivelesDocumento();
   const handleExportCsv = useCallback(() => {
     if (rows.length === 0) return;
     const csv = exportBulkRowsToCsv({ rows, columns });
@@ -128,6 +130,7 @@ export function useBulkCsv({ grid, columns, tipos }: Params) {
                   raw: rawVal,
                   col,
                   tipos,
+                  niveles,
                 });
                 updatedRow = applyCellValueToRow(updatedRow, col, coerced);
               }
@@ -154,7 +157,7 @@ export function useBulkCsv({ grid, columns, tipos }: Params) {
         }
       })();
     },
-    [columns, pushUndoSnapshot, setRows, tipos],
+    [columns, pushUndoSnapshot, setRows, tipos, niveles],
   );
 
   return { handleExportCsv, handleImportCsvFile };

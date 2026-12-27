@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   createSharedLink,
   deleteSharedLink,
@@ -25,6 +30,8 @@ export function useBusquedaAftsQuery(
       params?.maxItems ?? 25,
     ),
     queryFn: () => searchRepoAfts(params!),
+    // Sin esto, cada página o filtro vacía la lista y parece una recarga.
+    placeholderData: keepPreviousData,
     enabled: Boolean(params?.query.trim()),
   });
 }

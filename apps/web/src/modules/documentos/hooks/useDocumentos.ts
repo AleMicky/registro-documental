@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { toast } from "@/lib/toast";
 import {
   createDocumento,
@@ -22,6 +27,8 @@ export function useDocumentosQuery(
   return useQuery({
     queryKey: documentosKeys.list(params),
     queryFn: () => listDocumentos(params),
+    // Sin esto, cada página o filtro vacía la lista y parece una recarga.
+    placeholderData: keepPreviousData,
     enabled,
   });
 }

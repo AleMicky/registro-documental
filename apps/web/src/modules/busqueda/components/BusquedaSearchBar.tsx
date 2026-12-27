@@ -1,3 +1,4 @@
+import { useNivelesDocumento } from "@/modules/documentos/hooks/useNivelesDocumento";
 import { useEstadosDocumento } from "@/modules/documentos/hooks/useEstadosDocumento";
 import { Loader2, RotateCcw, Search, X } from "lucide-react";
 import { Controller, useWatch } from "react-hook-form";
@@ -12,10 +13,6 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useOpcionesDeTodosLosSitios } from "@/modules/catalogos/hooks/useCampoOpciones";
-import {
-  DOCUMENTO_CONFIDENCIALIDAD_LABELS,
-  DOCUMENTO_CONFIDENCIALIDADES,
-} from "@/modules/documentos";
 import { ALL_VALUE } from "@/modules/busqueda/constants/busqueda.constants";
 import { type BusquedaSearchBarProps } from "@/modules/busqueda/components/busqueda-search-bar/BusquedaSearchBarProps";
 
@@ -29,6 +26,7 @@ export function BusquedaSearchBar({
   onReset,
 }: BusquedaSearchBarProps) {
   const { opciones: estados } = useEstadosDocumento();
+  const { opciones: niveles } = useNivelesDocumento();
   const currentQuery = useWatch({ control: form.control, name: "q" }) ?? "";
   const especialidades = useOpcionesDeTodosLosSitios("especialidadCodigo");
   const etapas = useOpcionesDeTodosLosSitios("etapaCodigo");
@@ -139,9 +137,9 @@ export function BusquedaSearchBar({
                   <SelectItem value={ALL_VALUE} className="text-xs">
                     Confidencialidad: Todas
                   </SelectItem>
-                  {DOCUMENTO_CONFIDENCIALIDADES.map((c) => (
-                    <SelectItem key={c} value={c} className="text-xs">
-                      {DOCUMENTO_CONFIDENCIALIDAD_LABELS[c]}
+                  {niveles.map((c) => (
+                    <SelectItem key={c.value} value={c.value} className="text-xs">
+                      {c.label}
                     </SelectItem>
                   ))}
                 </SelectContent>

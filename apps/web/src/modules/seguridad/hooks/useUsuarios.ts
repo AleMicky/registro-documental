@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   clearRequireUsuarioTwoFactor,
   createUsuario,
@@ -24,6 +29,8 @@ export function useUsuariosQuery(params: ListUsuariosParams, enabled = true) {
   return useQuery({
     queryKey: [...SEGURIDAD_KEYS.usuarios, params],
     queryFn: () => listUsuarios(params),
+    // Sin esto, cada página o filtro vacía la lista y parece una recarga.
+    placeholderData: keepPreviousData,
     enabled,
   });
 }

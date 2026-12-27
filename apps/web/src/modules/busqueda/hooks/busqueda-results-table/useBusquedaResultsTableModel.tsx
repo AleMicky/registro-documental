@@ -1,3 +1,4 @@
+import { ConfidencialidadBadge } from "@/modules/documentos/components/ConfidencialidadBadge";
 import { EstadoDocumentoBadge } from "@/modules/documentos/components/EstadoDocumentoBadge";
 import {
   Download,
@@ -17,8 +18,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatBytes } from "@/lib/format";
 import {
-  DOCUMENTO_CONFIDENCIALIDAD_LABELS,
-  DOCUMENTO_CONFIDENCIALIDAD_VARIANTS,
   type SearchDocumentItem,
 } from "@/modules/documentos";
 import { type BusquedaResultsTableProps } from "@/modules/busqueda/components/busqueda-results-table/BusquedaResultsTableProps";
@@ -134,14 +133,7 @@ export function useBusquedaResultsTableModel({
                 </Badge>
               )}
               {doc.confidencialidad && (
-                <Badge
-                  variant={
-                    DOCUMENTO_CONFIDENCIALIDAD_VARIANTS[doc.confidencialidad]
-                  }
-                  className="h-5 px-1.5 text-[11px]"
-                >
-                  {DOCUMENTO_CONFIDENCIALIDAD_LABELS[doc.confidencialidad]}
-                </Badge>
+                <ConfidencialidadBadge nivel={doc.confidencialidad} className="h-5 px-1.5 text-[11px]" />
               )}
             </div>
           ) : (

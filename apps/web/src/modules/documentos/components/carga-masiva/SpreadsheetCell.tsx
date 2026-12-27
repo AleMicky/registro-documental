@@ -1,9 +1,6 @@
+import { useNivelesDocumento } from "@/modules/documentos/hooks/useNivelesDocumento";
 import type { CatTipoDocumental } from "@/modules/catalogos";
 import { cn } from "@/lib/utils";
-import {
-  DOCUMENTO_CONFIDENCIALIDAD_LABELS,
-  DOCUMENTO_CONFIDENCIALIDADES,
-} from "../../constants";
 import type { BulkColumnDef, BulkRowItem } from "../../types";
 import { getCellDisplayValue } from "../../utils/carga-masiva.utils";
 
@@ -55,6 +52,7 @@ export function SpreadsheetCell({
   onFillDown,
   onPasteGrid,
 }: SpreadsheetCellProps) {
+  const { opciones: niveles } = useNivelesDocumento();
   const isDisabled = locked || !applicable;
   const displayValue = getCellDisplayValue(row, col);
 
@@ -157,9 +155,9 @@ export function SpreadsheetCell({
           className={cn(baseInputClass, "cursor-pointer pr-1")}
         >
           <option value="">Sin definir</option>
-          {DOCUMENTO_CONFIDENCIALIDADES.map((c) => (
-            <option key={c} value={c}>
-              {DOCUMENTO_CONFIDENCIALIDAD_LABELS[c]}
+          {niveles.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
             </option>
           ))}
         </select>

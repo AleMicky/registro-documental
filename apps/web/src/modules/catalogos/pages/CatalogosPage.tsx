@@ -1,8 +1,10 @@
+import { NivelesConfidencialidadTab } from "../components/NivelesConfidencialidadTab";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   FileType,
   FolderKanban,
   HardDrive,
+  Lock,
   RefreshCw,
   Settings2,
   ShieldAlert,
@@ -24,10 +26,16 @@ import { PlantillasTab } from "../components/PlantillasTab";
 import { TiposDocumentalesTab } from "../components/TiposDocumentalesTab";
 import { usePlantillasQuery } from "../hooks/usePlantillas";
 
-type CatalogoTabValue = "tipos" | "formatos" | "parametros" | "plantillas";
+type CatalogoTabValue =
+  | "tipos"
+  | "confidencialidad"
+  | "formatos"
+  | "parametros"
+  | "plantillas";
 
 const VALID_TABS: readonly CatalogoTabValue[] = [
   "tipos",
+  "confidencialidad",
   "formatos",
   "parametros",
   "plantillas",
@@ -156,6 +164,14 @@ export function CatalogosPage() {
                 <span>Tipos documentales</span>
               </TabsTrigger>
 
+              <TabsTrigger
+                value="confidencialidad"
+                className="gap-1.5 px-3 text-xs"
+              >
+                <Lock className="size-3.5" />
+                <span>Confidencialidad</span>
+              </TabsTrigger>
+
               <TabsTrigger value="formatos" className="gap-1.5 px-3 text-xs">
                 <HardDrive className="size-3.5" />
                 <span>Formatos</span>
@@ -180,6 +196,10 @@ export function CatalogosPage() {
 
           <TabsContent value="tipos" className="mt-0 min-w-0">
             <TiposDocumentalesTab />
+          </TabsContent>
+
+          <TabsContent value="confidencialidad" className="mt-0 min-w-0">
+            <NivelesConfidencialidadTab />
           </TabsContent>
 
           <TabsContent value="formatos" className="mt-0 min-w-0">

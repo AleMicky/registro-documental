@@ -113,6 +113,11 @@
 }
 
 @layer base {
+  /* Reserva el sitio de la barra: sin esto el contenido salta al aparecer. */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   * {
     @apply border-border outline-ring/50;
   }
@@ -148,4 +153,9 @@
 
 [data-slot="dialog-footer"] [data-slot="button"] {
   height: 2.25rem;
+}
+
+/* Con el sitio ya reservado, los diálogos no deben compensar la barra otra vez. */
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
 }

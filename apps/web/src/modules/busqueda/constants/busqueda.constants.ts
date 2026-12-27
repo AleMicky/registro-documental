@@ -2,8 +2,6 @@ import type { CatTipoDocumental } from "@/modules/catalogos";
 import {
   type BuscarDocumentosFormValues,
   type BuscarDocumentosParams,
-  DOCUMENTO_CONFIDENCIALIDAD_LABELS,
-  type DocumentoConfidencialidad,
 } from "@/modules/documentos";
 import type { Expediente } from "@/modules/expedientes";
 
@@ -59,6 +57,7 @@ export function buildActiveFilterChips(
   catalogTipos: CatTipoDocumental[],
   expedientes: Expediente[],
   etiquetaEstado: (codigo: string) => string,
+  etiquetaNivel: (codigo: string) => string,
 ): ActiveFilterChip[] {
   const chips: ActiveFilterChip[] = [];
 
@@ -101,10 +100,7 @@ export function buildActiveFilterChips(
       kind: "field",
       key: "confidencialidad",
       label: "Confidencialidad",
-      value:
-        DOCUMENTO_CONFIDENCIALIDAD_LABELS[
-          params.confidencialidad as DocumentoConfidencialidad
-        ] ?? params.confidencialidad,
+      value: etiquetaNivel(params.confidencialidad),
     });
   }
   if (params.estado) {

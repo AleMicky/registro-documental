@@ -1,3 +1,4 @@
+import { useNivelesDocumento } from "@/modules/documentos/hooks/useNivelesDocumento";
 import { useEstadosDocumento } from "@/modules/documentos/hooks/useEstadosDocumento";
 import { CheckCircle2, Circle, Layers, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -11,17 +12,14 @@ import {
 } from "@/modules/catalogos";
 import type { Expediente } from "@/modules/expedientes";
 import {
-  DOCUMENTO_CONFIDENCIALIDAD_LABELS,
 } from "../../constants";
 import type {
   Documento,
-  DocumentoConfidencialidad,
   DocumentoEstado,
   SelectedSpaceFolder,
 } from "../../types";
 import {
   type ChecklistItem,
-  CONFIDENCIALIDAD_STYLES,
   focusElementById,
   type FormPageMeta,
   NONE_VALUE,
@@ -59,6 +57,7 @@ export function DocumentoFormSummary({
   onBack,
 }: DocumentoFormSummaryProps) {
   const { etiqueta } = useEstadosDocumento();
+  const { etiqueta: etiquetaNivel } = useNivelesDocumento();
   const completedChecks = checklist.filter((i) => i.done).length;
   const allChecksDone = completedChecks === checklist.length;
   const SubmitIcon = meta.submitIcon;
@@ -153,28 +152,8 @@ export function DocumentoFormSummary({
               <dd>
                 {watchedConfidencialidad &&
                 watchedConfidencialidad !== NONE_VALUE ? (
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      "h-5 gap-1 px-1.5 text-[11px]",
-                      CONFIDENCIALIDAD_STYLES[
-                        watchedConfidencialidad as DocumentoConfidencialidad
-                      ]?.active,
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "size-1.5 rounded-full",
-                        CONFIDENCIALIDAD_STYLES[
-                          watchedConfidencialidad as DocumentoConfidencialidad
-                        ]?.dot,
-                      )}
-                    />
-                    {
-                      DOCUMENTO_CONFIDENCIALIDAD_LABELS[
-                        watchedConfidencialidad as DocumentoConfidencialidad
-                      ]
-                    }
+                  <Badge variant="outline" className="h-5 px-1.5 text-[11px]">
+                    {etiquetaNivel(watchedConfidencialidad)}
                   </Badge>
                 ) : (
                   <span className="text-[11px] text-muted-foreground">—</span>

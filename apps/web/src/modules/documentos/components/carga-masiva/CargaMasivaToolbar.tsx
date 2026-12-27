@@ -1,3 +1,4 @@
+import { useNivelesDocumento } from "@/modules/documentos/hooks/useNivelesDocumento";
 import { Check, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,12 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  DOCUMENTO_CONFIDENCIALIDAD_LABELS,
-  DOCUMENTO_CONFIDENCIALIDADES,
-} from "@/modules/documentos/constants";
 import type {
-  DocumentoConfidencialidad,
   SelectedSpaceFolder,
 } from "@/modules/documentos/types";
 import { MisEspaciosTree } from "@/modules/documentos/components/MisEspaciosTree";
@@ -52,6 +48,7 @@ export function CargaMasivaToolbar({
   onImportCsvFile,
   onUndo,
 }: CargaMasivaToolbarProps) {
+  const { opciones: niveles } = useNivelesDocumento();
   const [folderPickerOpen, setFolderPickerOpen] = useState(false);
   const [draftFolder, setDraftFolder] = useState<SelectedSpaceFolder | null>(
     selectedFolder,
@@ -123,7 +120,7 @@ export function CargaMasivaToolbar({
                     confidencialidad:
                       val === NONE_VALUE
                         ? ""
-                        : (val as DocumentoConfidencialidad),
+                        : val,
                   })
                 }
               >
@@ -132,9 +129,9 @@ export function CargaMasivaToolbar({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={NONE_VALUE}>Sin definir</SelectItem>
-                  {DOCUMENTO_CONFIDENCIALIDADES.map((item) => (
-                    <SelectItem key={item} value={item}>
-                      {DOCUMENTO_CONFIDENCIALIDAD_LABELS[item]}
+                  {niveles.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
                     </SelectItem>
                   ))}
                 </SelectContent>

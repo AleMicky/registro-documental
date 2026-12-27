@@ -3,14 +3,8 @@ import type { Expediente } from "@/modules/expedientes";
 /** Código de cat_estados_documentales. */
 export type DocumentoEstado = string;
 
-export type DocumentoConfidencialidad =
-  | "PUBLICA"
-  | "INTERNA"
-  | "CONFIDENCIAL"
-  | "RESERVADA"
-  | "PUBLICO"
-  | "INTERNO"
-  | "RESTRINGIDO";
+/** Código de cat_niveles_confidencialidad. */
+export type DocumentoConfidencialidad = string;
 
 export interface Documento {
   id: string;

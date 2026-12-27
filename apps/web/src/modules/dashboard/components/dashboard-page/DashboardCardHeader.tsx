@@ -1,3 +1,4 @@
+import { useNivelesDocumento } from "@/modules/documentos/hooks/useNivelesDocumento";
 import { EstadoDocumentoBadge } from "@/modules/documentos/components/EstadoDocumentoBadge";
 import type { DashboardResumenResponse } from "@/modules/dashboard/services/dashboard.service";
 import type { DashboardCountItem } from "@/modules/dashboard/services/dashboard.service";
@@ -13,10 +14,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/format";
-import {
-  DOCUMENTO_CONFIDENCIALIDAD_LABELS,
-  type DocumentoConfidencialidad,
-} from "@/modules/documentos";
 import { BAR_COLORS } from "@/modules/dashboard/components/dashboard-page/BAR_COLORS";
 
 interface DashboardCardHeaderProps {
@@ -36,6 +33,7 @@ export function DashboardCardHeader({
   totalTipos,
   canManageSecurity,
 }: DashboardCardHeaderProps) {
+  const { etiqueta: etiquetaNivel } = useNivelesDocumento();
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card className="border-border/80">
@@ -123,11 +121,9 @@ export function DashboardCardHeader({
                         ? Math.round((item.count / totalConfidencialidad) * 100)
                         : 0;
                     const label =
-                      item.key in DOCUMENTO_CONFIDENCIALIDAD_LABELS
-                        ? DOCUMENTO_CONFIDENCIALIDAD_LABELS[
-                            item.key as DocumentoConfidencialidad
-                          ]
-                        : "Sin clasificar";
+                      item.key === "SIN_CLASIFICAR"
+                        ? "Sin clasificar"
+                        : etiquetaNivel(item.key);
 
                     return (
                       <div key={item.key} className="space-y-1">
