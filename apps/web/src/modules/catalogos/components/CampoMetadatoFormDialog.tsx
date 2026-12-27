@@ -21,8 +21,8 @@ import {
 import { getApiErrorMessage } from "@/lib/api";
 import {
   CATALOGO_FUENTE_OPTIONS,
-  TIPOS_CONTROL_OPTIONS,
 } from "@/modules/catalogos/schemas/campos-documento.schema";
+import { TipoDatoPicker } from "@/modules/catalogos/components/campo-metadato-form-dialog/TipoDatoPicker";
 import { CampoDatosTecnicos } from "@/modules/catalogos/components/campo-metadato-form-dialog/CampoDatosTecnicos";
 import { CampoSeccionField } from "@/modules/catalogos/components/campo-metadato-form-dialog/CampoSeccionField";
 import { CAMPO_GRUPOS } from "@/modules/catalogos/components/campo-metadato-form-dialog/campoDatosBase";
@@ -67,14 +67,14 @@ export function CampoMetadatoFormDialog({
         if (!next && !mutation.isPending) onClose();
       }}
     >
-      <DialogContent className="max-h-[90vh] w-[95vw] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[92dvh] w-[95vw] gap-3 overflow-x-hidden overflow-y-auto p-4 sm:max-w-2xl sm:p-5">
         <DialogHeader>
           <DialogTitle>
             {isEdit ? "Editar campo de metadatos" : "Nuevo campo de metadatos"}
           </DialogTitle>
           <DialogDescription>
             {isEdit
-              ? "Los cambios se aplican en todos los sitios y carpetas que usan este campo. El tipo de dato no se puede cambiar."
+              ? `Los cambios se aplican en ${sitio ? "las carpetas de este sitio" : "todos los sitios y carpetas"} que usan este campo. El tipo de dato no se puede cambiar.`
               : siteId
                 ? "El campo será solo de este sitio. Escribe el nombre y elige el tipo de dato."
                 : "Escribe el nombre y elige qué tipo de dato guarda. Lo demás se completa solo."}
@@ -83,46 +83,56 @@ export function CampoMetadatoFormDialog({
 
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="space-y-3"
+          className="min-w-0 space-y-3"
           noValidate
         >
           {mutation.isError && (
             <ErrorAlert message={getApiErrorMessage(mutation.error)} />
           )}
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField
-              label="Nombre del campo"
-              htmlFor="dlg-campo-etiqueta"
-              required
-              error={form.formState.errors.etiqueta?.message}
-            >
-              <Input
-                id="dlg-campo-etiqueta"
-                className="h-8.5 text-xs"
-                placeholder="Ej. Prioridad"
-                disabled={mutation.isPending}
-                {...form.register("etiqueta", {
-                  onChange: (e) => handleEtiquetaChange(e.target.value),
-                })}
-              />
-            </FormField>
+          <FormField
+            label="Nombre del campo"
+            htmlFor="dlg-campo-etiqueta"
+            required
+            error={form.formState.errors.etiqueta?.message}
+          >
+            <Input
+              id="dlg-campo-etiqueta"
+              className="h-8 text-xs"
+              placeholder="Ej. Número de contrato"
+              autoFocus
+              disabled={mutation.isPending}
+              {...form.register("etiqueta", {
+                onChange: (e) => handleEtiquetaChange(e.target.value),
+              })}
+            />
+          </FormField>
 
-            <FormField label="Tipo de dato" required>
+          <TipoDatoPicker
+            field={form.register("tipoControl")}
+            disabled={mutation.isPending || isEdit}
+          />
+
+          {tipoControl === "SELECT_CATALOGO" && (
+            <FormField
+              label="Catálogo del sistema"
+              required
+              error={form.formState.errors.catalogoFuente?.message}
+            >
               <Controller
                 control={form.control}
-                name="tipoControl"
+                name="catalogoFuente"
                 render={({ field }) => (
                   <Select
                     value={field.value}
                     onValueChange={field.onChange}
-                    disabled={mutation.isPending || isEdit}
+                    disabled={mutation.isPending}
                   >
-                    <SelectTrigger className="h-8.5 text-xs">
-                      <SelectValue />
+                    <SelectTrigger className="h-8.5 w-full text-xs">
+                      <SelectValue placeholder="Selecciona un catálogo" />
                     </SelectTrigger>
                     <SelectContent>
-                      {TIPOS_CONTROL_OPTIONS.map((opt) => (
+                      {CATALOGO_FUENTE_OPTIONS.map((opt) => (
                         <SelectItem key={opt.value} value={opt.value}>
                           {opt.label}
                         </SelectItem>
@@ -132,7 +142,16 @@ export function CampoMetadatoFormDialog({
                 )}
               />
             </FormField>
+          )}
 
+          {tipoControl.startsWith("SELECCION") && (
+            <p className="text-[11px] text-muted-foreground">
+              Las opciones se administran con el botón Valores de la tabla de
+              campos, después de crear el campo.
+            </p>
+          )}
+
+          <div className="min-w-0 space-y-3 border-t border-border/70 pt-3">
             {!isEdit && !lockAmbito && (
               <FormField label="Se usa en">
                 <Controller
@@ -227,45 +246,7 @@ export function CampoMetadatoFormDialog({
             onClaveChange={fillTechnical}
           />
 
-          {tipoControl === "SELECT_CATALOGO" && (
-            <FormField
-              label="Catálogo del sistema"
-              required
-              error={form.formState.errors.catalogoFuente?.message}
-            >
-              <Controller
-                control={form.control}
-                name="catalogoFuente"
-                render={({ field }) => (
-                  <Select
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    disabled={mutation.isPending}
-                  >
-                    <SelectTrigger className="h-8.5 text-xs">
-                      <SelectValue placeholder="Selecciona un catálogo" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CATALOGO_FUENTE_OPTIONS.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </FormField>
-          )}
-
-          {tipoControl.startsWith("SELECCION") && (
-            <p className="text-[11px] text-muted-foreground">
-              Las opciones se administran con el botón Valores de la tabla de
-              campos, después de crear el campo.
-            </p>
-          )}
-
-          <DialogFooter>
+          <DialogFooter className="border-t border-border/70 pt-3">
             <Button
               type="button"
               variant="outline"

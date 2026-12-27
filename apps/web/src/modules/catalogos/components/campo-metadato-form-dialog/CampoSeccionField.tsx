@@ -6,15 +6,9 @@ import { z } from "zod";
 import { ActionIconButton, FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 import {
   etiquetaSeccion,
   SIN_SECCION,
@@ -27,6 +21,9 @@ import {
 const schema = z.object({
   nombre: z.string().trim().min(1, "Escriba un nombre").max(40),
 });
+
+const CHIP =
+  "inline-flex min-h-7 max-w-full items-center gap-1 rounded-full border px-3 py-1 text-xs break-words transition-colors disabled:opacity-60";
 
 interface CampoSeccionFieldProps {
   siteId: string;
@@ -144,48 +141,71 @@ export function CampoSeccionField({
             />
           </div>
         ) : (
-          <div className="flex items-center gap-1">
-            <div className="min-w-0 flex-1">
-              <Select
-                value={value}
-                onValueChange={(next) => {
-                  setModo(null);
-                  onChange(next);
-                }}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { id: SIN_SECCION, nombre: SIN_SECCION },
+              ...secciones,
+            ].map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={s.nombre === value}
                 disabled={bloqueado}
+                onClick={() => {
+                  setModo(null);
+                  onChange(s.nombre);
+                }}
+                className={cn(
+                  CHIP,
+                  s.nombre === value
+                    ? "border-primary bg-primary/10 font-medium text-primary"
+                    : "border-border/80 hover:bg-muted/60",
+                )}
               >
-                <SelectTrigger className="h-8.5 w-full text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={SIN_SECCION}>Sin sección</SelectItem>
-                  {secciones.map((s) => (
-                    <SelectItem key={s.id} value={s.nombre}>
-                      {etiquetaSeccion(s.nombre)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <ActionIconButton
-              label="Crear sección"
-              icon={<Plus className="size-3.5" />}
+                {s.nombre === SIN_SECCION
+                  ? "Sin sección"
+                  : etiquetaSeccion(s.nombre)}
+              </button>
+            ))}
+            <button
+              type="button"
               disabled={bloqueado}
               onClick={() => abrir("crear")}
-            />
-            <ActionIconButton
-              label="Editar sección"
-              icon={<Pencil className="size-3.5" />}
-              disabled={bloqueado || !actual}
+              className={cn(
+                CHIP,
+                "border-dashed border-border text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Plus className="size-3 shrink-0" />
+              Nueva sección
+            </button>
+          </div>
+        )}
+
+        {modo === null && actual && (
+          <div className="flex flex-wrap items-center gap-1">
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-7 gap-1 px-2 text-[11px] text-muted-foreground"
+              disabled={bloqueado}
               onClick={() => abrir("editar")}
-            />
-            <ActionIconButton
-              label="Eliminar sección"
-              icon={<Trash2 className="size-3.5" />}
-              destructive
-              disabled={bloqueado || !actual}
+            >
+              <Pencil className="size-3" />
+              Renombrar
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-7 gap-1 px-2 text-[11px] text-muted-foreground hover:text-destructive"
+              disabled={bloqueado}
               onClick={() => setModo("eliminar")}
-            />
+            >
+              <Trash2 className="size-3" />
+              Eliminar
+            </Button>
           </div>
         )}
 
