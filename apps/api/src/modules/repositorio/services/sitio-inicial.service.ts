@@ -4,7 +4,7 @@ import type { AlfrescoSite } from '../../../integrations/alfresco';
 import { EsquemaCodificacionService } from '../../catalogos/services/esquema-codificacion.service';
 import { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
 import { CarpetaMetadatosService } from './carpeta-metadatos.service';
-import { SitioConfigService } from './sitio-config.service';
+import { SitioFormatoCodigoService } from './sitio-formato-codigo.service';
 
 /** Deja un sitio recién creado listo para parametrizarlo desde cero. */
 @Injectable()
@@ -15,7 +15,7 @@ export class SitioInicialService {
     private readonly parametrosService: ParametrosRepositorioService,
     private readonly esquemaService: EsquemaCodificacionService,
     private readonly carpetaService: CarpetaMetadatosService,
-    private readonly sitioConfigService: SitioConfigService,
+    private readonly formatoCodigoService: SitioFormatoCodigoService,
   ) {}
 
   async inicializar(site: AlfrescoSite, actor: string): Promise<void> {
@@ -63,10 +63,6 @@ export class SitioInicialService {
     const esquema = esquemas.find((e) => e.codigo === codigo && e.activo);
     if (!esquema) return;
 
-    await this.sitioConfigService.upsertConfig(
-      site.id,
-      { esquemaCodificacionId: esquema.id },
-      user,
-    );
+    await this.formatoCodigoService.crearPropio(site.id, user, esquema.id);
   }
 }

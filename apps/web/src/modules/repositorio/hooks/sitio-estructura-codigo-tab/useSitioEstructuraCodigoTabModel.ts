@@ -9,7 +9,10 @@ import {
   useDeleteEsquemaCodificacionMutation,
   useEsquemasCodificacionQuery,
 } from "@/modules/catalogos";
-import { useUpsertSitioConfigMutation } from "@/modules/repositorio/hooks/useSitioConfig";
+import {
+  useCreateSitioFormatoCodigoMutation,
+  useUpsertSitioConfigMutation,
+} from "@/modules/repositorio/hooks/useSitioConfig";
 import {
   createSitioEsquemaSchema,
   type CreateSitioEsquemaValues,
@@ -25,6 +28,7 @@ export function useSitioEstructuraCodigoTabModel({
   const createMutation = useCreateEsquemaCodificacionMutation();
   const deleteMutation = useDeleteEsquemaCodificacionMutation();
   const upsertSitioMutation = useUpsertSitioConfigMutation();
+  const formatoMutation = useCreateSitioFormatoCodigoMutation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [deleting, setDeleting] = useState<CatEsquemaCodificacionItem | null>(
@@ -32,9 +36,14 @@ export function useSitioEstructuraCodigoTabModel({
   );
   const [actionError, setActionError] = useState<string | null>(null);
   const esquemas = useMemo(
-    () => esquemasQuery.data ?? [],
-    [esquemasQuery.data],
+    () => (esquemasQuery.data ?? []).filter((e) => e.siteId === siteId),
+    [esquemasQuery.data, siteId],
   );
+  // Formato compartido que el sitio aún usa; no se edita desde aquí.
+  const esquemaCompartido =
+    (esquemasQuery.data ?? []).find(
+      (e) => e.id === detalle.esquemaEfectivoId && e.siteId !== siteId,
+    ) ?? null;
   const selectedEsquema =
     esquemas.find((e) => e.id === selectedId) ??
     esquemas.find((e) => e.id === detalle.esquemaEfectivoId) ??
@@ -66,18 +75,15 @@ export function useSitioEstructuraCodigoTabModel({
       },
     );
   };
-  const handleInheritGlobal = () => {
+  const handleCreateOwn = () => {
     setActionError(null);
-    upsertSitioMutation.mutate(
-      { siteId, payload: { esquemaCodificacionId: null } },
-      {
-        onSuccess: () => {
-          setSelectedId(null);
-          toast.success("El sitio vuelve a usar la estructura global");
-        },
-        onError: (err) => setActionError(getApiErrorMessage(err)),
+    formatoMutation.mutate(siteId, {
+      onSuccess: (created) => {
+        setSelectedId(created.id);
+        toast.success("Formato propio del sitio creado", created.nombre);
       },
-    );
+      onError: (err) => setActionError(getApiErrorMessage(err)),
+    });
   };
   const onCreateSubmit = createForm.handleSubmit((values) => {
     setActionError(null);
@@ -166,7 +172,9 @@ export function useSitioEstructuraCodigoTabModel({
     selectedEsquema,
     createForm,
     handleAssignToSite,
-    handleInheritGlobal,
+    handleCreateOwn,
+    esquemaCompartido,
+    formatoMutation,
     onCreateSubmit,
   };
 }

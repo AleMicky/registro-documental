@@ -1,6 +1,5 @@
 import { CheckCircle2, FileCode2, Loader2, Plus, Trash2 } from "lucide-react";
 import { ConfirmDialog, ErrorAlert, FormField } from "@/components/common";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -43,7 +42,9 @@ export function SitioEstructuraCodigoTab({
     selectedEsquema,
     createForm,
     handleAssignToSite,
-    handleInheritGlobal,
+    handleCreateOwn,
+    esquemaCompartido,
+    formatoMutation,
     onCreateSubmit,
   } = m0;
 
@@ -62,7 +63,7 @@ export function SitioEstructuraCodigoTab({
         <Card className="min-w-0 gap-0 overflow-hidden border-border/80 py-0">
           <div className="flex items-center justify-between gap-2 border-b border-border/70 px-3.5 py-2.5">
             <h3 className="truncate text-xs font-semibold text-foreground">
-              Estructuras disponibles
+              Formatos de este sitio
             </h3>
             <Button
               type="button"
@@ -75,22 +76,14 @@ export function SitioEstructuraCodigoTab({
             </Button>
           </div>
           <CardContent className="space-y-1.5 p-2.5">
-            {detalle.config?.esquemaCodificacionId && (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="h-7 w-full text-xs"
-                disabled={upsertSitioMutation.isPending}
-                onClick={handleInheritGlobal}
-              >
-                Usar la estructura global
-              </Button>
+            {esquemas.length === 0 && (
+              <p className="p-1 text-xs text-muted-foreground">
+                Este sitio aún no tiene un formato propio.
+              </p>
             )}
             {esquemas.map((esq) => {
               const isSelected = selectedEsquema?.id === esq.id;
               const isAssigned = detalle.esquemaEfectivoId === esq.id;
-              const isSiteOwned = esq.siteId === siteId;
 
               return (
                 <div
@@ -111,12 +104,6 @@ export function SitioEstructuraCodigoTab({
                       <span className="truncate text-xs font-semibold text-foreground">
                         {esq.nombre}
                       </span>
-                      <Badge
-                        variant={isSiteOwned ? "default" : "secondary"}
-                        className="h-4.5 shrink-0 px-1.5 text-[11px]"
-                      >
-                        {isSiteOwned ? "Sitio" : "Global"}
-                      </Badge>
                     </div>
                     <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
                       {esq.codigo}
@@ -142,7 +129,7 @@ export function SitioEstructuraCodigoTab({
                       </Button>
                     )}
 
-                    {isSiteOwned && !esq.esPredeterminado && (
+                    {!isAssigned && !esq.esPredeterminado && (
                       <Button
                         type="button"
                         size="icon"
@@ -161,7 +148,31 @@ export function SitioEstructuraCodigoTab({
         </Card>
 
         <div className="min-w-0">
-          {selectedEsquema ? (
+          {esquemaCompartido && esquemas.length === 0 ? (
+            <Card className="border-border/80 py-0">
+              <CardContent className="flex flex-col items-center gap-2 p-8 text-center">
+                <FileCode2 className="size-6 text-muted-foreground" />
+                <p className="max-w-md text-xs text-muted-foreground">
+                  {siteTitle} usa el formato compartido "
+                  {esquemaCompartido.nombre}". Crea una copia propia para
+                  cambiarlo sin afectar a otros sitios; la numeración continúa
+                  donde está.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  className="h-8 text-xs"
+                  disabled={formatoMutation.isPending}
+                  onClick={handleCreateOwn}
+                >
+                  {formatoMutation.isPending && (
+                    <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                  )}
+                  Crear formato de este sitio
+                </Button>
+              </CardContent>
+            </Card>
+          ) : selectedEsquema ? (
             <SitioEsquemaEditorCard
               key={selectedEsquema.id}
               siteId={siteId}
@@ -172,7 +183,7 @@ export function SitioEstructuraCodigoTab({
               <CardContent className="flex flex-col items-center gap-2 p-8 text-center">
                 <FileCode2 className="size-6 text-muted-foreground" />
                 <p className="text-xs text-muted-foreground">
-                  Crea una estructura de código para este sitio.
+                  Crea un formato de código para este sitio.
                 </p>
               </CardContent>
             </Card>

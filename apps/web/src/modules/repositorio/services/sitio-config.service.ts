@@ -1,3 +1,4 @@
+import type { CatEsquemaCodificacionItem } from "@/modules/catalogos";
 import { api } from "@/lib/api";
 import type {
   SitioConfigDetalle,
@@ -37,6 +38,15 @@ export async function listSitioCorrelativos(
 ): Promise<SitioCorrelativoItem[]> {
   const { data } = await api.get<SitioCorrelativoItem[]>(
     `/repositorio/sitios/${encodeURIComponent(siteId)}/correlativos`,
+  );
+  return data;
+}
+
+export async function createSitioFormatoCodigo(
+  siteId: string,
+): Promise<CatEsquemaCodificacionItem> {
+  const { data } = await api.post<CatEsquemaCodificacionItem>(
+    `/repositorio/sitios/${encodeURIComponent(siteId)}/formato-codigo`,
   );
   return data;
 }

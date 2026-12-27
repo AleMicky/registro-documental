@@ -110,9 +110,12 @@ export function CarpetaDocumentosConfigForm({
                   value: "__default__",
                   label: "Usar el formato del sitio",
                 },
-                ...(esquemasQuery.data ?? []).map((esq) => ({
+                // Solo los del sitio, más el ya guardado en esta carpeta.
+                ...(esquemasQuery.data ?? [])
+                  .filter((e) => e.siteId === siteId || e.id === field.value)
+                  .map((esq) => ({
                   value: esq.id,
-                  label: esq.correlativoPorCarpeta
+                    label: esq.correlativoPorCarpeta
                     ? `${esq.nombre} · Correlativo por carpeta`
                     : esq.nombre,
                 })),

@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Post,
   Put,
   UseGuards,
 } from '@nestjs/common';
@@ -23,6 +24,8 @@ import {
 import { SeguridadAdminGuard } from '../../seguridad';
 import { UpsertSitioConfigDto } from '../dto/sitio-config.dto';
 import { SitioConfigService } from '../services/sitio-config.service';
+import type { CatEsquemaCodificacion } from '../../catalogos/entities/cat-esquema-codificacion.entity';
+import { SitioFormatoCodigoService } from '../services/sitio-formato-codigo.service';
 import type {
   SitioConfigDetalle,
   SitioConfigItem,
@@ -34,7 +37,10 @@ import type {
 @UseGuards(KeycloakJwtGuard, SeguridadAdminGuard)
 @Controller('repositorio/sitios/:siteId')
 export class SitioConfigController {
-  constructor(private readonly sitioConfigService: SitioConfigService) {}
+  constructor(
+    private readonly sitioConfigService: SitioConfigService,
+    private readonly formatoCodigoService: SitioFormatoCodigoService,
+  ) {}
 
   @Get('config')
   @ApiParam({ name: 'siteId', description: 'Identificador corto del sitio' })
@@ -72,6 +78,18 @@ export class SitioConfigController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<void> {
     return this.sitioConfigService.resetConfig(siteId, user);
+  }
+
+  @Post('formato-codigo')
+  @ApiParam({ name: 'siteId', description: 'Identificador corto del sitio' })
+  @ApiOperation({
+    summary: 'Crear el formato de código propio del sitio y activarlo',
+  })
+  crearFormatoCodigo(
+    @Param('siteId') siteId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CatEsquemaCodificacion> {
+    return this.formatoCodigoService.crearPropio(siteId, user);
   }
 
   @Get('correlativos')

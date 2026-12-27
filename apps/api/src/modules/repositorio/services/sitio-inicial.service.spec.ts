@@ -10,7 +10,7 @@ const site = {
 
 function crear(valores: Record<string, string>) {
   const carpeta = { upsertConfig: vi.fn() };
-  const sitio = { upsertConfig: vi.fn() };
+  const formato = { crearPropio: vi.fn() };
   const service = new SitioInicialService(
     { getValor: vi.fn((clave: string) => valores[clave] ?? '') } as never,
     {
@@ -19,14 +19,14 @@ function crear(valores: Record<string, string>) {
         .mockResolvedValue([{ id: 'esq-1', codigo: 'SIMPLE', activo: true }]),
     } as never,
     carpeta as never,
-    sitio as never,
+    formato as never,
   );
-  return { service, carpeta, sitio };
+  return { service, carpeta, formato };
 }
 
 describe('SitioInicialService', () => {
   it('asigna solo los campos y el formato de código parametrizados', async () => {
-    const { service, carpeta, sitio } = crear({
+    const { service, carpeta, formato } = crear({
       SITIO_CAMPOS_INICIALES: 'descripcion',
       SITIO_ESQUEMA_INICIAL: 'SIMPLE',
     });
@@ -42,19 +42,19 @@ describe('SitioInicialService', () => {
       },
       { sub: 'admin', username: 'admin' },
     );
-    expect(sitio.upsertConfig).toHaveBeenCalledWith(
+    expect(formato.crearPropio).toHaveBeenCalledWith(
       'nuevo',
-      { esquemaCodificacionId: 'esq-1' },
       { sub: 'admin', username: 'admin' },
+      'esq-1',
     );
   });
 
   it('no cambia nada si no hay parámetros', async () => {
-    const { service, carpeta, sitio } = crear({});
+    const { service, carpeta, formato } = crear({});
 
     await service.inicializar(site as never, 'admin');
 
     expect(carpeta.upsertConfig).not.toHaveBeenCalled();
-    expect(sitio.upsertConfig).not.toHaveBeenCalled();
+    expect(formato.crearPropio).not.toHaveBeenCalled();
   });
 });

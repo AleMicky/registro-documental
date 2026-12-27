@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { esquemaCodificacionKeys } from "@/modules/catalogos/hooks/useEsquemaCodificacion";
 import {
+  createSitioFormatoCodigo,
   getSitioConfig,
   listSitioCorrelativos,
   resetSitioConfig,
@@ -59,6 +61,29 @@ export function useResetSitioConfigMutation() {
       void queryClient.invalidateQueries({
         queryKey: repositorioKeys.sitioCorrelativos(siteId),
       });
+    },
+  });
+}
+
+export function useCreateSitioFormatoCodigoMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (siteId: string) => createSitioFormatoCodigo(siteId),
+    onSuccess: async (_data, siteId) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: esquemaCodificacionKeys.all,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: repositorioKeys.sitioConfig(siteId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: repositorioKeys.sitioCorrelativos(siteId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["documentos", "codificacion-preview-dinamico"],
+        }),
+      ]);
     },
   });
 }

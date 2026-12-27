@@ -34,6 +34,7 @@ import {
   PapeleraService,
   SistemaService,
   SitioConfigService,
+  SitioFormatoCodigoService,
   SitioInicialService,
   SitioLimpiezaService,
   SitiosService,
@@ -70,6 +71,7 @@ import {
   providers: [
     SitiosService,
     SitioInicialService,
+    SitioFormatoCodigoService,
     SitioLimpiezaService,
     SitioConfigService,
     NodosService,

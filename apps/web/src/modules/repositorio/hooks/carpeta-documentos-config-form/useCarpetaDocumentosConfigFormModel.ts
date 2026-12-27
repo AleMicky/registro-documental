@@ -19,6 +19,7 @@ import {
 } from "@/modules/repositorio/components/carpeta-documentos-config-card/CarpetaDocumentosConfigCard.shared";
 
 export function useCarpetaDocumentosConfigFormModel({
+  siteId,
   nodeId,
   folderName,
   campos,
@@ -29,7 +30,7 @@ export function useCarpetaDocumentosConfigFormModel({
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const upsertMutation = useUpsertCarpetaMetadatosConfigMutation();
   const deleteMutation = useDeleteCarpetaMetadatosConfigMutation();
-  const esquemasQuery = useEsquemasCodificacionQuery(true);
+  const esquemasQuery = useEsquemasCodificacionQuery(true, siteId);
   const source = config ?? effectiveConfig;
   const isInheritedOnly = !config && Boolean(effectiveConfig);
   const defaultVisibleKeys = campos
