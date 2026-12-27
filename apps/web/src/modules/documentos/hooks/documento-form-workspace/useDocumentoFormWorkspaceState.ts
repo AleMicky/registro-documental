@@ -49,9 +49,16 @@ export function useDocumentoFormWorkspaceState({
     createMutation.isPending ||
     updateMutation.isPending ||
     catalogarMutation.isPending;
+  // Los metadatos a pedir salen del sitio de la carpeta o del propio archivo.
+  const configNodeId =
+    targetFolder?.folderId ??
+    (isEdit
+      ? documento?.alfrescoNodeId
+      : (catalogItem?.alfrescoNodeId ?? catalogNodeId)) ??
+    null;
   const folderMetaQuery = useCarpetaMetadatosEfectivaQuery(
-    targetFolder?.folderId ?? null,
-    (isCreate || isCatalog) && Boolean(targetFolder?.folderId),
+    configNodeId,
+    Boolean(configNodeId),
   );
   const resolvedSiteId = useMemo(() => {
     const rawPath =
@@ -116,10 +123,10 @@ export function useDocumentoFormWorkspaceState({
   const watchedTitulo = useWatch({ control: form.control, name: "titulo" });
   useEffect(() => {
     const cfg = folderMetaQuery.data;
-    if (!cfg || appliedFolderConfigIdRef.current === cfg.id) return;
+    if (isEdit || !cfg || appliedFolderConfigIdRef.current === cfg.id) return;
     appliedFolderConfigIdRef.current = cfg.id;
     applyFolderDefaultsToForm(form, cfg);
-  }, [folderMetaQuery.data, form]);
+  }, [isEdit, folderMetaQuery.data, form]);
   const watchedCodigo = useWatch({ control: form.control, name: "codigo" });
   const watchedTipo = useWatch({
     control: form.control,

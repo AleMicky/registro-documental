@@ -13,7 +13,6 @@ export function CargaMasivaSpreadsheet({
   errorsMap,
   selectedIds,
   tipos,
-  expedientes,
   isUploading,
   onToggleSelectRow,
   onToggleSelectAllVisible,
@@ -29,7 +28,6 @@ export function CargaMasivaSpreadsheet({
     errorsMap,
     selectedIds,
     tipos,
-    expedientes,
     isUploading,
     onToggleSelectRow,
     onToggleSelectAllVisible,
@@ -45,7 +43,6 @@ export function CargaMasivaSpreadsheet({
     handleNavigate,
     handleActivate,
     handleFillDownShortcut,
-    openExpedientes,
     editableVisibleRows,
     allVisibleSelected,
     activeCol,
@@ -211,7 +208,6 @@ export function CargaMasivaSpreadsheet({
                     activeCell={activeCell}
                     rowErrors={rowErrors}
                     tipos={tipos}
-                    openExpedientes={openExpedientes}
                     registerInputRef={registerInputRef}
                     handleActivate={handleActivate}
                     onCellChange={onCellChange}

@@ -1,11 +1,6 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react";
 import { toast } from "@/lib/toast";
-import type {
-  BulkColumnDef,
-  BulkDefaults,
-  BulkDestinationMode,
-  BulkRowItem,
-} from "../../types";
+import type { BulkColumnDef, BulkDefaults, BulkRowItem } from "../../types";
 import {
   applyCellValueToRow,
   deriveTitleFromFileName,
@@ -17,8 +12,6 @@ interface Params {
   grid: BulkHistory;
   visibleRows: BulkRowItem[];
   defaults: BulkDefaults;
-  destinationMode: BulkDestinationMode;
-  commonExpedienteId: string;
   setBannerError: Dispatch<SetStateAction<string | null>>;
 }
 
@@ -26,8 +19,6 @@ export function useBulkRowActions({
   grid,
   visibleRows,
   defaults,
-  destinationMode,
-  commonExpedienteId,
   setBannerError,
 }: Params) {
   const { setRows, selectedIds, setSelectedIds, pushUndoSnapshot } = grid;
@@ -53,11 +44,8 @@ export function useBulkRowActions({
             id: nextBulkRowId(),
             file,
             titulo: deriveTitleFromFileName(file.name),
-            codigo: "",
             tipoDocumental: defaults.tipoDocumental,
             confidencialidad: defaults.confidencialidad,
-            expedienteId:
-              destinationMode === "per_row" ? commonExpedienteId : "",
             descripcion: "",
             status: "pending",
             errorMessage: null,
@@ -78,10 +66,8 @@ export function useBulkRowActions({
       });
     },
     [
-      commonExpedienteId,
       defaults.confidencialidad,
       defaults.tipoDocumental,
-      destinationMode,
       pushUndoSnapshot,
       setBannerError,
       setRows,
@@ -137,7 +123,8 @@ export function useBulkRowActions({
               ...row,
               tipoDocumental: nextTipo,
               confidencialidad: nextConfid,
-              status: row.status === "error" ? ("pending" as const) : row.status,
+              status:
+                row.status === "error" ? ("pending" as const) : row.status,
               errorMessage: row.status === "error" ? null : row.errorMessage,
             };
           }
@@ -161,14 +148,17 @@ export function useBulkRowActions({
     ],
   );
 
-  const handleToggleSelectRow = useCallback((rowId: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(rowId)) next.delete(rowId);
-      else next.add(rowId);
-      return next;
-    });
-  }, [setSelectedIds]);
+  const handleToggleSelectRow = useCallback(
+    (rowId: string) => {
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(rowId)) next.delete(rowId);
+        else next.add(rowId);
+        return next;
+      });
+    },
+    [setSelectedIds],
+  );
 
   const handleToggleSelectAllVisible = useCallback(
     (checked: boolean) => {

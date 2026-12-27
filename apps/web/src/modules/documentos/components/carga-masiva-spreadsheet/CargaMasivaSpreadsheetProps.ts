@@ -1,5 +1,4 @@
 import type { CatTipoDocumental } from "@/modules/catalogos";
-import type { Expediente } from "@/modules/expedientes";
 import type {
   BulkColumnDef,
   BulkRowErrorsMap,
@@ -12,7 +11,6 @@ export interface CargaMasivaSpreadsheetProps {
   errorsMap: BulkRowErrorsMap;
   selectedIds: Set<string>;
   tipos: CatTipoDocumental[];
-  expedientes: Expediente[];
   isUploading: boolean;
   onToggleSelectRow: (rowId: string) => void;
   onToggleSelectAllVisible: (checked: boolean) => void;

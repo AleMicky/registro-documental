@@ -1,5 +1,4 @@
 import type { CatTipoDocumental } from "@/modules/catalogos";
-import type { Expediente } from "@/modules/expedientes";
 import { cn } from "@/lib/utils";
 import {
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
@@ -18,7 +17,6 @@ interface SpreadsheetCellProps {
   isActive: boolean;
   error?: string;
   tipos: CatTipoDocumental[];
-  expedientes: Expediente[];
   registerInputRef: (
     rowIndex: number,
     colIndex: number,
@@ -50,7 +48,6 @@ export function SpreadsheetCell({
   isActive,
   error,
   tipos,
-  expedientes,
   registerInputRef,
   onActivate,
   onChange,
@@ -169,29 +166,7 @@ export function SpreadsheetCell({
       );
     }
 
-    if (col.key === "expedienteId") {
-      return (
-        <select
-          ref={(el) => registerInputRef(rowIndex, colIndex, el)}
-          value={row.expedienteId}
-          disabled={isDisabled}
-          onFocus={() => onActivate(rowIndex, colIndex)}
-          onKeyDown={handleKeyDown}
-          onPaste={handlePaste}
-          onChange={(e) => onChange(row.id, col, e.target.value)}
-          className={cn(baseInputClass, "cursor-pointer pr-1")}
-        >
-          <option value="">Sin expediente</option>
-          {expedientes.map((exp) => (
-            <option key={exp.id} value={exp.id}>
-              {exp.codigo} — {exp.titulo}
-            </option>
-          ))}
-        </select>
-      );
-    }
-
-    // Campos de texto estándar (titulo, codigo, descripcion)
+    // Campos de texto estándar (titulo, descripcion)
     return (
       <input
         ref={(el) => registerInputRef(rowIndex, colIndex, el)}
@@ -199,23 +174,17 @@ export function SpreadsheetCell({
         value={displayValue}
         disabled={isDisabled}
         placeholder={
-          col.key === "codigo"
-            ? "Opcional..."
-            : col.key === "titulo"
-              ? "Título del documento..."
-              : col.key === "descripcion"
-                ? "Opcional..."
-                : ""
+          col.key === "titulo"
+            ? "Título del documento..."
+            : col.key === "descripcion"
+              ? "Opcional..."
+              : ""
         }
         onFocus={() => onActivate(rowIndex, colIndex)}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}
         onChange={(e) => onChange(row.id, col, e.target.value)}
-        className={cn(
-          baseInputClass,
-          col.key === "codigo" && "font-mono text-[11px]",
-          col.key === "titulo" && "font-medium",
-        )}
+        className={cn(baseInputClass, col.key === "titulo" && "font-medium")}
       />
     );
   };
@@ -227,7 +196,9 @@ export function SpreadsheetCell({
         "relative border-r border-b border-border/70 p-0 align-middle transition-colors",
         col.widthClass,
         error && "bg-destructive/10 ring-1 ring-destructive/75 ring-inset",
-        !error && isActive && "bg-primary/[0.04] ring-2 ring-primary ring-inset",
+        !error &&
+          isActive &&
+          "bg-primary/[0.04] ring-2 ring-primary ring-inset",
         row.status === "success" && "bg-emerald-500/[0.04]",
       )}
     >

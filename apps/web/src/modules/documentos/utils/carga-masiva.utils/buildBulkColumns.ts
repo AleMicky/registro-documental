@@ -1,8 +1,4 @@
-import type {
-  BulkColumnDef,
-  BulkDestinationMode,
-  BulkRowItem,
-} from "@/modules/documentos/types";
+import type { BulkColumnDef, BulkRowItem } from "@/modules/documentos/types";
 
 export const BULK_SOFT_WARNING_THRESHOLD = 50;
 
@@ -19,12 +15,30 @@ export function deriveTitleFromFileName(fileName: string): string {
   return (cleaned || withoutExt || fileName).slice(0, 255);
 }
 
-export function buildBulkColumns({
-  destinationMode,
-}: {
-  destinationMode: BulkDestinationMode;
-}): BulkColumnDef[] {
-  const standard: BulkColumnDef[] = [
+const COLUMNAS_DE_METADATOS: BulkColumnDef[] = [
+  {
+    key: "tipoDocumental",
+    label: "Tipo documental",
+    widthClass: "min-w-[175px] w-[185px]",
+    kind: "select",
+  },
+  {
+    key: "confidencialidad",
+    label: "Confidencialidad",
+    widthClass: "min-w-[135px] w-[145px]",
+    kind: "select",
+  },
+  {
+    key: "descripcion",
+    label: "Descripción",
+    widthClass: "min-w-[200px] w-[220px]",
+    kind: "text",
+  },
+];
+
+/** Título siempre; el resto solo si el sitio lo tiene en sus metadatos. */
+export function buildBulkColumns(camposVisibles: string[]): BulkColumnDef[] {
+  return [
     {
       key: "titulo",
       label: "Título",
@@ -32,43 +46,8 @@ export function buildBulkColumns({
       widthClass: "min-w-[230px] w-[240px]",
       kind: "text",
     },
-    {
-      key: "codigo",
-      label: "Código",
-      widthClass: "min-w-[140px] w-[150px]",
-      kind: "text",
-    },
-    {
-      key: "tipoDocumental",
-      label: "Tipo documental",
-      widthClass: "min-w-[175px] w-[185px]",
-      kind: "select",
-    },
-    {
-      key: "confidencialidad",
-      label: "Confidencialidad",
-      widthClass: "min-w-[135px] w-[145px]",
-      kind: "select",
-    },
+    ...COLUMNAS_DE_METADATOS.filter((c) => camposVisibles.includes(c.key)),
   ];
-
-  if (destinationMode === "per_row") {
-    standard.push({
-      key: "expedienteId",
-      label: "Expediente",
-      widthClass: "min-w-[200px] w-[210px]",
-      kind: "select",
-    });
-  }
-
-  standard.push({
-    key: "descripcion",
-    label: "Descripción",
-    widthClass: "min-w-[200px] w-[220px]",
-    kind: "text",
-  });
-
-  return standard;
 }
 
 export function isColumnApplicableToRow(

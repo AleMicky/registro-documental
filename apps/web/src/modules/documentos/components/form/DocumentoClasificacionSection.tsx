@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import type { CatTipoDocumental } from "@/modules/catalogos";
-import type { Expediente } from "@/modules/expedientes";
 import {
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
   DOCUMENTO_CONFIDENCIALIDADES,
@@ -22,7 +21,6 @@ import {
   DOCUMENTO_ESTADOS,
 } from "../../constants";
 import type { DocumentoFichaFormValues } from "../../schemas";
-import type { SelectedSpaceFolder } from "../../types";
 import {
   CONFIDENCIALIDAD_STYLES,
   NONE_VALUE,
@@ -32,10 +30,10 @@ interface DocumentoClasificacionSectionProps {
   form: UseFormReturn<DocumentoFichaFormValues>;
   isEdit: boolean;
   isSubmitting: boolean;
-  targetFolder: SelectedSpaceFolder | null;
+  /** Claves que el sitio tiene en sus metadatos. */
+  camposVisibles: string[];
   catalogTipos: CatTipoDocumental[];
   selectedCatalogTipo: CatTipoDocumental | null;
-  expedientes: Expediente[];
   descripcionLength: number;
   /** Campos configurados en el motor, dentro de la misma tarjeta. */
   children?: ReactNode;
@@ -45,13 +43,13 @@ export function DocumentoClasificacionSection({
   form,
   isEdit,
   isSubmitting,
-  targetFolder,
+  camposVisibles,
   catalogTipos,
   selectedCatalogTipo,
-  expedientes,
   descripcionLength,
   children,
 }: DocumentoClasificacionSectionProps) {
+  const visible = new Set(camposVisibles);
   return (
     <Card className="gap-0 overflow-hidden border-border/80 py-0">
       <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 bg-muted/25 px-4 py-2.5">
@@ -103,50 +101,15 @@ export function DocumentoClasificacionSection({
         </div>
 
         {/* Tipo documental + Código / Estado */}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1">
-            <Label className="text-xs font-medium text-foreground">
-              Tipo documental
-            </Label>
-            <Controller
-              control={form.control}
-              name="tipoDocumental"
-              render={({ field }) => (
-                <Select
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  disabled={isSubmitting}
-                >
-                  <SelectTrigger className="h-8.5 w-full text-xs">
-                    <SelectValue placeholder="Seleccionar tipo" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE_VALUE}>Sin especificar</SelectItem>
-                    {catalogTipos.map((tipo) => (
-                      <SelectItem key={tipo.id} value={tipo.codigo}>
-                        {tipo.nombre}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-            {selectedCatalogTipo?.descripcion && (
-              <p className="truncate text-[11px] text-muted-foreground">
-                {selectedCatalogTipo.descripcion}
-              </p>
-            )}
-          </div>
-
-          {!isEdit ? (
+        <div className="grid gap-3 empty:hidden sm:grid-cols-2">
+          {visible.has("tipoDocumental") && (
             <div className="space-y-1">
               <Label className="text-xs font-medium text-foreground">
-                Proyecto / Expediente
-                {targetFolder ? " (para codificación)" : " (opcional)"}
+                Tipo documental
               </Label>
               <Controller
                 control={form.control}
-                name="expedienteId"
+                name="tipoDocumental"
                 render={({ field }) => (
                   <Select
                     value={field.value}
@@ -154,23 +117,30 @@ export function DocumentoClasificacionSection({
                     disabled={isSubmitting}
                   >
                     <SelectTrigger className="h-8.5 w-full text-xs">
-                      <SelectValue placeholder="Sin proyecto asignado" />
+                      <SelectValue placeholder="Seleccionar tipo" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value={NONE_VALUE}>
-                        Sin proyecto asignado
+                        Sin especificar
                       </SelectItem>
-                      {expedientes.map((exp) => (
-                        <SelectItem key={exp.id} value={exp.id}>
-                          {exp.codigo} — {exp.titulo}
+                      {catalogTipos.map((tipo) => (
+                        <SelectItem key={tipo.id} value={tipo.codigo}>
+                          {tipo.nombre}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 )}
               />
+              {selectedCatalogTipo?.descripcion && (
+                <p className="truncate text-[11px] text-muted-foreground">
+                  {selectedCatalogTipo.descripcion}
+                </p>
+              )}
             </div>
-          ) : (
+          )}
+
+          {isEdit && visible.has("estado") && (
             <div className="space-y-1">
               <Label className="text-xs font-medium text-foreground">
                 Estado documental
@@ -202,82 +172,86 @@ export function DocumentoClasificacionSection({
         </div>
 
         {/* Confidencialidad — selector visual compacto */}
-        <div className="space-y-1.5">
-          <Label className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-            <Shield className="size-3.5 text-muted-foreground" />
-            Nivel de confidencialidad
-          </Label>
-          <Controller
-            control={form.control}
-            name="confidencialidad"
-            render={({ field }) => (
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                {DOCUMENTO_CONFIDENCIALIDADES.map((nivel) => {
-                  const isSelected = field.value === nivel;
-                  const style = CONFIDENCIALIDAD_STYLES[nivel];
-                  return (
-                    <button
-                      key={nivel}
-                      type="button"
-                      disabled={isSubmitting}
-                      onClick={() => field.onChange(nivel)}
-                      className={cn(
-                        "flex h-8 items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-all",
-                        isSelected
-                          ? style.active
-                          : "border-border/80 bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground",
-                        isSubmitting && "cursor-not-allowed opacity-60",
-                      )}
-                    >
-                      <span
+        {visible.has("confidencialidad") && (
+          <div className="space-y-1.5">
+            <Label className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+              <Shield className="size-3.5 text-muted-foreground" />
+              Nivel de confidencialidad
+            </Label>
+            <Controller
+              control={form.control}
+              name="confidencialidad"
+              render={({ field }) => (
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                  {DOCUMENTO_CONFIDENCIALIDADES.map((nivel) => {
+                    const isSelected = field.value === nivel;
+                    const style = CONFIDENCIALIDAD_STYLES[nivel];
+                    return (
+                      <button
+                        key={nivel}
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => field.onChange(nivel)}
                         className={cn(
-                          "size-1.5 shrink-0 rounded-full",
-                          style.dot,
+                          "flex h-8 items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-all",
+                          isSelected
+                            ? style.active
+                            : "border-border/80 bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                          isSubmitting && "cursor-not-allowed opacity-60",
                         )}
-                      />
-                      <span className="truncate">
-                        {DOCUMENTO_CONFIDENCIALIDAD_LABELS[nivel]}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          />
-        </div>
+                      >
+                        <span
+                          className={cn(
+                            "size-1.5 shrink-0 rounded-full",
+                            style.dot,
+                          )}
+                        />
+                        <span className="truncate">
+                          {DOCUMENTO_CONFIDENCIALIDAD_LABELS[nivel]}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            />
+          </div>
+        )}
 
         {/* Descripción */}
-        <div className="space-y-1">
-          <div className="flex items-center justify-between">
-            <Label
-              htmlFor="doc-descripcion"
-              className="text-xs font-medium text-foreground"
-            >
-              Descripción / Resumen
-            </Label>
-            <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-              {descripcionLength}/2000
-            </span>
-          </div>
-          <textarea
-            id="doc-descripcion"
-            rows={2}
-            disabled={isSubmitting}
-            placeholder="Notas breves, resumen ejecutivo o referencias del documento..."
-            className={cn(
-              "flex w-full resize-y rounded-md border bg-background px-2.5 py-1.5 text-xs shadow-2xs transition-colors placeholder:text-muted-foreground/70 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
-              form.formState.errors.descripcion
-                ? "border-destructive focus-visible:ring-destructive"
-                : "border-input",
+        {visible.has("descripcion") && (
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <Label
+                htmlFor="doc-descripcion"
+                className="text-xs font-medium text-foreground"
+              >
+                Descripción / Resumen
+              </Label>
+              <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                {descripcionLength}/2000
+              </span>
+            </div>
+            <textarea
+              id="doc-descripcion"
+              rows={2}
+              disabled={isSubmitting}
+              placeholder="Notas breves, resumen ejecutivo o referencias del documento..."
+              className={cn(
+                "flex w-full resize-y rounded-md border bg-background px-2.5 py-1.5 text-xs shadow-2xs transition-colors placeholder:text-muted-foreground/70 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+                form.formState.errors.descripcion
+                  ? "border-destructive focus-visible:ring-destructive"
+                  : "border-input",
+              )}
+              {...form.register("descripcion")}
+            />
+            {form.formState.errors.descripcion?.message && (
+              <p className="text-xs font-medium text-destructive">
+                {form.formState.errors.descripcion.message}
+              </p>
             )}
-            {...form.register("descripcion")}
-          />
-          {form.formState.errors.descripcion?.message && (
-            <p className="text-xs font-medium text-destructive">
-              {form.formState.errors.descripcion.message}
-            </p>
-          )}
-        </div>
+          </div>
+        )}
 
         {children}
       </CardContent>

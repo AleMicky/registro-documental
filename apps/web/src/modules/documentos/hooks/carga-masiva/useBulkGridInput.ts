@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 import { toast } from "@/lib/toast";
 import type { CatTipoDocumental } from "@/modules/catalogos";
-import type { Expediente } from "@/modules/expedientes";
 import type { BulkColumnDef, BulkRowItem } from "../../types";
 import {
   applyCellValueToRow,
@@ -16,7 +15,6 @@ interface Params {
   visibleRows: BulkRowItem[];
   columns: BulkColumnDef[];
   tipos: CatTipoDocumental[];
-  expedientes: Expediente[];
 }
 
 /** Rellenar hacia abajo y pegar bloques desde una hoja de cálculo. */
@@ -25,7 +23,6 @@ export function useBulkGridInput({
   visibleRows,
   columns,
   tipos,
-  expedientes,
 }: Params) {
   const { setRows, selectedIds, pushUndoSnapshot } = grid;
 
@@ -116,7 +113,6 @@ export function useBulkGridInput({
             raw: line[cOffset],
             col: targetCol,
             tipos,
-            expedientes,
           });
 
           const list = updatesByRowId.get(targetVisibleRow.id) ?? [];
@@ -146,7 +142,7 @@ export function useBulkGridInput({
       toast.success(`Se pegaron ${cellsCount} celda(s) desde el portapapeles.`);
       return true;
     },
-    [columns, expedientes, pushUndoSnapshot, setRows, tipos, visibleRows],
+    [columns, pushUndoSnapshot, setRows, tipos, visibleRows],
   );
 
   return { handleFillDown, handlePasteGrid };

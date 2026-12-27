@@ -6,17 +6,10 @@ import type {
 
 export type BulkRowStatus = "pending" | "uploading" | "success" | "error";
 
-export type BulkDestinationMode = "expediente" | "folder" | "per_row";
-
 export type BulkFilterMode = "all" | "errors" | "pending" | "success";
 
 export type BulkStandardColumnKey =
-  | "titulo"
-  | "codigo"
-  | "tipoDocumental"
-  | "confidencialidad"
-  | "expedienteId"
-  | "descripcion";
+  "titulo" | "tipoDocumental" | "confidencialidad" | "descripcion";
 
 export type BulkColumnKey = BulkStandardColumnKey;
 
@@ -24,10 +17,8 @@ export interface BulkRowItem {
   id: string;
   file: File;
   titulo: string;
-  codigo: string;
   tipoDocumental: string;
   confidencialidad: DocumentoConfidencialidad | "";
-  expedienteId: string;
   descripcion: string;
   status: BulkRowStatus;
   errorMessage: string | null;
@@ -52,7 +43,6 @@ export interface BulkDefaults {
 
 export interface CargaMasivaLocationState {
   targetFolder?: SelectedSpaceFolder | null;
-  expedienteId?: string | null;
 }
 
 export type BulkRowErrorsMap = Record<string, Record<string, string>>;

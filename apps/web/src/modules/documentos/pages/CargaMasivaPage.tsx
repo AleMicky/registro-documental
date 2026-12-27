@@ -4,7 +4,6 @@ import { ConfirmDialog, ErrorAlert, PageContainer } from "@/components/common";
 import { getApiErrorMessage } from "@/lib/api";
 import { useAlfrescoFolderPermissions } from "@/modules/alfresco";
 import { useTiposDocumentalesQuery } from "@/modules/catalogos";
-import { useExpedientesSelectorQuery } from "@/modules/expedientes";
 import {
   CargaMasivaDropzone,
   CargaMasivaProgressBar,
@@ -22,7 +21,6 @@ import { useBulkRowActions } from "../hooks/carga-masiva/useBulkRowActions";
 import { useBulkUpload } from "../hooks/carga-masiva/useBulkUpload";
 import type {
   BulkDefaults,
-  BulkDestinationMode,
   BulkFilterMode,
   CargaMasivaLocationState,
   SelectedSpaceFolder,
@@ -35,12 +33,6 @@ export function CargaMasivaPage() {
   const locationState = (location.state ??
     null) as CargaMasivaLocationState | null;
 
-  const [destinationMode, setDestinationMode] = useState<BulkDestinationMode>(
-    () => (locationState?.targetFolder ? "folder" : "expediente"),
-  );
-  const [commonExpedienteId, setCommonExpedienteId] = useState<string>(
-    () => locationState?.expedienteId ?? "",
-  );
   const [selectedFolder, setSelectedFolder] =
     useState<SelectedSpaceFolder | null>(
       () => locationState?.targetFolder ?? null,
@@ -70,52 +62,42 @@ export function CargaMasivaPage() {
     handleUndo,
   } = grid;
 
-  const expedientesQuery = useExpedientesSelectorQuery();
   const tiposQuery = useTiposDocumentalesQuery(true);
 
   const folderPermissionsQuery = useAlfrescoFolderPermissions(
     selectedFolder?.folderId ?? null,
     selectedFolder?.siteId ?? null,
-    destinationMode === "folder",
   );
 
-  const expedientes = useMemo(
-    () => expedientesQuery.data?.data ?? [],
-    [expedientesQuery.data?.data],
-  );
   const tipos = useMemo(() => tiposQuery.data ?? [], [tiposQuery.data]);
 
+  const metadatos = useBulkMetadatos(defaults, selectedFolder);
+  const { camposVisibles } = metadatos;
   const { columns, errorsMap, counts, visibleRows } = useBulkDerived({
     rows,
-    expedientes,
-    destinationMode,
+    camposVisibles,
     filterMode,
   });
-
-  const metadatos = useBulkMetadatos(defaults, destinationMode, selectedFolder);
   const faltantes = metadatos.faltantes.join(", ");
 
   const uploadDisabledReason = useMemo(() => {
-    if (destinationMode === "folder") {
-      if (!selectedFolder) return "Seleccione una carpeta destino en Alfresco";
-      if (folderPermissionsQuery.isFetching) {
-        return "Verificando permisos de carpeta...";
-      }
-      if (folderPermissionsQuery.isError) {
-        return "No se pudieron verificar los permisos de la carpeta";
-      }
-      if (!folderPermissionsQuery.data?.canUpload) {
-        return (
-          folderPermissionsQuery.data?.reason ||
-          "Sin permiso de carga en la carpeta seleccionada"
-        );
-      }
+    if (!selectedFolder) return "Seleccione una carpeta destino en Alfresco";
+    if (folderPermissionsQuery.isFetching) {
+      return "Verificando permisos de carpeta...";
+    }
+    if (folderPermissionsQuery.isError) {
+      return "No se pudieron verificar los permisos de la carpeta";
+    }
+    if (!folderPermissionsQuery.data?.canUpload) {
+      return (
+        folderPermissionsQuery.data?.reason ||
+        "Sin permiso de carga en la carpeta seleccionada"
+      );
     }
     if (faltantes) return `Completa los metadatos del lote: ${faltantes}`;
     return null;
   }, [
     faltantes,
-    destinationMode,
     folderPermissionsQuery.data?.canUpload,
     folderPermissionsQuery.data?.reason,
     folderPermissionsQuery.isError,
@@ -136,8 +118,6 @@ export function CargaMasivaPage() {
     grid,
     visibleRows,
     defaults,
-    destinationMode,
-    commonExpedienteId,
     setBannerError,
   });
   const { handleFillDown, handlePasteGrid } = useBulkGridInput({
@@ -145,21 +125,18 @@ export function CargaMasivaPage() {
     visibleRows,
     columns,
     tipos,
-    expedientes,
   });
   const { handleExportCsv, handleImportCsvFile } = useBulkCsv({
     grid,
     columns,
     tipos,
-    expedientes,
   });
   const { isStopping, runUploadQueue, stopUpload } = useBulkUpload({
     grid,
     errorsMap,
     defaults,
     metadatosPayload: metadatos.payload,
-    destinationMode,
-    commonExpedienteId,
+    camposVisibles,
     selectedFolder,
     uploadDisabledReason,
     isUploading,
@@ -185,8 +162,6 @@ export function CargaMasivaPage() {
 
       {/* Configuración de destino, valores por defecto y CSV */}
       <CargaMasivaToolbar
-        destinationMode={destinationMode}
-        commonExpedienteId={commonExpedienteId}
         selectedFolder={selectedFolder}
         folderPermissions={folderPermissionsQuery.data}
         isCheckingPermissions={folderPermissionsQuery.isFetching}
@@ -196,14 +171,12 @@ export function CargaMasivaPage() {
             : null
         }
         defaults={defaults}
-        expedientes={expedientes}
+        camposVisibles={camposVisibles}
         tipos={tipos}
         hasRows={rows.length > 0}
         selectedCount={selectedIds.size}
         canUndo={history.length > 0}
         isUploading={isUploading}
-        onDestinationModeChange={setDestinationMode}
-        onCommonExpedienteChange={setCommonExpedienteId}
         onSelectFolder={setSelectedFolder}
         onDefaultsChange={setDefaults}
         onApplyDefaults={handleApplyDefaults}
@@ -260,7 +233,6 @@ export function CargaMasivaPage() {
             errorsMap={errorsMap}
             selectedIds={selectedIds}
             tipos={tipos}
-            expedientes={expedientes}
             isUploading={isUploading}
             onToggleSelectRow={handleToggleSelectRow}
             onToggleSelectAllVisible={handleToggleSelectAllVisible}

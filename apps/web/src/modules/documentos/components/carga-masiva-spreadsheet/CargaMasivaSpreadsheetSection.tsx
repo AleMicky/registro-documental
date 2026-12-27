@@ -27,9 +27,6 @@ interface CargaMasivaSpreadsheetSectionProps {
   activeCell: ReturnType<typeof useCargaMasivaSpreadsheetModel>["activeCell"];
   rowErrors: Record<string, string>;
   tipos: CatTipoDocumental[];
-  openExpedientes: ReturnType<
-    typeof useCargaMasivaSpreadsheetModel
-  >["openExpedientes"];
   registerInputRef: ReturnType<
     typeof useCargaMasivaSpreadsheetModel
   >["registerInputRef"];
@@ -66,7 +63,6 @@ export function CargaMasivaSpreadsheetSection({
   activeCell,
   rowErrors,
   tipos,
-  openExpedientes,
   registerInputRef,
   handleActivate,
   onCellChange,
@@ -209,7 +205,6 @@ export function CargaMasivaSpreadsheetSection({
           }
           error={rowErrors?.[col.key]}
           tipos={tipos}
-          expedientes={openExpedientes}
           registerInputRef={registerInputRef}
           onActivate={handleActivate}
           onChange={onCellChange}

@@ -2,7 +2,6 @@ import { useCallback } from "react";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import type { CatTipoDocumental } from "@/modules/catalogos";
-import type { Expediente } from "@/modules/expedientes";
 import type { BulkColumnDef } from "../../types";
 import {
   applyCellValueToRow,
@@ -18,7 +17,6 @@ interface Params {
   grid: BulkHistory;
   columns: BulkColumnDef[];
   tipos: CatTipoDocumental[];
-  expedientes: Expediente[];
 }
 
 function normalizeHeader(value: string): string {
@@ -29,16 +27,16 @@ function normalizeHeader(value: string): string {
     .toLowerCase();
 }
 
-export function useBulkCsv({ grid, columns, tipos, expedientes }: Params) {
+export function useBulkCsv({ grid, columns, tipos }: Params) {
   const { rows, setRows, pushUndoSnapshot } = grid;
 
   const handleExportCsv = useCallback(() => {
     if (rows.length === 0) return;
-    const csv = exportBulkRowsToCsv({ rows, columns, expedientes });
+    const csv = exportBulkRowsToCsv({ rows, columns });
     const stamp = new Date().toISOString().slice(0, 10);
     downloadTextFile(csv, `carga-masiva-documentos-${stamp}.csv`);
     toast.success("Plantilla CSV exportada para Excel.");
-  }, [columns, expedientes, rows]);
+  }, [columns, rows]);
 
   const handleImportCsvFile = useCallback(
     (file: File) => {
@@ -98,7 +96,9 @@ export function useBulkCsv({ grid, columns, tipos, expedientes }: Params) {
               let targetIndex = -1;
 
               if (fileNameColIndex >= 0 && csvLine[fileNameColIndex]) {
-                const targetName = csvLine[fileNameColIndex].trim().toLowerCase();
+                const targetName = csvLine[fileNameColIndex]
+                  .trim()
+                  .toLowerCase();
                 targetIndex = next.findIndex(
                   (r) =>
                     r.status !== "success" &&
@@ -128,7 +128,6 @@ export function useBulkCsv({ grid, columns, tipos, expedientes }: Params) {
                   raw: rawVal,
                   col,
                   tipos,
-                  expedientes,
                 });
                 updatedRow = applyCellValueToRow(updatedRow, col, coerced);
               }
@@ -155,7 +154,7 @@ export function useBulkCsv({ grid, columns, tipos, expedientes }: Params) {
         }
       })();
     },
-    [columns, expedientes, pushUndoSnapshot, setRows, tipos],
+    [columns, pushUndoSnapshot, setRows, tipos],
   );
 
   return { handleExportCsv, handleImportCsvFile };

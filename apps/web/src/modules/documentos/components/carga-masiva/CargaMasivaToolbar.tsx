@@ -34,21 +34,17 @@ import {
 import { CargaMasivaToolbarFila1 } from "@/modules/documentos/components/carga-masiva-toolbar/CargaMasivaToolbarFila1";
 
 export function CargaMasivaToolbar({
-  destinationMode,
-  commonExpedienteId,
   selectedFolder,
   folderPermissions,
   isCheckingPermissions,
   permissionsError,
   defaults,
-  expedientes,
+  camposVisibles,
   tipos,
   hasRows,
   selectedCount,
   canUndo,
   isUploading,
-  onDestinationModeChange,
-  onCommonExpedienteChange,
   onSelectFolder,
   onDefaultsChange,
   onApplyDefaults,
@@ -62,13 +58,6 @@ export function CargaMasivaToolbar({
   );
   const csvInputRef = useRef<HTMLInputElement | null>(null);
 
-  const openExpedientes = expedientes.filter(
-    (exp) =>
-      Boolean(exp.alfrescoFolderId) &&
-      exp.estado !== "CERRADO" &&
-      exp.estado !== "ARCHIVADO",
-  );
-
   return (
     <>
       <Card className="gap-0 overflow-hidden border-border/80 py-0">
@@ -76,11 +65,6 @@ export function CargaMasivaToolbar({
           {/* Fila 1: Destino de carga */}
           <CargaMasivaToolbarFila1
             isUploading={isUploading}
-            onDestinationModeChange={onDestinationModeChange}
-            destinationMode={destinationMode}
-            commonExpedienteId={commonExpedienteId}
-            onCommonExpedienteChange={onCommonExpedienteChange}
-            openExpedientes={openExpedientes}
             setDraftFolder={setDraftFolder}
             selectedFolder={selectedFolder}
             setFolderPickerOpen={setFolderPickerOpen}
@@ -102,54 +86,60 @@ export function CargaMasivaToolbar({
               Valores por defecto
             </span>
 
-            <Select
-              value={defaults.tipoDocumental || NONE_VALUE}
-              disabled={isUploading}
-              onValueChange={(val) =>
-                onDefaultsChange({
-                  ...defaults,
-                  tipoDocumental: val === NONE_VALUE ? "" : val,
-                })
-              }
-            >
-              <SelectTrigger className="h-7.5 w-full text-xs sm:w-48">
-                <SelectValue placeholder="Tipo documental..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE_VALUE}>Sin tipo por defecto</SelectItem>
-                {tipos.map((tipo) => (
-                  <SelectItem key={tipo.id} value={tipo.codigo}>
-                    {tipo.codigo} — {tipo.nombre}
+            {camposVisibles.includes("tipoDocumental") && (
+              <Select
+                value={defaults.tipoDocumental || NONE_VALUE}
+                disabled={isUploading}
+                onValueChange={(val) =>
+                  onDefaultsChange({
+                    ...defaults,
+                    tipoDocumental: val === NONE_VALUE ? "" : val,
+                  })
+                }
+              >
+                <SelectTrigger className="h-7.5 w-full text-xs sm:w-48">
+                  <SelectValue placeholder="Tipo documental..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NONE_VALUE}>
+                    Sin tipo por defecto
                   </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                  {tipos.map((tipo) => (
+                    <SelectItem key={tipo.id} value={tipo.codigo}>
+                      {tipo.codigo} — {tipo.nombre}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
 
-            <Select
-              value={defaults.confidencialidad || NONE_VALUE}
-              disabled={isUploading}
-              onValueChange={(val) =>
-                onDefaultsChange({
-                  ...defaults,
-                  confidencialidad:
-                    val === NONE_VALUE
-                      ? ""
-                      : (val as DocumentoConfidencialidad),
-                })
-              }
-            >
-              <SelectTrigger className="h-7.5 w-full text-xs sm:w-36">
-                <SelectValue placeholder="Confidencialidad..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE_VALUE}>Sin definir</SelectItem>
-                {DOCUMENTO_CONFIDENCIALIDADES.map((item) => (
-                  <SelectItem key={item} value={item}>
-                    {DOCUMENTO_CONFIDENCIALIDAD_LABELS[item]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {camposVisibles.includes("confidencialidad") && (
+              <Select
+                value={defaults.confidencialidad || NONE_VALUE}
+                disabled={isUploading}
+                onValueChange={(val) =>
+                  onDefaultsChange({
+                    ...defaults,
+                    confidencialidad:
+                      val === NONE_VALUE
+                        ? ""
+                        : (val as DocumentoConfidencialidad),
+                  })
+                }
+              >
+                <SelectTrigger className="h-7.5 w-full text-xs sm:w-36">
+                  <SelectValue placeholder="Confidencialidad..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NONE_VALUE}>Sin definir</SelectItem>
+                  {DOCUMENTO_CONFIDENCIALIDADES.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {DOCUMENTO_CONFIDENCIALIDAD_LABELS[item]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
 
             <Input
               value={defaults.comment}

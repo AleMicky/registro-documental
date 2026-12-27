@@ -25,11 +25,10 @@ export function camposDelMotor(
   campos: CatCampoDocumentoItem[],
   camposVisibles?: string[],
 ): CatCampoDocumentoItem[] {
-  const visibles = camposVisibles?.length ? new Set(camposVisibles) : null;
+  // Solo se pide lo que el sitio tiene en sus metadatos.
+  const visibles = new Set(camposVisibles);
   return campos.filter(
-    (c) =>
-      !CAMPOS_DE_FICHA.has(c.clave) &&
-      (visibles ? visibles.has(c.clave) : c.visiblePorDefecto),
+    (c) => !CAMPOS_DE_FICHA.has(c.clave) && visibles.has(c.clave),
   );
 }
 

@@ -85,7 +85,6 @@ export function DocumentosPage() {
         folderDocsQuery={folderDocsQuery}
         handleViewModeChange={handleViewModeChange}
         documentosQuery={documentosQuery}
-        expedienteFilter={expedienteFilter}
         navigate={navigate}
         handleNavigateNew={handleNavigateNew}
       />

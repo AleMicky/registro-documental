@@ -8,7 +8,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { CargaMasivaLocationState } from "@/modules/documentos/types";
 import { useDocumentosPageState } from "@/modules/documentos/hooks/documentos-page/useDocumentosPageState";
 import { useDocumentosPageActions } from "@/modules/documentos/hooks/documentos-page/useDocumentosPageActions";
 
@@ -22,9 +21,6 @@ interface DocumentosCompactHeaderProps {
     typeof useDocumentosPageState
   >["handleViewModeChange"];
   documentosQuery: ReturnType<typeof useDocumentosPageState>["documentosQuery"];
-  expedienteFilter: ReturnType<
-    typeof useDocumentosPageState
-  >["expedienteFilter"];
   navigate: ReturnType<typeof useDocumentosPageState>["navigate"];
   handleNavigateNew: ReturnType<
     typeof useDocumentosPageState
@@ -39,7 +35,6 @@ export function DocumentosCompactHeader({
   folderDocsQuery,
   handleViewModeChange,
   documentosQuery,
-  expedienteFilter,
   navigate,
   handleNavigateNew,
 }: DocumentosCompactHeaderProps) {
@@ -122,13 +117,7 @@ export function DocumentosCompactHeader({
               size="sm"
               variant="outline"
               className="h-8 gap-1.5 px-2.5 text-xs"
-              onClick={() => {
-                const state: CargaMasivaLocationState = {
-                  expedienteId:
-                    expedienteFilter !== "ALL" ? expedienteFilter : null,
-                };
-                navigate("/carga-masiva", { state });
-              }}
+              onClick={() => navigate("/carga-masiva")}
             >
               <FileSpreadsheet className="size-3.5" />
               Carga masiva

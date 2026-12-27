@@ -11,7 +11,6 @@ import { toast } from "@/lib/toast";
 import { createDocumento } from "../../services";
 import type {
   BulkDefaults,
-  BulkDestinationMode,
   CreateDocumentoPayload,
   SelectedSpaceFolder,
 } from "../../types";
@@ -27,8 +26,7 @@ interface Params {
   errorsMap: ReturnType<typeof validateBulkRows>;
   defaults: BulkDefaults;
   metadatosPayload: Partial<CreateDocumentoPayload>;
-  destinationMode: BulkDestinationMode;
-  commonExpedienteId: string;
+  camposVisibles: string[];
   selectedFolder: SelectedSpaceFolder | null;
   uploadDisabledReason: string | null;
   isUploading: boolean;
@@ -42,8 +40,7 @@ export function useBulkUpload({
   errorsMap,
   defaults,
   metadatosPayload,
-  destinationMode,
-  commonExpedienteId,
+  camposVisibles,
   selectedFolder,
   uploadDisabledReason,
   isUploading,
@@ -97,8 +94,7 @@ export function useBulkUpload({
           try {
             const payload = buildCreatePayloadFromRow({
               row: targetRow,
-              destinationMode,
-              commonExpedienteId,
+              camposVisibles,
               selectedFolder,
               defaultComment: defaults.comment,
             });
@@ -113,7 +109,6 @@ export function useBulkUpload({
                 r.id === targetRow.id
                   ? {
                       ...r,
-                      codigo: created.codigo ?? r.codigo,
                       status: "success",
                       errorMessage: null,
                       createdDocumento: created,
@@ -169,9 +164,8 @@ export function useBulkUpload({
       }
     },
     [
-      commonExpedienteId,
       defaults.comment,
-      destinationMode,
+      camposVisibles,
       errorsMap,
       isUploading,
       metadatosPayload,

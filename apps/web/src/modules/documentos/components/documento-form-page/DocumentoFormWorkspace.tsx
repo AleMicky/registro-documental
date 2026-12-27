@@ -155,10 +155,9 @@ export function DocumentoFormWorkspace({
             form={form}
             isEdit={isEdit}
             isSubmitting={isSubmitting}
-            targetFolder={targetFolder}
+            camposVisibles={folderMetaQuery.data?.camposVisibles ?? []}
             catalogTipos={catalogTipos}
             selectedCatalogTipo={selectedCatalogTipo}
-            expedientes={expedientes}
             descripcionLength={(watchedDescripcion ?? "").length}
           >
             <DocumentoMetadatosSection

@@ -1,4 +1,3 @@
-import type { Expediente } from "@/modules/expedientes";
 import type { BulkColumnDef, BulkRowItem } from "@/modules/documentos/types";
 import { getCellDisplayValue } from "@/modules/documentos/utils/carga-masiva.utils/buildBulkColumns";
 
@@ -58,25 +57,17 @@ export function escapeCsvCell(value: string): string {
 export function exportBulkRowsToCsv({
   rows,
   columns,
-  expedientes,
 }: {
   rows: BulkRowItem[];
   columns: BulkColumnDef[];
-  expedientes: Expediente[];
 }): string {
-  const expCodeById = new Map(expedientes.map((e) => [e.id, e.codigo]));
   const headers = ["archivo", ...columns.map((c) => c.key)];
   const lines: string[] = [headers.map(escapeCsvCell).join(",")];
 
   for (const row of rows) {
     const values = [
       row.file.name,
-      ...columns.map((col) => {
-        if (col.key === "expedienteId") {
-          return expCodeById.get(row.expedienteId) ?? "";
-        }
-        return getCellDisplayValue(row, col);
-      }),
+      ...columns.map((col) => getCellDisplayValue(row, col)),
     ];
     lines.push(values.map(escapeCsvCell).join(","));
   }

@@ -1,18 +1,14 @@
+import { useMemo } from "react";
 import { useCamposDocumentoQuery } from "@/modules/catalogos";
 import { useCarpetaMetadatosEfectivaQuery } from "@/modules/repositorio";
-import type {
-  BulkDefaults,
-  BulkDestinationMode,
-  SelectedSpaceFolder,
-} from "../../types";
+import type { BulkDefaults, SelectedSpaceFolder } from "../../types";
 import { camposDelMotor, payloadDeCampos } from "../../utils/campos-motor";
 
 export function useBulkMetadatos(
   defaults: BulkDefaults,
-  destinationMode: BulkDestinationMode,
   selectedFolder: SelectedSpaceFolder | null,
 ) {
-  const folder = destinationMode === "folder" ? selectedFolder : null;
+  const folder = selectedFolder;
   const config = useCarpetaMetadatosEfectivaQuery(
     folder?.folderId ?? null,
   ).data;
@@ -22,7 +18,9 @@ export function useBulkMetadatos(
     "DOCUMENTO",
     folder?.siteId ?? undefined,
   );
-  const campos = camposDelMotor(camposQuery.data ?? [], config?.camposVisibles);
+  const visibles = config?.camposVisibles;
+  const camposVisibles = useMemo(() => visibles ?? [], [visibles]);
+  const campos = camposDelMotor(camposQuery.data ?? [], camposVisibles);
 
   // Lo elegido para el lote tiene prioridad sobre el valor de la carpeta.
   const valores: Record<string, string> = {};
@@ -43,6 +41,7 @@ export function useBulkMetadatos(
 
   return {
     campos,
+    camposVisibles,
     valores,
     obligatorios: config?.camposObligatorios ?? [],
     siteId: folder?.siteId ?? undefined,

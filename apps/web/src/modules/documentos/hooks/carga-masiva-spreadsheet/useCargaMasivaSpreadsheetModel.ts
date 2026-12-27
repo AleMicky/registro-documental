@@ -6,7 +6,6 @@ export function useCargaMasivaSpreadsheetModel({
   rows,
   columns,
   selectedIds,
-  expedientes,
   isUploading,
   onFillDown,
 }: CargaMasivaSpreadsheetProps) {
@@ -97,12 +96,6 @@ export function useCargaMasivaSpreadsheetModel({
     },
     [onFillDown, selectedIds.size],
   );
-  const openExpedientes = expedientes.filter(
-    (exp) =>
-      Boolean(exp.alfrescoFolderId) &&
-      exp.estado !== "CERRADO" &&
-      exp.estado !== "ARCHIVADO",
-  );
   const editableVisibleRows = rows.filter(
     (r) => r.status !== "uploading" && r.status !== "success",
   );
@@ -131,7 +124,6 @@ export function useCargaMasivaSpreadsheetModel({
     handleNavigate,
     handleActivate,
     handleFillDownShortcut,
-    openExpedientes,
     editableVisibleRows,
     allVisibleSelected,
     activeCol,

@@ -1,12 +1,10 @@
 import type { CatTipoDocumental } from "@/modules/catalogos";
-import type { Expediente } from "@/modules/expedientes";
 import {
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
   DOCUMENTO_CONFIDENCIALIDADES,
 } from "@/modules/documentos/constants";
 import type {
   BulkColumnDef,
-  BulkDestinationMode,
   BulkRowErrorsMap,
   BulkRowItem,
   CreateDocumentoPayload,
@@ -16,25 +14,11 @@ import type {
 
 export function validateBulkRows({
   rows,
-  expedientes,
-  destinationMode,
 }: {
   rows: BulkRowItem[];
-  expedientes: Expediente[];
-  destinationMode: BulkDestinationMode;
 }): BulkRowErrorsMap {
   const errorsMap: BulkRowErrorsMap = {};
-  const validExpIds = new Set(expedientes.map((e) => e.id));
   const validConfids = new Set<string>(DOCUMENTO_CONFIDENCIALIDADES);
-
-  // Detectar códigos duplicados dentro del mismo lote (excluyendo filas ya registradas con error o vacías)
-  const codeCounts = new Map<string, number>();
-  for (const row of rows) {
-    const trimmed = row.codigo.trim().toUpperCase();
-    if (trimmed) {
-      codeCounts.set(trimmed, (codeCounts.get(trimmed) ?? 0) + 1);
-    }
-  }
 
   for (const row of rows) {
     if (row.status === "success") continue;
@@ -48,27 +32,12 @@ export function validateBulkRows({
       rowErrors.titulo = "Máximo 255 caracteres.";
     }
 
-    const codigo = row.codigo.trim();
-    if (codigo.length > 80) {
-      rowErrors.codigo = "Máximo 80 caracteres.";
-    } else if (codigo && (codeCounts.get(codigo.toUpperCase()) ?? 0) > 1) {
-      rowErrors.codigo = "Código duplicado en este lote.";
-    }
-
     if (row.descripcion.trim().length > 2000) {
       rowErrors.descripcion = "Máximo 2000 caracteres.";
     }
 
     if (row.confidencialidad && !validConfids.has(row.confidencialidad)) {
       rowErrors.confidencialidad = "Confidencialidad inválida.";
-    }
-
-    if (
-      destinationMode === "per_row" &&
-      row.expedienteId &&
-      !validExpIds.has(row.expedienteId)
-    ) {
-      rowErrors.expedienteId = "Expediente no disponible.";
     }
 
     if (Object.keys(rowErrors).length > 0) {
@@ -81,38 +50,32 @@ export function validateBulkRows({
 
 export function buildCreatePayloadFromRow({
   row,
-  destinationMode,
-  commonExpedienteId,
+  camposVisibles,
   selectedFolder,
   defaultComment,
 }: {
   row: BulkRowItem;
-  destinationMode: BulkDestinationMode;
-  commonExpedienteId: string;
+  camposVisibles: string[];
   selectedFolder: SelectedSpaceFolder | null;
   defaultComment: string;
 }): CreateDocumentoPayload {
-  let expedienteId: string | undefined;
-  let parentFolderId: string | undefined;
-
-  if (destinationMode === "expediente") {
-    expedienteId = commonExpedienteId || undefined;
-  } else if (destinationMode === "folder") {
-    parentFolderId = selectedFolder?.folderId || undefined;
-  } else {
-    expedienteId = row.expedienteId || undefined;
-  }
+  // Lo que el sitio no tiene en sus metadatos no se envía.
+  const pide = (clave: string) => camposVisibles.includes(clave);
 
   return {
     file: row.file,
     titulo: row.titulo.trim(),
-    codigo: row.codigo.trim() || undefined,
-    descripcion: row.descripcion.trim() || undefined,
-    tipoDocumental: row.tipoDocumental || undefined,
-    confidencialidad: (row.confidencialidad || undefined) as
-      DocumentoConfidencialidad | undefined,
-    expedienteId,
-    parentFolderId,
+    descripcion: pide("descripcion")
+      ? row.descripcion.trim() || undefined
+      : undefined,
+    tipoDocumental: pide("tipoDocumental")
+      ? row.tipoDocumental || undefined
+      : undefined,
+    confidencialidad: pide("confidencialidad")
+      ? ((row.confidencialidad || undefined) as
+          DocumentoConfidencialidad | undefined)
+      : undefined,
+    parentFolderId: selectedFolder?.folderId,
     comment: defaultComment.trim() || undefined,
   };
 }
@@ -129,12 +92,10 @@ export function coercePastedCellValue({
   raw,
   col,
   tipos,
-  expedientes,
 }: {
   raw: string;
   col: BulkColumnDef;
   tipos: CatTipoDocumental[];
-  expedientes: Expediente[];
 }): unknown {
   const trimmed = raw.trim();
 
@@ -158,20 +119,6 @@ export function coercePastedCellValue({
         normalizeLookup(DOCUMENTO_CONFIDENCIALIDAD_LABELS[c]) === norm,
     );
     return match ?? "";
-  }
-
-  if (col.key === "expedienteId") {
-    if (!trimmed) return "";
-    const norm = normalizeLookup(trimmed);
-    const match = expedientes.find(
-      (exp) =>
-        exp.id === trimmed ||
-        normalizeLookup(exp.codigo) === norm ||
-        normalizeLookup(exp.titulo) === norm ||
-        normalizeLookup(`${exp.codigo} - ${exp.titulo}`) === norm ||
-        normalizeLookup(`${exp.codigo} — ${exp.titulo}`) === norm,
-    );
-    return match ? match.id : "";
   }
 
   return trimmed;

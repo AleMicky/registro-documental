@@ -1,10 +1,5 @@
 import { useMemo } from "react";
-import type { Expediente } from "@/modules/expedientes";
-import type {
-  BulkDestinationMode,
-  BulkFilterMode,
-  BulkRowItem,
-} from "../../types";
+import type { BulkFilterMode, BulkRowItem } from "../../types";
 import {
   buildBulkColumns,
   validateBulkRows,
@@ -12,31 +7,17 @@ import {
 
 interface Params {
   rows: BulkRowItem[];
-  expedientes: Expediente[];
-  destinationMode: BulkDestinationMode;
+  camposVisibles: string[];
   filterMode: BulkFilterMode;
 }
 
-export function useBulkDerived({
-  rows,
-  expedientes,
-  destinationMode,
-  filterMode,
-}: Params) {
+export function useBulkDerived({ rows, camposVisibles, filterMode }: Params) {
   const columns = useMemo(
-    () => buildBulkColumns({ destinationMode }),
-    [destinationMode],
+    () => buildBulkColumns(camposVisibles),
+    [camposVisibles],
   );
 
-  const errorsMap = useMemo(
-    () =>
-      validateBulkRows({
-        rows,
-        expedientes,
-        destinationMode,
-      }),
-    [destinationMode, expedientes, rows],
-  );
+  const errorsMap = useMemo(() => validateBulkRows({ rows }), [rows]);
 
   const counts = useMemo(() => {
     let pending = 0;
