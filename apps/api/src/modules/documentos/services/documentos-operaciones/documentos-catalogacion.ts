@@ -38,11 +38,13 @@ export class DocumentosCatalogacion extends DocumentosOperacionesBase {
       }
     }
 
+    let proyecto: { codigo?: string; titulo?: string } | undefined;
     if (dto.expedienteId) {
       const expediente = await this.expedientesService.findOne(
         dto.expedienteId,
         user,
       );
+      proyecto = expediente;
       if (
         (expediente.estado === ExpedienteEstado.CERRADO ||
           expediente.estado === ExpedienteEstado.ARCHIVADO) &&
@@ -102,6 +104,7 @@ export class DocumentosCatalogacion extends DocumentosOperacionesBase {
     });
 
     const saved = await this.documentoRepo.save(entity);
+    await this.alfrescoSyncService?.syncDocumentoFicha(saved, proyecto);
     await this.auditoriaService?.registrar({
       usuario: user.username,
       accion: 'DOCUMENTO_CATALOGADO',

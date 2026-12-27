@@ -66,6 +66,7 @@ describe('Validación Integral Piloto GPP (Paso 13)', () => {
     // 3. Alfresco decide: el consultor no puede editar, el aprobador sí
     const alfresco = {
       isAppAdmin: vi.fn().mockReturnValue(false),
+      getNode: vi.fn().mockResolvedValue({ aspectNames: [] }),
       updateNode: vi.fn().mockResolvedValue({}),
     } as unknown as AlfrescoService;
 

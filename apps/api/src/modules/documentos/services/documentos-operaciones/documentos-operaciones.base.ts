@@ -5,6 +5,7 @@ import { AlfrescoService } from '../../../../integrations/alfresco';
 import { AuditoriaService } from '../../../auditoria';
 import { ExpedientesService } from '../../../expedientes';
 import { Documento } from '../../entities/documento.entity';
+import type { AlfrescoMetadatosSyncService } from '../alfresco-metadatos-sync.service';
 import { DocumentosAccessService } from '../documentos-access.service';
 
 export class DocumentosOperacionesBase {
@@ -17,5 +18,6 @@ export class DocumentosOperacionesBase {
     protected readonly alfrescoService: AlfrescoService,
     protected readonly accessService: DocumentosAccessService,
     @Optional() protected readonly auditoriaService?: AuditoriaService,
+    protected readonly alfrescoSyncService?: AlfrescoMetadatosSyncService,
   ) {}
 }

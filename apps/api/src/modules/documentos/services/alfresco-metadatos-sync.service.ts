@@ -4,6 +4,8 @@ import { CamposDocumentoService } from '../../catalogos/services/campos-document
 import { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
 import type { Documento } from '../entities/documento.entity';
 
+const lista = (valores?: string[] | null) => (valores?.length ? valores : null);
+
 @Injectable()
 export class AlfrescoMetadatosSyncService {
   private readonly logger = new Logger(AlfrescoMetadatosSyncService.name);
@@ -27,70 +29,41 @@ export class AlfrescoMetadatosSyncService {
         ?.getValor('ALFRESCO_ASPECT_DOCUMENTO', 'ende:fichaDocumental')
         .catch(() => 'ende:fichaDocumental')) ?? 'ende:fichaDocumental';
 
+    // Un valor vacío se envía como null para que Alfresco borre el anterior.
     const properties: Record<string, unknown> = {
       'ende:documentoId': documento.id,
       'ende:estado': documento.estado,
       'ende:revision': documento.revision,
       'ende:creadoPorApp': documento.creadoPor,
-    };
-
-    if (documento.expedienteId) {
-      properties['ende:expedienteId'] = documento.expedienteId;
-    }
-    if (proyecto?.codigo) {
-      properties['ende:codigoProyecto'] = proyecto.codigo;
-    }
-    if (proyecto?.titulo) {
-      properties['ende:nombreProyecto'] = proyecto.titulo;
-    }
-    if (documento.codigo) {
-      properties['ende:codigo'] = documento.codigo;
-    }
-    if (documento.codigoBase) {
-      properties['ende:codigoBase'] = documento.codigoBase;
-    }
-    if (documento.codigoOrigen) {
-      properties['ende:codigoOrigen'] = documento.codigoOrigen;
-    }
-    if (documento.tipoDocumental) {
-      properties['ende:tipoDocumental'] = documento.tipoDocumental;
-    }
-    if (documento.especialidadCodigo) {
-      properties['ende:especialidad'] = documento.especialidadCodigo;
-    }
-    if (documento.etapaCodigo) {
-      properties['ende:etapa'] = documento.etapaCodigo;
-    }
-    if (documento.confidencialidad) {
-      properties['ende:confidencialidad'] = documento.confidencialidad;
-    }
-    if (documento.fechaDocumento) {
-      properties['ende:fechaDocumento'] = documento.fechaDocumento;
-    }
-    if (documento.fechaAprobacion) {
-      properties['ende:fechaAprobacion'] =
+      'ende:expedienteId': documento.expedienteId || null,
+      'ende:codigo': documento.codigo || null,
+      'ende:codigoBase': documento.codigoBase || null,
+      'ende:codigoOrigen': documento.codigoOrigen || null,
+      'ende:tipoDocumental': documento.tipoDocumental || null,
+      'ende:especialidad': documento.especialidadCodigo || null,
+      'ende:etapa': documento.etapaCodigo || null,
+      'ende:confidencialidad': documento.confidencialidad || null,
+      'ende:fechaDocumento': documento.fechaDocumento || null,
+      'ende:responsable': documento.responsable || null,
+      'ende:elaboro': documento.elaboro || null,
+      'ende:aprobo': documento.aprobo || null,
+      'ende:evidenciaAprobacion': documento.evidenciaAprobacion || null,
+      'ende:fechaNoIdentificada': documento.fechaNoIdentificada ?? false,
+      'ende:fechaAprobacion':
         documento.fechaAprobacion instanceof Date
           ? documento.fechaAprobacion.toISOString()
-          : documento.fechaAprobacion;
+          : documento.fechaAprobacion || null,
+      'ende:reviso': lista(documento.reviso),
+      'ende:palabrasClave': lista(documento.palabrasClave),
+      'ende:proyectosRelacionados': lista(documento.proyectosRelacionados),
+    };
+
+    // Si hay proyecto pero no se recibieron sus datos, no se tocan.
+    if (!documento.expedienteId || proyecto?.codigo) {
+      properties['ende:codigoProyecto'] = proyecto?.codigo || null;
     }
-    if (documento.responsable) {
-      properties['ende:responsable'] = documento.responsable;
-    }
-    if (documento.elaboro) {
-      properties['ende:elaboro'] = documento.elaboro;
-    }
-    if (documento.reviso?.length) {
-      properties['ende:reviso'] = documento.reviso;
-    }
-    if (documento.aprobo) {
-      properties['ende:aprobo'] = documento.aprobo;
-    }
-    if (documento.palabrasClave?.length) {
-      properties['ende:palabrasClave'] = documento.palabrasClave;
-    }
-    if (documento.proyectosRelacionados?.length) {
-      properties['ende:proyectosRelacionados'] =
-        documento.proyectosRelacionados;
+    if (!documento.expedienteId || proyecto?.titulo) {
+      properties['ende:nombreProyecto'] = proyecto?.titulo || null;
     }
 
     const aspectNames = [aspectName];
@@ -113,8 +86,12 @@ export class AlfrescoMetadatosSyncService {
     }
 
     try {
+      // Alfresco reemplaza la lista completa de aspectos: hay que conservarla.
+      const nodo = await this.alfrescoService.getNode(documento.alfrescoNodeId);
       await this.alfrescoService.updateNode(documento.alfrescoNodeId, {
-        aspectNames,
+        aspectNames: [
+          ...new Set([...(nodo.aspectNames ?? []), ...aspectNames]),
+        ],
         properties,
       });
     } catch (error) {
@@ -140,7 +117,16 @@ export class AlfrescoMetadatosSyncService {
     let added = false;
     for (const campo of dynamicCampos) {
       const raw = metadatosExtra[campo.clave];
-      if (raw === undefined || raw === null || raw === '') continue;
+      if (raw === undefined) continue;
+      if (
+        raw === null ||
+        raw === '' ||
+        (Array.isArray(raw) && raw.length === 0)
+      ) {
+        targetProperties[campo.alfrescoPropiedad] = null;
+        added = true;
+        continue;
+      }
 
       if (
         campo.tipoControl === 'LISTA' ||

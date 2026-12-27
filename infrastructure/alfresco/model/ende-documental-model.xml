@@ -199,6 +199,15 @@
             <tokenised>false</tokenised>
           </index>
         </property>
+        <property name="ende:evidenciaAprobacion">
+          <title>Evidencia de Aprobación</title>
+          <type>d:text</type>
+          <index enabled="true" />
+        </property>
+        <property name="ende:fechaNoIdentificada">
+          <title>Fecha no Identificada</title>
+          <type>d:boolean</type>
+        </property>
         <property name="ende:creadoPorApp">
           <title>Registrado por</title>
           <type>d:text</type>

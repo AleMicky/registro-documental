@@ -6,7 +6,10 @@ import { AlfrescoMetadatosSyncService } from './alfresco-metadatos-sync.service'
 
 describe('AlfrescoMetadatosSyncService', () => {
   it('sincroniza aspecto parametrizado y los 18 metadatos hacia Alfresco', async () => {
-    const alfresco = { updateNode: vi.fn().mockResolvedValue({}) };
+    const alfresco = {
+      getNode: vi.fn().mockResolvedValue({ aspectNames: ['cm:titled'] }),
+      updateNode: vi.fn().mockResolvedValue({}),
+    };
     const parametros = {
       getValor: vi.fn().mockResolvedValue('ende:fichaDocumental'),
     };
@@ -45,7 +48,7 @@ describe('AlfrescoMetadatosSyncService', () => {
       'ende:fichaDocumental',
     );
     expect(alfresco.updateNode).toHaveBeenCalledWith('node-1', {
-      aspectNames: ['ende:fichaDocumental'],
+      aspectNames: ['cm:titled', 'ende:fichaDocumental'],
       properties: expect.objectContaining({
         'ende:codigo': 'EC-PRY-001-ET04-CIV-MEM-001-RV00',
         'ende:especialidad': 'CIV',
@@ -54,6 +57,7 @@ describe('AlfrescoMetadatosSyncService', () => {
         'ende:estado': 'BORRADOR',
         'ende:codigoProyecto': 'PRY-001',
         'ende:palabrasClave': ['Caudal', 'Central Corani'],
+        'ende:aprobo': null,
       }),
     });
   });

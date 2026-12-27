@@ -65,7 +65,7 @@ export function CarpetaCamposMatrixRow({
         <Checkbox
           checked={required}
           onCheckedChange={(v) => onToggleRequired(campo.clave, v === true)}
-          disabled={disabled}
+          disabled={disabled || campo.obligatorioPorDefecto}
           aria-label={`Obligatorio ${campo.etiqueta}`}
         />
       </TableCell>
@@ -120,18 +120,20 @@ export function CarpetaCamposMatrixRow({
               <Pencil className="size-3.5" />
             </Button>
           )}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            className="size-7"
-            title="Dejar de pedir este campo"
-            aria-label={`Dejar de pedir ${campo.etiqueta}`}
-            disabled={disabled}
-            onClick={() => onToggleVisible(campo.clave, false)}
-          >
-            <X className="size-3.5" />
-          </Button>
+          {!campo.obligatorioPorDefecto && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              className="size-7"
+              title="Dejar de pedir este campo"
+              aria-label={`Dejar de pedir ${campo.etiqueta}`}
+              disabled={disabled}
+              onClick={() => onToggleVisible(campo.clave, false)}
+            >
+              <X className="size-3.5" />
+            </Button>
+          )}
         </div>
       </TableCell>
     </TableRow>

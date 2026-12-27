@@ -5,6 +5,7 @@ import { AlfrescoService } from '../../../integrations/alfresco';
 import { AuditoriaService } from '../../auditoria';
 import { ExpedientesService } from '../../expedientes';
 import { Documento } from '../entities/documento.entity';
+import { AlfrescoMetadatosSyncService } from './alfresco-metadatos-sync.service';
 import { DocumentosAccessService } from './documentos-access.service';
 import { DocumentosListadoCarpeta } from './documentos-operaciones/documentos-listado-carpeta';
 import { DocumentosCatalogacion } from './documentos-operaciones/documentos-catalogacion';
@@ -23,6 +24,7 @@ export class DocumentosOperacionesService {
     alfrescoService: AlfrescoService,
     accessService: DocumentosAccessService,
     @Optional() auditoriaService?: AuditoriaService,
+    @Optional() alfrescoSyncService?: AlfrescoMetadatosSyncService,
   ) {
     const listado = new DocumentosListadoCarpeta(
       documentoRepo,
@@ -30,6 +32,7 @@ export class DocumentosOperacionesService {
       alfrescoService,
       accessService,
       auditoriaService,
+      alfrescoSyncService,
     );
     const catalogo = new DocumentosCatalogacion(
       documentoRepo,
@@ -37,6 +40,7 @@ export class DocumentosOperacionesService {
       alfrescoService,
       accessService,
       auditoriaService,
+      alfrescoSyncService,
     );
     const traslado = new DocumentosTraslado(
       documentoRepo,
@@ -44,6 +48,7 @@ export class DocumentosOperacionesService {
       alfrescoService,
       accessService,
       auditoriaService,
+      alfrescoSyncService,
     );
 
     this.listByFolder = listado.listByFolder.bind(listado);

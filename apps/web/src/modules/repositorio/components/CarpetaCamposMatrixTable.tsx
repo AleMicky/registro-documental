@@ -76,10 +76,8 @@ export function CarpetaCamposMatrixTable({
   const visibleSet = new Set(camposVisibles);
   const requiredSet = new Set(camposObligatorios);
   const term = normalizeText(search.trim());
-  // Descripción y código están siempre en la ficha: aquí no hay nada que elegir.
-  const elegibles = campos.filter(
-    (c) => c.clave !== "descripcion" && c.clave !== "codigo",
-  );
+  // El código lo genera el sistema: aquí no hay nada que elegir.
+  const elegibles = campos.filter((c) => c.clave !== "codigo");
   const selected = elegibles.filter((c) => visibleSet.has(c.clave));
   const filtered = selected.filter((c) =>
     normalizeText(`${c.etiqueta} ${c.alfrescoPropiedad}`).includes(term),
@@ -104,7 +102,12 @@ export function CarpetaCamposMatrixTable({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground tabular-nums">
           {selected.length} campo(s) ·{" "}
-          {selected.filter((c) => requiredSet.has(c.clave)).length} obligatorios
+          {
+            selected.filter(
+              (c) => c.obligatorioPorDefecto || requiredSet.has(c.clave),
+            ).length
+          }{" "}
+          obligatorios
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {selected.length > 6 && (
@@ -176,7 +179,10 @@ export function CarpetaCamposMatrixTable({
                     siteId={siteId}
                     valores={valoresPorDefecto}
                     campo={campo}
-                    required={requiredSet.has(campo.clave)}
+                    required={
+                      campo.obligatorioPorDefecto ||
+                      requiredSet.has(campo.clave)
+                    }
                     value={valoresPorDefecto[campo.clave] ?? ""}
                     disabled={disabled}
                     catalogOptionsBySource={catalogOptionsBySource}

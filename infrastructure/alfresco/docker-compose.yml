@@ -31,6 +31,9 @@ services:
         volumes:
             - alf-repo-data:/usr/local/tomcat/alf_data
             - alf-repo-logs:/usr/local/tomcat/logs
+            # Modelo de contenido ENDE, cargado al arrancar el repositorio.
+            - ./model/ende-model-context.xml:/usr/local/tomcat/shared/classes/alfresco/extension/ende-model-context.xml:ro,z
+            - ./model/ende-documental-model.xml:/usr/local/tomcat/shared/classes/alfresco/extension/model/ende-documental-model.xml:ro,z
 
     transform-core-aio:
         image: alfresco/alfresco-transform-core-aio:${TRANSFORM_ENGINE_TAG}

@@ -34,11 +34,13 @@ export class DocumentosTraslado extends DocumentosOperacionesBase {
     let targetFolderId = dto.targetFolderId?.trim();
     let nextExpedienteId: string | null = documento.expedienteId;
 
+    let proyecto: { codigo?: string; titulo?: string } | undefined;
     if (dto.expedienteId) {
       const expediente = await this.expedientesService.findOne(
         dto.expedienteId,
         user,
       );
+      proyecto = expediente;
       if (
         (expediente.estado === ExpedienteEstado.CERRADO ||
           expediente.estado === ExpedienteEstado.ARCHIVADO) &&
@@ -82,6 +84,7 @@ export class DocumentosTraslado extends DocumentosOperacionesBase {
     Object.assign(documento, buildUpdateAudit(user));
 
     const saved = await this.documentoRepo.save(documento);
+    await this.alfrescoSyncService?.syncDocumentoFicha(saved, proyecto);
     await this.auditoriaService?.registrar({
       usuario: user.username,
       accion: 'DOCUMENTO_MOVIDO',

@@ -6,6 +6,7 @@ import type { CreateDocumentoPayload } from "../types";
  * permisos y flujo). Tienen su propia sección; el resto lo pinta el motor.
  */
 const CAMPOS_DE_FICHA = new Set([
+  "titulo",
   "tipoDocumental",
   "confidencialidad",
   "estado",

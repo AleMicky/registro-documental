@@ -160,16 +160,16 @@ export function DocumentoFormWorkspace({
             selectedCatalogTipo={selectedCatalogTipo}
             expedientes={expedientes}
             descripcionLength={(watchedDescripcion ?? "").length}
-          />
-
-          <DocumentoMetadatosSection
-            form={form}
-            campos={camposDocQuery.data ?? []}
-            camposVisibles={folderMetaQuery.data?.camposVisibles}
-            camposObligatorios={folderMetaQuery.data?.camposObligatorios}
-            isSubmitting={isSubmitting}
-            siteId={resolvedSiteId}
-          />
+          >
+            <DocumentoMetadatosSection
+              form={form}
+              campos={camposDocQuery.data ?? []}
+              camposVisibles={folderMetaQuery.data?.camposVisibles}
+              camposObligatorios={folderMetaQuery.data?.camposObligatorios}
+              isSubmitting={isSubmitting}
+              siteId={resolvedSiteId}
+            />
+          </DocumentoClasificacionSection>
         </div>
 
         <DocumentoFormSummary

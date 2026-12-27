@@ -1,4 +1,5 @@
 import { Clock, Shield } from "lucide-react";
+import type { ReactNode } from "react";
 import { Controller, type UseFormReturn } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,7 +23,10 @@ import {
 } from "../../constants";
 import type { DocumentoFichaFormValues } from "../../schemas";
 import type { SelectedSpaceFolder } from "../../types";
-import { CONFIDENCIALIDAD_STYLES, NONE_VALUE } from "./documento-form.constants";
+import {
+  CONFIDENCIALIDAD_STYLES,
+  NONE_VALUE,
+} from "./documento-form.constants";
 
 interface DocumentoClasificacionSectionProps {
   form: UseFormReturn<DocumentoFichaFormValues>;
@@ -33,6 +37,8 @@ interface DocumentoClasificacionSectionProps {
   selectedCatalogTipo: CatTipoDocumental | null;
   expedientes: Expediente[];
   descripcionLength: number;
+  /** Campos configurados en el motor, dentro de la misma tarjeta. */
+  children?: ReactNode;
 }
 
 export function DocumentoClasificacionSection({
@@ -44,6 +50,7 @@ export function DocumentoClasificacionSection({
   selectedCatalogTipo,
   expedientes,
   descripcionLength,
+  children,
 }: DocumentoClasificacionSectionProps) {
   return (
     <Card className="gap-0 overflow-hidden border-border/80 py-0">
@@ -53,7 +60,7 @@ export function DocumentoClasificacionSection({
             2
           </span>
           <CardTitle className="text-xs font-semibold tracking-tight">
-            Identificación y clasificación
+            Metadatos del documento
           </CardTitle>
         </div>
         {selectedCatalogTipo?.plazoRetencionAnios != null && (
@@ -116,10 +123,10 @@ export function DocumentoClasificacionSection({
                   <SelectContent>
                     <SelectItem value={NONE_VALUE}>Sin especificar</SelectItem>
                     {catalogTipos.map((tipo) => (
-                          <SelectItem key={tipo.id} value={tipo.codigo}>
-                            {tipo.nombre}
-                          </SelectItem>
-                        ))}
+                      <SelectItem key={tipo.id} value={tipo.codigo}>
+                        {tipo.nombre}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               )}
@@ -271,6 +278,8 @@ export function DocumentoClasificacionSection({
             </p>
           )}
         </div>
+
+        {children}
       </CardContent>
     </Card>
   );
