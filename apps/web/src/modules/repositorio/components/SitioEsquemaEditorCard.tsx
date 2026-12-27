@@ -42,7 +42,7 @@ export function SitioEsquemaEditorCard({
               <h3 className="truncate text-sm font-semibold text-foreground">
                 {esquema.nombre}
               </h3>
-              <Badge variant="outline" className="h-5 font-mono text-[10px]">
+              <Badge variant="outline" className="h-5 font-mono text-[11px]">
                 {esquema.codigo}
               </Badge>
             </div>
@@ -125,7 +125,7 @@ export function SitioEsquemaEditorCard({
                   <p className="text-xs font-medium text-foreground">
                     Correlativo independiente por carpeta
                   </p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Reinicia la numeración en cada carpeta destino donde se use
                     este esquema.
                   </p>

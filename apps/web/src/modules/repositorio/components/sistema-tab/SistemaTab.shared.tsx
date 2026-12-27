@@ -18,7 +18,7 @@ export function ServiceStatusBadge({
     return (
       <Badge
         variant="outline"
-        className="h-5 gap-1.5 border-emerald-500/30 bg-emerald-500/10 px-2 text-[10px] font-medium text-emerald-700 dark:text-emerald-400"
+        className="h-5 gap-1.5 border-emerald-500/30 bg-emerald-500/10 px-2 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
       >
         <span className="size-1.5 rounded-full bg-emerald-500" />
         Operativo
@@ -29,7 +29,7 @@ export function ServiceStatusBadge({
     return (
       <Badge
         variant="outline"
-        className="h-5 gap-1.5 border-amber-500/35 bg-amber-500/10 px-2 text-[10px] font-medium text-amber-700 dark:text-amber-400"
+        className="h-5 gap-1.5 border-amber-500/35 bg-amber-500/10 px-2 text-[11px] font-medium text-amber-700 dark:text-amber-400"
       >
         <span className="size-1.5 rounded-full bg-amber-500" />
         Degradado
@@ -39,7 +39,7 @@ export function ServiceStatusBadge({
   return (
     <Badge
       variant="outline"
-      className="h-5 gap-1.5 border-destructive/35 bg-destructive/10 px-2 text-[10px] font-medium text-destructive"
+      className="h-5 gap-1.5 border-destructive/35 bg-destructive/10 px-2 text-[11px] font-medium text-destructive"
     >
       <span className="size-1.5 rounded-full bg-destructive" />
       Fuera de línea

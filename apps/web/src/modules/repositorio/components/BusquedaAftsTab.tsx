@@ -167,7 +167,7 @@ export function BusquedaAftsTab() {
             <CardTitle className="text-xs font-semibold">
               Resultados
               {typeof pagination?.totalItems === "number" && (
-                <Badge variant="secondary" className="ml-2 h-5 text-[10px]">
+                <Badge variant="secondary" className="ml-2 h-5 text-[11px]">
                   {pagination.totalItems} encontrados
                 </Badge>
               )}
@@ -211,12 +211,12 @@ export function BusquedaAftsTab() {
                           </span>
                           <Badge
                             variant="outline"
-                            className="h-4 font-mono text-[10px]"
+                            className="h-4 font-mono text-[11px]"
                           >
                             {node.nodeType}
                           </Badge>
                         </div>
-                        <p className="truncate text-[11px] text-muted-foreground">
+                        <p className="truncate text-xs text-muted-foreground">
                           {node.path?.name ?? "—"}
                           {node.content
                             ? ` · ${formatBytes(node.content.sizeInBytes)}`

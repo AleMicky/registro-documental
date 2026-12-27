@@ -79,7 +79,7 @@ export function AuditoriaAlfrescoPanel() {
                   className="min-w-0 flex-1 text-left"
                 >
                   <p className="truncate font-mono font-semibold">{app.id}</p>
-                  <p className="truncate text-[11px] text-muted-foreground">
+                  <p className="truncate text-xs text-muted-foreground">
                     {app.name ?? "Ver eventos"}
                   </p>
                 </button>
@@ -100,7 +100,7 @@ export function AuditoriaAlfrescoPanel() {
                 Últimos eventos de{" "}
                 <span className="font-mono">{selectedAppId}</span>
               </p>
-              <Badge variant="outline" className="text-[10px]">
+              <Badge variant="outline" className="text-[11px]">
                 {entries.length} mostrados
               </Badge>
             </div>
@@ -120,13 +120,13 @@ export function AuditoriaAlfrescoPanel() {
                       <span className="font-medium">
                         {entry.createdByUser?.displayName ?? "Sistema"}
                       </span>
-                      <span className="font-mono text-[10px] text-muted-foreground">
+                      <span className="font-mono text-[11px] text-muted-foreground">
                         #{entry.id} ·{" "}
                         {entry.createdAt ? formatDateTime(entry.createdAt) : "—"}
                       </span>
                     </div>
                     {entry.values && (
-                      <pre className="overflow-x-auto rounded bg-muted/40 p-1.5 font-mono text-[10px] text-muted-foreground">
+                      <pre className="overflow-x-auto rounded bg-muted/40 p-1.5 font-mono text-[11px] text-muted-foreground">
                         {JSON.stringify(entry.values)}
                       </pre>
                     )}

@@ -106,7 +106,7 @@ export function DocumentoFormWorkspace({
                 ? ` (heredados de "${folderMetaQuery.data.inheritedFromName}")`
                 : ""}
             </p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Se precargaron los valores por defecto configurados para esta
               carpeta.
               {folderMetaQuery.data.camposObligatorios.length > 0 &&

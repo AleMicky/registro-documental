@@ -76,14 +76,14 @@ export function useFolderDocumentosTableActions({
                   </span>
                   <Badge
                     variant="outline"
-                    className="h-4 shrink-0 px-1 font-mono text-[10px] text-muted-foreground"
+                    className="h-4 shrink-0 px-1 font-mono text-[11px] text-muted-foreground"
                   >
                     v{item.versionLabel}
                   </Badge>
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-muted-foreground">
                   {doc?.codigo && (
-                    <span className="font-mono text-[10px] text-foreground/80">
+                    <span className="font-mono text-[11px] text-foreground/80">
                       {doc.codigo}
                     </span>
                   )}
@@ -128,7 +128,7 @@ export function useFolderDocumentosTableActions({
                 {doc.tipoDocumental && (
                   <Badge
                     variant="outline"
-                    className="h-5 px-1.5 text-[10px] font-normal"
+                    className="h-5 px-1.5 text-[11px] font-normal"
                   >
                     {doc.tipoDocumental}
                   </Badge>
@@ -138,7 +138,7 @@ export function useFolderDocumentosTableActions({
                     variant={
                       DOCUMENTO_CONFIDENCIALIDAD_VARIANTS[doc.confidencialidad]
                     }
-                    className="h-5 px-1.5 text-[10px]"
+                    className="h-5 px-1.5 text-[11px]"
                   >
                     {DOCUMENTO_CONFIDENCIALIDAD_LABELS[doc.confidencialidad]}
                   </Badge>
@@ -153,7 +153,7 @@ export function useFolderDocumentosTableActions({
           return (
             <Badge
               variant="outline"
-              className="h-5 border-amber-500/40 bg-amber-500/10 px-1.5 text-[10px] font-medium text-amber-800 dark:text-amber-300"
+              className="h-5 border-amber-500/40 bg-amber-500/10 px-1.5 text-[11px] font-medium text-amber-800 dark:text-amber-300"
             >
               Sin ficha
             </Badge>
@@ -173,7 +173,7 @@ export function useFolderDocumentosTableActions({
         cell: ({ row }) => {
           const doc = row.original.documento;
           return doc ? (
-            <div className="[&_[data-slot=badge]]:h-5 [&_[data-slot=badge]]:px-1.5 [&_[data-slot=badge]]:text-[10px]">
+            <div className="[&_[data-slot=badge]]:h-5 [&_[data-slot=badge]]:px-1.5 [&_[data-slot=badge]]:text-[11px]">
               <StatusBadge
                 value={doc.estado}
                 labels={DOCUMENTO_ESTADO_LABELS}

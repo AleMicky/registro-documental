@@ -172,7 +172,7 @@ export function AppHeader() {
           <Link to="/buscar" aria-label="Ir a búsqueda global">
             <Search className="size-3.5 shrink-0" />
             <span className="hidden md:inline">Buscar documentos...</span>
-            <kbd className="pointer-events-none hidden h-5 items-center rounded border border-border/80 bg-background px-1.5 font-mono text-[10px] font-medium text-muted-foreground select-none md:inline-flex">
+            <kbd className="pointer-events-none hidden h-5 items-center rounded border border-border/80 bg-background px-1.5 font-mono text-[11px] font-medium text-muted-foreground select-none md:inline-flex">
               Ctrl K
             </kbd>
           </Link>

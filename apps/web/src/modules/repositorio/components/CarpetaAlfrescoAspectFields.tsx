@@ -71,7 +71,7 @@ export function CarpetaAlfrescoAspectFields({
             >
               Aspecto de carpeta ({aspectoExpediente})
             </Label>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Los campos de esta sección se parametrizan desde Catálogos →
               Campos y Metadatos (ámbito Carpeta).
             </p>

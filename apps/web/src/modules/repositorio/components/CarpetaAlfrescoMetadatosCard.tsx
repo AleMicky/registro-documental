@@ -153,7 +153,7 @@ function CarpetaAlfrescoMetadatosForm({
             <Badge
               key={aspect}
               variant="secondary"
-              className="h-5 font-mono text-[10px] font-normal"
+              className="h-5 font-mono text-[11px] font-normal"
             >
               {aspect}
             </Badge>
@@ -238,7 +238,7 @@ export function CarpetaAlfrescoMetadatosCard({
             </CardTitle>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="h-5 font-mono text-[10px]">
+            <Badge variant="outline" className="h-5 font-mono text-[11px]">
               {alfresco.nodeType}
             </Badge>
             <Button

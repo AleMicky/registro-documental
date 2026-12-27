@@ -100,12 +100,12 @@ export function SitioEstructuraCodigoTab({
                       </span>
                       <Badge
                         variant={isSiteOwned ? "default" : "secondary"}
-                        className="h-4.5 shrink-0 px-1.5 text-[10px]"
+                        className="h-4.5 shrink-0 px-1.5 text-[11px]"
                       >
                         {isSiteOwned ? "Sitio" : "Global"}
                       </Badge>
                     </div>
-                    <p className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
+                    <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
                       {esq.codigo}
                     </p>
                   </button>

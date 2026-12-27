@@ -90,7 +90,7 @@ export function CamposDocumentoTab() {
                     variant={
                       item.ambito === "CARPETA" ? "secondary" : "outline"
                     }
-                    className="h-5 text-[10px]"
+                    className="h-5 text-[11px]"
                   >
                     {item.ambito}
                   </Badge>
@@ -110,7 +110,7 @@ export function CamposDocumentoTab() {
                     {item.catalogoFuente && (
                       <Badge
                         variant="secondary"
-                        className="h-4.5 px-1.5 font-mono text-[10px] font-normal"
+                        className="h-4.5 px-1.5 font-mono text-[11px] font-normal"
                       >
                         {item.catalogoFuente}
                       </Badge>

@@ -9,9 +9,7 @@ import {
   Query,
   StreamableFile,
   UploadedFile,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   buildStreamableFile,
@@ -26,6 +24,7 @@ import { CurrentUser, type AuthenticatedUser } from '../../auth';
 import { UploadNewVersionDto } from '../dto/version-documento.dto';
 import type { Documento } from '../entities/documento.entity';
 import { DocumentosVersionesService } from '../services/documentos-versiones.service';
+import { ArchivoSubido } from '../../../common/uploads/archivo-subido';
 
 @ApiTags('Documentos')
 @Protected()
@@ -50,7 +49,7 @@ export class DocumentosVersionesController {
   }
 
   @Put(':id/version')
-  @UseInterceptors(FileInterceptor('file'))
+  @ArchivoSubido()
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -96,7 +95,8 @@ export class DocumentosVersionesController {
 
   @Get(':id/versions/:versionId/download')
   @ApiOperation({
-    summary: 'Descargar o visualizar una versión histórica específica desde Alfresco',
+    summary:
+      'Descargar o visualizar una versión histórica específica desde Alfresco',
   })
   async downloadVersion(
     @Param('id', ParseUUIDPipe) id: string,

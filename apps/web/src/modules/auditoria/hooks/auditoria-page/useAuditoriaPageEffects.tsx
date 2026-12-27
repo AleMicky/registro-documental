@@ -113,7 +113,7 @@ export function useAuditoriaPageEffects(
             <div className="flex max-w-[260px] items-center gap-1.5">
               <Badge
                 variant="outline"
-                className="h-5 shrink-0 rounded px-1.5 text-[10px] font-medium text-muted-foreground"
+                className="h-5 shrink-0 rounded px-1.5 text-[11px] font-medium text-muted-foreground"
               >
                 {formatRecursoTipoLabel(log.recursoTipo)}
               </Badge>
@@ -149,7 +149,7 @@ export function useAuditoriaPageEffects(
                 <span
                   key={entry.key}
                   title={`${entry.key}: ${entry.value}`}
-                  className="inline-flex max-w-[140px] items-center gap-1 truncate rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px]"
+                  className="inline-flex max-w-[140px] items-center gap-1 truncate rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[11px]"
                 >
                   <span className="shrink-0 text-muted-foreground">
                     {entry.key}:
@@ -160,7 +160,7 @@ export function useAuditoriaPageEffects(
                 </span>
               ))}
               {remaining > 0 && (
-                <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
                   +{remaining}
                 </span>
               )}

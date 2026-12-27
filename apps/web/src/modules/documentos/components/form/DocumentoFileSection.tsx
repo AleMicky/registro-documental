@@ -56,7 +56,7 @@ export function DocumentoFileSection({
     <Card className="gap-0 overflow-hidden border-border/80 py-0">
       <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 bg-muted/25 px-4 py-2.5">
         <div className="flex items-center gap-2">
-          <span className="flex size-5 items-center justify-center rounded-md bg-primary/10 font-mono text-[10px] font-semibold text-primary">
+          <span className="flex size-5 items-center justify-center rounded-md bg-primary/10 font-mono text-[11px] font-semibold text-primary">
             1
           </span>
           <CardTitle className="text-xs font-semibold tracking-tight">
@@ -67,7 +67,7 @@ export function DocumentoFileSection({
         {targetFolder && (
           <div className="flex min-w-0 items-center gap-1.5 rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-800 dark:text-amber-300">
             <FolderOpen className="size-3 shrink-0" />
-            <span className="max-w-[260px] truncate font-mono text-[10px]">
+            <span className="max-w-[260px] truncate font-mono text-[11px]">
               {targetFolder.displayPath}
             </span>
           </div>
@@ -127,7 +127,7 @@ export function DocumentoFileSection({
                       haz clic para seleccionar
                     </span>
                   </p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     PDF, Office, imágenes u otros formatos · Se sugerirá el
                     título automáticamente.
                   </p>
@@ -157,7 +157,7 @@ export function DocumentoFileSection({
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
                           <Badge
                             variant="outline"
-                            className="h-4 px-1 font-mono text-[9px]"
+                            className="h-4 px-1 font-mono text-[11px]"
                           >
                             {selectedFileVisual!.extLabel}
                           </Badge>
@@ -207,7 +207,7 @@ export function DocumentoFileSection({
             )}
 
             {fileError && (
-              <p className="flex items-center gap-1 text-[11px] font-medium text-destructive">
+              <p className="flex items-center gap-1 text-xs font-medium text-destructive">
                 <AlertCircle className="size-3" />
                 {fileError}
               </p>
@@ -235,7 +235,7 @@ export function DocumentoFileSection({
                   {linkedFile.versionLabel && (
                     <Badge
                       variant="outline"
-                      className="h-4 px-1 font-mono text-[10px]"
+                      className="h-4 px-1 font-mono text-[11px]"
                     >
                       v{linkedFile.versionLabel}
                     </Badge>
@@ -249,7 +249,7 @@ export function DocumentoFileSection({
                   )}
                   {linkedFile.path && (
                     <span
-                      className="max-w-[380px] truncate font-mono text-[10px]"
+                      className="max-w-[380px] truncate font-mono text-[11px]"
                       title={linkedFile.path}
                     >
                       {linkedFile.path}

@@ -179,7 +179,7 @@ export function SitioNotificacionesTab({
                     <p className="text-xs font-medium text-foreground">
                       Habilitar notificaciones por correo en este sitio
                     </p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Control maestro para el envío de alertas y avisos del
                       flujo documental del sitio.
                     </p>
@@ -261,7 +261,7 @@ export function SitioNotificacionesTab({
                           <p className="text-xs font-medium text-foreground">
                             {item.title}
                           </p>
-                          <p className="text-[11px] leading-snug text-muted-foreground">
+                          <p className="text-xs leading-snug text-muted-foreground">
                             {item.description}
                           </p>
                         </div>

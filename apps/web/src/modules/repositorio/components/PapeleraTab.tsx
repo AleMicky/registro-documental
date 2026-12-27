@@ -112,7 +112,7 @@ export function PapeleraTab() {
                       )}
                     >
                       <span>{tab.label}</span>
-                      <span className="text-[10px] text-muted-foreground tabular-nums">
+                      <span className="text-[11px] text-muted-foreground tabular-nums">
                         {tab.count}
                       </span>
                     </button>

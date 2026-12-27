@@ -3,7 +3,7 @@ import {
   createRepoFolder,
   deleteRepoFolder,
   getNodePermissions,
-  listRepoNodeChildren,
+  listAllRepoNodeChildren,
   updateNodePermissions,
   updateRepoFolder,
 } from "../services/nodos.service";
@@ -17,7 +17,7 @@ export function useRepoChildrenQuery(
 ) {
   return useQuery({
     queryKey: repositorioKeys.children(nodeId ?? "", onlyFolders),
-    queryFn: () => listRepoNodeChildren(nodeId!, { onlyFolders, maxItems: 200 }),
+    queryFn: () => listAllRepoNodeChildren(nodeId!, { onlyFolders }),
     enabled: Boolean(nodeId) && enabled,
   });
 }

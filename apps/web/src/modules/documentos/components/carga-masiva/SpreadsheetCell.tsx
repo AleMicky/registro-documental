@@ -117,7 +117,7 @@ export function SpreadsheetCell({
         <div
           ref={(el) => registerInputRef(rowIndex, colIndex, el)}
           tabIndex={-1}
-          className="flex h-8 w-full items-center justify-center bg-muted/40 px-2 text-[10px] text-muted-foreground/50 select-none"
+          className="flex h-8 w-full items-center justify-center bg-muted/40 px-2 text-[11px] text-muted-foreground/50 select-none"
           title="No aplica para el tipo documental de esta fila"
         >
           —

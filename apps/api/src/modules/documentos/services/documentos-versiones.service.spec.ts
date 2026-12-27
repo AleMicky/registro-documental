@@ -25,7 +25,8 @@ const mockFile: UploadedFilePayload = {
   originalname: 'resolucion.pdf',
   mimetype: 'application/pdf',
   size: 2048,
-  buffer: Buffer.from('%PDF-1.4 test'),
+  // Cualquier archivo real: `openAsBlob` necesita que exista.
+  path: __filename,
 };
 
 const nivelesMock = {
@@ -123,7 +124,7 @@ describe('DocumentosVersionesService', () => {
 
     expect(alfrescoService.updateContent).toHaveBeenCalledWith(
       'alf-doc-1',
-      mockFile.buffer,
+      expect.any(Blob),
       {
         mimeType: 'application/pdf',
         majorVersion: true,

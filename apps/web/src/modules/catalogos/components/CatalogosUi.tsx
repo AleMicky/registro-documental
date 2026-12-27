@@ -124,7 +124,7 @@ export function StatusFilterPills({
             <span>{opt.label}</span>
             <span
               className={cn(
-                "rounded-full px-1 text-[10px] tabular-nums",
+                "rounded-full px-1 text-[11px] tabular-nums",
                 isActive
                   ? "bg-primary/10 text-primary"
                   : "bg-muted text-muted-foreground",

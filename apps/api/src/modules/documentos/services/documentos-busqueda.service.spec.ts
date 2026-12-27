@@ -29,4 +29,72 @@ describe('DocumentosBusquedaService', () => {
     expect(terms).toContain('Tubería de presión');
     expect(terms).toContain('tuberia forzada');
   });
+
+  function crearServicio({ ocultos = [] as string[], totalResto = 45 } = {}) {
+    const skips: number[] = [];
+    const takes: number[] = [];
+    const qb: Record<string, unknown> = {};
+    for (const m of [
+      'leftJoinAndSelect',
+      'andWhere',
+      'orderBy',
+      'addOrderBy',
+    ]) {
+      qb[m] = vi.fn(() => qb);
+    }
+    qb.skip = vi.fn((n: number) => (skips.push(n), qb));
+    qb.take = vi.fn((n: number) => (takes.push(n), qb));
+    qb.getMany = vi.fn().mockResolvedValue([]);
+    qb.getCount = vi.fn().mockResolvedValue(totalResto);
+    qb.getManyAndCount = vi.fn().mockResolvedValue([[], totalResto]);
+
+    const nodo = (id: string) => ({ id, name: `${id}.pdf`, isFile: true });
+    const alfrescoService = {
+      isAppAdmin: () => true,
+      searchNodes: vi.fn().mockResolvedValue({
+        items: [nodo('a'), nodo('b'), nodo('secreto')],
+        pagination: { hasMoreItems: true },
+      }),
+      extractSiteIdFromPath: () => null,
+      buildShareDocumentUrl: () => 'url',
+    };
+    const accessService = {
+      canReadReservada: () => true,
+      getNodosOcultos: vi.fn().mockResolvedValue(new Set(ocultos)),
+    };
+    const service = new DocumentosBusquedaService(
+      { createQueryBuilder: () => qb } as unknown as Repository<Documento>,
+      alfrescoService as unknown as AlfrescoService,
+      accessService as unknown as DocumentosAccessService,
+    );
+    return { service, skips, takes };
+  }
+  const usuario = { username: 'u', roles: [] } as never;
+
+  it('no lista como archivo sin ficha un documento que el usuario no puede ver', async () => {
+    const { service } = crearServicio({ ocultos: ['secreto'] });
+
+    const res = await service.buscar({ q: 'acta' }, usuario);
+
+    expect(res.items.map((i) => i.alfrescoNodeId)).toEqual(['a', 'b']);
+    expect(res.total).toBe(47);
+    expect(res.fullTextTruncado).toBe(true);
+  });
+
+  it('pagina primero el texto completo y luego las fichas sin saltos', async () => {
+    const { service, skips, takes } = crearServicio();
+
+    const primera = await service.buscar({ q: 'acta', limit: 2 }, usuario);
+    const segunda = await service.buscar(
+      { q: 'acta', limit: 2, page: 2 },
+      usuario,
+    );
+
+    expect(primera.items).toHaveLength(2);
+    expect(segunda.items.map((i) => i.alfrescoNodeId)).toEqual(['secreto']);
+    // La página 1 la llena el texto completo: solo se cuentan las fichas.
+    expect(skips).toEqual([0]);
+    expect(takes).toEqual([1]);
+    expect(segunda.totalPages).toBe(24);
+  });
 });

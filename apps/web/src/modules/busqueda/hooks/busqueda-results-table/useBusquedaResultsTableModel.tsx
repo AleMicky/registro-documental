@@ -70,7 +70,7 @@ export function useBusquedaResultsTableModel({
                   </span>
                   <Badge
                     variant="outline"
-                    className="h-4 shrink-0 px-1 font-mono text-[10px] text-muted-foreground"
+                    className="h-4 shrink-0 px-1 font-mono text-[11px] text-muted-foreground"
                   >
                     v{item.versionLabel}
                   </Badge>
@@ -78,7 +78,7 @@ export function useBusquedaResultsTableModel({
 
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-muted-foreground">
                   {doc?.codigo && (
-                    <span className="font-mono text-[10px] text-foreground/80">
+                    <span className="font-mono text-[11px] text-foreground/80">
                       {doc.codigo}
                     </span>
                   )}
@@ -95,7 +95,7 @@ export function useBusquedaResultsTableModel({
                   </span>
                   {item.alfrescoPath && (
                     <span
-                      className="inline-flex max-w-[180px] items-center gap-0.5 truncate font-mono text-[10px] text-muted-foreground/80"
+                      className="inline-flex max-w-[180px] items-center gap-0.5 truncate font-mono text-[11px] text-muted-foreground/80"
                       title={item.alfrescoPath}
                     >
                       <Folder className="size-2.5 shrink-0" />
@@ -130,7 +130,7 @@ export function useBusquedaResultsTableModel({
               {doc.tipoDocumental && (
                 <Badge
                   variant="outline"
-                  className="h-5 px-1.5 text-[10px] font-normal"
+                  className="h-5 px-1.5 text-[11px] font-normal"
                 >
                   {doc.tipoDocumental}
                 </Badge>
@@ -140,7 +140,7 @@ export function useBusquedaResultsTableModel({
                   variant={
                     DOCUMENTO_CONFIDENCIALIDAD_VARIANTS[doc.confidencialidad]
                   }
-                  className="h-5 px-1.5 text-[10px]"
+                  className="h-5 px-1.5 text-[11px]"
                 >
                   {DOCUMENTO_CONFIDENCIALIDAD_LABELS[doc.confidencialidad]}
                 </Badge>
@@ -166,7 +166,7 @@ export function useBusquedaResultsTableModel({
           row.original.source === "fulltext" ? (
             <Badge
               variant="outline"
-              className="h-5 gap-1 border-sky-500/25 bg-sky-500/10 px-1.5 text-[10px] font-medium text-sky-700 dark:border-sky-400/25 dark:bg-sky-400/10 dark:text-sky-300"
+              className="h-5 gap-1 border-sky-500/25 bg-sky-500/10 px-1.5 text-[11px] font-medium text-sky-700 dark:border-sky-400/25 dark:bg-sky-400/10 dark:text-sky-300"
             >
               <Sparkles className="size-2.5" />
               Full-Text / OCR
@@ -174,7 +174,7 @@ export function useBusquedaResultsTableModel({
           ) : (
             <Badge
               variant="outline"
-              className="h-5 px-1.5 text-[10px] font-normal text-muted-foreground"
+              className="h-5 px-1.5 text-[11px] font-normal text-muted-foreground"
             >
               Metadatos
             </Badge>
@@ -193,7 +193,7 @@ export function useBusquedaResultsTableModel({
         cell: ({ row }) => {
           const doc = row.original.documento;
           return doc ? (
-            <div className="[&_[data-slot=badge]]:h-5 [&_[data-slot=badge]]:px-1.5 [&_[data-slot=badge]]:text-[10px]">
+            <div className="[&_[data-slot=badge]]:h-5 [&_[data-slot=badge]]:px-1.5 [&_[data-slot=badge]]:text-[11px]">
               <StatusBadge
                 value={doc.estado}
                 labels={DOCUMENTO_ESTADO_LABELS}

@@ -142,13 +142,13 @@ export function ModelosCmmPanel() {
                   >
                     <div className="min-w-0">
                       <p className="truncate font-medium">{m.name}</p>
-                      <p className="truncate font-mono text-[10px] text-muted-foreground">
+                      <p className="truncate font-mono text-[11px] text-muted-foreground">
                         {m.namespacePrefix} · {m.namespaceUri}
                       </p>
                     </div>
                     <Badge
                       variant={m.status === "ACTIVE" ? "default" : "secondary"}
-                      className="ml-2 h-5 shrink-0 text-[10px]"
+                      className="ml-2 h-5 shrink-0 text-[11px]"
                     >
                       {m.status}
                     </Badge>

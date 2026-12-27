@@ -62,7 +62,7 @@ export function useUsuariosTabActions(
           return (
             <div className="flex items-center gap-2.5">
               <Avatar size="sm" className="border border-border/70">
-                <AvatarFallback className="bg-primary/10 text-[10px] font-semibold text-primary">
+                <AvatarFallback className="bg-primary/10 text-[11px] font-semibold text-primary">
                   {getUserInitials(usuario.fullName, usuario.username)}
                 </AvatarFallback>
               </Avatar>
@@ -76,7 +76,7 @@ export function useUsuariosTabActions(
                 {isSelf && (
                   <Badge
                     variant="outline"
-                    className="h-4 border-primary/30 bg-primary/8 px-1 text-[10px] font-medium text-primary"
+                    className="h-4 border-primary/30 bg-primary/8 px-1 text-[11px] font-medium text-primary"
                   >
                     Tú
                   </Badge>
@@ -134,7 +134,7 @@ export function useUsuariosTabActions(
               {needsTwoFactor && (
                 <Badge
                   variant="outline"
-                  className="h-5 border-amber-500/35 bg-amber-500/10 px-1.5 text-[10px] font-medium text-amber-700 dark:text-amber-400"
+                  className="h-5 border-amber-500/35 bg-amber-500/10 px-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-400"
                 >
                   2FA pendiente
                 </Badge>

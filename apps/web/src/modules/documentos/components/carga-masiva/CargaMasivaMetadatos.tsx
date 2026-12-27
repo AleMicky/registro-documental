@@ -32,7 +32,7 @@ export function CargaMasivaMetadatos({
           <SlidersHorizontal className="mt-0.5 size-3.5 shrink-0 text-primary" />
           <div>
             <h2 className="text-xs font-semibold">Metadatos del lote</h2>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Se guardan en todos los documentos que subas en esta tanda.
             </p>
           </div>

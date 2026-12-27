@@ -133,7 +133,7 @@ export function ImportAlfrescoUsersDialogSection({
                               </span>
                             </p>
                             {user.email && (
-                              <p className="truncate text-[11px] text-muted-foreground">
+                              <p className="truncate text-xs text-muted-foreground">
                                 {user.email}
                               </p>
                             )}
@@ -141,20 +141,20 @@ export function ImportAlfrescoUsersDialogSection({
                         </div>
                         <div className="flex shrink-0 items-center gap-1.5">
                           {!user.enabled && (
-                            <Badge variant="secondary" className="text-[10px]">
+                            <Badge variant="secondary" className="text-[11px]">
                               Deshabilitado
                             </Badge>
                           )}
                           {user.isSystem ? (
-                            <Badge variant="outline" className="text-[10px]">
+                            <Badge variant="outline" className="text-[11px]">
                               Sistema
                             </Badge>
                           ) : user.existsInKeycloak ? (
-                            <Badge variant="secondary" className="text-[10px]">
+                            <Badge variant="secondary" className="text-[11px]">
                               Ya en Keycloak
                             </Badge>
                           ) : (
-                            <Badge variant="default" className="text-[10px]">
+                            <Badge variant="default" className="text-[11px]">
                               Pendiente
                             </Badge>
                           )}

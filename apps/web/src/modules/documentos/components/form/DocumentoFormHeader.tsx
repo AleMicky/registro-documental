@@ -41,7 +41,7 @@ export function DocumentoFormHeader({
             </h1>
             <Badge
               variant="secondary"
-              className="h-5 px-2 font-mono text-[10px] font-medium"
+              className="h-5 px-2 font-mono text-[11px] font-medium"
             >
               {meta.badge}
             </Badge>

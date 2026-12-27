@@ -93,7 +93,7 @@ export function CargaMasivaSpreadsheetSection({
             onChange={() => onToggleSelectRow(row.id)}
             className="size-3.5 cursor-pointer rounded border-input accent-primary disabled:opacity-40"
           />
-          <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
             {rowIndex + 1}
           </span>
         </div>
@@ -104,7 +104,7 @@ export function CargaMasivaSpreadsheetSection({
         {row.status === "uploading" ? (
           <Badge
             variant="secondary"
-            className="h-5 gap-1 px-1.5 text-[10px] font-medium"
+            className="h-5 gap-1 px-1.5 text-[11px] font-medium"
           >
             <Loader2 className="size-2.5 animate-spin text-primary" />
             Subiendo...
@@ -117,7 +117,7 @@ export function CargaMasivaSpreadsheetSection({
                 ? `Registrado con código ${row.createdDocumento.codigo}`
                 : "Documento registrado correctamente"
             }
-            className="h-5 max-w-[110px] gap-1 truncate border-emerald-500/35 bg-emerald-500/10 px-1.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400"
+            className="h-5 max-w-[110px] gap-1 truncate border-emerald-500/35 bg-emerald-500/10 px-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
           >
             <CheckCircle2 className="size-2.5 shrink-0" />
             <span className="truncate">
@@ -128,7 +128,7 @@ export function CargaMasivaSpreadsheetSection({
           <Badge
             variant="outline"
             title={row.errorMessage ?? "Error al subir"}
-            className="h-5 max-w-[110px] gap-1 truncate border-destructive/40 bg-destructive/10 px-1.5 text-[10px] font-medium text-destructive"
+            className="h-5 max-w-[110px] gap-1 truncate border-destructive/40 bg-destructive/10 px-1.5 text-[11px] font-medium text-destructive"
           >
             <AlertCircle className="size-2.5 shrink-0" />
             <span className="truncate">Falló</span>
@@ -137,7 +137,7 @@ export function CargaMasivaSpreadsheetSection({
           <Badge
             variant="outline"
             title={firstErrorMessage ?? "Campos con error"}
-            className="h-5 gap-1 border-amber-500/40 bg-amber-500/10 px-1.5 text-[10px] font-medium text-amber-800 dark:text-amber-300"
+            className="h-5 gap-1 border-amber-500/40 bg-amber-500/10 px-1.5 text-[11px] font-medium text-amber-800 dark:text-amber-300"
           >
             <AlertCircle className="size-2.5 shrink-0" />
             {errorCount} error{errorCount === 1 ? "" : "es"}
@@ -145,7 +145,7 @@ export function CargaMasivaSpreadsheetSection({
         ) : (
           <Badge
             variant="outline"
-            className="h-5 gap-1 px-1.5 text-[10px] font-normal text-muted-foreground"
+            className="h-5 gap-1 px-1.5 text-[11px] font-normal text-muted-foreground"
           >
             <Clock className="size-2.5 shrink-0" />
             Listo
@@ -168,12 +168,12 @@ export function CargaMasivaSpreadsheetSection({
             </span>
             <div className="min-w-0 leading-tight">
               <p
-                className="truncate text-[11px] font-medium text-foreground"
+                className="truncate text-xs font-medium text-foreground"
                 title={row.file.name}
               >
                 {row.file.name}
               </p>
-              <p className="font-mono text-[9.5px] text-muted-foreground tabular-nums">
+              <p className="font-mono text-[11px] text-muted-foreground tabular-nums">
                 {formatBytes(row.file.size)}
               </p>
             </div>

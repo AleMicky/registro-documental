@@ -1,6 +1,9 @@
+import type { ServerPaginationConfig } from "@/components/common/data-table/DataTablePagination";
 import { type Documento, type SearchDocumentItem } from "@/modules/documentos";
 
 export interface BusquedaResultsTableProps {
+  /** Sin definir hasta que llega la primera respuesta. */
+  pagination?: ServerPaginationConfig;
   items: SearchDocumentItem[];
   isLoading: boolean;
   isFetching: boolean;

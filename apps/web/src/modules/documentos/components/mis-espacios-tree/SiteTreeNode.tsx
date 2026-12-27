@@ -86,7 +86,7 @@ export function SiteTreeNode({
           <Badge
             variant="outline"
             className={cn(
-              "h-4 shrink-0 px-1.5 text-[9px] font-medium",
+              "h-4 shrink-0 px-1.5 text-[11px] font-medium",
               getRoleBadgeClass(site.role),
             )}
           >
@@ -98,14 +98,14 @@ export function SiteTreeNode({
       {expanded && site.documentLibraryId && (
         <div className="space-y-0.5">
           {subfoldersQuery.isError && (
-            <p className="py-1 pl-7 text-[11px] text-destructive">
+            <p className="py-1 pl-7 text-xs text-destructive">
               No se pudieron cargar las carpetas del sitio.
             </p>
           )}
           {!subfoldersQuery.isLoading &&
             !subfoldersQuery.isError &&
             subfolders.length === 0 && (
-              <p className="py-0.5 pl-7 text-[11px] text-muted-foreground/80">
+              <p className="py-0.5 pl-7 text-xs text-muted-foreground/80">
                 Sin subcarpetas en este sitio
               </p>
             )}

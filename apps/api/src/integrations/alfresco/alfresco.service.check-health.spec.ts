@@ -238,7 +238,7 @@ describe('AlfrescoService', () => {
       );
 
       const result = await service.uploadDocument({
-        buffer: Buffer.from('%PDF-1.4 contenido'),
+        content: new Blob(['%PDF-1.4 contenido']),
         originalName: 'resolucion.pdf',
         mimeType: 'application/pdf',
         relativePath: 'Expedientes/2026',

@@ -51,7 +51,7 @@ export function CargaMasivaDropzone({
           <Upload className="size-3.5 shrink-0 text-primary" />
           <span>
             Arrastra más archivos aquí para agregarlos a la grilla o usa{" "}
-            <kbd className="rounded border bg-background px-1 py-0.5 font-mono text-[10px] text-foreground">
+            <kbd className="rounded border bg-background px-1 py-0.5 font-mono text-[11px] text-foreground">
               Ctrl+V
             </kbd>{" "}
             en cualquier celda para pegar columnas desde Excel.

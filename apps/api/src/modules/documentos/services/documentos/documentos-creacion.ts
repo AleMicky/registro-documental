@@ -1,3 +1,4 @@
+import { openAsBlob } from 'node:fs';
 import { resolverDestinoCarga } from '../../utils/documentos-destino';
 import { resolverMetadatosCarga } from '../../utils/documentos-metadatos';
 import { ConflictException } from '@nestjs/common';
@@ -129,7 +130,7 @@ export class DocumentosCreacion extends DocumentosBase {
         : file.originalname);
 
     const uploadedNode = await this.alfrescoService.uploadDocument({
-      buffer: file.buffer,
+      content: await openAsBlob(file.path, { type: file.mimetype }),
       originalName: file.originalname,
       mimeType: file.mimetype,
       parentId: targetParentId,

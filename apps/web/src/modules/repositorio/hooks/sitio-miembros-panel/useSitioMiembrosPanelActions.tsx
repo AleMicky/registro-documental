@@ -52,7 +52,7 @@ export function useSitioMiembrosPanelActions(
                 <div className="truncate text-xs font-medium text-foreground">
                   {member.displayName}
                 </div>
-                <div className="truncate font-mono text-[10px] text-muted-foreground">
+                <div className="truncate font-mono text-[11px] text-muted-foreground">
                   {member.id}
                 </div>
               </div>

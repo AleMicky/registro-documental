@@ -50,7 +50,7 @@ export function useSitioMiembrosPanelEffects(
           return (
             <div className="flex items-center gap-2.5">
               <Avatar size="sm" className="border border-border/70">
-                <AvatarFallback className="bg-primary/10 text-[10px] font-semibold text-primary">
+                <AvatarFallback className="bg-primary/10 text-[11px] font-semibold text-primary">
                   {getInitials(member.displayName, member.id)}
                 </AvatarFallback>
               </Avatar>
@@ -60,7 +60,7 @@ export function useSitioMiembrosPanelEffects(
                   {member.enabled === false && (
                     <Badge
                       variant="outline"
-                      className="h-4 border-border bg-muted/60 px-1.5 text-[10px] font-normal text-muted-foreground"
+                      className="h-4 border-border bg-muted/60 px-1.5 text-[11px] font-normal text-muted-foreground"
                     >
                       Deshabilitado
                     </Badge>

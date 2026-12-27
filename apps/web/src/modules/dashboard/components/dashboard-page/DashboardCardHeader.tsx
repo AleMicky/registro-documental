@@ -87,7 +87,7 @@ export function DashboardCardHeader({
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <Badge variant="outline" className="font-mono text-[10px]">
+                  <Badge variant="outline" className="font-mono text-[11px]">
                     v{doc.versionLabel}
                   </Badge>
                   <StatusBadge
@@ -231,7 +231,7 @@ export function DashboardCardHeader({
                     </span>{" "}
                     <Badge
                       variant="outline"
-                      className="mx-1 font-mono text-[10px]"
+                      className="mx-1 font-mono text-[11px]"
                     >
                       {log.accion}
                     </Badge>

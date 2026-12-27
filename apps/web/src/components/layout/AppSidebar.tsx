@@ -91,7 +91,7 @@ export function AppSidebar() {
                   alt="ENDE Corani"
                   className="h-10 w-auto max-w-full select-none object-contain transition-transform duration-200 group-hover/brand:scale-[1.02] group-data-[collapsible=icon]:h-full group-data-[collapsible=icon]:w-full"
                 />
-                <span className="rounded-full border border-sidebar-border/80 bg-background/70 px-2.5 py-0.5 text-[10px] font-medium tracking-[0.12em] text-muted-foreground uppercase group-data-[collapsible=icon]:hidden">
+                <span className="rounded-full border border-sidebar-border/80 bg-background/70 px-2.5 py-0.5 text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase group-data-[collapsible=icon]:hidden">
                   Registro Documental
                 </span>
               </Link>

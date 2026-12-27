@@ -1,17 +1,11 @@
 import {
   FileText,
-  FolderKanban,
   FolderLock,
-  FolderPlus,
   MessageSquare,
-  Pencil,
   Tag,
-  Trash2,
 } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog, ErrorAlert } from "@/components/common";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
@@ -23,11 +17,14 @@ import {
 import type { RepositorioAutoridadesResponse } from "../types/autoridades.types";
 import type { RepositorioSitio } from "../types/sitios.types";
 import { AplicarPlantillaDialog } from "./AplicarPlantillaDialog";
+import { CrearCarpetasLoteDialog } from "./CrearCarpetasLoteDialog";
 import { FolderFormDialog } from "./FolderFormDialog";
 import { NodoComentariosPanel } from "./NodoComentariosPanel";
 import { NodoContenidoList } from "./NodoContenidoList";
 import { NodoTagsPanel } from "./NodoTagsPanel";
+import { SitioCarpetaToolbar } from "./SitioCarpetaToolbar";
 import { SitioFolderAclCard } from "./SitioFolderAclCard";
+import type { CarpetaAccion } from "./SitioFolderContextMenu";
 import { type SelectedSiteFolder, SitioFolderTree } from "./SitioFolderTree";
 
 interface SitioCarpetasTabProps {
@@ -45,6 +42,7 @@ export function SitioCarpetasTab({
     name: "documentLibrary",
     label: `Biblioteca (${sitio.title})`,
     canRenameOrDelete: false,
+    ancestors: [],
   };
 
   const [selectedFolder, setSelectedFolder] =
@@ -55,11 +53,43 @@ export function SitioCarpetasTab({
   >(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [plantillaDialogOpen, setPlantillaDialogOpen] = useState(false);
+  const [loteDialogOpen, setLoteDialogOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const createFolderMutation = useCreateRepoFolderMutation();
   const updateFolderMutation = useUpdateRepoFolderMutation();
   const deleteFolderMutation = useDeleteRepoFolderMutation();
+
+  // Único punto de entrada para el menú del árbol y la barra de la carpeta.
+  const handleAction = (folder: SelectedSiteFolder, accion: CarpetaAccion) => {
+    setSelectedFolder(folder);
+    setFormError(null);
+    switch (accion) {
+      case "crear":
+        setFolderDialogMode("create");
+        break;
+      case "renombrar":
+        setFolderDialogMode("edit");
+        break;
+      case "crear-varias":
+        setLoteDialogOpen(true);
+        break;
+      case "plantilla":
+        setPlantillaDialogOpen(true);
+        break;
+      case "eliminar":
+        setDeleteDialogOpen(true);
+        break;
+      case "copiar-id":
+        navigator.clipboard
+          .writeText(folder.nodeId)
+          .then(() => toast.success("nodeId copiado", folder.nodeId))
+          .catch(() => toast.error("No se pudo copiar el nodeId."));
+        break;
+      default:
+        setSubTab(accion);
+    }
+  };
 
   if (!docLibId) {
     return (
@@ -74,77 +104,14 @@ export function SitioCarpetasTab({
         siteTitle={sitio.title}
         selectedFolder={selectedFolder}
         onSelect={setSelectedFolder}
-        onCreateSubfolder={() => {
-          setFormError(null);
-          setFolderDialogMode("create");
-        }}
+        onAction={handleAction}
       />
 
       <div className="min-w-0 space-y-3">
-        <Card className="gap-0 border-border/80 py-0">
-          <CardContent className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-foreground">
-                {selectedFolder.label}
-              </p>
-              <p className="truncate font-mono text-[11px] text-muted-foreground">
-                nodeId: {selectedFolder.nodeId}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-8 gap-1.5 text-xs"
-                onClick={() => {
-                  setFormError(null);
-                  setFolderDialogMode("create");
-                }}
-              >
-                <FolderPlus className="size-3.5" />
-                Nueva subcarpeta
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-8 gap-1.5 text-xs"
-                onClick={() => setPlantillaDialogOpen(true)}
-              >
-                <FolderKanban className="size-3.5" />
-                Aplicar plantilla
-              </Button>
-              {selectedFolder.canRenameOrDelete && (
-                <>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="h-8 gap-1.5 text-xs"
-                    onClick={() => {
-                      setFormError(null);
-                      setFolderDialogMode("edit");
-                    }}
-                  >
-                    <Pencil className="size-3.5" />
-                    Renombrar
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="h-8 gap-1.5 text-xs text-destructive hover:border-destructive/40 hover:bg-destructive/8 hover:text-destructive"
-                    onClick={() => setDeleteDialogOpen(true)}
-                  >
-                    <Trash2 className="size-3.5" />
-                    Eliminar
-                  </Button>
-                </>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+        <SitioCarpetaToolbar
+          folder={selectedFolder}
+          onAction={(accion) => handleAction(selectedFolder, accion)}
+        />
 
         <Tabs value={subTab} onValueChange={setSubTab} className="space-y-3">
           <div className="overflow-x-auto pb-0.5">
@@ -208,6 +175,14 @@ export function SitioCarpetasTab({
           nodeId={selectedFolder.nodeId}
           folderLabel={selectedFolder.label}
           onClose={() => setPlantillaDialogOpen(false)}
+        />
+      )}
+
+      {loteDialogOpen && (
+        <CrearCarpetasLoteDialog
+          nodeId={selectedFolder.nodeId}
+          folderLabel={selectedFolder.label}
+          onClose={() => setLoteDialogOpen(false)}
         />
       )}
 

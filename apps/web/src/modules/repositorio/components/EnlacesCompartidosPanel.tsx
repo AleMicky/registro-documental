@@ -144,12 +144,12 @@ export function EnlacesCompartidosPanel() {
                       <span className="truncate font-medium">{link.name}</span>
                       <Badge
                         variant="outline"
-                        className="h-4 font-mono text-[10px]"
+                        className="h-4 font-mono text-[11px]"
                       >
                         {link.id}
                       </Badge>
                     </div>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Compartido por {link.sharedByUser?.displayName ?? "—"}
                       {link.expiresAt
                         ? ` · Expira: ${formatDateTime(link.expiresAt)}`

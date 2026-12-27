@@ -241,9 +241,10 @@ export class AlfrescoAccessApi extends AlfrescoApiBase {
     );
 
     try {
-      const data = await this.requestJson<
-        AlfrescoListResponse<AlfrescoGroupEntry>
-      >(url, { method: 'GET' });
+      const data =
+        await this.requestMembership<AlfrescoListResponse<AlfrescoGroupEntry>>(
+          url,
+        );
       return new Set(data.list.entries.map((item) => item.entry.id));
     } catch (error) {
       if (error instanceof NotFoundException) {
@@ -269,9 +270,10 @@ export class AlfrescoAccessApi extends AlfrescoApiBase {
     );
 
     try {
-      const data = await this.requestJson<
-        AlfrescoEntryResponse<AlfrescoSiteRoleEntry>
-      >(url, { method: 'GET' });
+      const data =
+        await this.requestMembership<
+          AlfrescoEntryResponse<AlfrescoSiteRoleEntry>
+        >(url);
       return data.entry?.role ?? data.entry?.site?.role ?? null;
     } catch {
       return null;

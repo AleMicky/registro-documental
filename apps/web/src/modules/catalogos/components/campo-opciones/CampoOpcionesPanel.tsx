@@ -94,7 +94,7 @@ export function CampoOpcionesPanel({ campo, siteId }: CampoOpcionesPanelProps) {
                 <TableCell className="text-xs">
                   {o.valor}{" "}
                   {!o.siteId && (
-                    <Badge variant="outline" className="text-[10px]">
+                    <Badge variant="outline" className="text-[11px]">
                       Global
                     </Badge>
                   )}

@@ -45,7 +45,7 @@ export function usePapeleraTabActions(
                 <div className="truncate text-xs font-medium text-foreground">
                   {node.name}
                 </div>
-                <div className="truncate font-mono text-[10px] text-muted-foreground">
+                <div className="truncate font-mono text-[11px] text-muted-foreground">
                   {node.path?.name ?? node.id}
                 </div>
               </div>

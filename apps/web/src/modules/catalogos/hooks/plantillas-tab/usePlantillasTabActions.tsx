@@ -91,8 +91,8 @@ export function usePlantillasTabActions(
                     variant="outline"
                     className={
                       node.breakInheritance
-                        ? "h-5 cursor-default gap-1 border-destructive/35 bg-destructive/10 px-1.5 font-mono text-[10px] font-medium text-destructive"
-                        : "h-5 cursor-default gap-1 px-1.5 font-mono text-[10px] font-medium"
+                        ? "h-5 cursor-default gap-1 border-destructive/35 bg-destructive/10 px-1.5 font-mono text-[11px] font-medium text-destructive"
+                        : "h-5 cursor-default gap-1 px-1.5 font-mono text-[11px] font-medium"
                     }
                   >
                     {node.breakInheritance ? (
@@ -107,7 +107,7 @@ export function usePlantillasTabActions(
                   <p className="text-[11px] font-medium">
                     {node.title || node.name}
                   </p>
-                  <p className="text-[10px] opacity-85">
+                  <p className="text-[11px] opacity-85">
                     {node.breakInheritance
                       ? "Rompe herencia ACL"
                       : "Hereda permisos"}

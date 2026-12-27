@@ -107,6 +107,22 @@ export function aplicarFiltros(
   }
 }
 
+export function aplicarPalabrasClave(
+  qb: SelectQueryBuilder<Documento>,
+  terminos: string[],
+): void {
+  if (terminos.length === 0) return;
+  const clausulas = terminos.map(
+    (_, idx) => `documento.palabrasClave::text ILIKE :kwTerm${idx}`,
+  );
+  qb.andWhere(
+    `(${clausulas.join(' OR ')})`,
+    Object.fromEntries(
+      terminos.map((termino, idx) => [`kwTerm${idx}`, `%${termino}%`]),
+    ),
+  );
+}
+
 export function tieneFiltrosDeMetadatos(
   query: BuscarDocumentosQueryDto,
 ): boolean {

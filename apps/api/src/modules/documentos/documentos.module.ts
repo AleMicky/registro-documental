@@ -1,3 +1,4 @@
+import { SubidasModule } from '../../common/uploads/archivo-subido';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AlfrescoModule } from '../../integrations/alfresco';
@@ -49,6 +50,7 @@ import { DocumentoNodeAccessPolicy } from './services/documento-node-access.poli
     ExpedientesModule,
     RepositorioModule,
     SeguridadModule,
+    SubidasModule,
   ],
   controllers: [
     // Rutas estáticas (/codificacion, /buscar, /catalogar, /by-folder/:folderId) antes de /:id

@@ -61,7 +61,7 @@ export function CargaMasivaSpreadsheet({
             <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-foreground">
               <Badge
                 variant="secondary"
-                className="h-4.5 px-1.5 font-mono text-[10px]"
+                className="h-4.5 px-1.5 font-mono text-[11px]"
               >
                 F{activeCell.rowIndex + 1} · {activeCol.label}
               </Badge>
@@ -107,7 +107,7 @@ export function CargaMasivaSpreadsheet({
               Quitar seleccionadas ({selectedIds.size})
             </Button>
           )}
-          <span className="hidden text-[10px] text-muted-foreground xl:inline">
+          <span className="hidden text-[11px] text-muted-foreground xl:inline">
             Tab / Enter: moverse · Ctrl+V: pegar bloque Excel · Ctrl+D: rellenar
             abajo · Ctrl+Z: deshacer
           </span>
@@ -130,7 +130,7 @@ export function CargaMasivaSpreadsheet({
                     onChange={(e) => onToggleSelectAllVisible(e.target.checked)}
                     className="size-3.5 cursor-pointer rounded border-input accent-primary"
                   />
-                  <span className="font-mono text-[10px]">#</span>
+                  <span className="font-mono text-[11px]">#</span>
                 </div>
               </th>
 

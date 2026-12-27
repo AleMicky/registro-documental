@@ -90,7 +90,7 @@ export function TipoConfigSheet({ tipo, onClose }: TipoConfigSheetProps) {
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <SheetTitle className="text-base">{tipo.nombre}</SheetTitle>
-                    <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                    <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
                       {tipo.codigo}
                     </code>
                     <CatalogStatusBadge active={tipo.activo} />

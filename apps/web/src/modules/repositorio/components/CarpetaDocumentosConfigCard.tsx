@@ -50,16 +50,16 @@ export function CarpetaDocumentosConfigCard({
             {config ? (
               <Badge
                 variant="outline"
-                className="h-5 border-emerald-500/30 bg-emerald-500/10 text-[10px] text-emerald-700 dark:text-emerald-400"
+                className="h-5 border-emerald-500/30 bg-emerald-500/10 text-[11px] text-emerald-700 dark:text-emerald-400"
               >
                 Configuración propia
               </Badge>
             ) : isInheritedOnly ? (
-              <Badge variant="secondary" className="h-5 text-[10px]">
+              <Badge variant="secondary" className="h-5 text-[11px]">
                 Heredada de &ldquo;{effectiveConfig?.inheritedFromName}&rdquo;
               </Badge>
             ) : (
-              <Badge variant="outline" className="h-5 text-[10px]">
+              <Badge variant="outline" className="h-5 text-[11px]">
                 Sin configurar
               </Badge>
             )}

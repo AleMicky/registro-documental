@@ -23,6 +23,8 @@ export async function buscarTextoCompleto(
   userSites: AlfrescoUserSite[],
 ) {
   let usedFullText = false;
+  // Alfresco solo aporta las primeras coincidencias; se avisa si hay más.
+  let fullTextTruncado = false;
   let alfrescoMatches: CoincidenciaAlfresco[] = [];
 
   if (cleanQuery) {
@@ -47,6 +49,7 @@ export async function buscarTextoCompleto(
             maxItems: 50,
           });
           usedFullText = true;
+          fullTextTruncado = Boolean(searchRes.pagination?.hasMoreItems);
           alfrescoMatches = searchRes.items
             .filter((node) => node.isFile)
             .map((node) => {
@@ -80,5 +83,5 @@ export async function buscarTextoCompleto(
     }
   }
 
-  return { usedFullText, alfrescoMatches };
+  return { usedFullText, fullTextTruncado, alfrescoMatches };
 }

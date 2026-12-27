@@ -1,3 +1,4 @@
+import { SubidasModule } from '../../common/uploads/archivo-subido';
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../../modules/auth';
 import { AlfrescoAuditDiscoveryService } from './alfresco-audit-discovery.service';
@@ -13,7 +14,7 @@ import { AlfrescoService } from './alfresco.service';
 import { NodeAccessPolicyRegistry } from './node-access-policy.registry';
 
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, SubidasModule],
   controllers: [AlfrescoController, AlfrescoDocumentsController],
   providers: [
     AlfrescoHttpClient,

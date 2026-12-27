@@ -95,7 +95,7 @@ export function CargaMasivaProgressBar({
           {totalCount > BULK_SOFT_WARNING_THRESHOLD && (
             <Badge
               variant="outline"
-              className="h-5 gap-1 border-amber-500/40 bg-amber-500/10 px-1.5 text-[10px] font-medium text-amber-800 dark:text-amber-300"
+              className="h-5 gap-1 border-amber-500/40 bg-amber-500/10 px-1.5 text-[11px] font-medium text-amber-800 dark:text-amber-300"
               title="Los lotes muy grandes se cargan secuencialmente."
             >
               <AlertTriangle className="size-2.5" />
@@ -106,7 +106,7 @@ export function CargaMasivaProgressBar({
           {uploadDisabledReason && (
             <Badge
               variant="outline"
-              className="h-5 gap-1 border-destructive/35 bg-destructive/10 px-1.5 text-[10px] font-medium text-destructive"
+              className="h-5 gap-1 border-destructive/35 bg-destructive/10 px-1.5 text-[11px] font-medium text-destructive"
             >
               <AlertTriangle className="size-2.5" />
               {uploadDisabledReason}

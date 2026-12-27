@@ -81,7 +81,7 @@ export function CarpetaDocumentosConfigForm({
           >
             Heredar configuración a subcarpetas
           </Label>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Las subcarpetas sin configuración propia usarán estos valores.
           </p>
         </div>

@@ -95,7 +95,7 @@ export function RepositorioPage() {
                   <Badge
                     key={role}
                     variant="outline"
-                    className="h-5 font-mono text-[10px] font-medium"
+                    className="h-5 font-mono text-[11px] font-medium"
                   >
                     {role}
                   </Badge>
@@ -116,7 +116,7 @@ export function RepositorioPage() {
                 <Building2 className="size-3.5" />
                 <span>Sitios</span>
                 {typeof totalSitios === "number" && (
-                  <span className="rounded-full bg-background/80 px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+                  <span className="rounded-full bg-background/80 px-1.5 text-[11px] font-medium text-muted-foreground tabular-nums">
                     {totalSitios}
                   </span>
                 )}
@@ -138,7 +138,7 @@ export function RepositorioPage() {
                 {typeof totalPapelera === "number" && (
                   <span
                     className={cn(
-                      "rounded-full px-1.5 text-[10px] font-medium tabular-nums",
+                      "rounded-full px-1.5 text-[11px] font-medium tabular-nums",
                       totalPapelera > 0
                         ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
                         : "bg-background/80 text-muted-foreground",

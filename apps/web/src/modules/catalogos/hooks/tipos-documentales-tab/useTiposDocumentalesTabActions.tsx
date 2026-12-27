@@ -31,7 +31,7 @@ export function useTiposDocumentalesTabActions() {
                 {alerta.titulo}
               </span>
               {alerta.codigo && (
-                <code className="ml-1.5 font-mono text-[10px] text-muted-foreground">
+                <code className="ml-1.5 font-mono text-[11px] text-muted-foreground">
                   {alerta.codigo}
                 </code>
               )}
@@ -66,7 +66,7 @@ export function useTiposDocumentalesTabActions() {
               <Badge
                 variant="outline"
                 className={cn(
-                  "h-5 px-1.5 text-[10px] font-medium tabular-nums",
+                  "h-5 px-1.5 text-[11px] font-medium tabular-nums",
                   isVencido
                     ? "border-destructive/40 bg-destructive/10 text-destructive"
                     : "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400",

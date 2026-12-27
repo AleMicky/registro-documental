@@ -97,7 +97,7 @@ export function SitioFolderAclCard({
                 <p className="text-xs font-medium text-foreground">
                   Heredar permisos de la carpeta padre
                 </p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {isInheritanceEnabled
                     ? `Heredando ${inherited.length} regla(s) desde niveles superiores.`
                     : "Herencia desactivada: solo aplican los permisos locales."}
@@ -128,7 +128,7 @@ export function SitioFolderAclCard({
               </p>
               <Badge
                 variant="secondary"
-                className="h-5 text-[10px] tabular-nums"
+                className="h-5 text-[11px] tabular-nums"
               >
                 {localEntries.length}
               </Badge>
@@ -158,7 +158,7 @@ export function SitioFolderAclCard({
                         </span>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
-                        <Badge variant="secondary" className="text-[10px]">
+                        <Badge variant="secondary" className="text-[11px]">
                           {entry.name}
                         </Badge>
                         <Button

@@ -52,7 +52,7 @@ export function SitioParametrosCard({
                     {param.clave}
                   </p>
                   {param.descripcion && (
-                    <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                    <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
                       {param.descripcion}
                     </p>
                   )}
@@ -70,7 +70,7 @@ export function SitioParametrosCard({
                 <TableCell>
                   <Badge
                     variant={param.esOverride ? "default" : "secondary"}
-                    className="h-5 text-[10px]"
+                    className="h-5 text-[11px]"
                   >
                     {param.esOverride ? "Sitio" : "Global"}
                   </Badge>

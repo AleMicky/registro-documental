@@ -19,6 +19,11 @@ export interface SearchDocumentosResponse {
   usedFullText: boolean;
   items: SearchDocumentItem[];
   total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  /** Alfresco tiene más coincidencias de texto completo que las devueltas. */
+  fullTextTruncado: boolean;
 }
 
 export interface FolderDocumentItem {

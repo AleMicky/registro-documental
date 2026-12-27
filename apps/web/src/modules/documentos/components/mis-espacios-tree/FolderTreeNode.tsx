@@ -90,7 +90,7 @@ export function FolderTreeNode({
         <div className="space-y-0.5">
           {subfoldersQuery.isError && (
             <p
-              className="py-1 text-[11px] text-destructive"
+              className="py-1 text-xs text-destructive"
               style={{ paddingLeft: `${(depth + 1) * 12 + 24}px` }}
             >
               Error al cargar subcarpetas.
@@ -100,7 +100,7 @@ export function FolderTreeNode({
             !subfoldersQuery.isError &&
             subfolders.length === 0 && (
               <p
-                className="py-0.5 text-[11px] text-muted-foreground/80"
+                className="py-0.5 text-xs text-muted-foreground/80"
                 style={{ paddingLeft: `${(depth + 1) * 12 + 24}px` }}
               >
                 Sin subcarpetas

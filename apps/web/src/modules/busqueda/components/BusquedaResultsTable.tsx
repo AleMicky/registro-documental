@@ -13,6 +13,7 @@ import { useBusquedaResultsTableModel } from "@/modules/busqueda/hooks/busqueda-
 
 export function BusquedaResultsTable({
   items,
+  pagination,
   isLoading,
   isFetching,
   errorMessage,
@@ -46,10 +47,10 @@ export function BusquedaResultsTable({
       skeletonRows={7}
       errorMessage={errorMessage}
       searchable
-      searchPlaceholder="Refinar en resultados..."
+      searchPlaceholder="Refinar en esta página..."
       searchClassName="sm:w-56 [&_input]:h-8 [&_input]:text-xs [&_svg]:top-2"
       enableRowSelection
-      initialPageSize={15}
+      serverPagination={pagination}
       pageSizeOptions={[10, 15, 25, 50]}
       tableClassName="[&_th]:h-8 [&_th]:px-2.5 [&_td]:px-2.5 [&_td]:py-1.5"
       onRowClick={onPreview}
@@ -63,7 +64,7 @@ export function BusquedaResultsTable({
           ) : (
             <span className="tabular-nums">
               <span className="font-medium text-foreground">
-                {items.length}
+                {pagination?.meta.total ?? items.length}
               </span>{" "}
               resultado(s)
               {usedFullText && (

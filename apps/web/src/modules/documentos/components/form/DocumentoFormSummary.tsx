@@ -78,7 +78,7 @@ export function DocumentoFormSummary({
             <Badge
               variant="outline"
               className={cn(
-                "h-5 px-1.5 font-mono text-[10px] tabular-nums",
+                "h-5 px-1.5 font-mono text-[11px] tabular-nums",
                 allChecksDone
                   ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                   : "text-muted-foreground",
@@ -155,7 +155,7 @@ export function DocumentoFormSummary({
                   <Badge
                     variant="outline"
                     className={cn(
-                      "h-5 gap-1 px-1.5 text-[10px]",
+                      "h-5 gap-1 px-1.5 text-[11px]",
                       CONFIDENCIALIDAD_STYLES[
                         watchedConfidencialidad as DocumentoConfidencialidad
                       ]?.active,
@@ -187,7 +187,7 @@ export function DocumentoFormSummary({
                   Estado
                 </dt>
                 <dd>
-                  <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
+                  <Badge variant="secondary" className="h-5 px-1.5 text-[11px]">
                     {DOCUMENTO_ESTADO_LABELS[watchedEstado]}
                   </Badge>
                 </dd>

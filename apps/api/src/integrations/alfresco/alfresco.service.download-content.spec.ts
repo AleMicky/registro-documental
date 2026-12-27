@@ -1,3 +1,4 @@
+import { text } from 'node:stream/consumers';
 import { ServiceUnavailableException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -57,7 +58,7 @@ describe('AlfrescoService', () => {
 
       const result = await service.downloadContent('doc-1', true);
 
-      expect(result.buffer.toString('utf-8')).toBe('contenido-pdf');
+      expect(await text(result.stream)).toBe('contenido-pdf');
       expect(result.contentType).toBe('application/pdf');
       expect(result.fileName).toBe('resolucion.pdf');
       expect(result.contentLength).toBe(content.length);

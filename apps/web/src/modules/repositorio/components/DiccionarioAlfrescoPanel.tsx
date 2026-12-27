@@ -107,7 +107,7 @@ export function DiccionarioAlfrescoPanel() {
                     <span className="text-muted-foreground">{cls.title}</span>
                   )}
                   {cls.parentId && (
-                    <Badge variant="outline" className="h-4 font-mono text-[10px]">
+                    <Badge variant="outline" className="h-4 font-mono text-[11px]">
                       hereda: {cls.parentId}
                     </Badge>
                   )}
@@ -118,13 +118,13 @@ export function DiccionarioAlfrescoPanel() {
                       <Badge
                         key={prop.id}
                         variant="secondary"
-                        className="h-4 font-mono text-[10px] font-normal"
+                        className="h-4 font-mono text-[11px] font-normal"
                       >
                         {prop.id}
                       </Badge>
                     ))}
                     {cls.properties.length > 12 && (
-                      <Badge variant="outline" className="h-4 text-[10px]">
+                      <Badge variant="outline" className="h-4 text-[11px]">
                         +{cls.properties.length - 12} más
                       </Badge>
                     )}

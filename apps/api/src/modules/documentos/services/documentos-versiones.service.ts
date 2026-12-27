@@ -1,3 +1,4 @@
+import { openAsBlob } from 'node:fs';
 import {
   ForbiddenException,
   Injectable,
@@ -121,7 +122,7 @@ export class DocumentosVersionesService {
 
     const updatedNode = await this.alfrescoService.updateContent(
       documento.alfrescoNodeId,
-      file.buffer,
+      await openAsBlob(file.path, { type: file.mimetype }),
       {
         mimeType: file.mimetype,
         majorVersion: dto.majorVersion ?? false,

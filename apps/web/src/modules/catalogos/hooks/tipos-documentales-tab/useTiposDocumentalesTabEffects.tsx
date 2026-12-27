@@ -61,7 +61,7 @@ export function useTiposDocumentalesTabEffects(
                   <span className="font-medium text-foreground group-hover:text-primary group-hover:underline">
                     {tipo.nombre}
                   </span>
-                  <code className="rounded bg-muted/70 px-1 py-0.2 font-mono text-[10px] text-muted-foreground">
+                  <code className="rounded bg-muted/70 px-1 py-0.2 font-mono text-[11px] text-muted-foreground">
                     {tipo.codigo}
                   </code>
                 </div>

@@ -17,6 +17,38 @@ export async function listRepoNodeChildren(
   return data;
 }
 
+const PAGINA_HIJOS = 200;
+
+/** Todos los hijos: la API entrega como máximo 200 por petición. */
+export async function listAllRepoNodeChildren(
+  nodeId: string,
+  params?: { onlyFolders?: boolean },
+): Promise<RepoNodeList> {
+  let pagina = await listRepoNodeChildren(nodeId, {
+    ...params,
+    maxItems: PAGINA_HIJOS,
+  });
+  const items = [...pagina.items];
+
+  for (
+    let skip = PAGINA_HIJOS;
+    pagina.pagination.hasMoreItems;
+    skip += PAGINA_HIJOS
+  ) {
+    pagina = await listRepoNodeChildren(nodeId, {
+      ...params,
+      skipCount: skip,
+      maxItems: PAGINA_HIJOS,
+    });
+    items.push(...pagina.items);
+  }
+
+  return {
+    items,
+    pagination: { ...pagina.pagination, skipCount: 0, count: items.length },
+  };
+}
+
 export async function createRepoFolder(payload: {
   parentId: string;
   name: string;

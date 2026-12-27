@@ -57,7 +57,7 @@ export function SitioConfigTabs({
           <TabsTrigger value="miembros" className="gap-1.5 px-3 text-xs">
             <Users className="size-3.5" />
             Miembros
-            <span className="rounded-full bg-background/80 px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+            <span className="rounded-full bg-background/80 px-1.5 text-[11px] font-medium text-muted-foreground tabular-nums">
               {totalMiembros}
             </span>
           </TabsTrigger>

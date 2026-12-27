@@ -92,7 +92,7 @@ export function SeguridadPage() {
                 <Users className="size-3.5" />
                 <span>Usuarios</span>
                 {typeof totalUsuarios === "number" && (
-                  <span className="rounded-full bg-background/80 px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+                  <span className="rounded-full bg-background/80 px-1.5 text-[11px] font-medium text-muted-foreground tabular-nums">
                     {totalUsuarios}
                   </span>
                 )}
@@ -101,7 +101,7 @@ export function SeguridadPage() {
                 <Shield className="size-3.5" />
                 <span>Roles</span>
                 {!rolesQuery.isLoading && (
-                  <span className="rounded-full bg-background/80 px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+                  <span className="rounded-full bg-background/80 px-1.5 text-[11px] font-medium text-muted-foreground tabular-nums">
                     {availableRoles.length}
                   </span>
                 )}
@@ -110,7 +110,7 @@ export function SeguridadPage() {
                 <FolderTree className="size-3.5" />
                 <span>Grupos</span>
                 {!gruposQuery.isLoading && (
-                  <span className="rounded-full bg-background/80 px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+                  <span className="rounded-full bg-background/80 px-1.5 text-[11px] font-medium text-muted-foreground tabular-nums">
                     {flatGruposCount}
                   </span>
                 )}

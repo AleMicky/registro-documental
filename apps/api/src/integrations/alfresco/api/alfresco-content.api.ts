@@ -27,7 +27,10 @@ export class AlfrescoContentApi extends AlfrescoApiBase {
     const mimeType = params.mimeType || 'application/octet-stream';
 
     const formData = new FormData();
-    const blob = new Blob([new Uint8Array(params.buffer)], { type: mimeType });
+    const blob =
+      params.content.type === mimeType
+        ? params.content
+        : params.content.slice(0, params.content.size, mimeType);
     formData.append('filedata', blob, fileName);
     formData.append('name', fileName);
     formData.append('nodeType', 'cm:content');
@@ -85,35 +88,7 @@ export class AlfrescoContentApi extends AlfrescoApiBase {
       },
     );
 
-    const response = await this.executeFetch(url, {
-      method: 'GET',
-      headers: {
-        Authorization: this.authHeader,
-      },
-    });
-
-    if (!response.ok) {
-      await this.throwMappedError(response);
-    }
-
-    const arrayBuffer = await response.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-    const contentType =
-      response.headers.get('content-type') || 'application/octet-stream';
-    const contentDisposition = response.headers.get('content-disposition');
-    const contentLengthHeader = response.headers.get('content-length');
-    const parsedLength = contentLengthHeader
-      ? Number(contentLengthHeader)
-      : buffer.length;
-
-    return {
-      buffer,
-      contentType,
-      fileName: this.extractFileName(contentDisposition),
-      contentLength: Number.isFinite(parsedLength)
-        ? parsedLength
-        : buffer.length,
-    };
+    return this.requestDownload(url);
   }
 
   async downloadVersionContent(
@@ -127,38 +102,12 @@ export class AlfrescoContentApi extends AlfrescoApiBase {
       { attachment },
     );
 
-    const response = await this.executeFetch(url, {
-      method: 'GET',
-      headers: { Authorization: this.authHeader },
-    });
-
-    if (!response.ok) {
-      await this.throwMappedError(response);
-    }
-
-    const arrayBuffer = await response.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-    const contentType =
-      response.headers.get('content-type') || 'application/octet-stream';
-    const contentDisposition = response.headers.get('content-disposition');
-    const contentLengthHeader = response.headers.get('content-length');
-    const parsedLength = contentLengthHeader
-      ? Number(contentLengthHeader)
-      : buffer.length;
-
-    return {
-      buffer,
-      contentType,
-      fileName: this.extractFileName(contentDisposition),
-      contentLength: Number.isFinite(parsedLength)
-        ? parsedLength
-        : buffer.length,
-    };
+    return this.requestDownload(url);
   }
 
   async updateContent(
     nodeId: string,
-    buffer: Buffer,
+    content: Blob,
     options: UpdateContentOptions = {},
   ): Promise<AlfrescoNode> {
     const targetId = this.resolveNodeId(nodeId);
@@ -179,7 +128,7 @@ export class AlfrescoContentApi extends AlfrescoApiBase {
         headers: {
           'Content-Type': options.mimeType || 'application/octet-stream',
         },
-        body: new Uint8Array(buffer),
+        body: content,
       },
     );
 

@@ -50,9 +50,10 @@ export class AlfrescoSitesApi extends AlfrescoApiBase {
 
     let data: AlfrescoListResponse<AlfrescoSiteRoleEntry>;
     try {
-      data = await this.requestJson<
-        AlfrescoListResponse<AlfrescoSiteRoleEntry>
-      >(url, { method: 'GET' });
+      data =
+        await this.requestMembership<
+          AlfrescoListResponse<AlfrescoSiteRoleEntry>
+        >(url);
     } catch (error) {
       if (error instanceof NotFoundException) {
         this.logger.warn(
@@ -239,9 +240,10 @@ export class AlfrescoSitesApi extends AlfrescoApiBase {
     );
 
     try {
-      const data = await this.requestJson<
-        AlfrescoEntryResponse<AlfrescoSiteContainerEntry>
-      >(url, { method: 'GET' });
+      const data =
+        await this.requestMembership<
+          AlfrescoEntryResponse<AlfrescoSiteContainerEntry>
+        >(url);
       return data.entry?.id ?? null;
     } catch {
       return null;

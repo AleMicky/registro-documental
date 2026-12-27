@@ -1,3 +1,4 @@
+import { openAsBlob } from 'node:fs';
 import {
   BadRequestException,
   Body,
@@ -9,9 +10,7 @@ import {
   Query,
   StreamableFile,
   UploadedFile,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBody,
   ApiConsumes,
@@ -33,6 +32,7 @@ import type {
   AlfrescoVersionList,
   UploadedFilePayload,
 } from './types/alfresco.types';
+import { ArchivoSubido } from '../../common/uploads/archivo-subido';
 
 @ApiTags('Alfresco')
 @Protected()
@@ -44,7 +44,7 @@ export class AlfrescoDocumentsController {
   ) {}
 
   @Post('documents')
-  @UseInterceptors(FileInterceptor('file'))
+  @ArchivoSubido()
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -81,7 +81,7 @@ export class AlfrescoDocumentsController {
     );
 
     return this.alfrescoService.uploadDocument({
-      buffer: file.buffer,
+      content: await openAsBlob(file.path, { type: file.mimetype }),
       originalName: file.originalname,
       mimeType: file.mimetype,
       parentId: dto.parentId,
@@ -120,7 +120,7 @@ export class AlfrescoDocumentsController {
   }
 
   @Put('documents/:nodeId/content')
-  @UseInterceptors(FileInterceptor('file'))
+  @ArchivoSubido()
   @ApiConsumes('multipart/form-data')
   @ApiParam({ name: 'nodeId', description: 'ID del documento en Alfresco' })
   @ApiBody({
@@ -150,7 +150,8 @@ export class AlfrescoDocumentsController {
     await this.alfrescoService.assertUserNodePermission(nodeId, user, 'edit');
     await this.nodeAccess.assert(nodeId, user, 'edit');
 
-    return this.alfrescoService.updateContent(nodeId, file.buffer, {
+    const content = await openAsBlob(file.path, { type: file.mimetype });
+    return this.alfrescoService.updateContent(nodeId, content, {
       mimeType: file.mimetype,
       majorVersion: query.majorVersion,
       comment: query.comment,

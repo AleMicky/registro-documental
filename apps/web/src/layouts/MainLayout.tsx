@@ -82,7 +82,7 @@ export function MainLayout() {
                 Registro Documental
               </span>
               <div className="flex items-center gap-2">
-                <span className="rounded border border-border/80 bg-muted/50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground/75">
+                <span className="rounded border border-border/80 bg-muted/50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground/75">
                   SGRD
                 </span>
                 <span>Uso interno</span>

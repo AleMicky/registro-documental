@@ -123,7 +123,7 @@ export function AuditoriaPage() {
               )}
               Exportar CSV
               {activeFilterChips.length > 0 && (
-                <span className="rounded bg-primary/15 px-1 font-mono text-[10px] text-primary">
+                <span className="rounded bg-primary/15 px-1 font-mono text-[11px] text-primary">
                   {activeFilterChips.length}
                 </span>
               )}

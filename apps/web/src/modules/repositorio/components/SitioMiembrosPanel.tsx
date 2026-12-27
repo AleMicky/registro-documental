@@ -72,7 +72,7 @@ export function SitioMiembrosPanel({
             {!detalleQuery.isLoading && (
               <Badge
                 variant="secondary"
-                className="h-5 rounded-full px-2 text-[10px] font-medium tabular-nums"
+                className="h-5 rounded-full px-2 text-[11px] font-medium tabular-nums"
               >
                 {totalMembers} asignado{totalMembers === 1 ? "" : "s"}
               </Badge>
@@ -106,14 +106,14 @@ export function SitioMiembrosPanel({
               <TabsTrigger value="grupos" className="gap-1.5 px-3 text-xs">
                 <Users className="size-3.5" />
                 <span>Grupos</span>
-                <span className="rounded-full bg-background/80 px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+                <span className="rounded-full bg-background/80 px-1.5 text-[11px] font-medium text-muted-foreground tabular-nums">
                   {groupMembers.length}
                 </span>
               </TabsTrigger>
               <TabsTrigger value="usuarios" className="gap-1.5 px-3 text-xs">
                 <User className="size-3.5" />
                 <span>Usuarios directos</span>
-                <span className="rounded-full bg-background/80 px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+                <span className="rounded-full bg-background/80 px-1.5 text-[11px] font-medium text-muted-foreground tabular-nums">
                   {personMembers.length}
                 </span>
               </TabsTrigger>
@@ -241,7 +241,7 @@ export function SitioMiembrosPanel({
                     <p className="text-xs font-medium text-foreground">
                       Sin grupos asignados
                     </p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       Agrega un grupo organizacional arriba para habilitar el
                       acceso del equipo.
                     </p>
@@ -273,7 +273,7 @@ export function SitioMiembrosPanel({
                     <p className="text-xs font-medium text-foreground">
                       Sin usuarios directos asignados
                     </p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       Para excepciones puntuales, asigna un usuario arriba.
                     </p>
                   </div>

@@ -158,7 +158,7 @@ export function NodoVersionesDialog({
                         <div className="flex items-center gap-2">
                           <Badge
                             variant={index === 0 ? "default" : "secondary"}
-                            className="h-5 font-mono text-[10px]"
+                            className="h-5 font-mono text-[11px]"
                           >
                             v{ver.id}
                           </Badge>
@@ -171,7 +171,7 @@ export function NodoVersionesDialog({
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {ver.modifiedByUser?.displayName ?? "Sistema"} ·{" "}
                           {ver.modifiedAt ? formatDateTime(ver.modifiedAt) : "—"}
                           {ver.versionComment ? ` · "${ver.versionComment}"` : ""}
@@ -239,7 +239,7 @@ export function NodoVersionesDialog({
                         </span>
                         <Badge
                           variant="outline"
-                          className="h-4 px-1.5 text-[10px]"
+                          className="h-4 px-1.5 text-[11px]"
                         >
                           {isReady ? "Lista" : "Pendiente"}
                         </Badge>

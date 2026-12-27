@@ -2,6 +2,7 @@ import { buscarTextoCompleto } from '../utils/busqueda-fulltext';
 import {
   aplicarAlcance,
   aplicarFiltros,
+  aplicarPalabrasClave,
   tieneFiltrosDeMetadatos,
 } from '../utils/busqueda-filtros';
 import { combinarResultados } from '../utils/busqueda-resultados';
@@ -19,6 +20,8 @@ import type {
 } from '../types/documentos.types';
 import { extractVersionLabel } from '../utils/documentos.helpers';
 import { DocumentosAccessService } from './documentos-access.service';
+
+const LIMITE_POR_DEFECTO = 20;
 
 @Injectable()
 export class DocumentosBusquedaService {
@@ -72,72 +75,116 @@ export class DocumentosBusquedaService {
       ? []
       : await this.alfrescoService.listUserSites(user.username).catch(() => []);
 
-    const { usedFullText, alfrescoMatches } = await buscarTextoCompleto(
-      { alfrescoService: this.alfrescoService, logger: this.logger },
-      cleanQuery,
-      isAdmin,
-      userSites,
+    const { usedFullText, fullTextTruncado, alfrescoMatches } =
+      await buscarTextoCompleto(
+        { alfrescoService: this.alfrescoService, logger: this.logger },
+        cleanQuery,
+        isAdmin,
+        userSites,
+      );
+
+    // Misma regla de visibilidad para ambas fuentes. Sin esto, un documento
+    // reservado se listaría como "archivo sin ficha" al no salir en el SQL.
+    const ocultos = await this.accessService.getNodosOcultos(
+      alfrescoMatches.map((m) => m.id),
+      user,
     );
+    const visibles = alfrescoMatches.filter((m) => !ocultos.has(m.id));
+    const matchedNodeIds = visibles.map((m) => m.id);
 
-    const qb = this.documentoRepo
-      .createQueryBuilder('documento')
-      .leftJoinAndSelect('documento.expediente', 'expediente')
-      .orderBy('documento.updatedAt', 'DESC')
-      .take(100);
-
-    aplicarAlcance(qb, { isAdmin, userSites, restringidos, user });
-    aplicarFiltros(qb, query);
-    if (query.palabraClave?.trim()) {
-      const expandedTerms = await this.expandKeywordTerms(query.palabraClave);
-      if (expandedTerms.length > 0) {
-        const kwClauses = expandedTerms.map(
-          (_, idx) => `documento.palabrasClave::text ILIKE :kwTerm${idx}`,
-        );
-        const kwParams = Object.fromEntries(
-          expandedTerms.map((term, idx) => [`kwTerm${idx}`, `%${term}%`]),
-        );
-        qb.andWhere(`(${kwClauses.join(' OR ')})`, kwParams);
+    const terminos = query.palabraClave?.trim()
+      ? await this.expandKeywordTerms(query.palabraClave)
+      : [];
+    const consultaBase = () => {
+      const qb = this.documentoRepo
+        .createQueryBuilder('documento')
+        .leftJoinAndSelect('documento.expediente', 'expediente');
+      aplicarAlcance(qb, { isAdmin, userSites, restringidos, user });
+      aplicarFiltros(qb, query);
+      aplicarPalabrasClave(qb, terminos);
+      if (query.expedienteId) {
+        qb.andWhere('documento.expedienteId = :expedienteId', {
+          expedienteId: query.expedienteId,
+        });
       }
+      return qb;
+    };
+
+    // Primero las coincidencias de texto completo (por relevancia) y después
+    // el resto de fichas; la paginación recorre ambas como una sola lista.
+    const fichas = matchedNodeIds.length
+      ? await consultaBase()
+          .andWhere('documento.alfrescoNodeId IN (:...matchedNodeIds)', {
+            matchedNodeIds,
+          })
+          .getMany()
+      : [];
+    const deps = {
+      alfrescoService: this.alfrescoService,
+      accessService: this.accessService,
+    };
+    const contexto = {
+      hasMetadataFilters: tieneFiltrosDeMetadatos(query),
+      restringidos,
+      user,
+    };
+    const porTexto = combinarResultados(deps, {
+      ...contexto,
+      alfrescoMatches: visibles,
+      dbDocs: fichas,
+    });
+
+    const page = query.page ?? 1;
+    const limit = query.limit ?? LIMITE_POR_DEFECTO;
+    const inicio = (page - 1) * limit;
+    const paginaTexto = porTexto.slice(inicio, inicio + limit);
+    const faltan = limit - paginaTexto.length;
+
+    const resto = consultaBase()
+      .orderBy('documento.updatedAt', 'DESC')
+      .addOrderBy('documento.id', 'ASC');
+    if (cleanQuery) {
+      resto.andWhere(
+        '(documento.codigo ILIKE :term OR documento.titulo ILIKE :term OR documento.descripcion ILIKE :term OR documento.nombreArchivo ILIKE :term)',
+        { term: `%${cleanQuery}%` },
+      );
     }
-    if (query.expedienteId) {
-      qb.andWhere('documento.expedienteId = :expedienteId', {
-        expedienteId: query.expedienteId,
+    if (matchedNodeIds.length > 0) {
+      resto.andWhere('documento.alfrescoNodeId NOT IN (:...matchedNodeIds)', {
+        matchedNodeIds,
       });
     }
 
-    const hasMetadataFilters = tieneFiltrosDeMetadatos(query);
-
-    const matchedNodeIds = alfrescoMatches.map((m) => m.id);
-    if (cleanQuery) {
-      const term = `%${cleanQuery}%`;
-      if (matchedNodeIds.length > 0) {
-        qb.andWhere(
-          '(documento.alfrescoNodeId IN (:...matchedNodeIds) OR documento.codigo ILIKE :term OR documento.titulo ILIKE :term OR documento.descripcion ILIKE :term OR documento.nombreArchivo ILIKE :term)',
-          { matchedNodeIds, term },
-        );
-      } else {
-        qb.andWhere(
-          '(documento.codigo ILIKE :term OR documento.titulo ILIKE :term OR documento.descripcion ILIKE :term OR documento.nombreArchivo ILIKE :term)',
-          { term },
-        );
-      }
+    // `take(0)` no limita en TypeORM: si la página ya está llena, solo contar.
+    let docs: Documento[] = [];
+    let totalResto: number;
+    if (faltan > 0) {
+      [docs, totalResto] = await resto
+        .skip(Math.max(0, inicio - porTexto.length))
+        .take(faltan)
+        .getManyAndCount();
+    } else {
+      totalResto = await resto.getCount();
     }
 
-    const dbDocs = await qb.getMany();
-
-    const results = combinarResultados(
-      {
-        alfrescoService: this.alfrescoService,
-        accessService: this.accessService,
-      },
-      { alfrescoMatches, dbDocs, hasMetadataFilters, restringidos, user },
-    );
+    const total = porTexto.length + totalResto;
 
     return {
       query: cleanQuery,
       usedFullText,
-      items: results,
-      total: results.length,
+      fullTextTruncado,
+      items: [
+        ...paginaTexto,
+        ...combinarResultados(deps, {
+          ...contexto,
+          alfrescoMatches: [],
+          dbDocs: docs,
+        }),
+      ],
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
     };
   }
 }

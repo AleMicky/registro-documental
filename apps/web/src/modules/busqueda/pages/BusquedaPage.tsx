@@ -37,6 +37,7 @@ export function BusquedaPage() {
     {},
   );
   const [hasSearched, setHasSearched] = useState(false);
+  const [paginacion, setPaginacion] = useState({ page: 1, limit: 25 });
   const [previewTarget, setPreviewTarget] =
     useState<PreviewDocumentTarget | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -61,7 +62,10 @@ export function BusquedaPage() {
 
   const watchedValues = useWatch({ control: form.control });
 
-  const searchQuery = useBuscarDocumentosQuery(appliedParams, hasSearched);
+  const searchQuery = useBuscarDocumentosQuery(
+    { ...appliedParams, ...paginacion },
+    hasSearched,
+  );
   const items = searchQuery.data?.items ?? [];
 
   const activeChips = useMemo(
@@ -84,18 +88,23 @@ export function BusquedaPage() {
     (watchedValues.estado ?? ALL_VALUE) !== ALL_VALUE ||
     (watchedValues.expedienteId ?? ALL_VALUE) !== ALL_VALUE;
 
+  const applyParams = useCallback((params: BuscarDocumentosParams) => {
+    setAppliedParams(params);
+    setPaginacion((prev) => ({ ...prev, page: 1 }));
+  }, []);
+
   const handleSubmit = useCallback((values: BuscarDocumentosFormValues) => {
     setActionError(null);
-    setAppliedParams(buildBusquedaParams(values));
+    applyParams(buildBusquedaParams(values));
     setHasSearched(true);
-  }, []);
+  }, [applyParams]);
 
   const handleReset = useCallback(() => {
     form.reset(DEFAULT_BUSQUEDA_FORM_VALUES);
-    setAppliedParams({});
+    applyParams({});
     setHasSearched(false);
     setActionError(null);
-  }, [form]);
+  }, [form, applyParams]);
 
   const handleRemoveChip = useCallback(
     (chip: ActiveFilterChip) => {
@@ -109,9 +118,9 @@ export function BusquedaPage() {
       }
 
       const nextValues = form.getValues();
-      setAppliedParams(buildBusquedaParams(nextValues));
+      applyParams(buildBusquedaParams(nextValues));
     },
-    [form],
+    [form, applyParams],
   );
 
   const handlePreview = useCallback((item: SearchDocumentItem) => {
@@ -164,13 +173,13 @@ export function BusquedaPage() {
                 variant="secondary"
                 className="h-5 px-2 font-mono text-[11px] font-medium tabular-nums"
               >
-                {items.length} documento(s)
+                {searchQuery.data?.total ?? 0} documento(s)
               </Badge>
             )}
             {hasSearched && searchQuery.data?.usedFullText && (
               <Badge
                 variant="outline"
-                className="h-5 gap-1 border-sky-500/25 bg-sky-500/10 px-2 text-[10px] font-medium text-sky-700 dark:border-sky-400/25 dark:bg-sky-400/10 dark:text-sky-300"
+                className="h-5 gap-1 border-sky-500/25 bg-sky-500/10 px-2 text-[11px] font-medium text-sky-700 dark:border-sky-400/25 dark:bg-sky-400/10 dark:text-sky-300"
               >
                 <Sparkles className="size-2.5" />
                 OCR / OpenSearch
@@ -224,6 +233,12 @@ export function BusquedaPage() {
         />
 
         <CardContent className="p-3">
+          {hasSearched && searchQuery.data?.fullTextTruncado && (
+            <p className="mb-2 text-xs text-muted-foreground">
+              Hay más coincidencias dentro del contenido de los archivos que las
+              mostradas. Acote la búsqueda con más palabras o filtros.
+            </p>
+          )}
           {!hasSearched ? (
             <EmptyState
               icon={<FileSearch className="size-9" />}
@@ -233,6 +248,20 @@ export function BusquedaPage() {
           ) : (
             <BusquedaResultsTable
               items={items}
+              pagination={
+                searchQuery.data && {
+                  meta: {
+                    total: searchQuery.data.total,
+                    page: searchQuery.data.page,
+                    limit: searchQuery.data.limit,
+                    totalPages: searchQuery.data.totalPages,
+                  },
+                  onPageChange: (page) =>
+                    setPaginacion((prev) => ({ ...prev, page })),
+                  onPageSizeChange: (limit) =>
+                    setPaginacion({ page: 1, limit }),
+                }
+              }
               isLoading={searchQuery.isLoading}
               isFetching={searchQuery.isFetching}
               errorMessage={

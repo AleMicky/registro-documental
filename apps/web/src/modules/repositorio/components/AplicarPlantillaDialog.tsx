@@ -152,7 +152,7 @@ export function AplicarPlantillaDialog({
             {seleccionada && (
               <div className="max-h-56 space-y-2 overflow-y-auto rounded-lg border border-border/70 bg-muted/30 p-3">
                 {seleccionada.descripcion && (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {seleccionada.descripcion}
                   </p>
                 )}

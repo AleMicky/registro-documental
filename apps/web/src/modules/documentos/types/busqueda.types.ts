@@ -14,6 +14,8 @@ export interface BuscarDocumentosParams {
   palabraClave?: string;
   proyectoRelacionado?: string;
   expedienteId?: string;
+  page?: number;
+  limit?: number;
 }
 
 export interface SearchDocumentItem {
@@ -35,4 +37,9 @@ export interface SearchDocumentosResponse {
   usedFullText: boolean;
   items: SearchDocumentItem[];
   total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  /** Hay más coincidencias de texto completo que las que trae Alfresco. */
+  fullTextTruncado: boolean;
 }

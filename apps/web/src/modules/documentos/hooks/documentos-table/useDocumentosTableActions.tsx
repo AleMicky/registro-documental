@@ -68,14 +68,14 @@ export function useDocumentosTableActions({
                   </span>
                   <Badge
                     variant="outline"
-                    className="h-4 shrink-0 px-1 font-mono text-[10px] text-muted-foreground"
+                    className="h-4 shrink-0 px-1 font-mono text-[11px] text-muted-foreground"
                   >
                     v{doc.versionLabel}
                   </Badge>
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-muted-foreground">
                   {doc.codigo && (
-                    <span className="font-mono text-[10px] text-foreground/80">
+                    <span className="font-mono text-[11px] text-foreground/80">
                       {doc.codigo}
                     </span>
                   )}
@@ -91,7 +91,7 @@ export function useDocumentosTableActions({
                   {doc.expediente && (
                     <Badge
                       variant="secondary"
-                      className="h-4 px-1 font-mono text-[9px] font-normal"
+                      className="h-4 px-1 font-mono text-[11px] font-normal"
                       title={doc.expediente.titulo}
                     >
                       {doc.expediente.codigo}
@@ -123,7 +123,7 @@ export function useDocumentosTableActions({
               {doc.tipoDocumental && (
                 <Badge
                   variant="outline"
-                  className="h-5 px-1.5 text-[10px] font-normal"
+                  className="h-5 px-1.5 text-[11px] font-normal"
                 >
                   {doc.tipoDocumental}
                 </Badge>
@@ -133,7 +133,7 @@ export function useDocumentosTableActions({
                   variant={
                     DOCUMENTO_CONFIDENCIALIDAD_VARIANTS[doc.confidencialidad]
                   }
-                  className="h-5 px-1.5 text-[10px]"
+                  className="h-5 px-1.5 text-[11px]"
                 >
                   {DOCUMENTO_CONFIDENCIALIDAD_LABELS[doc.confidencialidad]}
                 </Badge>
@@ -174,7 +174,7 @@ export function useDocumentosTableActions({
           <DataTableColumnHeader column={column} title="Estado" />
         ),
         cell: ({ row }) => (
-          <div className="[&_[data-slot=badge]]:h-5 [&_[data-slot=badge]]:px-1.5 [&_[data-slot=badge]]:text-[10px]">
+          <div className="[&_[data-slot=badge]]:h-5 [&_[data-slot=badge]]:px-1.5 [&_[data-slot=badge]]:text-[11px]">
             <StatusBadge
               value={row.original.estado}
               labels={DOCUMENTO_ESTADO_LABELS}

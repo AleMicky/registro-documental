@@ -178,7 +178,7 @@ export function GrupoDetailDialog({
                                     variant={
                                       user.enabled ? "outline" : "secondary"
                                     }
-                                    className="text-[10px]"
+                                    className="text-[11px]"
                                   >
                                     {user.enabled ? "Activo" : "Inactivo"}
                                   </Badge>

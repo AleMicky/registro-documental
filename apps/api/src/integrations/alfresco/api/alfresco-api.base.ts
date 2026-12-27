@@ -1,3 +1,10 @@
+import { getMembershipCache } from './alfresco-membership.cache';
+import type { DownloadedContent } from '../types/alfresco.types';
+import {
+  fetchHeadersWithTimeout,
+  fetchWithTimeout,
+  toDownloadStream,
+} from '../alfresco-download.util';
 import {
   BadGatewayException,
   BadRequestException,
@@ -92,12 +99,43 @@ export class AlfrescoApiBase {
     return (await response.json()) as T;
   }
 
-  async executeFetch(url: string, init: RequestInit): Promise<Response> {
+  /** GET de sitios, grupos o roles con caché de pocos segundos. */
+  requestMembership<T>(url: string): Promise<T> {
+    return getMembershipCache(this.configService).obtener(url, () =>
+      this.requestJson<T>(url, { method: 'GET' }),
+    );
+  }
+
+  async requestDownload(url: string): Promise<DownloadedContent> {
+    const response = await this.executeFetch(
+      url,
+      { method: 'GET', headers: { Authorization: this.authHeader } },
+      fetchHeadersWithTimeout,
+    );
+    if (!response.ok) {
+      await this.throwMappedError(response);
+    }
+
+    return {
+      ...toDownloadStream(response),
+      fileName: this.extractFileName(
+        response.headers.get('content-disposition'),
+      ),
+    };
+  }
+
+  async executeFetch(
+    url: string,
+    init: RequestInit,
+    send: typeof fetchHeadersWithTimeout = fetchWithTimeout,
+  ): Promise<Response> {
+    const cache = getMembershipCache(this.configService);
+    cache.invalidarSiEscribe(url, init.method);
     try {
-      return await fetch(url, {
-        ...init,
-        signal: AbortSignal.timeout(this.alfrescoConfig.timeoutMs),
-      });
+      const response = await send(url, init, this.alfrescoConfig.timeoutMs);
+      // Otra vez al terminar: una lectura simultánea pudo guardar lo anterior.
+      cache.invalidarSiEscribe(url, init.method);
+      return response;
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       this.logger.error(`Error de conexión con Alfresco (${url}): ${detail}`);

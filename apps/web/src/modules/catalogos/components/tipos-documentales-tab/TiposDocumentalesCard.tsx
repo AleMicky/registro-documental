@@ -54,7 +54,7 @@ export function TiposDocumentalesCard({
           {alertas.totalVencidos > 0 && (
             <Badge
               variant="outline"
-              className="h-5 border-destructive/35 bg-destructive/10 px-1.5 text-[10px] font-medium text-destructive tabular-nums"
+              className="h-5 border-destructive/35 bg-destructive/10 px-1.5 text-[11px] font-medium text-destructive tabular-nums"
             >
               {alertas.totalVencidos} vencido(s)
             </Badge>
@@ -62,7 +62,7 @@ export function TiposDocumentalesCard({
           {alertas.totalProximos > 0 && (
             <Badge
               variant="outline"
-              className="h-5 border-amber-500/35 bg-amber-500/10 px-1.5 text-[10px] font-medium text-amber-700 tabular-nums dark:text-amber-400"
+              className="h-5 border-amber-500/35 bg-amber-500/10 px-1.5 text-[11px] font-medium text-amber-700 tabular-nums dark:text-amber-400"
             >
               {alertas.totalProximos} próximo(s) (&le; 90d)
             </Badge>

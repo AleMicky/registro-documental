@@ -134,7 +134,7 @@ export function CatalogosPage() {
                   <Badge
                     key={role}
                     variant="outline"
-                    className="h-5 font-mono text-[10px] font-medium"
+                    className="h-5 font-mono text-[11px] font-medium"
                   >
                     {role}
                   </Badge>
@@ -170,7 +170,7 @@ export function CatalogosPage() {
                 <FolderKanban className="size-3.5" />
                 <span>Plantillas ACL</span>
                 {typeof totalPlantillas === "number" && (
-                  <span className="rounded-full bg-background/80 px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+                  <span className="rounded-full bg-background/80 px-1.5 text-[11px] font-medium text-muted-foreground tabular-nums">
                     {totalPlantillas}
                   </span>
                 )}

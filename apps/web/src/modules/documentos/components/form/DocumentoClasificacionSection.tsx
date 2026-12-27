@@ -49,7 +49,7 @@ export function DocumentoClasificacionSection({
     <Card className="gap-0 overflow-hidden border-border/80 py-0">
       <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 bg-muted/25 px-4 py-2.5">
         <div className="flex items-center gap-2">
-          <span className="flex size-5 items-center justify-center rounded-md bg-primary/10 font-mono text-[10px] font-semibold text-primary">
+          <span className="flex size-5 items-center justify-center rounded-md bg-primary/10 font-mono text-[11px] font-semibold text-primary">
             2
           </span>
           <CardTitle className="text-xs font-semibold tracking-tight">
@@ -59,7 +59,7 @@ export function DocumentoClasificacionSection({
         {selectedCatalogTipo?.plazoRetencionAnios != null && (
           <Badge
             variant="outline"
-            className="h-5 gap-1 px-2 text-[10px] font-normal text-muted-foreground"
+            className="h-5 gap-1 px-2 text-[11px] font-normal text-muted-foreground"
           >
             <Clock className="size-2.5" />
             Retención: {selectedCatalogTipo.plazoRetencionAnios} año(s)
@@ -89,7 +89,7 @@ export function DocumentoClasificacionSection({
             {...form.register("titulo")}
           />
           {form.formState.errors.titulo?.message && (
-            <p className="text-[11px] font-medium text-destructive">
+            <p className="text-xs font-medium text-destructive">
               {form.formState.errors.titulo.message}
             </p>
           )}
@@ -125,7 +125,7 @@ export function DocumentoClasificacionSection({
               )}
             />
             {selectedCatalogTipo?.descripcion && (
-              <p className="truncate text-[10px] text-muted-foreground">
+              <p className="truncate text-[11px] text-muted-foreground">
                 {selectedCatalogTipo.descripcion}
               </p>
             )}
@@ -248,7 +248,7 @@ export function DocumentoClasificacionSection({
             >
               Descripción / Resumen
             </Label>
-            <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+            <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
               {descripcionLength}/2000
             </span>
           </div>
@@ -266,7 +266,7 @@ export function DocumentoClasificacionSection({
             {...form.register("descripcion")}
           />
           {form.formState.errors.descripcion?.message && (
-            <p className="text-[11px] font-medium text-destructive">
+            <p className="text-xs font-medium text-destructive">
               {form.formState.errors.descripcion.message}
             </p>
           )}

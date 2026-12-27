@@ -12,9 +12,7 @@ import {
   Post,
   Query,
   UploadedFile,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   DeletePermanentQueryDto,
@@ -28,6 +26,7 @@ import { ListDocumentosQueryDto } from '../dto/list-documentos.dto';
 import { UpdateDocumentoDto } from '../dto/update-documento.dto';
 import type { Documento } from '../entities/documento.entity';
 import { DocumentosService } from '../services/documentos.service';
+import { ArchivoSubido } from '../../../common/uploads/archivo-subido';
 
 @ApiTags('Documentos')
 @Protected()
@@ -36,7 +35,7 @@ export class DocumentosController {
   constructor(private readonly documentosService: DocumentosService) {}
 
   @Post()
-  @UseInterceptors(FileInterceptor('file'))
+  @ArchivoSubido()
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {

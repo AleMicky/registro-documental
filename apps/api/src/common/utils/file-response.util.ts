@@ -1,7 +1,8 @@
+import type { Readable } from 'node:stream';
 import { StreamableFile } from '@nestjs/common';
 
 export interface StreamableFileOptions {
-  buffer: Buffer;
+  stream: Readable;
   contentType: string;
   fileName?: string;
   contentLength?: number;
@@ -18,9 +19,9 @@ export function buildStreamableFile(
     ? `${dispositionType}; filename="${safeName}"`
     : dispositionType;
 
-  return new StreamableFile(options.buffer, {
+  return new StreamableFile(options.stream, {
     type: options.contentType,
     disposition,
-    length: options.contentLength ?? options.buffer.length,
+    length: options.contentLength,
   });
 }

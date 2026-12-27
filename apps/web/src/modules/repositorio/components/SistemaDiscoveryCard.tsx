@@ -31,17 +31,17 @@ export function SistemaDiscoveryCard({ discovery }: SistemaDiscoveryCardProps) {
             {discovery.edition} {discovery.version.display}
           </Badge>
           {discovery.status?.isAuditEnabled && (
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" className="text-[11px]">
               Auditoría activa
             </Badge>
           )}
           {discovery.status?.isQuickShareEnabled && (
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" className="text-[11px]">
               QuickShare activo
             </Badge>
           )}
           {discovery.status?.isThumbnailGenerationEnabled && (
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" className="text-[11px]">
               Rendiciones activas
             </Badge>
           )}
@@ -58,7 +58,7 @@ export function SistemaDiscoveryCard({ discovery }: SistemaDiscoveryCardProps) {
                 <Badge
                   key={mod.id}
                   variant="secondary"
-                  className="font-mono text-[10px] font-normal"
+                  className="font-mono text-[11px] font-normal"
                 >
                   {mod.title ?? mod.id} {mod.version ? `v${mod.version}` : ""}
                 </Badge>

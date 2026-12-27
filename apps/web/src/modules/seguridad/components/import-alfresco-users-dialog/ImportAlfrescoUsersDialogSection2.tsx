@@ -90,7 +90,7 @@ export function ImportAlfrescoUsersDialogSection2({
                     ? "destructive"
                     : "secondary"
               }
-              className="text-[10px]"
+              className="text-[11px]"
             >
               {item.status === "imported"
                 ? "Importado"

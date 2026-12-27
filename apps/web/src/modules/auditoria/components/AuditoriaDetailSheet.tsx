@@ -78,7 +78,7 @@ export function AuditoriaDetailSheet({
                 </Badge>
                 <Badge
                   variant="outline"
-                  className="h-5 px-1.5 text-[10px] font-medium text-muted-foreground"
+                  className="h-5 px-1.5 text-[11px] font-medium text-muted-foreground"
                 >
                   {formatRecursoTipoLabel(log.recursoTipo)}
                 </Badge>
@@ -186,7 +186,7 @@ export function AuditoriaDetailSheet({
                           </span>
                           <div className="col-span-8 min-w-0">
                             {isNested ? (
-                              <pre className="overflow-x-auto rounded bg-muted/40 p-1.5 font-mono text-[10px] leading-snug text-foreground">
+                              <pre className="overflow-x-auto rounded bg-muted/40 p-1.5 font-mono text-[11px] leading-snug text-foreground">
                                 {JSON.stringify(value, null, 2)}
                               </pre>
                             ) : (

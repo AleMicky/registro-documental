@@ -85,10 +85,10 @@ export function CarpetaSeleccionadaCard({
             >
               {selectedFolder.folderName}
             </h2>
-            <Badge variant="outline" className="h-5 px-1.5 text-[10px] font-normal">
+            <Badge variant="outline" className="h-5 px-1.5 text-[11px] font-normal">
               {selectedFolder.siteTitle}
             </Badge>
-            <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-normal">
+            <Badge variant="secondary" className="h-5 px-1.5 text-[11px] font-normal">
               {formatAlfrescoSiteRole(selectedFolder.siteRole)}
             </Badge>
 
@@ -96,7 +96,7 @@ export function CarpetaSeleccionadaCard({
             {isCheckingPermissions ? (
               <Badge
                 variant="outline"
-                className="h-5 gap-1 px-1.5 text-[10px] font-normal text-muted-foreground"
+                className="h-5 gap-1 px-1.5 text-[11px] font-normal text-muted-foreground"
               >
                 <Loader2 className="size-2.5 animate-spin" />
                 Verificando...
@@ -105,7 +105,7 @@ export function CarpetaSeleccionadaCard({
               <Badge
                 variant="outline"
                 title={permissionsError}
-                className="h-5 gap-1 border-destructive/35 bg-destructive/10 px-1.5 text-[10px] font-medium text-destructive"
+                className="h-5 gap-1 border-destructive/35 bg-destructive/10 px-1.5 text-[11px] font-medium text-destructive"
               >
                 <ShieldAlert className="size-2.5" />
                 Error de permisos
@@ -115,7 +115,7 @@ export function CarpetaSeleccionadaCard({
                 variant="outline"
                 title={permissions.reason}
                 className={cn(
-                  "h-5 gap-1 px-1.5 text-[10px] font-medium",
+                  "h-5 gap-1 px-1.5 text-[11px] font-medium",
                   permissions.canUpload
                     ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                     : "border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300",

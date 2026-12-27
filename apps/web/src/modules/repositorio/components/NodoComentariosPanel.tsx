@@ -111,7 +111,7 @@ export function NodoComentariosPanel({ nodeId }: NodoComentariosPanelProps) {
                 className="flex items-start justify-between gap-2 px-3 py-2.5 text-xs"
               >
                 <div className="min-w-0 space-y-1">
-                  <p className="text-[11px] font-medium text-muted-foreground">
+                  <p className="text-xs font-medium text-muted-foreground">
                     {comment.createdBy?.displayName ?? "Usuario"} ·{" "}
                     {comment.createdAt ? formatDateTime(comment.createdAt) : "—"}
                   </p>

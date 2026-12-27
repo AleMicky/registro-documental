@@ -58,7 +58,7 @@ export function PlantillaFormBodySection({
           {...form.register(`estructura.${index}.name`)}
         />
         {form.formState.errors.estructura?.[index]?.name?.message && (
-          <p className="mt-0.5 text-[10px] text-destructive">
+          <p className="mt-0.5 text-[11px] text-destructive">
             {form.formState.errors.estructura[index]?.name?.message}
           </p>
         )}

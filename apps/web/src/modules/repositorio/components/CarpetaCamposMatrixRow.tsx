@@ -65,7 +65,7 @@ export function CarpetaCamposMatrixRow({
           </div>
           <div className="text-[11px] text-muted-foreground">
             {tipo} ·{" "}
-            <span className="font-mono text-[10px] break-all">
+            <span className="font-mono text-[11px] break-all">
               {campo.alfrescoPropiedad}
             </span>
           </div>
@@ -114,7 +114,7 @@ export function CarpetaCamposMatrixRow({
               <List className="size-3.5" />
               Valores
               {total !== undefined && (
-                <span className="rounded-full bg-background px-1.5 text-[10px] tabular-nums">
+                <span className="rounded-full bg-background px-1.5 text-[11px] tabular-nums">
                   {total}
                 </span>
               )}

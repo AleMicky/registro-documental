@@ -170,7 +170,7 @@ export function FormatosArchivoTab() {
                 {item.mimeType || "—"}
               </TableCell>
               <TableCell>
-                <Badge variant="outline" className="h-5 text-[10px]">
+                <Badge variant="outline" className="h-5 text-[11px]">
                   {item.visualizableWeb ? "Web" : "Solo descarga"}
                 </Badge>
               </TableCell>

@@ -166,7 +166,7 @@ export function ParametrosRepositorioTab() {
               </TableCell>
               <TableCell className="font-mono">{item.valor}</TableCell>
               <TableCell>
-                <Badge variant="outline" className="h-5 text-[10px]">
+                <Badge variant="outline" className="h-5 text-[11px]">
                   {item.categoria}
                 </Badge>
               </TableCell>

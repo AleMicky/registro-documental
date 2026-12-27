@@ -89,13 +89,13 @@ export function DocumentoCodigoPreviewCard({
 
         <div className="flex shrink-0 items-center gap-1.5">
           {preview?.correlativoPorCarpeta && (
-            <Badge variant="outline" className="h-5 px-2 text-[10px]">
+            <Badge variant="outline" className="h-5 px-2 text-[11px]">
               Correlativo por carpeta
             </Badge>
           )}
           <Badge
             variant="secondary"
-            className="h-5 gap-1 px-2 text-[10px] font-medium"
+            className="h-5 gap-1 px-2 text-[11px] font-medium"
           >
             <Lock className="size-2.5" />
             Generación automática
@@ -107,7 +107,7 @@ export function DocumentoCodigoPreviewCard({
         <div className="rounded-lg border border-border/70 bg-background px-3 py-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="space-y-0.5">
-              <span className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+              <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
                 {preview?.listoParaGenerar
                   ? "Vista previa (el correlativo se reservará automáticamente al guardar)"
                   : "Completa los metadatos marcados para generar el código automático"}
@@ -124,7 +124,7 @@ export function DocumentoCodigoPreviewCard({
                 </p>
               )}
               {preview && preview.faltantes.length > 0 && (
-                <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                <p className="text-xs text-amber-700 dark:text-amber-400">
                   Pendientes: {preview.faltantes.join(", ")}
                 </p>
               )}
@@ -147,7 +147,7 @@ export function DocumentoCodigoPreviewCard({
                 <div className="truncate font-mono text-[11px] font-semibold text-foreground">
                   {seg.valor}
                 </div>
-                <div className="truncate text-[9px] text-muted-foreground">
+                <div className="truncate text-[11px] text-muted-foreground">
                   {seg.etiqueta}
                 </div>
               </div>

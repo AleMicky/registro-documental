@@ -1,18 +1,22 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsDateString,
+  IsInt,
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 import { parseBooleanInput } from '../utils/metadatos-transform.util';
 
 export class BuscarDocumentosQueryDto {
   @ApiPropertyOptional({
-    description: 'Texto libre para búsqueda full-text / OCR en Alfresco y ficha',
+    description:
+      'Texto libre para búsqueda full-text / OCR en Alfresco y ficha',
   })
   @IsOptional()
   @IsString()
@@ -75,7 +79,8 @@ export class BuscarDocumentosQueryDto {
   fechaHasta?: string;
 
   @ApiPropertyOptional({
-    description: 'Palabra clave (expande automáticamente sinónimos del catálogo)',
+    description:
+      'Palabra clave (expande automáticamente sinónimos del catálogo)',
     example: 'Tubería de presión',
   })
   @IsOptional()
@@ -93,4 +98,19 @@ export class BuscarDocumentosQueryDto {
   @IsOptional()
   @IsUUID('4')
   expedienteId?: string;
+
+  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
 }

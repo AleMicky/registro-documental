@@ -212,13 +212,13 @@ export function AuthorityAutocomplete({
                           {opt.label}
                         </span>
                         {opt.badge && (
-                          <span className="shrink-0 rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
+                          <span className="shrink-0 rounded bg-muted px-1 py-0.5 text-[11px] text-muted-foreground">
                             {opt.badge}
                           </span>
                         )}
                       </div>
                       {opt.subtitle && (
-                        <div className="truncate font-mono text-[10px] text-muted-foreground">
+                        <div className="truncate font-mono text-[11px] text-muted-foreground">
                           {opt.subtitle}
                         </div>
                       )}
@@ -237,7 +237,7 @@ export function AuthorityAutocomplete({
           </div>
 
           {/* Pie con contador de resultados */}
-          <div className="flex items-center justify-between border-t border-border/70 bg-muted/25 px-2.5 py-1.5 text-[10px] text-muted-foreground">
+          <div className="flex items-center justify-between border-t border-border/70 bg-muted/25 px-2.5 py-1.5 text-[11px] text-muted-foreground">
             <span className="tabular-nums">
               {filteredOptions.length} de {options.length} {KIND_UNITS[kind]}
             </span>

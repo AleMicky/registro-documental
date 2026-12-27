@@ -73,7 +73,7 @@ export function useGruposTabModel() {
               {item.grupo.subGroupCount > 0 && (
                 <Badge
                   variant="secondary"
-                  className="h-4 px-1.5 text-[10px] font-medium tabular-nums"
+                  className="h-4 px-1.5 text-[11px] font-medium tabular-nums"
                 >
                   {item.grupo.subGroupCount} sub
                 </Badge>
@@ -110,7 +110,7 @@ export function useGruposTabModel() {
                   <Badge
                     key={roleName}
                     variant="outline"
-                    className="h-5 border-primary/25 bg-primary/8 px-1.5 font-mono text-[10px] text-primary"
+                    className="h-5 border-primary/25 bg-primary/8 px-1.5 font-mono text-[11px] text-primary"
                   >
                     {roleName}
                   </Badge>

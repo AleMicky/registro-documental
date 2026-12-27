@@ -17,7 +17,7 @@ export function DisposicionBadge({
     return (
       <Badge
         variant="outline"
-        className="h-5 gap-1 border-emerald-500/30 bg-emerald-500/10 px-1.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400"
+        className="h-5 gap-1 border-emerald-500/30 bg-emerald-500/10 px-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
       >
         <ShieldCheck className="size-3 shrink-0" />
         Conservar
@@ -29,7 +29,7 @@ export function DisposicionBadge({
     return (
       <Badge
         variant="outline"
-        className="h-5 gap-1 border-sky-500/30 bg-sky-500/10 px-1.5 text-[10px] font-medium text-sky-700 dark:text-sky-400"
+        className="h-5 gap-1 border-sky-500/30 bg-sky-500/10 px-1.5 text-[11px] font-medium text-sky-700 dark:text-sky-400"
       >
         <Archive className="size-3 shrink-0" />
         Archivar
@@ -40,7 +40,7 @@ export function DisposicionBadge({
   return (
     <Badge
       variant="outline"
-      className="h-5 gap-1 border-destructive/30 bg-destructive/10 px-1.5 text-[10px] font-medium text-destructive"
+      className="h-5 gap-1 border-destructive/30 bg-destructive/10 px-1.5 text-[11px] font-medium text-destructive"
     >
       <Trash2 className="size-3 shrink-0" />
       Eliminar

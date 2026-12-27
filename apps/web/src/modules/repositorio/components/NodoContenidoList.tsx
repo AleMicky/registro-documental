@@ -187,13 +187,13 @@ export function NodoContenidoList({
                         {node.isLocked && (
                           <Badge
                             variant="outline"
-                            className="h-4 border-amber-500/40 bg-amber-500/10 px-1.5 text-[10px] text-amber-700 dark:text-amber-400"
+                            className="h-4 border-amber-500/40 bg-amber-500/10 px-1.5 text-[11px] text-amber-700 dark:text-amber-400"
                           >
                             Bloqueado
                           </Badge>
                         )}
                       </div>
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {node.isFile && node.content
                           ? `${formatBytes(node.content.sizeInBytes)} · `
                           : ""}

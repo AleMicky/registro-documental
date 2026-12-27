@@ -98,7 +98,7 @@ export function useReconciliacionTabModel() {
         },
         header: "Diagnóstico",
         cell: ({ row }) => (
-          <Badge variant="destructive" className="text-[10px]">
+          <Badge variant="destructive" className="text-[11px]">
             {row.original.issueType === "name_mismatch"
               ? "Nombre distinto"
               : "No existe en Alfresco"}
@@ -192,7 +192,7 @@ export function useReconciliacionTabModel() {
           <DataTableColumnHeader column={column} title="Diagnóstico" />
         ),
         cell: ({ row }) => (
-          <Badge variant="destructive" className="text-[10px]">
+          <Badge variant="destructive" className="text-[11px]">
             {row.original.issueType === "missing_in_alfresco"
               ? "Faltante en Alfresco"
               : row.original.issueType === "status_mismatch"

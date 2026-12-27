@@ -82,7 +82,7 @@ export function FolderDocumentosTable({
           {!isLoading && (
             <Badge
               variant="secondary"
-              className="h-5 px-1.5 font-mono text-[10px] tabular-nums"
+              className="h-5 px-1.5 font-mono text-[11px] tabular-nums"
             >
               {items.length}
             </Badge>
@@ -90,7 +90,7 @@ export function FolderDocumentosTable({
           {!isLoading && sinFichaCount > 0 && (
             <Badge
               variant="outline"
-              className="h-5 border-amber-500/35 bg-amber-500/10 px-1.5 text-[10px] font-medium text-amber-800 tabular-nums dark:text-amber-300"
+              className="h-5 border-amber-500/35 bg-amber-500/10 px-1.5 text-[11px] font-medium text-amber-800 tabular-nums dark:text-amber-300"
             >
               {sinFichaCount} sin ficha
             </Badge>

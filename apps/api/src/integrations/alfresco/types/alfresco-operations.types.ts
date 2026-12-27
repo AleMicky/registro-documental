@@ -1,3 +1,4 @@
+import type { Readable } from 'node:stream';
 import type {
   AlfrescoPermissionElement,
   AlfrescoSiteVisibility,
@@ -39,7 +40,8 @@ export interface CreateFolderParams {
 }
 
 export interface UploadDocumentParams {
-  buffer: Buffer;
+  /** Contenido respaldado en disco (`openAsBlob`) para no cargarlo en memoria. */
+  content: Blob;
   originalName: string;
   mimeType?: string;
   parentId?: string;
@@ -78,7 +80,7 @@ export interface SearchNodesOptions {
 }
 
 export interface DownloadedContent {
-  buffer: Buffer;
+  stream: Readable;
   contentType: string;
   fileName?: string;
   contentLength?: number;
@@ -88,5 +90,6 @@ export interface UploadedFilePayload {
   originalname: string;
   mimetype: string;
   size: number;
-  buffer: Buffer;
+  /** Archivo temporal; se elimina al terminar la petición. */
+  path: string;
 }

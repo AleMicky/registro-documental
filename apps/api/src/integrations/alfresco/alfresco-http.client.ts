@@ -1,4 +1,9 @@
 import {
+  fetchHeadersWithTimeout,
+  fetchWithTimeout,
+  toDownloadStream,
+} from './alfresco-download.util';
+import {
   BadGatewayException,
   BadRequestException,
   ConflictException,
@@ -93,37 +98,30 @@ export class AlfrescoHttpClient {
 
   async requestBinary(url: string): Promise<DownloadedContent> {
     const headers = new Headers({ Authorization: this.authHeader });
-    const response = await this.executeFetch(url, { method: 'GET', headers });
+    const response = await this.executeFetch(
+      url,
+      { method: 'GET', headers },
+      fetchHeadersWithTimeout,
+    );
     if (!response.ok) {
       await this.throwMappedError(response);
     }
 
-    const arrayBuffer = await response.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-    const contentType =
-      response.headers.get('content-type') || 'application/octet-stream';
-    const contentLengthHeader = response.headers.get('content-length');
-    const contentLength = contentLengthHeader
-      ? Number.parseInt(contentLengthHeader, 10)
-      : buffer.length;
-
     return {
-      buffer,
-      contentType,
-      fileName: this.extractFileName(response.headers.get('content-disposition')),
-      contentLength: Number.isNaN(contentLength) ? buffer.length : contentLength,
+      ...toDownloadStream(response),
+      fileName: this.extractFileName(
+        response.headers.get('content-disposition'),
+      ),
     };
   }
 
   private async executeFetch(
     url: string,
     init: RequestInit,
+    send: typeof fetchHeadersWithTimeout = fetchWithTimeout,
   ): Promise<Response> {
     try {
-      return await fetch(url, {
-        ...init,
-        signal: AbortSignal.timeout(this.config.timeoutMs),
-      });
+      return await send(url, init, this.config.timeoutMs);
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       this.logger.error(`Error de conexión con Alfresco (${url}): ${detail}`);

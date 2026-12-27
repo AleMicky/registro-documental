@@ -79,7 +79,7 @@ export function CarpetaCamposMatrixTable({
           onChange={setSearch}
           placeholder="Buscar campo..."
         />
-        <p className="text-[11px] text-muted-foreground tabular-nums">
+        <p className="text-xs text-muted-foreground tabular-nums">
           {campos.filter((c) => visibleSet.has(c.clave)).length} de{" "}
           {campos.length} visibles ·{" "}
           {campos.filter((c) => requiredSet.has(c.clave)).length} obligatorios

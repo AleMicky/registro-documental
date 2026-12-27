@@ -126,7 +126,7 @@ export function ModelosCmmCardHeader({
                           <Badge
                             key={p.name}
                             variant="secondary"
-                            className="font-mono text-[10px]"
+                            className="font-mono text-[11px]"
                           >
                             {p.prefixedName ?? p.name} ({p.dataType})
                           </Badge>
