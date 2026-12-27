@@ -10,34 +10,17 @@ import {
 import { AlfrescoService } from '../../../integrations/alfresco';
 import { AuditoriaService } from '../../auditoria';
 import { EsquemaCodificacionService } from '../../catalogos/services/esquema-codificacion.service';
-import { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
 import type { UpsertSitioConfigDto } from '../dto/sitio-config.dto';
 import { SitioConfig } from '../entities/sitio-config.entity';
 import type {
   SitioConfigDetalle,
   SitioConfigItem,
   SitioCorrelativoItem,
-  SitioParametroResuelto,
 } from '../types/sitio-config.types';
 
 function cleanNullable(value?: string | null): string | null {
   const trimmed = value?.trim();
   return trimmed ? trimmed : null;
-}
-
-function sanitizeParametrosMap(
-  input?: Record<string, string>,
-): Record<string, string> {
-  if (!input || typeof input !== 'object') return {};
-  const result: Record<string, string> = {};
-  for (const [key, val] of Object.entries(input)) {
-    const cleanKey = key.trim().toUpperCase();
-    const cleanVal = typeof val === 'string' ? val.trim() : '';
-    if (cleanKey && cleanVal) {
-      result[cleanKey] = cleanVal;
-    }
-  }
-  return result;
 }
 
 function sanitizeEmails(input?: string[]): string[] {
@@ -56,11 +39,6 @@ function toSitioConfigItem(entity: SitioConfig): SitioConfigItem {
     siteId: entity.siteId,
     documentLibraryNodeId: entity.documentLibraryNodeId,
     esquemaCodificacionId: entity.esquemaCodificacionId,
-    correlativoPorSitio: entity.correlativoPorSitio,
-    prefijoSitio: entity.prefijoSitio,
-    prefijoRevisionOverride: entity.prefijoRevisionOverride,
-    digitosCorrelativoOverride: entity.digitosCorrelativoOverride,
-    parametrosOverride: entity.parametrosOverride ?? {},
     notificacionesActivas: entity.notificacionesActivas,
     correoRemitente: entity.correoRemitente,
     correosNotificacion: entity.correosNotificacion ?? [],
@@ -83,8 +61,6 @@ export class SitioConfigService {
     private readonly repo: Repository<SitioConfig>,
     private readonly alfrescoService: AlfrescoService,
     @Optional()
-    private readonly parametrosService?: ParametrosRepositorioService,
-    @Optional()
     private readonly esquemaService?: EsquemaCodificacionService,
     @Optional() private readonly dataSource?: DataSource,
     @Optional() private readonly auditoriaService?: AuditoriaService,
@@ -96,29 +72,12 @@ export class SitioConfigService {
 
   async getConfig(siteId: string): Promise<SitioConfigDetalle> {
     const cleanSiteId = siteId.trim();
-    const [existing, site, globalParams, defaultEsquema] = await Promise.all([
+    const [existing, site, defaultEsquema] = await Promise.all([
       this.repo.findOne({ where: { siteId: cleanSiteId } }),
       this.alfrescoService.getSite(cleanSiteId).catch(() => null),
-      this.parametrosService?.list(true).catch(() => []) ?? Promise.resolve([]),
       this.esquemaService?.getActivo().catch(() => null) ??
         Promise.resolve(null),
     ]);
-
-    const overrideMap = existing?.parametrosOverride ?? {};
-    const parametrosResueltos: SitioParametroResuelto[] = globalParams.map(
-      (param) => {
-        const valorSitio = overrideMap[param.clave] ?? null;
-        return {
-          clave: param.clave,
-          categoria: param.categoria,
-          descripcion: param.descripcion,
-          valorGlobal: param.valor,
-          valorSitio,
-          valorEfectivo: valorSitio ?? param.valor,
-          esOverride: valorSitio !== null,
-        };
-      },
-    );
 
     const esquemaEfectivo = existing?.esquemaCodificacionId
       ? ((await this.esquemaService
@@ -134,7 +93,6 @@ export class SitioConfigService {
       config: existing ? toSitioConfigItem(existing) : null,
       esquemaEfectivoId: esquemaEfectivo?.id ?? null,
       esquemaEfectivoNombre: esquemaEfectivo?.nombre ?? null,
-      parametrosResueltos,
     };
   }
 
@@ -156,22 +114,6 @@ export class SitioConfigService {
 
     if (dto.esquemaCodificacionId !== undefined) {
       patch.esquemaCodificacionId = dto.esquemaCodificacionId || null;
-    }
-    if (dto.correlativoPorSitio !== undefined) {
-      patch.correlativoPorSitio = dto.correlativoPorSitio;
-    }
-    if (dto.prefijoSitio !== undefined) {
-      patch.prefijoSitio = cleanNullable(dto.prefijoSitio)?.toUpperCase() ?? null;
-    }
-    if (dto.prefijoRevisionOverride !== undefined) {
-      patch.prefijoRevisionOverride =
-        cleanNullable(dto.prefijoRevisionOverride)?.toUpperCase() ?? null;
-    }
-    if (dto.digitosCorrelativoOverride !== undefined) {
-      patch.digitosCorrelativoOverride = dto.digitosCorrelativoOverride ?? null;
-    }
-    if (dto.parametrosOverride !== undefined) {
-      patch.parametrosOverride = sanitizeParametrosMap(dto.parametrosOverride);
     }
     if (dto.notificacionesActivas !== undefined) {
       patch.notificacionesActivas = dto.notificacionesActivas;
@@ -218,7 +160,6 @@ export class SitioConfigService {
       recursoNombre: site?.title ?? cleanSiteId,
       detalle: {
         esquemaCodificacionId: saved.esquemaCodificacionId,
-        correlativoPorSitio: saved.correlativoPorSitio,
         notificacionesActivas: saved.notificacionesActivas,
       },
     });

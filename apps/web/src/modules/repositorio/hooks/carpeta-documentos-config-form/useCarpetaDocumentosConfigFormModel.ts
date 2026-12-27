@@ -143,8 +143,6 @@ export function useCarpetaDocumentosConfigFormModel({
             : ["descripcion"],
           camposObligatorios: values.camposObligatorios,
           valoresPorDefecto: cleanDefaults,
-          // El formato del código es el del sitio (pestaña «Formato del código»).
-          esquemaCodificacionId: null,
         },
       },
       {

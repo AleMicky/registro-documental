@@ -27,12 +27,6 @@ export async function upsertSitioConfig(
   return data;
 }
 
-export async function resetSitioConfig(siteId: string): Promise<void> {
-  await api.delete(
-    `/repositorio/sitios/${encodeURIComponent(siteId)}/config`,
-  );
-}
-
 export async function listSitioCorrelativos(
   siteId: string,
 ): Promise<SitioCorrelativoItem[]> {

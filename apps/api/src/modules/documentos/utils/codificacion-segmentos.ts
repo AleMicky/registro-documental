@@ -46,22 +46,19 @@ export function evaluateInputs(
   esquema: CatEsquemaCodificacion,
   valores: Record<string, unknown>,
   folderId?: string,
-  siteScopeId?: string,
 ): { claveCorrelativo: string; faltantes: string[] } {
   const sorted = [...esquema.segmentos].sort((a, b) => a.orden - b.orden);
   const keyParts: string[] = [];
   const faltantes: string[] = [];
 
-  if (siteScopeId) {
-    keyParts.push(`SITE:${siteScopeId.trim().toUpperCase()}`);
-  }
   if (esquema.correlativoPorCarpeta && folderId) {
     keyParts.push(`FOLDER:${folderId.trim()}`);
   }
 
   for (const seg of sorted) {
     if (seg.tipo === 'GESTION') {
-      if (seg.usaEnCorrelativo) keyParts.push(resolverFecha(valores, seg.formatoFecha ?? undefined));
+      if (seg.usaEnCorrelativo)
+        keyParts.push(resolverFecha(valores, seg.formatoFecha ?? undefined));
     } else if (seg.tipo === 'METADATO') {
       const token = seg.campoClave
         ? normalizeCodeToken(valores[seg.campoClave])

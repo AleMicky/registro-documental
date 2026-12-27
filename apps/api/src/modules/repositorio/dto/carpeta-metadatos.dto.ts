@@ -131,13 +131,4 @@ export class UpsertCarpetaMetadatosConfigDto {
   @IsOptional()
   @IsObject()
   valoresPorDefecto?: Record<string, unknown>;
-
-  @ApiPropertyOptional({
-    description:
-      'UUID del esquema de codificación específico para esta carpeta (null = usar predeterminado global)',
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(60)
-  esquemaCodificacionId?: string | null;
 }

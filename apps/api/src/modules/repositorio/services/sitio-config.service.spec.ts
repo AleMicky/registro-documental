@@ -3,23 +3,17 @@ import type { DataSource, Repository } from 'typeorm';
 import type { AlfrescoService } from '../../../integrations/alfresco';
 import type { AuditoriaService } from '../../auditoria';
 import type { EsquemaCodificacionService } from '../../catalogos/services/esquema-codificacion.service';
-import type { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
 import type { SitioConfig } from '../entities/sitio-config.entity';
 import { SitioConfigService } from './sitio-config.service';
 
 describe('SitioConfigService', () => {
-  it('resuelve parámetros efectivos combinando defaults globales con overrides del sitio', async () => {
+  it('resuelve el formato de código efectivo del sitio', async () => {
     const now = new Date('2026-12-22T15:00:00Z');
     const existing: Partial<SitioConfig> = {
       id: 'cfg-1',
       siteId: 'gerencia-tecnica',
       documentLibraryNodeId: 'doclib-1',
       esquemaCodificacionId: null,
-      correlativoPorSitio: true,
-      prefijoSitio: 'GT',
-      prefijoRevisionOverride: null,
-      digitosCorrelativoOverride: 4,
-      parametrosOverride: { CODIGO_INSTITUCION: 'EC-GT' },
       notificacionesActivas: true,
       correoRemitente: 'tecnica@ende.bo',
       correosNotificacion: ['jefe@ende.bo'],
@@ -46,50 +40,17 @@ describe('SitioConfigService', () => {
       }),
     } as unknown as AlfrescoService;
 
-    const parametros = {
-      list: vi.fn().mockResolvedValue([
-        {
-          clave: 'CODIGO_INSTITUCION',
-          categoria: 'CODIFICACION',
-          descripcion: 'Prefijo institucional',
-          valor: 'EC',
-        },
-        {
-          clave: 'DIGITOS_CORRELATIVO',
-          categoria: 'CODIFICACION',
-          descripcion: 'Dígitos',
-          valor: '3',
-        },
-      ]),
-    } as unknown as ParametrosRepositorioService;
-
     const esquema = {
       getActivo: vi
         .fn()
         .mockResolvedValue({ id: 'esq-1', nombre: 'Estándar' }),
     } as unknown as EsquemaCodificacionService;
 
-    const service = new SitioConfigService(repo, alfresco, parametros, esquema);
+    const service = new SitioConfigService(repo, alfresco, esquema);
     const detalle = await service.getConfig('gerencia-tecnica');
 
     expect(detalle.hasCustomConfig).toBe(true);
-    expect(detalle.esquemaEfectivoId).toBe('esq-1');
-    expect(detalle.parametrosResueltos).toHaveLength(2);
-    expect(detalle.parametrosResueltos[0]).toMatchObject({
-      clave: 'CODIGO_INSTITUCION',
-      valorGlobal: 'EC',
-      valorSitio: 'EC-GT',
-      valorEfectivo: 'EC-GT',
-      esOverride: true,
-    });
-    expect(detalle.parametrosResueltos[1]).toMatchObject({
-      clave: 'DIGITOS_CORRELATIVO',
-      valorGlobal: '3',
-      valorSitio: null,
-      valorEfectivo: '3',
-      esOverride: false,
-    });
-  });
+    expect(detalle.esquemaEfectivoId).toBe('esq-1');  });
 
   it('crea configuración nueva con auditoría al hacer upsert', async () => {
     const now = new Date('2026-12-22T15:00:00Z');
@@ -97,8 +58,6 @@ describe('SitioConfigService', () => {
       findOne: vi.fn().mockResolvedValue(null),
       create: vi.fn((data) => ({
         id: 'cfg-new',
-        correlativoPorSitio: false,
-        parametrosOverride: {},
         notificacionesActivas: false,
         correosNotificacion: [],
         alertasRetencionActivas: true,
@@ -129,7 +88,6 @@ describe('SitioConfigService', () => {
       repo,
       alfresco,
       undefined,
-      undefined,
       undefined as unknown as DataSource,
       auditoria,
     );
@@ -137,8 +95,6 @@ describe('SitioConfigService', () => {
     const saved = await service.upsertConfig(
       'proyectos',
       {
-        correlativoPorSitio: true,
-        prefijoSitio: 'pry',
         notificacionesActivas: true,
         correosNotificacion: ['Admin@Ende.bo', 'admin@ende.bo'],
       },
@@ -146,7 +102,6 @@ describe('SitioConfigService', () => {
     );
 
     expect(saved.siteId).toBe('proyectos');
-    expect(saved.prefijoSitio).toBe('PRY');
     expect(saved.correosNotificacion).toEqual(['admin@ende.bo']);
     expect(auditoria.registrar).toHaveBeenCalledTimes(1);
   });

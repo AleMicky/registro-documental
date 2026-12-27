@@ -3,11 +3,6 @@ export interface SitioConfigItem {
   siteId: string;
   documentLibraryNodeId: string | null;
   esquemaCodificacionId: string | null;
-  correlativoPorSitio: boolean;
-  prefijoSitio: string | null;
-  prefijoRevisionOverride: string | null;
-  digitosCorrelativoOverride: number | null;
-  parametrosOverride: Record<string, string>;
   notificacionesActivas: boolean;
   correoRemitente: string | null;
   correosNotificacion: string[];
@@ -22,16 +17,6 @@ export interface SitioConfigItem {
   updatedAt: string;
 }
 
-export interface SitioParametroResuelto {
-  clave: string;
-  categoria: string;
-  descripcion: string | null;
-  valorGlobal: string;
-  valorSitio: string | null;
-  valorEfectivo: string;
-  esOverride: boolean;
-}
-
 export interface SitioConfigDetalle {
   siteId: string;
   documentLibraryNodeId: string | null;
@@ -39,7 +24,6 @@ export interface SitioConfigDetalle {
   config: SitioConfigItem | null;
   esquemaEfectivoId: string | null;
   esquemaEfectivoNombre: string | null;
-  parametrosResueltos: SitioParametroResuelto[];
 }
 
 export interface SitioCorrelativoItem {

@@ -27,7 +27,6 @@ export interface CarpetaMetadatosConfigItem {
   camposObligatorios: string[];
   camposVisibles: string[];
   valoresPorDefecto: Record<string, unknown>;
-  esquemaCodificacionId: string | null;
   creadoPor: string;
   actualizadoPor: string | null;
   createdAt: string;
@@ -61,5 +60,4 @@ export interface UpsertCarpetaMetadatosConfigPayload {
   camposObligatorios?: string[];
   camposVisibles?: string[];
   valoresPorDefecto?: Record<string, unknown>;
-  esquemaCodificacionId?: string | null;
 }

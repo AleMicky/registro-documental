@@ -159,10 +159,6 @@ export class CarpetaMetadatosCambios extends CarpetaMetadatosBase {
       camposObligatorios,
       camposVisibles,
       valoresPorDefecto,
-      esquemaCodificacionId:
-        dto.esquemaCodificacionId !== undefined
-          ? cleanNullableText(dto.esquemaCodificacionId)
-          : (existing?.esquemaCodificacionId ?? null),
     };
 
     const saved = existing

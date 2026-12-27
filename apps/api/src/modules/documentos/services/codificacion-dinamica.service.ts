@@ -4,7 +4,6 @@ import { AlfrescoService } from '../../../integrations/alfresco';
 import type { CatEsquemaCodificacion } from '../../catalogos/entities/cat-esquema-codificacion.entity';
 import { EsquemaCodificacionService } from '../../catalogos/services/esquema-codificacion.service';
 import { CarpetaMetadatosService, SitioConfigService } from '../../repositorio';
-import type { SitioConfig } from '../../repositorio';
 import type { PreviewCodigoDinamicoResponse } from '../dto/codificacion.dto';
 import { valoresParaCodigo } from '../utils/codificacion-nombres';
 import { buildResponse, evaluateInputs } from '../utils/codificacion-segmentos';
@@ -39,23 +38,18 @@ export class CodificacionDinamicaService {
     options: CodificacionContextOptions = {},
   ): Promise<{
     esquema: CatEsquemaCodificacion | null;
-    sitioConfig: SitioConfig | null;
     siteId?: string;
   }> {
     if (!this.esquemaService) {
-      return { esquema: null, sitioConfig: null, siteId: options.siteId };
+      return { esquema: null, siteId: options.siteId };
     }
 
     let resolvedSiteId = options.siteId?.trim() || undefined;
-    let folderEsquemaId: string | null = null;
 
     if (options.folderId && this.carpetaMetadatosService) {
       const folderCfg = await this.carpetaMetadatosService
         .getEffectiveConfig(options.folderId)
         .catch(() => null);
-      if (folderCfg?.esquemaCodificacionId) {
-        folderEsquemaId = folderCfg.esquemaCodificacionId;
-      }
       if (!resolvedSiteId) {
         resolvedSiteId = extractSiteIdFromPath(folderCfg?.alfrescoPath);
       }
@@ -79,9 +73,6 @@ export class CodificacionDinamicaService {
     if (options.esquemaId) {
       baseEsquema = await this.esquemaService.findById(options.esquemaId);
     }
-    if (!baseEsquema && folderEsquemaId) {
-      baseEsquema = await this.esquemaService.findById(folderEsquemaId);
-    }
     if (!baseEsquema && sitioConfig?.esquemaCodificacionId) {
       baseEsquema = await this.esquemaService.findById(
         sitioConfig.esquemaCodificacionId,
@@ -92,23 +83,11 @@ export class CodificacionDinamicaService {
     }
 
     if (!baseEsquema) {
-      return { esquema: null, sitioConfig, siteId: resolvedSiteId };
+      return { esquema: null, siteId: resolvedSiteId };
     }
 
-    const effectiveEsquema: CatEsquemaCodificacion = sitioConfig
-      ? ({
-          ...baseEsquema,
-          prefijoRevision:
-            sitioConfig.prefijoRevisionOverride || baseEsquema.prefijoRevision,
-          digitosCorrelativo:
-            sitioConfig.digitosCorrelativoOverride ??
-            baseEsquema.digitosCorrelativo,
-        } as CatEsquemaCodificacion)
-      : baseEsquema;
-
     return {
-      esquema: effectiveEsquema,
-      sitioConfig,
+      esquema: baseEsquema,
       siteId: resolvedSiteId,
     };
   }
@@ -137,7 +116,7 @@ export class CodificacionDinamicaService {
     valores: Record<string, unknown> = {},
     options: CodificacionContextOptions = {},
   ): Promise<PreviewCodigoDinamicoResponse> {
-    const { esquema, sitioConfig, siteId } = await this.resolveContext(options);
+    const { esquema, siteId } = await this.resolveContext(options);
     if (!esquema) {
       throw new BadRequestException(
         'No existe un esquema de codificación activo configurado en Catálogos.',
@@ -148,7 +127,6 @@ export class CodificacionDinamicaService {
       esquema,
       valores,
       options.folderId,
-      sitioConfig?.correlativoPorSitio ? siteId : undefined,
     );
 
     let lastNum = 0;
@@ -183,7 +161,7 @@ export class CodificacionDinamicaService {
     valores: Record<string, unknown> = {},
     options: CodificacionContextOptions = {},
   ): Promise<PreviewCodigoDinamicoResponse> {
-    const { esquema, sitioConfig, siteId } = await this.resolveContext(options);
+    const { esquema, siteId } = await this.resolveContext(options);
     if (!esquema) {
       throw new BadRequestException(
         'No existe un esquema de codificación activo configurado en Catálogos.',
@@ -194,7 +172,6 @@ export class CodificacionDinamicaService {
       esquema,
       valores,
       options.folderId,
-      sitioConfig?.correlativoPorSitio ? siteId : undefined,
     );
 
     if (faltantes.length > 0) {
@@ -228,6 +205,12 @@ export class CodificacionDinamicaService {
       esquema.digitosCorrelativo,
       '0',
     );
-    return buildResponse(esquema, await valoresParaCodigo(esquema, valores, this.dataSource, siteId), correlativo, claveCorrelativo, []);
+    return buildResponse(
+      esquema,
+      await valoresParaCodigo(esquema, valores, this.dataSource, siteId),
+      correlativo,
+      claveCorrelativo,
+      [],
+    );
   }
 }

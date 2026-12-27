@@ -91,11 +91,4 @@ export class CarpetaMetadatosConfig extends AuditableEntity {
     default: () => "'{}'::jsonb",
   })
   valoresPorDefecto: Record<string, unknown>;
-
-  @Column({
-    name: 'esquema_codificacion_id',
-    type: 'uuid',
-    nullable: true,
-  })
-  esquemaCodificacionId: string | null;
 }

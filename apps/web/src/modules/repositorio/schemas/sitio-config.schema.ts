@@ -1,27 +1,5 @@
 import { z } from "zod";
 
-export const sitioParametrosFormSchema = z.object({
-  correlativoPorSitio: z.boolean(),
-  prefijoSitio: z.string().trim().max(40, "Máximo 40 caracteres"),
-  prefijoRevisionOverride: z.string().trim().max(20, "Máximo 20 caracteres"),
-  digitosCorrelativoOverride: z
-    .string()
-    .trim()
-    .refine(
-      (val) => {
-        if (!val) return true;
-        const num = Number(val);
-        return Number.isInteger(num) && num >= 2 && num <= 8;
-      },
-      { message: "Debe ser un entero entre 2 y 8" },
-    ),
-  parametrosOverride: z.record(z.string(), z.string()),
-});
-
-export type SitioParametrosFormValues = z.infer<
-  typeof sitioParametrosFormSchema
->;
-
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const sitioNotificacionesFormSchema = z.object({

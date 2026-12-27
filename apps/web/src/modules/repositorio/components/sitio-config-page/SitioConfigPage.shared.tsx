@@ -79,10 +79,9 @@ export const TAB_GROUPS: readonly { id: string; items: SitioTabItem[] }[] = [
       },
       {
         value: "parametros",
-        label: "Numeración y valores",
+        label: "Correlativos",
         icon: Hash,
-        description:
-          "Prefijos, dígitos, correlativos y valores propios de este sitio.",
+        description: "Por qué número va cada contador de códigos del sitio.",
       },
     ],
   },

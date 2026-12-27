@@ -4,7 +4,6 @@ import {
   createSitioFormatoCodigo,
   getSitioConfig,
   listSitioCorrelativos,
-  resetSitioConfig,
   upsertSitioConfig,
 } from "../services/sitio-config.service";
 import type { UpsertSitioConfigPayload } from "../types/sitio-config.types";
@@ -45,21 +44,6 @@ export function useUpsertSitioConfigMutation() {
       });
       void queryClient.invalidateQueries({
         queryKey: repositorioKeys.sitioCorrelativos(variables.siteId),
-      });
-    },
-  });
-}
-
-export function useResetSitioConfigMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (siteId: string) => resetSitioConfig(siteId),
-    onSuccess: (_data, siteId) => {
-      void queryClient.invalidateQueries({
-        queryKey: repositorioKeys.sitioConfig(siteId),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: repositorioKeys.sitioCorrelativos(siteId),
       });
     },
   });

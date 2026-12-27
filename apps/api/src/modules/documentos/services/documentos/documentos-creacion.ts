@@ -63,10 +63,7 @@ export class DocumentosCreacion extends DocumentosBase {
     } = resolverMetadatosCarga(dto, user, folderMetaDefaults);
 
     if (this.codificacionDinamicaService) {
-      const codOptions = {
-        folderId: targetParentId,
-        esquemaId: folderMetaDefaults?.esquemaCodificacionId ?? undefined,
-      };
+      const codOptions = { folderId: targetParentId };
       const esquemaActivo =
         await this.codificacionDinamicaService.getEsquemaActivo(codOptions);
       if (esquemaActivo) {

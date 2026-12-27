@@ -14,7 +14,7 @@ import { SitioMetadatosTab } from "@/modules/repositorio/components/SitioMetadat
 import { SitioAccesosTab } from "@/modules/repositorio/components/sitio-accesos/SitioAccesosTab";
 import type { SelectedSiteFolder } from "@/modules/repositorio/components/SitioFolderTree";
 import { SitioNotificacionesTab } from "@/modules/repositorio/components/SitioNotificacionesTab";
-import { SitioParametrosTab } from "@/modules/repositorio/components/SitioParametrosTab";
+import { SitioCorrelativosTab } from "@/modules/repositorio/components/SitioCorrelativosTab";
 
 interface SitioConfigTabsProps {
   activeTab: SitioTabValue;
@@ -85,13 +85,7 @@ export function SitioConfigTabs({
       </TabsContent>
 
       <TabsContent value="parametros" className="mt-0 min-w-0">
-        {configQuery.isLoading ? (
-          <Skeleton className="h-72 w-full rounded-xl" />
-        ) : configQuery.isError ? (
-          <ErrorAlert message={getApiErrorMessage(configQuery.error)} />
-        ) : configQuery.data ? (
-          <SitioParametrosTab siteId={sitio.id} detalle={configQuery.data} />
-        ) : null}
+        <SitioCorrelativosTab siteId={sitio.id} />
       </TabsContent>
 
       <TabsContent value="notificaciones" className="mt-0 min-w-0">

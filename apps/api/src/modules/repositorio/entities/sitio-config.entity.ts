@@ -23,43 +23,6 @@ export class SitioConfig extends AuditableEntity {
   esquemaCodificacionId: string | null;
 
   @Column({
-    name: 'correlativo_por_sitio',
-    type: 'boolean',
-    default: false,
-  })
-  correlativoPorSitio: boolean;
-
-  @Column({
-    name: 'prefijo_sitio',
-    type: 'varchar',
-    length: 40,
-    nullable: true,
-  })
-  prefijoSitio: string | null;
-
-  @Column({
-    name: 'prefijo_revision_override',
-    type: 'varchar',
-    length: 20,
-    nullable: true,
-  })
-  prefijoRevisionOverride: string | null;
-
-  @Column({
-    name: 'digitos_correlativo_override',
-    type: 'int',
-    nullable: true,
-  })
-  digitosCorrelativoOverride: number | null;
-
-  @Column({
-    name: 'parametros_override',
-    type: 'jsonb',
-    default: () => "'{}'::jsonb",
-  })
-  parametrosOverride: Record<string, string>;
-
-  @Column({
     name: 'notificaciones_activas',
     type: 'boolean',
     default: false,
