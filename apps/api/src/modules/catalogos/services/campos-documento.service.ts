@@ -185,28 +185,15 @@ export class CamposDocumentoService {
     return saved;
   }
 
-  async syncToAlfresco(id: string, user: AuditActor): Promise<CmmSyncResult> {
-    const existing = await this.repo.findOne({ where: { id } });
-    if (!existing) {
-      throw new NotFoundException(`Campo de documento ${id} no encontrado.`);
-    }
-
-    const result = await this.syncEntityWithAlfresco(existing);
-    await this.auditoriaService?.registrar({
-      usuario: resolveActor(user),
-      accion: 'CAMPO_DOCUMENTO_SYNC_ALFRESCO',
-      recursoTipo: 'CATALOGO',
-      recursoId: existing.id,
-      recursoNombre: `${existing.clave} (${existing.alfrescoPropiedad})`,
-      detalle: { synced: result.synced, message: result.message },
-    });
-    return result;
-  }
-
   async remove(id: string, user: AuditActor): Promise<void> {
     const existing = await this.repo.findOne({ where: { id } });
     if (!existing) {
       throw new NotFoundException(`Campo de documento ${id} no encontrado.`);
+    }
+    if (existing.esSistema) {
+      throw new ConflictException(
+        `El campo "${existing.etiqueta}" es del sistema y no se puede eliminar.`,
+      );
     }
 
     await this.repo.delete({ id: existing.id });

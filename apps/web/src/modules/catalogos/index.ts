@@ -1,7 +1,6 @@
 export { CampoMetadatoFormDialog } from "./components/CampoMetadatoFormDialog";
 export { CampoOpcionesPanel } from "./components/campo-opciones/CampoOpcionesPanel";
 export { useCampoOpcionesQuery } from "./hooks/useCampoOpciones";
-export { CamposDocumentoTab } from "./components/CamposDocumentoTab";
 export { TiposDocumentalesTab } from "./components/TiposDocumentalesTab";
 export {
   DynamicCampoControl,

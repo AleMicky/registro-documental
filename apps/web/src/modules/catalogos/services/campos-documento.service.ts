@@ -98,15 +98,6 @@ export async function updateCampoDocumento(
   return data;
 }
 
-export async function syncCampoDocumentoToAlfresco(
-  id: string,
-): Promise<CmmSyncResult> {
-  const { data } = await api.post<CmmSyncResult>(
-    `/catalogos/campos-documento/${encodeURIComponent(id)}/sync-alfresco`,
-  );
-  return data;
-}
-
 export async function deleteCampoDocumento(id: string): Promise<void> {
   await api.delete(`/catalogos/campos-documento/${encodeURIComponent(id)}`);
 }

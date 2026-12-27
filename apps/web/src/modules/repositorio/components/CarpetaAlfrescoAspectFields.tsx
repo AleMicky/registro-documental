@@ -111,13 +111,15 @@ export function CarpetaAlfrescoAspectFields({
                         onClick={() => setValoresCampo(campo)}
                       />
                     )}
-                    <ActionIconButton
-                      label={`Quitar campo ${campo.etiqueta}`}
-                      icon={<Trash2 className="size-3.5" />}
-                      destructive
-                      disabled={disabled || removeCampo.isPending}
-                      onClick={() => setDeleteTarget(campo)}
-                    />
+                    {!campo.esSistema && (
+                      <ActionIconButton
+                        label={`Quitar campo ${campo.etiqueta}`}
+                        icon={<Trash2 className="size-3.5" />}
+                        destructive
+                        disabled={disabled || removeCampo.isPending}
+                        onClick={() => setDeleteTarget(campo)}
+                      />
+                    )}
                   </div>
                 ))}
               </div>

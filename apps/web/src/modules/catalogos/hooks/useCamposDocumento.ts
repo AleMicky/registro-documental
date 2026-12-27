@@ -5,7 +5,6 @@ import {
   type CreateCampoDocumentoPayload,
   deleteCampoDocumento,
   listCamposDocumento,
-  syncCampoDocumentoToAlfresco,
   updateCampoDocumento,
   type UpdateCampoDocumentoPayload,
 } from "../services/campos-documento.service";
@@ -55,9 +54,6 @@ export function useCamposDocumentoMutations() {
         payload: UpdateCampoDocumentoPayload;
       }) => updateCampoDocumento(id, payload),
       onSuccess: () => void invalidate(),
-    }),
-    syncAlfresco: useMutation({
-      mutationFn: (id: string) => syncCampoDocumentoToAlfresco(id),
     }),
     remove: useMutation({
       mutationFn: (id: string) => deleteCampoDocumento(id),

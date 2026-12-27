@@ -146,8 +146,8 @@ export function CampoMetadatoFormDialog({
 
           {tipoControl.startsWith("SELECCION") && (
             <p className="text-[11px] text-muted-foreground">
-              Las opciones se administran con el botón Valores de la tabla de
-              campos, después de crear el campo.
+              Después de crear el campo, las opciones se cargan en el sitio →
+              Metadatos, con el botón Valores.
             </p>
           )}
 

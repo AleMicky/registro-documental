@@ -49,3 +49,33 @@ describe('campos de metadatos por sitio', () => {
     }
   });
 });
+
+describe('eliminar campos de metadatos', () => {
+  const buildRemove = (esSistema: boolean) => {
+    const repo = {
+      findOne: vi.fn().mockResolvedValue({ id: 'c1', esSistema }),
+      delete: vi.fn().mockResolvedValue(undefined),
+    };
+    const service = new CamposDocumentoService(
+      repo as unknown as Repository<CatCampoDocumento>,
+    );
+    return { repo, service };
+  };
+
+  it('no permite eliminar un campo del sistema', async () => {
+    const { repo, service } = buildRemove(true);
+
+    await expect(service.remove('c1', user)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(repo.delete).not.toHaveBeenCalled();
+  });
+
+  it('elimina un campo propio', async () => {
+    const { repo, service } = buildRemove(false);
+
+    await service.remove('c1', user);
+
+    expect(repo.delete).toHaveBeenCalledWith({ id: 'c1' });
+  });
+});

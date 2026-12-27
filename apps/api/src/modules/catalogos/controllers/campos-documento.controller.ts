@@ -18,7 +18,6 @@ import {
   KeycloakJwtGuard,
   type AuthenticatedUser,
 } from '../../auth';
-import type { CmmSyncResult } from '../../../integrations/alfresco';
 import { SeguridadAdminGuard } from '../../seguridad';
 import {
   CreateCampoDocumentoDto,
@@ -71,19 +70,6 @@ export class CamposDocumentoController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<CatCampoDocumento> {
     return this.service.update(id, dto, user);
-  }
-
-  @Post(':id/sync-alfresco')
-  @UseGuards(SeguridadAdminGuard)
-  @ApiOperation({
-    summary:
-      'Sincronizar el campo de metadatos con el Custom Model (CMM) de Alfresco',
-  })
-  syncToAlfresco(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: AuthenticatedUser,
-  ): Promise<CmmSyncResult> {
-    return this.service.syncToAlfresco(id, user);
   }
 
   @Delete(':id')

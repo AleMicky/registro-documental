@@ -1,17 +1,15 @@
-import { BookOpen, Link2, SlidersHorizontal } from "lucide-react";
+import { BookOpen, Link2 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { CamposDocumentoTab } from "@/modules/catalogos";
 import { DiccionarioAlfrescoPanel } from "./DiccionarioAlfrescoPanel";
 import { EnlacesCompartidosPanel } from "./EnlacesCompartidosPanel";
 
-type SubSection = "campos" | "diccionario" | "enlaces";
+type SubSection = "diccionario" | "enlaces";
 
 export function ModelosYRecursosTab() {
-  const [section, setSection] = useState<SubSection>("campos");
+  const [section, setSection] = useState<SubSection>("diccionario");
 
   const tabs: Array<{ id: SubSection; label: string; icon: typeof BookOpen }> = [
-    { id: "campos", label: "Campos y Metadatos", icon: SlidersHorizontal },
     { id: "diccionario", label: "Diccionario", icon: BookOpen },
     { id: "enlaces", label: "Enlaces Compartidos", icon: Link2 },
   ];
@@ -40,7 +38,6 @@ export function ModelosYRecursosTab() {
         })}
       </div>
 
-      {section === "campos" && <CamposDocumentoTab />}
       {section === "diccionario" && <DiccionarioAlfrescoPanel />}
       {section === "enlaces" && <EnlacesCompartidosPanel />}
     </div>

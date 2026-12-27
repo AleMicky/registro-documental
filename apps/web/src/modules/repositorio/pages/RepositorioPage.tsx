@@ -62,7 +62,7 @@ export function RepositorioPage() {
     <PageContainer className="space-y-3 sm:space-y-4">
       <PageHeader
         title="Repositorio Alfresco"
-        description="Directorio de sitios colaborativos, búsqueda AFTS, metadatos, papelera y salud operativa global."
+        description="Directorio de sitios colaborativos, búsqueda AFTS, diccionario de datos, papelera y salud operativa global."
         badge={canManageRepository ? <AlfrescoStatusBadge /> : undefined}
       />
 
