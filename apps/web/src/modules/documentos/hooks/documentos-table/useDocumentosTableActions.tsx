@@ -36,11 +36,11 @@ export function useDocumentosTableActions({
       {
         accessorKey: "titulo",
         meta: {
-          label: "Documento",
-          cellClassName: "max-w-[360px] whitespace-normal",
+          label: "Nombre",
+          cellClassName: "w-full max-w-0",
         },
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Documento" />
+          <DataTableColumnHeader column={column} title="Nombre" />
         ),
         cell: ({ row }) => {
           const doc = row.original;
@@ -48,10 +48,10 @@ export function useDocumentosTableActions({
           const Icon = visual.icon;
 
           return (
-            <div className="flex min-w-0 items-start gap-2">
+            <div className="flex min-w-0 items-center gap-3">
               <span
                 className={cn(
-                  "mt-0.5 flex size-6.5 shrink-0 items-center justify-center rounded-md border",
+                  "flex size-7 shrink-0 items-center justify-center rounded-md border",
                   visual.containerClass,
                 )}
                 title={visual.extLabel}
@@ -59,45 +59,25 @@ export function useDocumentosTableActions({
                 <Icon className="size-3.5" />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className="truncate text-xs font-medium text-foreground"
-                    title={doc.titulo}
-                  >
-                    {doc.titulo}
-                  </span>
-                  <Badge
-                    variant="outline"
-                    className="h-4 shrink-0 px-1 font-mono text-[11px] text-muted-foreground"
-                  >
-                    v{doc.versionLabel}
-                  </Badge>
-                </div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-muted-foreground">
-                  {doc.codigo && (
-                    <span className="font-mono text-[11px] text-foreground/80">
-                      {doc.codigo}
-                    </span>
-                  )}
-                  <span
-                    className="max-w-[190px] truncate"
-                    title={doc.nombreArchivo}
-                  >
-                    {doc.nombreArchivo}
-                  </span>
-                  <span className="tabular-nums">
-                    {formatBytes(doc.tamanoBytes)}
-                  </span>
-                  {doc.expediente && (
-                    <Badge
-                      variant="secondary"
-                      className="h-4 px-1 font-mono text-[11px] font-normal"
-                      title={doc.expediente.titulo}
-                    >
-                      {doc.expediente.codigo}
-                    </Badge>
-                  )}
-                </div>
+                <p
+                  className="truncate text-[13px] font-medium text-foreground"
+                  title={doc.titulo}
+                >
+                  {doc.titulo}
+                </p>
+                <p
+                  className="truncate text-[11px] text-muted-foreground"
+                  title={doc.nombreArchivo}
+                >
+                  {[
+                    doc.codigo,
+                    `v${doc.versionLabel}`,
+                    formatBytes(doc.tamanoBytes),
+                    doc.expediente?.codigo,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
               </div>
             </div>
           );
@@ -109,8 +89,7 @@ export function useDocumentosTableActions({
           [doc.tipoDocumental, doc.confidencialidad].filter(Boolean).join(" "),
         meta: {
           label: "Clasificación",
-          className: "hidden md:table-cell",
-          cellClassName: "max-w-[270px] whitespace-normal",
+          className: "hidden xl:table-cell",
         },
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Clasificación" />
@@ -146,25 +125,6 @@ export function useDocumentosTableActions({
         },
       },
       {
-        accessorKey: "creadoPor",
-        meta: {
-          label: "Registrado por",
-          className: "hidden lg:table-cell",
-          cellClassName: "text-xs text-muted-foreground",
-        },
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Registrado por" />
-        ),
-        cell: ({ row }) => (
-          <div className="inline-flex items-center gap-1 text-[11px] text-foreground/85">
-            <User className="size-3 text-muted-foreground" />
-            <span className="max-w-[120px] truncate">
-              {row.original.creadoPor}
-            </span>
-          </div>
-        ),
-      },
-      {
         accessorKey: "estado",
         meta: {
           label: "Estado",
@@ -180,6 +140,25 @@ export function useDocumentosTableActions({
               labels={DOCUMENTO_ESTADO_LABELS}
               variants={DOCUMENTO_ESTADO_VARIANTS}
             />
+          </div>
+        ),
+      },
+      {
+        accessorKey: "creadoPor",
+        meta: {
+          label: "Registrado por",
+          className: "hidden 2xl:table-cell",
+          cellClassName: "text-xs text-muted-foreground",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Registrado por" />
+        ),
+        cell: ({ row }) => (
+          <div className="inline-flex items-center gap-1 text-[11px] text-foreground/85">
+            <User className="size-3 text-muted-foreground" />
+            <span className="max-w-[120px] truncate">
+              {row.original.creadoPor}
+            </span>
           </div>
         ),
       },

@@ -1,8 +1,9 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import type { AuthenticatedUser } from '../../modules/auth';
 
+/** `thumbnail` aplica las reglas de acceso sin auditarse como visualización. */
 export type NodeAccessAction =
-  'preview' | 'download' | 'history' | 'edit' | 'delete';
+  'preview' | 'thumbnail' | 'download' | 'history' | 'edit' | 'delete';
 
 export interface NodeAccessPolicy {
   assert(

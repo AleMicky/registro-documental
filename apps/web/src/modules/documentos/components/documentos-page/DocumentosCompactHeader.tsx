@@ -8,14 +8,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useDocumentosPageState } from "@/modules/documentos/hooks/documentos-page/useDocumentosPageState";
-import { useDocumentosPageActions } from "@/modules/documentos/hooks/documentos-page/useDocumentosPageActions";
 
 interface DocumentosCompactHeaderProps {
   isTodosView: ReturnType<typeof useDocumentosPageState>["isTodosView"];
-  meta: ReturnType<typeof useDocumentosPageActions>["meta"];
   isEspaciosView: ReturnType<typeof useDocumentosPageState>["isEspaciosView"];
-  selectedFolder: ReturnType<typeof useDocumentosPageState>["selectedFolder"];
-  folderDocsQuery: ReturnType<typeof useDocumentosPageState>["folderDocsQuery"];
   handleViewModeChange: ReturnType<
     typeof useDocumentosPageState
   >["handleViewModeChange"];
@@ -28,22 +24,12 @@ interface DocumentosCompactHeaderProps {
 
 export function DocumentosCompactHeader({
   isTodosView,
-  meta,
   isEspaciosView,
-  selectedFolder,
-  folderDocsQuery,
   handleViewModeChange,
   documentosQuery,
   navigate,
   handleNavigateNew,
 }: DocumentosCompactHeaderProps) {
-  const count =
-    isTodosView && meta
-      ? `${meta.total} registro(s)`
-      : isEspaciosView && selectedFolder && folderDocsQuery.data
-        ? `${folderDocsQuery.data.items.length} archivo(s)`
-        : null;
-
   const views = [
     { mode: "espacios", label: "Mis espacios", icon: FolderTree },
     { mode: "todos", label: "Todos los registros", icon: List },
@@ -75,11 +61,6 @@ export function DocumentosCompactHeader({
             </button>
           ))}
         </nav>
-        {count && (
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {count}
-          </span>
-        )}
       </div>
 
       {isTodosView && (

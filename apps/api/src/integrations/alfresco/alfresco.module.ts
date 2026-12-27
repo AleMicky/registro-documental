@@ -10,12 +10,14 @@ import { AlfrescoSharedLinksService } from './alfresco-shared-links.service';
 import { AlfrescoDocumentsController } from './alfresco-documents.controller';
 import { AlfrescoController } from './alfresco.controller';
 import { AlfrescoService } from './alfresco.service';
+import { AlfrescoThumbnailService } from './alfresco-thumbnail.service';
 import { NodeAccessPolicyRegistry } from './node-access-policy.registry';
 
 @Module({
   imports: [AuthModule, SubidasModule],
   controllers: [AlfrescoController, AlfrescoDocumentsController],
   providers: [
+    AlfrescoThumbnailService,
     AlfrescoHttpClient,
     AlfrescoService,
     NodeAccessPolicyRegistry,

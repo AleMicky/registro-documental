@@ -1,8 +1,9 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
+import { useAuthStore, useDocumentosNavStore } from "@/store";
 import { useAlfrescoFolderPermissions } from "@/modules/alfresco";
 import { useExpedientesSelectorQuery } from "@/modules/expedientes";
 import { type PreviewDocumentTarget } from "@/modules/documentos/components/DocumentoPreviewDialog";
@@ -41,8 +42,18 @@ export function useDocumentosPageState() {
   const restoredFolder =
     ((location.state ?? null) as DocumentosLocationState | null)
       ?.restoreFolder ?? null;
+  const username = useAuthStore((state) => state.user?.username ?? "");
+  const rememberFolder = useDocumentosNavStore((state) => state.rememberFolder);
   const [selectedFolder, setSelectedFolder] =
-    useState<SelectedSpaceFolder | null>(restoredFolder);
+    useState<SelectedSpaceFolder | null>(
+      () =>
+        restoredFolder ??
+        useDocumentosNavStore.getState().lastFolderByUser[username] ??
+        null,
+    );
+  useEffect(() => {
+    if (username && selectedFolder) rememberFolder(username, selectedFolder);
+  }, [rememberFolder, selectedFolder, username]);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim(), 300);

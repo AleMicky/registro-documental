@@ -13,6 +13,9 @@ export const documentosKeys = {
     [...DOCUMENTOS_QUERY_KEY, "by-folder", folderId, siteId ?? ""] as const,
   versions: (documentoId: string | null) =>
     [...DOCUMENTOS_QUERY_KEY, documentoId, "versions"] as const,
+  // Fuera de `all`: no hace falta regenerarlas al invalidar listados.
+  miniatura: (nodeId: string, version: string) =>
+    ["documentos-miniatura", nodeId, version] as const,
   buscar: (params: BuscarDocumentosParams) =>
     [...DOCUMENTOS_QUERY_KEY, "buscar", params] as const,
 };

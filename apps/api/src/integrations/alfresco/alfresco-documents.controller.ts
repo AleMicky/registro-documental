@@ -25,6 +25,7 @@ import {
 } from '../../common';
 import { CurrentUser, type AuthenticatedUser } from '../../modules/auth';
 import { AlfrescoService } from './alfresco.service';
+import { AlfrescoThumbnailService } from './alfresco-thumbnail.service';
 import { NodeAccessPolicyRegistry } from './node-access-policy.registry';
 import { UpdateContentQueryDto, UploadDocumentDto } from './dto/alfresco.dto';
 import type {
@@ -41,6 +42,7 @@ export class AlfrescoDocumentsController {
   constructor(
     private readonly alfrescoService: AlfrescoService,
     private readonly nodeAccess: NodeAccessPolicyRegistry,
+    private readonly thumbnails: AlfrescoThumbnailService,
   ) {}
 
   @Post('documents')
@@ -117,6 +119,20 @@ export class AlfrescoDocumentsController {
     );
 
     return buildStreamableFile({ ...downloaded, attachment });
+  }
+
+  @Get('documents/:nodeId/thumbnail')
+  @ApiParam({ name: 'nodeId', description: 'ID del documento en Alfresco' })
+  @ApiOperation({ summary: 'Miniatura de un documento (PDF o imagen)' })
+  async thumbnail(
+    @Param('nodeId') nodeId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<StreamableFile> {
+    await this.alfrescoService.assertUserNodePermission(nodeId, user, 'read');
+    await this.nodeAccess.assert(nodeId, user, 'thumbnail');
+    const downloaded = await this.thumbnails.download(nodeId);
+
+    return buildStreamableFile({ ...downloaded, attachment: false });
   }
 
   @Put('documents/:nodeId/content')

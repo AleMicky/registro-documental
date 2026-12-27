@@ -1,14 +1,14 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { ErrorAlert } from "@/components/common";
 import { getApiErrorMessage } from "@/lib/api";
 import { useAlfrescoSubfolders } from "@/modules/alfresco";
-import { SubcarpetasList } from "@/modules/documentos/components/SubcarpetasList";
+import { ContenidoCarpeta } from "@/modules/documentos/components/ContenidoCarpeta";
+import { FolderDropZone } from "@/modules/documentos/components/FolderDropZone";
+import { useDocumentosNavStore } from "@/store";
 import type { SelectedSpaceFolder } from "@/modules/documentos/types";
 import { toChildFolder } from "@/modules/documentos/utils/folder-navigation.utils";
 import { CarpetaSeleccionadaCard } from "@/modules/documentos/components/CarpetaSeleccionadaCard";
 import { DocumentosFilters } from "@/modules/documentos/components/DocumentosFilters";
 import { DocumentosTable } from "@/modules/documentos/components/DocumentosTable";
-import { FolderDocumentosTable } from "@/modules/documentos/components/FolderDocumentosTable";
 import { MisEspaciosTree } from "@/modules/documentos/components/MisEspaciosTree";
 import { useDocumentosPageState } from "@/modules/documentos/hooks/documentos-page/useDocumentosPageState";
 import { useDocumentosPageActions } from "@/modules/documentos/hooks/documentos-page/useDocumentosPageActions";
@@ -132,9 +132,7 @@ export function DocumentosSection({
     setActionError(null);
     setSelectedFolder(folder);
   };
-  const hasFiles = Boolean(folderDocsQuery.data?.items.length);
-  const showFiles =
-    hasFiles || folderDocsQuery.isError || subfolders.length === 0;
+  const setPendingFile = useDocumentosNavStore((state) => state.setPendingFile);
 
   return (
     <>
@@ -142,82 +140,93 @@ export function DocumentosSection({
         <div className="grid min-h-[calc(100vh-11rem)] grid-rows-[auto_1fr] border-t border-border/70 lg:grid-cols-[240px_minmax(0,1fr)] lg:grid-rows-1">
           <MisEspaciosTree
             selectedFolderId={selectedFolder?.folderId ?? null}
+            pathIds={
+              selectedFolder
+                ? [
+                    selectedFolder.rootFolderId ?? "",
+                    ...(selectedFolder.ancestors ?? []).map((a) => a.folderId),
+                    selectedFolder.folderId,
+                  ]
+                : []
+            }
             onSelectFolder={openFolder}
           />
 
           <div className="min-w-0">
-            <CarpetaSeleccionadaCard
-              selectedFolder={selectedFolder}
-              permissions={folderPermissionsQuery.data}
-              isCheckingPermissions={folderPermissionsQuery.isFetching}
-              permissionsError={
-                folderPermissionsQuery.isError
-                  ? getApiErrorMessage(folderPermissionsQuery.error)
-                  : null
-              }
-              isRefreshingFolder={
-                folderDocsQuery.isFetching || folderPermissionsQuery.isFetching
-              }
-              onRefreshFolder={() => {
-                void folderDocsQuery.refetch();
-                void folderPermissionsQuery.refetch();
-                void subfoldersQuery.refetch();
-              }}
-              onNavigate={openFolder}
-              onUploadClick={() => {
-                if (!selectedFolder) return;
+            <FolderDropZone
+              enabled={Boolean(selectedFolder) && canModifyFolder}
+              folderName={selectedFolder?.folderName ?? ""}
+              onDropFile={(file) => {
+                setPendingFile(file);
                 handleNavigateNew(selectedFolder);
               }}
-              onSwitchToAll={() => handleViewModeChange("todos")}
-            />
-
-            {selectedFolder && subfoldersQuery.isError && (
-              <div className="p-3">
-                <ErrorAlert
-                  message={getApiErrorMessage(subfoldersQuery.error)}
-                />
-              </div>
-            )}
-
-            {selectedFolder && (
-              <SubcarpetasList
-                folders={subfolders}
-                onOpen={(child) =>
-                  openFolder(toChildFolder(selectedFolder, child))
-                }
-              />
-            )}
-
-            {selectedFolder && showFiles && (
-              <FolderDocumentosTable
-                key={selectedFolder.folderId}
-                items={folderDocsQuery.data?.items ?? []}
-                isLoading={folderDocsQuery.isLoading}
-                errorMessage={
-                  folderDocsQuery.isError
-                    ? getApiErrorMessage(folderDocsQuery.error)
+            >
+              <CarpetaSeleccionadaCard
+                selectedFolder={selectedFolder}
+                permissions={folderPermissionsQuery.data}
+                isCheckingPermissions={folderPermissionsQuery.isFetching}
+                permissionsError={
+                  folderPermissionsQuery.isError
+                    ? getApiErrorMessage(folderPermissionsQuery.error)
                     : null
                 }
-                canModify={canModifyFolder}
-                readOnlyReason={folderReadOnlyReason}
-                downloadingId={downloadingId}
-                isDeleting={deleteMutation.isPending}
-                onView={handleViewNode}
-                onDownload={handleDownload}
-                onBatchDownload={handleBatchDownload}
-                onEditFicha={handleNavigateEdit}
-                onCatalogar={handleNavigateCatalog}
-                onMove={handleOpenMove}
-                onUploadVersion={handleOpenVersion}
-                onViewVersions={setHistoryTarget}
-                onDelete={handleOpenDelete}
+                isRefreshingFolder={
+                  folderDocsQuery.isFetching ||
+                  folderPermissionsQuery.isFetching
+                }
+                onRefreshFolder={() => {
+                  void folderDocsQuery.refetch();
+                  void folderPermissionsQuery.refetch();
+                  void subfoldersQuery.refetch();
+                }}
+                onNavigate={openFolder}
+                onUploadClick={() => {
+                  if (!selectedFolder) return;
+                  handleNavigateNew(selectedFolder);
+                }}
+                onSwitchToAll={() => handleViewModeChange("todos")}
               />
-            )}
+
+              {selectedFolder && (
+                <ContenidoCarpeta
+                  key={selectedFolder.folderId}
+                  subfolders={subfolders}
+                  subfoldersError={
+                    subfoldersQuery.isError
+                      ? getApiErrorMessage(subfoldersQuery.error)
+                      : null
+                  }
+                  onOpenFolder={(child) =>
+                    openFolder(toChildFolder(selectedFolder, child))
+                  }
+                  items={folderDocsQuery.data?.items ?? []}
+                  isLoading={folderDocsQuery.isLoading}
+                  errorMessage={
+                    folderDocsQuery.isError
+                      ? getApiErrorMessage(folderDocsQuery.error)
+                      : null
+                  }
+                  canModify={canModifyFolder}
+                  readOnlyReason={folderReadOnlyReason}
+                  downloadingId={downloadingId}
+                  isDeleting={deleteMutation.isPending}
+                  onView={handleViewNode}
+                  onDownload={handleDownload}
+                  onBatchDownload={handleBatchDownload}
+                  onEditFicha={handleNavigateEdit}
+                  onCatalogar={handleNavigateCatalog}
+                  onMove={handleOpenMove}
+                  onUploadVersion={handleOpenVersion}
+                  onViewVersions={setHistoryTarget}
+                  onDelete={handleOpenDelete}
+                />
+              )}
+            </FolderDropZone>
           </div>
         </div>
       ) : (
-        <Card className="gap-0 overflow-hidden border-border/80 py-0">
-          <div className="flex flex-col gap-2.5 border-b border-border/70 bg-muted/20 px-3.5 py-2.5 lg:flex-row lg:items-center lg:justify-between">
+        <Card className="gap-0 rounded-none border-0 border-t border-border/70 bg-transparent py-0 shadow-none">
+          <div className="flex flex-col gap-2.5 border-b border-border/70 px-0 py-2 lg:flex-row lg:items-center lg:justify-between">
             <DocumentosFilters
               search={search}
               expedienteId={expedienteFilter}
@@ -244,7 +253,7 @@ export function DocumentosSection({
             </div>
           </div>
 
-          <CardContent className="p-3">
+          <CardContent className="px-0 py-1">
             <DocumentosTable
               items={items}
               meta={meta}

@@ -6,6 +6,8 @@ import type {
 
 export interface MisEspaciosTreeProps {
   selectedFolderId: string | null;
+  /** Carpetas que deben mostrarse abiertas para ver la seleccionada. */
+  pathIds?: string[];
   onSelectFolder: (folder: SelectedSpaceFolder) => void;
 }
 
@@ -28,5 +30,6 @@ export interface FolderNodeProps {
   rootFolderId?: string;
   depth: number;
   selectedFolderId: string | null;
+  pathIds: string[];
   onSelectFolder: (folder: SelectedSpaceFolder) => void;
 }

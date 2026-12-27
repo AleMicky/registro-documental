@@ -5,7 +5,6 @@ import {
   FolderInput,
   GitBranch,
   History,
-  Loader2,
   MoreHorizontal,
   Pencil,
   Trash2,
@@ -50,59 +49,17 @@ export function buildDocumentosActionsColumn({
     enableHiding: false,
     meta: {
       label: "Acciones",
-      className: "w-[124px] text-right",
+      className: "w-px text-right",
     },
     header: () => <span className="sr-only">Acciones</span>,
     cell: ({ row }) => {
       const doc = row.original;
-      const isDownloading = downloadingId === doc.id;
 
       return (
         <div
           className="inline-flex items-center justify-end gap-0.5"
           onClick={(e) => e.stopPropagation()}
         >
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-7 text-muted-foreground hover:text-foreground"
-            title="Vista previa"
-            aria-label="Vista previa"
-            onClick={() => onPreview(doc)}
-          >
-            <Eye className="size-3.5" />
-          </Button>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-7 text-muted-foreground hover:text-foreground"
-            title="Editar ficha"
-            aria-label="Editar ficha"
-            onClick={() => onEditFicha(doc)}
-          >
-            <Pencil className="size-3.5" />
-          </Button>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-7 text-muted-foreground hover:text-foreground"
-            title="Descargar"
-            aria-label="Descargar"
-            disabled={isDownloading}
-            onClick={() => onDownload(doc)}
-          >
-            {isDownloading ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <Download className="size-3.5" />
-            )}
-          </Button>
-
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -116,6 +73,17 @@ export function buildDocumentosActionsColumn({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onClick={() => onPreview(doc)}>
+                <Eye className="mr-2 size-3.5" />
+                Vista previa
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={downloadingId === doc.id}
+                onClick={() => onDownload(doc)}
+              >
+                <Download className="mr-2 size-3.5" />
+                Descargar archivo
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEditFicha(doc)}>
                 <Pencil className="mr-2 size-3.5" />
                 Editar ficha

@@ -1,0 +1,42 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import type { SelectedSpaceFolder } from "@/modules/documentos/types";
+
+export type DocumentosLayout = "list" | "grid";
+
+interface DocumentosNavState {
+  layout: DocumentosLayout;
+  setLayout: (layout: DocumentosLayout) => void;
+  /** Última carpeta visitada, separada por usuario. */
+  lastFolderByUser: Record<string, SelectedSpaceFolder>;
+  rememberFolder: (username: string, folder: SelectedSpaceFolder) => void;
+  /** Archivo soltado sobre una carpeta, pendiente de registrar (no se persiste). */
+  pendingFile: File | null;
+  setPendingFile: (file: File | null) => void;
+}
+
+export const useDocumentosNavStore = create<DocumentosNavState>()(
+  persist(
+    (set) => ({
+      layout: "list",
+      setLayout: (layout) => set({ layout }),
+      lastFolderByUser: {},
+      rememberFolder: (username, folder) =>
+        set((state) => ({
+          lastFolderByUser: {
+            ...state.lastFolderByUser,
+            [username]: folder,
+          },
+        })),
+      pendingFile: null,
+      setPendingFile: (pendingFile) => set({ pendingFile }),
+    }),
+    {
+      name: "registro-documental-documentos",
+      partialize: (state) => ({
+        layout: state.layout,
+        lastFolderByUser: state.lastFolderByUser,
+      }),
+    },
+  ),
+);

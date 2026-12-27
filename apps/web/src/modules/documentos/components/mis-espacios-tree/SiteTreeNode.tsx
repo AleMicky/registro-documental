@@ -1,7 +1,7 @@
 import { Building2, ChevronDown, ChevronRight, Loader2 } from "lucide-react";
-import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useNodeExpansion } from "@/modules/documentos/components/mis-espacios-tree/useNodeExpansion";
 import { useAlfrescoSubfolders } from "@/modules/alfresco";
 import { DOCUMENT_LIBRARY_LABEL } from "@/modules/documentos/utils/folder-navigation.utils";
 import { formatAlfrescoSiteRole } from "@/modules/documentos/constants";
@@ -14,9 +14,13 @@ import {
 export function SiteTreeNode({
   site,
   selectedFolderId,
+  pathIds,
   onSelectFolder,
 }: SiteNodeProps) {
-  const [expanded, setExpanded] = useState(false);
+  const { expanded, toggle } = useNodeExpansion(
+    pathIds.includes(site.documentLibraryId ?? ""),
+    selectedFolderId,
+  );
   const subfoldersQuery = useAlfrescoSubfolders(
     site.documentLibraryId,
     expanded && Boolean(site.documentLibraryId),
@@ -59,7 +63,7 @@ export function SiteTreeNode({
           onClick={(e) => {
             e.stopPropagation();
             if (site.documentLibraryId) {
-              setExpanded((prev) => !prev);
+              toggle();
             }
           }}
         >
@@ -123,6 +127,7 @@ export function SiteTreeNode({
               ancestors={[]}
               depth={1}
               selectedFolderId={selectedFolderId}
+              pathIds={pathIds}
               onSelectFolder={onSelectFolder}
             />
           ))}

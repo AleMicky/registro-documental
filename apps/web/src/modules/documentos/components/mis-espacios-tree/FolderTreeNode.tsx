@@ -5,8 +5,8 @@ import {
   FolderOpen,
   Loader2,
 } from "lucide-react";
-import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { useNodeExpansion } from "@/modules/documentos/components/mis-espacios-tree/useNodeExpansion";
 import {
   type AlfrescoUserSite,
   useAlfrescoSubfolders,
@@ -23,9 +23,13 @@ export function FolderTreeNode({
   rootFolderId,
   depth,
   selectedFolderId,
+  pathIds,
   onSelectFolder,
 }: FolderNodeProps) {
-  const [expanded, setExpanded] = useState(false);
+  const { expanded, toggle } = useNodeExpansion(
+    pathIds.includes(folderId),
+    selectedFolderId,
+  );
   const subfoldersQuery = useAlfrescoSubfolders(folderId, expanded);
   const isSelected = selectedFolderId === folderId;
   const displayPath = `${parentPath} / ${folderName}`;
@@ -49,7 +53,7 @@ export function FolderTreeNode({
           aria-label={expanded ? "Contraer carpeta" : "Expandir carpeta"}
           onClick={(e) => {
             e.stopPropagation();
-            setExpanded((prev) => !prev);
+            toggle();
           }}
         >
           {expanded ? (
@@ -121,6 +125,7 @@ export function FolderTreeNode({
               ancestors={[...ancestors, { folderId, folderName }]}
               depth={depth + 1}
               selectedFolderId={selectedFolderId}
+              pathIds={pathIds}
               onSelectFolder={onSelectFolder}
             />
           ))}
@@ -133,5 +138,6 @@ export function FolderTreeNode({
 export interface SiteNodeProps {
   site: AlfrescoUserSite;
   selectedFolderId: string | null;
+  pathIds: string[];
   onSelectFolder: (folder: SelectedSpaceFolder) => void;
 }

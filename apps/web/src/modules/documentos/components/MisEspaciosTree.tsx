@@ -15,6 +15,7 @@ import { SiteTreeNode } from "@/modules/documentos/components/mis-espacios-tree/
 
 export function MisEspaciosTree({
   selectedFolderId,
+  pathIds = [],
   onSelectFolder,
 }: MisEspaciosTreeProps) {
   const username = useAuthStore((state) => state.user?.username);
@@ -126,6 +127,7 @@ export function MisEspaciosTree({
               key={site.id}
               site={site}
               selectedFolderId={selectedFolderId}
+              pathIds={pathIds}
               onSelectFolder={onSelectFolder}
             />
           ))}

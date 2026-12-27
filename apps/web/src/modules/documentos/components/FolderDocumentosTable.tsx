@@ -2,8 +2,12 @@ import { Download, FileText } from "lucide-react";
 import { DataTable, EmptyState } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import {
+  EXPLORER_TABLE_CLASS,
+  EXPLORER_TABLE_CONTAINER_CLASS,
+} from "@/modules/documentos/components/documentos-page/table-styles";
 import type { Documento } from "@/modules/documentos/types";
 import { type FolderDocumentosTableProps } from "@/modules/documentos/components/folder-documentos-table/FolderDocumentosTable.types";
 import { useFolderDocumentosTableState } from "@/modules/documentos/hooks/folder-documentos-table/useFolderDocumentosTableState";
@@ -115,7 +119,7 @@ export function FolderDocumentosTable({
         </div>
       )}
 
-      <CardContent className="px-3 py-2 [&_.mb-3]:mb-1.5">
+      <CardContent className="px-0 py-1">
         <DataTable
           columns={columns}
           data={filteredItems}
@@ -123,15 +127,12 @@ export function FolderDocumentosTable({
           isLoading={isLoading}
           skeletonRows={5}
           errorMessage={errorMessage}
-          searchable
-          searchPlaceholder="Filtrar archivos..."
-          searchClassName="sm:w-56 [&_input]:h-8 [&_input]:text-xs [&_svg]:top-2"
           enableRowSelection
           initialPageSize={15}
           pageSizeOptions={[10, 15, 25, 50]}
           showColumnToggle={false}
-          containerClassName="[&_[data-slot=table-container]]:rounded-none [&_[data-slot=table-container]]:border-0"
-          tableClassName="[&_thead]:bg-transparent [&_th]:h-8 [&_th_button]:normal-case [&_th_button]:tracking-normal [&_th_button]:text-xs [&_th_button]:font-medium [&_th]:px-3 [&_th]:text-xs [&_th]:font-medium [&_th]:normal-case [&_th]:tracking-normal [&_td]:px-3 [&_td]:py-1.5"
+          containerClassName={EXPLORER_TABLE_CONTAINER_CLASS}
+          tableClassName={EXPLORER_TABLE_CLASS}
           onRowClick={onView}
           selectionActions={(selectedRows, clearSelection) => {
             const downloadable = selectedRows

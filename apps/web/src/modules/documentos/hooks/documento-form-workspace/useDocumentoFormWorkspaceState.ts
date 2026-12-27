@@ -5,6 +5,7 @@ import {
   useCamposDocumentoQuery,
   useTiposDocumentalesQuery,
 } from "@/modules/catalogos";
+import { useDocumentosNavStore } from "@/store";
 import { useCarpetaMetadatosEfectivaQuery } from "@/modules/repositorio";
 import { applyFolderDefaultsToForm } from "@/modules/documentos/components/form/carpeta-defaults.util";
 import { type PreviewDocumentTarget } from "@/modules/documentos/components/DocumentoPreviewDialog";
@@ -37,7 +38,12 @@ export function useDocumentoFormWorkspaceState({
   const isCreate = mode === "create";
   const isEdit = mode === "edit";
   const isCatalog = mode === "catalog";
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(() =>
+    isCreate ? useDocumentosNavStore.getState().pendingFile : null,
+  );
+  useEffect(() => {
+    useDocumentosNavStore.getState().setPendingFile(null);
+  }, []);
   const [fileError, setFileError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [previewTarget, setPreviewTarget] =
@@ -79,7 +85,7 @@ export function useDocumentoFormWorkspaceState({
     ? (documento?.titulo ?? "")
     : isCatalog
       ? (catalogItem?.nombreArchivo.replace(/\.[^.]+$/, "") ?? "")
-      : "";
+      : (selectedFile?.name.replace(/\.[^.]+$/, "") ?? "");
   const form = useForm<DocumentoFichaFormValues>({
     resolver: zodResolver(documentoFichaSchema),
     defaultValues: {

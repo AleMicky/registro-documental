@@ -1,6 +1,10 @@
 import { Download, FileText } from "lucide-react";
 import { DataTable, EmptyState } from "@/components/common";
 import { Button } from "@/components/ui/button";
+import {
+  EXPLORER_TABLE_CLASS,
+  EXPLORER_TABLE_CONTAINER_CLASS,
+} from "@/modules/documentos/components/documentos-page/table-styles";
 import { type DocumentosTableProps } from "@/modules/documentos/components/documentos-table/DocumentosTableProps";
 import { useDocumentosTableActions } from "@/modules/documentos/hooks/documentos-table/useDocumentosTableActions";
 
@@ -51,7 +55,9 @@ export function DocumentosTable({
       skeletonRows={8}
       errorMessage={errorMessage}
       enableRowSelection
-      tableClassName="[&_th]:h-8 [&_th]:px-2.5 [&_td]:px-2.5 [&_td]:py-1.5"
+      showColumnToggle={false}
+      containerClassName={EXPLORER_TABLE_CONTAINER_CLASS}
+      tableClassName={EXPLORER_TABLE_CLASS}
       onRowClick={onPreview}
       serverPagination={
         meta && onPageChange ? { meta, onPageChange } : undefined

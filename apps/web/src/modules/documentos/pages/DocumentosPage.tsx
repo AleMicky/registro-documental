@@ -79,10 +79,7 @@ export function DocumentosPage() {
       {/* Compact Header & Mode Switcher */}
       <DocumentosCompactHeader
         isTodosView={isTodosView}
-        meta={meta}
         isEspaciosView={isEspaciosView}
-        selectedFolder={selectedFolder}
-        folderDocsQuery={folderDocsQuery}
         handleViewModeChange={handleViewModeChange}
         documentosQuery={documentosQuery}
         navigate={navigate}

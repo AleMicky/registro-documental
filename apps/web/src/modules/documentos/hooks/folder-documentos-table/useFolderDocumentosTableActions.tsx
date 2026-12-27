@@ -110,7 +110,7 @@ export function useFolderDocumentosTableActions({
           const doc = item.documento;
           if (item.hasFicha && doc) {
             return (
-              <div className="flex flex-wrap items-center gap-1">
+              <div className="flex items-center gap-1">
                 {doc.tipoDocumental && (
                   <Badge
                     variant="outline"
