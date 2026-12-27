@@ -31,6 +31,22 @@ export function etiquetaSeccion(grupo: string): string {
   return base?.label ?? grupo.charAt(0) + grupo.slice(1).toLowerCase();
 }
 
+/** Agrupa por sección: primero los sin sección, luego las base y las propias. */
+export function agruparPorSeccion<T extends { grupo: string }>(campos: T[]) {
+  const orden = new Set<string>([
+    SIN_SECCION,
+    ...CAMPO_GRUPOS.map((g) => g.value),
+    ...campos.map((c) => c.grupo),
+  ]);
+  return [...orden]
+    .map((value) => ({
+      value,
+      titulo: value === SIN_SECCION ? null : etiquetaSeccion(value),
+      items: campos.filter((c) => c.grupo === value),
+    }))
+    .filter((grupo) => grupo.items.length > 0);
+}
+
 /** "Número de contrato" -> "numeroDeContrato". */
 export function claveDesdeEtiqueta(etiqueta: string): string {
   return etiqueta

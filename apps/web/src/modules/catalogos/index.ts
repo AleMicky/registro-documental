@@ -37,3 +37,4 @@ export type { CatCampoDocumentoItem } from "./services/campos-documento.service"
 export type { CatEsquemaCodificacionItem } from "./services/esquema-codificacion.service";
 export { sugerirCodigoDocumental } from "./services/tipos-documentales.service";
 export * from "./types";
+export { agruparPorSeccion } from "./components/campo-metadato-form-dialog/campoDatosBase";

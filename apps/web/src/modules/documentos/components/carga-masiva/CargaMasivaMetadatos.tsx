@@ -1,7 +1,8 @@
 import { SlidersHorizontal } from "lucide-react";
+import { Fragment } from "react";
 import { FormField } from "@/components/common";
 import { Card, CardContent } from "@/components/ui/card";
-import { DynamicCampoControl } from "@/modules/catalogos";
+import { agruparPorSeccion, DynamicCampoControl } from "@/modules/catalogos";
 import { useCatalogOptions } from "../../hooks/useCatalogOptions";
 import type { useBulkMetadatos } from "../../hooks/carga-masiva/useBulkMetadatos";
 
@@ -38,25 +39,34 @@ export function CargaMasivaMetadatos({
           </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {campos.map((campo) => (
-            <div key={campo.id} className="min-w-0">
-              <FormField
-                label={campo.etiqueta}
-                htmlFor={`lote-${campo.clave}`}
-                required={obligatorios.includes(campo.clave)}
-              >
-                <DynamicCampoControl
-                  id={`lote-${campo.clave}`}
-                  campo={campo}
-                  value={valores[campo.clave] ?? ""}
-                  onChange={(value) => onChange(campo.clave, value)}
-                  disabled={disabled}
-                  siteId={siteId}
-                  catalogOptionsBySource={catalogOptions}
-                  valores={{ ...valores, tipoDocumental }}
-                />
-              </FormField>
-            </div>
+          {agruparPorSeccion(campos).map((grupo) => (
+            <Fragment key={grupo.value}>
+              {grupo.titulo && (
+                <h3 className="col-span-full min-w-0 border-b border-border/70 pb-1 text-xs font-semibold break-words text-muted-foreground">
+                  {grupo.titulo}
+                </h3>
+              )}
+              {grupo.items.map((campo) => (
+                <div key={campo.id} className="min-w-0">
+                  <FormField
+                    label={campo.etiqueta}
+                    htmlFor={`lote-${campo.clave}`}
+                    required={obligatorios.includes(campo.clave)}
+                  >
+                    <DynamicCampoControl
+                      id={`lote-${campo.clave}`}
+                      campo={campo}
+                      value={valores[campo.clave] ?? ""}
+                      onChange={(value) => onChange(campo.clave, value)}
+                      disabled={disabled}
+                      siteId={siteId}
+                      catalogOptionsBySource={catalogOptions}
+                      valores={{ ...valores, tipoDocumental }}
+                    />
+                  </FormField>
+                </div>
+              ))}
+            </Fragment>
           ))}
         </div>
       </CardContent>
