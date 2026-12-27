@@ -50,7 +50,10 @@ export class ExpedientesCodigos extends ExpedientesBase {
          ON CONFLICT (prefijo) DO NOTHING`,
         [prefijo],
       );
-      const rows = await manager.query<Array<{ ultimo_numero: number }>>(
+      // En UPDATE, TypeORM devuelve [filas, cantidadAfectada].
+      const [rows] = await manager.query<
+        [Array<{ ultimo_numero: number }>, number]
+      >(
         `UPDATE correlativos_proyectos
          SET ultimo_numero = ultimo_numero + 1, updated_at = NOW()
          WHERE prefijo = $1

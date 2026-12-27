@@ -39,7 +39,7 @@ describe('CodificacionService', () => {
       query: vi
         .fn()
         .mockResolvedValueOnce([])
-        .mockResolvedValueOnce([{ ultimo_numero: 7 }]),
+        .mockResolvedValueOnce([[{ ultimo_numero: 7 }], 1]),
     };
     const dataSource = {
       transaction: vi.fn(async (cb: (m: typeof manager) => Promise<number>) =>

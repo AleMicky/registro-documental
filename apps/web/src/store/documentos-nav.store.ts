@@ -10,6 +10,7 @@ interface DocumentosNavState {
   /** Última carpeta visitada, separada por usuario. */
   lastFolderByUser: Record<string, SelectedSpaceFolder>;
   rememberFolder: (username: string, folder: SelectedSpaceFolder) => void;
+  forgetFolder: (username: string) => void;
   /** Archivo soltado sobre una carpeta, pendiente de registrar (no se persiste). */
   pendingFile: File | null;
   setPendingFile: (file: File | null) => void;
@@ -28,6 +29,12 @@ export const useDocumentosNavStore = create<DocumentosNavState>()(
             [username]: folder,
           },
         })),
+      forgetFolder: (username) =>
+        set((state) => {
+          const lastFolderByUser = { ...state.lastFolderByUser };
+          delete lastFolderByUser[username];
+          return { lastFolderByUser };
+        }),
       pendingFile: null,
       setPendingFile: (pendingFile) => set({ pendingFile }),
     }),

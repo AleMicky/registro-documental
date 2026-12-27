@@ -189,7 +189,10 @@ export class CodificacionService {
         [proyecto, etapa, esp, tipo],
       );
 
-      const rows = await manager.query<Array<{ ultimo_numero: number }>>(
+      // En UPDATE, TypeORM devuelve [filas, cantidadAfectada].
+      const [rows] = await manager.query<
+        [Array<{ ultimo_numero: number }>, number]
+      >(
         `UPDATE correlativos_documentos
          SET ultimo_numero = ultimo_numero + 1, updated_at = NOW()
          WHERE proyecto_codigo = $1

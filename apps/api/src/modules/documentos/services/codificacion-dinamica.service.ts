@@ -190,7 +190,10 @@ export class CodificacionDinamicaService {
           [esquema.id, claveCorrelativo],
         );
 
-        const rows = await manager.query<Array<{ ultimo_numero: number }>>(
+        // En UPDATE, TypeORM devuelve [filas, cantidadAfectada].
+        const [rows] = await manager.query<
+          [Array<{ ultimo_numero: number }>, number]
+        >(
           `UPDATE correlativos_dinamicos
            SET ultimo_numero = ultimo_numero + 1, updated_at = NOW()
            WHERE esquema_id = $1 AND clave_compuesta = $2

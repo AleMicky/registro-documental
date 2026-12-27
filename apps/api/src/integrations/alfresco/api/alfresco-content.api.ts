@@ -34,6 +34,8 @@ export class AlfrescoContentApi extends AlfrescoApiBase {
     formData.append('filedata', blob, fileName);
     formData.append('name', fileName);
     formData.append('nodeType', 'cm:content');
+    // En multipart, Alfresco lee autoRename del formulario, no de la URL.
+    formData.append('autoRename', String(params.autoRename ?? true));
 
     if (params.relativePath) {
       formData.append('relativePath', params.relativePath);

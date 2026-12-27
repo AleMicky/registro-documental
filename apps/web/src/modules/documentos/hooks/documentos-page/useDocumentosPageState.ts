@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -96,6 +97,16 @@ export function useDocumentosPageState() {
     selectedFolder?.siteId ?? null,
     isEspaciosView,
   );
+  // La carpeta recordada puede haberse eliminado: se olvida y se vuelve al inicio.
+  const folderMissing = [
+    folderPermissionsQuery.error,
+    folderDocsQuery.error,
+  ].some((error) => isAxiosError(error) && error.response?.status === 404);
+  useEffect(() => {
+    if (!folderMissing) return;
+    useDocumentosNavStore.getState().forgetFolder(username);
+    setSelectedFolder(null);
+  }, [folderMissing, username]);
   const moveMutation = useMoveDocumentoMutation();
   const versionMutation = useUploadDocumentoVersionMutation();
   const deleteMutation = useDeleteDocumentoMutation();
