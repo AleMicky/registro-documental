@@ -1,5 +1,5 @@
 import type { UseFormReturn } from "react-hook-form";
-import type { CatCampoDocumentoItem } from "@/modules/catalogos";
+import { type CatCampoDocumentoItem, fechaDeHoy } from "@/modules/catalogos";
 import type { CarpetaMetadatosConfigItem } from "@/modules/repositorio";
 import type { DocumentoFichaFormValues } from "../../schemas";
 import { NONE_VALUE } from "./documento-form.constants";
@@ -95,7 +95,10 @@ export function applyFolderDefaultsToForm(
     if (
       val &&
       !dirty[formKey] &&
-      (typeof cur !== "string" || !cur.trim())
+      (typeof cur !== "string" ||
+        !cur.trim() ||
+        // La fecha de hoy es un relleno: el valor de la carpeta tiene prioridad.
+        (formKey === "fechaDocumento" && cur === fechaDeHoy()))
     ) {
       form.setValue(formKey, val as never);
     }

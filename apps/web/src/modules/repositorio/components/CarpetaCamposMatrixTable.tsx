@@ -11,6 +11,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  CAMPO_CODIGO,
+  CAMPO_FECHA,
   type CatCampoDocumentoItem,
   type DynamicCatalogOption,
   useEstadosDocumentalesQuery,
@@ -76,9 +78,18 @@ export function CarpetaCamposMatrixTable({
   const visibleSet = new Set(camposVisibles);
   const requiredSet = new Set(camposObligatorios);
   const term = normalizeText(search.trim());
-  // El código lo genera el sistema: aquí no hay nada que elegir.
-  const elegibles = campos.filter((c) => c.clave !== "codigo");
-  const selected = elegibles.filter((c) => visibleSet.has(c.clave));
+  // Los campos base van siempre, arriba y sin sección.
+  const base = [CAMPO_CODIGO, CAMPO_FECHA].flatMap((clave) =>
+    campos
+      .filter((c) => c.clave === clave)
+      .map((c) => ({ ...c, grupo: SIN_SECCION })),
+  );
+  const selected = [
+    ...base,
+    ...campos.filter(
+      (c) => visibleSet.has(c.clave) && !base.some((b) => b.id === c.id),
+    ),
+  ];
   const filtered = selected.filter((c) =>
     normalizeText(`${c.etiqueta} ${c.alfrescoPropiedad}`).includes(term),
   );
@@ -104,7 +115,10 @@ export function CarpetaCamposMatrixTable({
           {selected.length} campo(s) ·{" "}
           {
             selected.filter(
-              (c) => c.obligatorioPorDefecto || requiredSet.has(c.clave),
+              (c) =>
+                c.clave === CAMPO_CODIGO ||
+                c.obligatorioPorDefecto ||
+                requiredSet.has(c.clave),
             ).length
           }{" "}
           obligatorios

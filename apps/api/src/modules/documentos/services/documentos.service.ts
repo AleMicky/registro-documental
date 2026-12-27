@@ -20,6 +20,7 @@ export class DocumentosService {
   readonly findAll: DocumentosConsultas['findAll'];
   readonly findOne: DocumentosConsultas['findOne'];
   readonly update: DocumentosCambios['update'];
+  readonly resincronizar: DocumentosCambios['resincronizar'];
   readonly remove: DocumentosCambios['remove'];
 
   constructor(
@@ -75,6 +76,7 @@ export class DocumentosService {
     this.findAll = consultas.findAll.bind(consultas);
     this.findOne = consultas.findOne.bind(consultas);
     this.update = cambios.update.bind(cambios);
+    this.resincronizar = cambios.resincronizar.bind(cambios);
     this.remove = cambios.remove.bind(cambios);
   }
 }

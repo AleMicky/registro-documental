@@ -1,4 +1,4 @@
-import type { CatCampoDocumentoItem } from "@/modules/catalogos";
+import { CAMPO_FECHA, type CatCampoDocumentoItem } from "@/modules/catalogos";
 import type { CreateDocumentoPayload } from "../types";
 
 /**
@@ -25,8 +25,8 @@ export function camposDelMotor(
   campos: CatCampoDocumentoItem[],
   camposVisibles?: string[],
 ): CatCampoDocumentoItem[] {
-  // Solo se pide lo que el sitio tiene en sus metadatos.
-  const visibles = new Set(camposVisibles);
+  // Lo que el sitio tiene en sus metadatos, más la fecha, que es campo base.
+  const visibles = new Set([...(camposVisibles ?? []), CAMPO_FECHA]);
   return campos.filter(
     (c) => !CAMPOS_DE_FICHA.has(c.clave) && visibles.has(c.clave),
   );

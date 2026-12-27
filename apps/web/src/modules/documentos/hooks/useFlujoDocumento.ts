@@ -6,6 +6,7 @@ import {
   listTransicionesDisponibles,
 } from "../services/flujo.service";
 import type { EjecutarTransicionPayload } from "../types/flujo.types";
+import { avisarSyncPendiente } from "../utils/aviso-sincronizacion";
 
 export const flujoKeys = {
   transiciones: (documentoId: string) =>
@@ -54,7 +55,8 @@ export function useEjecutarTransicionMutation(documentoId: string) {
   return useMutation({
     mutationFn: (payload: EjecutarTransicionPayload) =>
       ejecutarTransicionFlujo(documentoId, payload),
-    onSuccess: () => {
+    onSuccess: (documento) => {
+      avisarSyncPendiente(documento);
       void qc.invalidateQueries({ queryKey: ["documentos"] });
       void qc.invalidateQueries({ queryKey: flujoKeys.transiciones(documentoId) });
       void qc.invalidateQueries({ queryKey: flujoKeys.historial(documentoId) });

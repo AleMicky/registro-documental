@@ -87,6 +87,14 @@ export class Documento extends AuditableEntity {
   @Column({ name: 'fecha_documento', type: 'date', nullable: true })
   fechaDocumento: string | null;
 
+  /** true = la última sincronización de la ficha con Alfresco falló. */
+  @Column({
+    name: 'alfresco_sync_pendiente',
+    type: 'boolean',
+    default: false,
+  })
+  alfrescoSyncPendiente: boolean;
+
   @Column({ name: 'fecha_no_identificada', type: 'boolean', default: false })
   fechaNoIdentificada: boolean;
 

@@ -94,3 +94,8 @@ export async function deleteDocumento(
 ): Promise<void> {
   await api.delete(`/documentos/${id}`, { params: { permanent } });
 }
+
+export async function resincronizarDocumento(id: string): Promise<Documento> {
+  const { data } = await api.post<Documento>(`/documentos/${id}/sincronizar`);
+  return data;
+}

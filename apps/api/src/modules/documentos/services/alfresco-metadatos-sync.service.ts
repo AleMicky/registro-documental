@@ -1,8 +1,10 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import type { Repository } from 'typeorm';
 import { AlfrescoService } from '../../../integrations/alfresco';
 import { CamposDocumentoService } from '../../catalogos/services/campos-documento.service';
 import { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
-import type { Documento } from '../entities/documento.entity';
+import { Documento } from '../entities/documento.entity';
 
 const lista = (valores?: string[] | null) => (valores?.length ? valores : null);
 
@@ -16,6 +18,9 @@ export class AlfrescoMetadatosSyncService {
     private readonly parametrosService?: ParametrosRepositorioService,
     @Optional()
     private readonly camposDocumentoService?: CamposDocumentoService,
+    @Optional()
+    @InjectRepository(Documento)
+    private readonly documentoRepo?: Repository<Documento>,
   ) {}
 
   /** Devuelve false si Alfresco rechazó la ficha. */
@@ -95,6 +100,7 @@ export class AlfrescoMetadatosSyncService {
         ],
         properties,
       });
+      await this.marcarPendiente(documento, false);
       return true;
     } catch (error) {
       this.logger.warn(
@@ -102,8 +108,20 @@ export class AlfrescoMetadatosSyncService {
           error instanceof Error ? error.message : String(error)
         }`,
       );
+      await this.marcarPendiente(documento, true);
       return false;
     }
+  }
+
+  private async marcarPendiente(
+    documento: Documento,
+    pendiente: boolean,
+  ): Promise<void> {
+    if (Boolean(documento.alfrescoSyncPendiente) === pendiente) return;
+    documento.alfrescoSyncPendiente = pendiente;
+    await this.documentoRepo?.update(documento.id, {
+      alfrescoSyncPendiente: pendiente,
+    });
   }
 
   private async appendDynamicProperties(

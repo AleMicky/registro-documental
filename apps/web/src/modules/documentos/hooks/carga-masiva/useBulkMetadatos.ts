@@ -1,5 +1,9 @@
 import { useMemo } from "react";
-import { useCamposDocumentoQuery } from "@/modules/catalogos";
+import {
+  CAMPO_FECHA,
+  fechaDeHoy,
+  useCamposDocumentoQuery,
+} from "@/modules/catalogos";
 import { useCarpetaMetadatosEfectivaQuery } from "@/modules/repositorio";
 import type { BulkDefaults, SelectedSpaceFolder } from "../../types";
 import { camposDelMotor, payloadDeCampos } from "../../utils/campos-motor";
@@ -28,7 +32,8 @@ export function useBulkMetadatos(
     const carpeta = config?.valoresPorDefecto?.[campo.clave];
     valores[campo.clave] =
       defaults.metadatos[campo.clave] ??
-      (typeof carpeta === "string" ? carpeta : "");
+      ((typeof carpeta === "string" ? carpeta : "") ||
+        (campo.clave === CAMPO_FECHA ? fechaDeHoy() : ""));
   }
 
   const faltantes = campos

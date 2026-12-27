@@ -13,6 +13,7 @@ import type {
   UpdateDocumentoPayload,
 } from "../types/documento.types";
 import { documentosKeys } from "./documentos.keys";
+import { avisarSyncPendiente } from "../utils/aviso-sincronizacion";
 
 export function useDocumentosQuery(
   params: ListDocumentosParams,
@@ -42,12 +43,13 @@ export function useCreateDocumentoMutation() {
 
   return useMutation({
     mutationFn: createDocumento,
-    onSuccess: async () => {
+    onSuccess: async (documento) => {
       await queryClient.invalidateQueries({ queryKey: documentosKeys.all });
       toast.success(
         "Documento registrado",
         "El archivo se subió correctamente.",
       );
+      avisarSyncPendiente(documento);
     },
   });
 }
@@ -63,9 +65,10 @@ export function useUpdateDocumentoMutation() {
       id: string;
       payload: UpdateDocumentoPayload;
     }) => updateDocumento(id, payload),
-    onSuccess: async () => {
+    onSuccess: async (documento) => {
       await queryClient.invalidateQueries({ queryKey: documentosKeys.all });
       toast.success("Ficha documental actualizada");
+      avisarSyncPendiente(documento);
     },
   });
 }

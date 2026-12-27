@@ -27,6 +27,7 @@ export interface Documento {
   confidencialidad: DocumentoConfidencialidad | null;
   fechaDocumento?: string | null;
   fechaNoIdentificada?: boolean;
+  alfrescoSyncPendiente?: boolean;
   fechaUltimaRevision?: string | null;
   fechaAprobacion?: string | null;
   responsable?: string | null;

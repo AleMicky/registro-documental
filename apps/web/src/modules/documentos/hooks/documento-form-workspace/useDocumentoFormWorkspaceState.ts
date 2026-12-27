@@ -4,6 +4,7 @@ import { useForm, useWatch } from "react-hook-form";
 import {
   useCamposDocumentoQuery,
   useTiposDocumentalesQuery,
+  fechaDeHoy,
 } from "@/modules/catalogos";
 import { useDocumentosNavStore } from "@/store";
 import { useCarpetaMetadatosEfectivaQuery } from "@/modules/repositorio";
@@ -101,7 +102,7 @@ export function useDocumentoFormWorkspaceState({
         ? NONE_VALUE
         : (documento?.expedienteId ?? (defaultExpedienteId || NONE_VALUE)),
       descripcion: documento?.descripcion ?? "",
-      fechaDocumento: documento?.fechaDocumento ?? "",
+      fechaDocumento: documento?.fechaDocumento ?? (isEdit ? "" : fechaDeHoy()),
       fechaNoIdentificada: documento?.fechaNoIdentificada ?? false,
       responsable: documento?.responsable ?? "",
       elaboro: documento?.elaboro ?? "",

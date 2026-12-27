@@ -17,6 +17,7 @@ import { getFileTypeVisual } from "@/modules/documentos/utils/file.utils";
 type ArchivosGridProps = FolderItemActionHandlers & {
   items: FolderDocumentItem[];
 };
+import { SyncPendienteAviso } from "@/modules/documentos/components/SyncPendienteAviso";
 
 export function ArchivosGrid({ items, ...handlers }: ArchivosGridProps) {
   return (
@@ -73,6 +74,9 @@ export function ArchivosGrid({ items, ...handlers }: ArchivosGridProps) {
                   .filter(Boolean)
                   .join(" · ")}
               </p>
+              {doc?.alfrescoSyncPendiente && (
+                <SyncPendienteAviso documentoId={doc.id} />
+              )}
               <div className="flex items-center justify-between gap-1">
                 {doc ? (
                   <StatusBadge

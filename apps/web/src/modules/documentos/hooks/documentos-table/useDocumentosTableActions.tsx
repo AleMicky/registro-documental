@@ -18,6 +18,7 @@ import type { Documento } from "@/modules/documentos/types";
 import { getFileTypeVisual } from "@/modules/documentos/utils/file.utils";
 import { type DocumentosTableProps } from "@/modules/documentos/components/documentos-table/DocumentosTableProps";
 import { buildDocumentosActionsColumn } from "@/modules/documentos/hooks/documentos-table/buildDocumentosActionsColumn";
+import { SyncPendienteAviso } from "@/modules/documentos/components/SyncPendienteAviso";
 
 export function useDocumentosTableActions({
   downloadingId,
@@ -79,6 +80,9 @@ export function useDocumentosTableActions({
                     .join(" · ")}
                 </p>
               </div>
+              {doc.alfrescoSyncPendiente && (
+                <SyncPendienteAviso documentoId={doc.id} />
+              )}
             </div>
           );
         },

@@ -103,6 +103,18 @@ export class DocumentosController {
     return this.documentosService.update(id, dto, user);
   }
 
+  @Post(':id/sincronizar')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Reintentar el envío de la ficha documental a Alfresco',
+  })
+  resincronizar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<Documento> {
+    return this.documentosService.resincronizar(id, user);
+  }
+
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Eliminar un documento de PostgreSQL y Alfresco' })

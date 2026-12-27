@@ -78,6 +78,7 @@ export function useBulkUpload({
 
       let uploadedOk = 0;
       let uploadedFail = 0;
+      let sinSincronizar = 0;
 
       try {
         for (const targetRow of targets) {
@@ -103,6 +104,7 @@ export function useBulkUpload({
               ...metadatosPayload,
             });
             uploadedOk += 1;
+            if (created.alfrescoSyncPendiente) sinSincronizar += 1;
 
             setRows((prev) =>
               prev.map((r) =>
@@ -140,6 +142,13 @@ export function useBulkUpload({
 
         if (uploadedOk > 0) {
           await queryClient.invalidateQueries({ queryKey: documentosKeys.all });
+        }
+
+        if (sinSincronizar > 0) {
+          toast.warning(
+            "Alfresco no recibió algunos metadatos",
+            `${sinSincronizar} documento(s) se guardaron sin sincronizar. Reintente desde la lista.`,
+          );
         }
 
         if (stopRequestedRef.current) {

@@ -13,6 +13,7 @@ import type { DocumentoEstado } from "@/modules/documentos/types";
 import { type DocumentoFormWorkspaceProps } from "@/modules/documentos/components/documento-form-page/DocumentoFormWorkspaceProps";
 import { useDocumentoFormWorkspaceState } from "@/modules/documentos/hooks/documento-form-workspace/useDocumentoFormWorkspaceState";
 import { useDocumentoFormWorkspaceActions } from "@/modules/documentos/hooks/documento-form-workspace/useDocumentoFormWorkspaceActions";
+import { SyncPendienteAviso } from "@/modules/documentos/components/SyncPendienteAviso";
 
 export function DocumentoFormWorkspace({
   mode,
@@ -95,6 +96,15 @@ export function DocumentoFormWorkspace({
       />
 
       {submitError && <ErrorAlert message={submitError} />}
+
+      {documento?.alfrescoSyncPendiente && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/8 px-3.5 py-2.5 text-xs">
+          <span className="min-w-0">
+            Alfresco no recibió los últimos metadatos de este documento.
+          </span>
+          <SyncPendienteAviso documentoId={documento.id} />
+        </div>
+      )}
 
       {(isCreate || isCatalog) && folderMetaQuery.data && (
         <div className="flex items-start gap-2.5 rounded-lg border border-primary/25 bg-primary/5 px-3.5 py-2.5 text-xs text-foreground">

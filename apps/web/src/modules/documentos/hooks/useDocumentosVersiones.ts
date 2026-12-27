@@ -6,6 +6,7 @@ import {
 } from "../services/versiones.service";
 import type { UploadVersionPayload } from "../types/versiones.types";
 import { documentosKeys } from "./documentos.keys";
+import { avisarSyncPendiente } from "../utils/aviso-sincronizacion";
 
 export function useDocumentoVersionsQuery(documentoId: string | null) {
   return useQuery({
@@ -26,9 +27,10 @@ export function useUploadDocumentoVersionMutation() {
       id: string;
       payload: UploadVersionPayload;
     }) => uploadDocumentoVersion(id, payload),
-    onSuccess: async () => {
+    onSuccess: async (documento) => {
       await queryClient.invalidateQueries({ queryKey: documentosKeys.all });
       toast.success("Nueva versión cargada");
+      avisarSyncPendiente(documento);
     },
   });
 }

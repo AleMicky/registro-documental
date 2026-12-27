@@ -138,6 +138,26 @@ export class DocumentosCambios extends DocumentosBase {
     return saved;
   }
 
+  /** Reenvía la ficha a Alfresco tras un fallo de sincronización. */
+  async resincronizar(
+    id: string,
+    user: AuthenticatedUser,
+  ): Promise<Documento> {
+    const documento = await this.accessService.findOne(id);
+    await this.accessService.assertConfidencialidadAccess(documento, user);
+    await this.alfrescoService.assertUserNodePermission(
+      documento.alfrescoNodeId,
+      user,
+      'edit',
+      { ownerUsername: documento.creadoPor },
+    );
+    await this.alfrescoSyncService?.syncDocumentoFicha(documento, {
+      codigo: documento.expediente?.codigo,
+      titulo: documento.expediente?.titulo,
+    });
+    return documento;
+  }
+
   async remove(
     id: string,
     permanent = false,

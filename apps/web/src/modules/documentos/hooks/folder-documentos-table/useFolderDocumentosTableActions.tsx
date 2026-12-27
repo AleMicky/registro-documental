@@ -18,6 +18,7 @@ import type { FolderDocumentItem } from "@/modules/documentos/types";
 import { getFileTypeVisual } from "@/modules/documentos/utils/file.utils";
 import { type FolderDocumentosTableProps } from "@/modules/documentos/components/folder-documentos-table/FolderDocumentosTable.types";
 import { buildFolderDocumentosActionsColumn } from "@/modules/documentos/hooks/folder-documentos-table/buildFolderDocumentosActionsColumn";
+import { SyncPendienteAviso } from "@/modules/documentos/components/SyncPendienteAviso";
 
 export function useFolderDocumentosTableActions({
   canModify = true,
@@ -86,6 +87,9 @@ export function useFolderDocumentosTableActions({
                     .join(" · ")}
                 </p>
               </div>
+              {doc?.alfrescoSyncPendiente && (
+                <SyncPendienteAviso documentoId={doc.id} />
+              )}
             </div>
           );
         },

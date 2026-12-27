@@ -37,3 +37,8 @@ export type { CatEsquemaCodificacionItem } from "./services/esquema-codificacion
 export { sugerirCodigoDocumental } from "./services/tipos-documentales.service";
 export * from "./types";
 export { agruparPorSeccion } from "./components/campo-metadato-form-dialog/campoDatosBase";
+export {
+  CAMPO_CODIGO,
+  CAMPO_FECHA,
+  fechaDeHoy,
+} from "./types/campos-base";

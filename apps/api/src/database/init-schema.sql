@@ -86,3 +86,9 @@ CREATE TABLE IF NOT EXISTS cat_plantillas_carpetas (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Migración 034: marca los documentos cuya ficha Alfresco rechazó, para
+-- avisar en pantalla y permitir reintentar. Idempotente.
+
+ALTER TABLE documentos
+  ADD COLUMN IF NOT EXISTS alfresco_sync_pendiente BOOLEAN NOT NULL DEFAULT FALSE;

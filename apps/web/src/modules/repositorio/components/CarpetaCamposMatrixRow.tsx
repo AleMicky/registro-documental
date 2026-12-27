@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TableCell, TableRow } from "@/components/ui/table";
 import {
+  CAMPO_CODIGO,
+  CAMPO_FECHA,
   type CatCampoDocumentoItem,
   DynamicCampoControl,
   type DynamicCatalogOption,
@@ -50,6 +52,8 @@ export function CarpetaCamposMatrixRow({
   const total = campo.tipoControl.startsWith("SELECCION")
     ? opciones?.filter((o) => o.campoId === campo.id).length
     : catalogOptionsBySource[campo.catalogoFuente ?? ""]?.length;
+  const automatico = campo.clave === CAMPO_CODIGO;
+  const esBase = automatico || campo.clave === CAMPO_FECHA;
 
   return (
     <TableRow>
@@ -58,55 +62,63 @@ export function CarpetaCamposMatrixRow({
           <div className="text-xs font-medium text-foreground">
             {campo.etiqueta}
           </div>
-          <div className="text-[11px] text-muted-foreground">{tipo}</div>
+          <div className="text-[11px] text-muted-foreground">
+            {esBase ? `${tipo} · Campo base` : tipo}
+          </div>
         </div>
       </TableCell>
       <TableCell className="py-2.5 text-center">
         <Checkbox
-          checked={required}
+          checked={automatico || required}
           onCheckedChange={(v) => onToggleRequired(campo.clave, v === true)}
-          disabled={disabled || campo.obligatorioPorDefecto}
+          disabled={disabled || automatico || campo.obligatorioPorDefecto}
           aria-label={`Obligatorio ${campo.etiqueta}`}
         />
       </TableCell>
       <TableCell className="py-2.5">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <div className="min-w-0 flex-1">
-            <DynamicCampoControl
-              campo={campo}
-              value={value}
-              onChange={(val) => onChangeDefault(campo.clave, val)}
-              disabled={disabled}
-              compact
-              catalogOptionsBySource={catalogOptionsBySource}
-              siteId={siteId}
-              valores={valores}
-            />
+        {automatico ? (
+          <p className="text-xs whitespace-normal text-muted-foreground">
+            Correlativo generado al registrar el documento; no se llena.
+          </p>
+        ) : (
+          <div className="flex min-w-0 items-center gap-1.5">
+            <div className="min-w-0 flex-1">
+              <DynamicCampoControl
+                campo={campo}
+                value={value}
+                onChange={(val) => onChangeDefault(campo.clave, val)}
+                disabled={disabled}
+                compact
+                catalogOptionsBySource={catalogOptionsBySource}
+                siteId={siteId}
+                valores={valores}
+              />
+            </div>
+            {tieneValores(campo) && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-8 shrink-0 gap-1.5 px-2.5 text-[11px]"
+                aria-label={`Administrar valores de ${campo.etiqueta}`}
+                disabled={disabled}
+                onClick={() => onValoresCampo(campo)}
+              >
+                <List className="size-3.5" />
+                Valores
+                {total !== undefined && (
+                  <span className="rounded-full bg-background px-1.5 text-[11px] tabular-nums">
+                    {total}
+                  </span>
+                )}
+              </Button>
+            )}
           </div>
-          {tieneValores(campo) && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="h-8 shrink-0 gap-1.5 px-2.5 text-[11px]"
-              aria-label={`Administrar valores de ${campo.etiqueta}`}
-              disabled={disabled}
-              onClick={() => onValoresCampo(campo)}
-            >
-              <List className="size-3.5" />
-              Valores
-              {total !== undefined && (
-                <span className="rounded-full bg-background px-1.5 text-[11px] tabular-nums">
-                  {total}
-                </span>
-              )}
-            </Button>
-          )}
-        </div>
+        )}
       </TableCell>
       <TableCell className="py-2.5 text-right">
         <div className="flex justify-end gap-1">
-          {campo.siteId && (
+          {!esBase && campo.siteId && (
             <Button
               type="button"
               variant="ghost"
@@ -120,7 +132,7 @@ export function CarpetaCamposMatrixRow({
               <Pencil className="size-3.5" />
             </Button>
           )}
-          {!campo.obligatorioPorDefecto && (
+          {!esBase && !campo.obligatorioPorDefecto && (
             <Button
               type="button"
               variant="ghost"

@@ -10,6 +10,7 @@ import type {
   MoveDocumentoPayload,
 } from "../types/operaciones.types";
 import { documentosKeys } from "./documentos.keys";
+import { avisarSyncPendiente } from "../utils/aviso-sincronizacion";
 
 export function useFolderDocumentosQuery(
   folderId: string | null,
@@ -29,9 +30,10 @@ export function useCatalogarDocumentoMutation() {
   return useMutation({
     mutationFn: (payload: CatalogarDocumentoPayload) =>
       catalogarDocumento(payload),
-    onSuccess: async () => {
+    onSuccess: async (documento) => {
       await queryClient.invalidateQueries({ queryKey: documentosKeys.all });
       toast.success("Documento catalogado correctamente");
+      avisarSyncPendiente(documento);
     },
   });
 }
@@ -47,9 +49,10 @@ export function useMoveDocumentoMutation() {
       id: string;
       payload: MoveDocumentoPayload;
     }) => moverDocumento(id, payload),
-    onSuccess: async () => {
+    onSuccess: async (documento) => {
       await queryClient.invalidateQueries({ queryKey: documentosKeys.all });
       toast.success("Documento movido correctamente");
+      avisarSyncPendiente(documento);
     },
   });
 }
