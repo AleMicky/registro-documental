@@ -1,3 +1,4 @@
+import { EstadoDocumentoBadge } from "@/modules/documentos/components/EstadoDocumentoBadge";
 import {
   Download,
   ExternalLink,
@@ -10,7 +11,6 @@ import {
 import { useMemo } from "react";
 import {
   DataTableColumnHeader,
-  StatusBadge,
   type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
@@ -19,8 +19,6 @@ import { formatBytes } from "@/lib/format";
 import {
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
   DOCUMENTO_CONFIDENCIALIDAD_VARIANTS,
-  DOCUMENTO_ESTADO_LABELS,
-  DOCUMENTO_ESTADO_VARIANTS,
   type SearchDocumentItem,
 } from "@/modules/documentos";
 import { type BusquedaResultsTableProps } from "@/modules/busqueda/components/busqueda-results-table/BusquedaResultsTableProps";
@@ -194,11 +192,7 @@ export function useBusquedaResultsTableModel({
           const doc = row.original.documento;
           return doc ? (
             <div className="[&_[data-slot=badge]]:h-5 [&_[data-slot=badge]]:px-1.5 [&_[data-slot=badge]]:text-[11px]">
-              <StatusBadge
-                value={doc.estado}
-                labels={DOCUMENTO_ESTADO_LABELS}
-                variants={DOCUMENTO_ESTADO_VARIANTS}
-              />
+              <EstadoDocumentoBadge estado={doc.estado} />
             </div>
           ) : (
             <span className="text-xs text-muted-foreground/60">—</span>

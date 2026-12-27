@@ -54,6 +54,7 @@ export function aplicarAlcance(
 export function aplicarFiltros(
   qb: SelectQueryBuilder<Documento>,
   query: BuscarDocumentosQueryDto,
+  estadosVigentes: string[] = [],
 ): void {
   if (query.tipoDocumental?.trim()) {
     qb.andWhere('documento.tipoDocumental = :tipoDocumental', {
@@ -81,9 +82,13 @@ export function aplicarFiltros(
     });
   }
   if (query.soloVigentes) {
-    qb.andWhere('documento.estado = :estadoVigente', {
-      estadoVigente: 'VIGENTE',
-    });
+    if (estadosVigentes.length === 0) {
+      qb.andWhere('1 = 0');
+    } else {
+      qb.andWhere('documento.estado IN (:...estadosVigentes)', {
+        estadosVigentes,
+      });
+    }
   }
   if (query.revision?.trim()) {
     qb.andWhere('documento.revision = :revision', {

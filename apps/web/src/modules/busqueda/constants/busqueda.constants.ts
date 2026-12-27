@@ -3,9 +3,7 @@ import {
   type BuscarDocumentosFormValues,
   type BuscarDocumentosParams,
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
-  DOCUMENTO_ESTADO_LABELS,
   type DocumentoConfidencialidad,
-  type DocumentoEstado,
 } from "@/modules/documentos";
 import type { Expediente } from "@/modules/expedientes";
 
@@ -60,6 +58,7 @@ export function buildActiveFilterChips(
   params: BuscarDocumentosParams,
   catalogTipos: CatTipoDocumental[],
   expedientes: Expediente[],
+  etiquetaEstado: (codigo: string) => string,
 ): ActiveFilterChip[] {
   const chips: ActiveFilterChip[] = [];
 
@@ -114,9 +113,7 @@ export function buildActiveFilterChips(
       kind: "field",
       key: "estado",
       label: "Estado",
-      value:
-        DOCUMENTO_ESTADO_LABELS[params.estado as DocumentoEstado] ??
-        params.estado,
+      value: etiquetaEstado(params.estado),
     });
   }
   if (params.soloVigentes) {

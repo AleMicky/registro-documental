@@ -2,6 +2,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AlfrescoService } from '../../../integrations/alfresco';
+import { EstadosDocumentalesService } from '../../catalogos/services/estados-documentales.service';
 import { AuditoriaService } from '../../auditoria';
 import { ExpedientesService } from '../../expedientes';
 import { Documento } from '../entities/documento.entity';
@@ -25,6 +26,7 @@ export class DocumentosOperacionesService {
     accessService: DocumentosAccessService,
     @Optional() auditoriaService?: AuditoriaService,
     @Optional() alfrescoSyncService?: AlfrescoMetadatosSyncService,
+    @Optional() estadosService?: EstadosDocumentalesService,
   ) {
     const listado = new DocumentosListadoCarpeta(
       documentoRepo,
@@ -41,6 +43,7 @@ export class DocumentosOperacionesService {
       accessService,
       auditoriaService,
       alfrescoSyncService,
+      estadosService,
     );
     const traslado = new DocumentosTraslado(
       documentoRepo,
@@ -49,6 +52,7 @@ export class DocumentosOperacionesService {
       accessService,
       auditoriaService,
       alfrescoSyncService,
+      estadosService,
     );
 
     this.listByFolder = listado.listByFolder.bind(listado);

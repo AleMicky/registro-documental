@@ -1,8 +1,8 @@
+import { EstadoDocumentoBadge } from "@/modules/documentos/components/EstadoDocumentoBadge";
 import type { DashboardResumenResponse } from "@/modules/dashboard/services/dashboard.service";
 import type { DashboardCountItem } from "@/modules/dashboard/services/dashboard.service";
 import { ArrowRight, FileText } from "lucide-react";
 import { Link } from "react-router-dom";
-import { StatusBadge } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,8 +15,6 @@ import {
 import { formatDateTime } from "@/lib/format";
 import {
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
-  DOCUMENTO_ESTADO_LABELS,
-  DOCUMENTO_ESTADO_VARIANTS,
   type DocumentoConfidencialidad,
 } from "@/modules/documentos";
 import { BAR_COLORS } from "@/modules/dashboard/components/dashboard-page/BAR_COLORS";
@@ -90,11 +88,7 @@ export function DashboardCardHeader({
                   <Badge variant="outline" className="font-mono text-[11px]">
                     v{doc.versionLabel}
                   </Badge>
-                  <StatusBadge
-                    value={doc.estado}
-                    labels={DOCUMENTO_ESTADO_LABELS}
-                    variants={DOCUMENTO_ESTADO_VARIANTS}
-                  />
+                  <EstadoDocumentoBadge estado={doc.estado} />
                 </div>
               </Link>
             ))

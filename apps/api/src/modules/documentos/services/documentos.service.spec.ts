@@ -1,3 +1,4 @@
+import type { EstadosDocumentalesService } from '../../catalogos/services/estados-documentales.service';
 import type { CodificacionService } from './codificacion.service';
 import type { NivelesConfidencialidadService } from '../../catalogos/services/niveles-confidencialidad.service';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
@@ -9,7 +10,7 @@ import type {
 } from '../../../integrations/alfresco';
 import type { AuthenticatedUser } from '../../auth';
 import type { ExpedientesService } from '../../expedientes';
-import { Documento, DocumentoEstado } from '../entities/documento.entity';
+import { Documento } from '../entities/documento.entity';
 import { DocumentosAccessService } from './documentos-access.service';
 import { DocumentosService } from './documentos.service';
 
@@ -99,6 +100,12 @@ describe('DocumentosService', () => {
         normalizarNombreArchivo: (codigo: string, revision: string) =>
           `${codigo}-${revision}.pdf`,
       } as unknown as CodificacionService,
+      undefined,
+      undefined,
+      undefined,
+      {
+        resolverEstadoNuevo: () => Promise.resolve('BORRADOR'), codigosRetirados: () => Promise.resolve(['ARCHIVADO', 'ANULADO']),
+      } as unknown as EstadosDocumentalesService,
     );
   });
 
@@ -139,7 +146,7 @@ describe('DocumentosService', () => {
     );
     expect(result.alfrescoNodeId).toBe('alf-doc-1');
     expect(result.versionLabel).toBe('1.0');
-    expect(result.estado).toBe(DocumentoEstado.ACTIVO);
+    expect(result.estado).toBe('BORRADOR');
     expect(result.tamanoBytes).toBe(2048);
   });
 
@@ -223,5 +230,18 @@ describe('DocumentosService', () => {
         },
       ),
     ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('no permite aprobar editando la ficha', async () => {
+    repo.findOne.mockResolvedValueOnce({
+      id: 'doc-1',
+      alfrescoNodeId: 'alf-doc-1',
+      estado: 'BORRADOR',
+    });
+
+    await expect(
+      service.update('doc-1', { estado: 'VIGENTE' }, mockUser),
+    ).rejects.toThrow('use el flujo del documento');
+    expect(repo.save).not.toHaveBeenCalled();
   });
 });

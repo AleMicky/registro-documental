@@ -2,6 +2,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AlfrescoService } from '../../../integrations/alfresco';
+import { EstadosDocumentalesService } from '../../catalogos/services/estados-documentales.service';
 import { AuditoriaService } from '../../auditoria';
 import { ExpedientesService } from '../../expedientes';
 import { CarpetaMetadatosService } from '../../repositorio';
@@ -37,6 +38,8 @@ export class DocumentosService {
     carpetaMetadatosService?: CarpetaMetadatosService,
     @Optional()
     codificacionDinamicaService?: CodificacionDinamicaService,
+    @Optional()
+    estadosService?: EstadosDocumentalesService,
   ) {
     const creacion = new DocumentosCreacion(
       documentoRepo,
@@ -48,6 +51,7 @@ export class DocumentosService {
       alfrescoSyncService,
       carpetaMetadatosService,
       codificacionDinamicaService,
+      estadosService,
     );
     const consultas = new DocumentosConsultas(
       documentoRepo,
@@ -59,6 +63,7 @@ export class DocumentosService {
       alfrescoSyncService,
       carpetaMetadatosService,
       codificacionDinamicaService,
+      estadosService,
     );
     const cambios = new DocumentosCambios(
       documentoRepo,
@@ -70,6 +75,7 @@ export class DocumentosService {
       alfrescoSyncService,
       carpetaMetadatosService,
       codificacionDinamicaService,
+      estadosService,
     );
 
     this.create = creacion.create.bind(creacion);

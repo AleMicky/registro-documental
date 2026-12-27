@@ -2,12 +2,6 @@ import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
 import { AuditableEntity, bigintToNumberTransformer } from '../../../common';
 import { Expediente } from '../../expedientes/entities/expediente.entity';
 
-export enum DocumentoEstado {
-  ACTIVO = 'ACTIVO',
-  ARCHIVADO = 'ARCHIVADO',
-  ANULADO = 'ANULADO',
-}
-
 export enum DocumentoConfidencialidad {
   PUBLICA = 'PUBLICA',
   INTERNA = 'INTERNA',
@@ -196,8 +190,7 @@ export class Documento extends AuditableEntity {
 
   @Column({
     type: 'varchar',
-    length: 40,
-    default: DocumentoEstado.ACTIVO,
+    length: 40
   })
-  estado: DocumentoEstado | string;
+  estado: string;
 }

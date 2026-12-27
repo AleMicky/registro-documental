@@ -1,8 +1,12 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { buildUpdateAudit } from '../../../../common';
 import type { AuthenticatedUser } from '../../../auth';
 import type { UpdateDocumentoDto } from '../../dto/update-documento.dto';
-import { Documento, DocumentoEstado } from '../../entities/documento.entity';
+import { Documento } from '../../entities/documento.entity';
 import { DocumentosBase } from './documentos.base';
 
 export class DocumentosCambios extends DocumentosBase {
@@ -15,13 +19,16 @@ export class DocumentosCambios extends DocumentosBase {
     await this.accessService.assertConfidencialidadAccess(documento, user);
 
     if (
-      (documento.estado === DocumentoEstado.ANULADO ||
-        documento.estado === DocumentoEstado.ARCHIVADO) &&
-      !this.alfrescoService.isAppAdmin(user)
+      !this.alfrescoService.isAppAdmin(user) &&
+      (await this.estaRetirado(documento.estado))
     ) {
       throw new ForbiddenException(
         `No se puede editar un documento en estado ${documento.estado}.`,
       );
+    }
+
+    if (dto.estado !== undefined && dto.estado !== documento.estado) {
+      await this.assertCambioDirectoDeEstado(documento.estado, dto.estado);
     }
 
     await this.alfrescoService.assertUserNodePermission(
@@ -208,5 +215,22 @@ export class DocumentosCambios extends DocumentosBase {
         detalle: { alfrescoNodeId: documento.alfrescoNodeId, permanent },
       });
     }
+  }
+
+  /** Editar la ficha solo retira o reactiva; aprobar es tarea del flujo. */
+  private async assertCambioDirectoDeEstado(
+    actual: string,
+    destino: string,
+  ): Promise<void> {
+    if (await this.estaRetirado(destino)) return;
+    if (
+      (await this.estaRetirado(actual)) &&
+      destino === (await this.resolverEstadoNuevo())
+    ) {
+      return;
+    }
+    throw new BadRequestException(
+      `No se puede pasar de "${actual}" a "${destino}" editando la ficha: use el flujo del documento.`,
+    );
   }
 }

@@ -1,3 +1,4 @@
+import type { EstadosDocumentalesService } from '../../catalogos/services/estados-documentales.service';
 import type { NivelesConfidencialidadService } from '../../catalogos/services/niveles-confidencialidad.service';
 import type { Repository } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +8,6 @@ import type { ExpedientesService } from '../../expedientes';
 import {
   Documento,
   DocumentoConfidencialidad,
-  DocumentoEstado,
 } from '../entities/documento.entity';
 import { DocumentosAccessService } from './documentos-access.service';
 import { DocumentosOperacionesService } from './documentos-operaciones.service';
@@ -89,6 +89,11 @@ describe('DocumentosOperacionesService', () => {
       expedientesService as unknown as ExpedientesService,
       alfrescoService as unknown as AlfrescoService,
       accessService,
+      undefined,
+      undefined,
+      {
+        resolverEstadoNuevo: () => Promise.resolve('BORRADOR'), codigosRetirados: () => Promise.resolve(['ARCHIVADO', 'ANULADO']),
+      } as unknown as EstadosDocumentalesService,
     );
   });
 
@@ -134,7 +139,7 @@ describe('DocumentosOperacionesService', () => {
         titulo: 'Resolución 045/2026',
         tipoDocumental: 'RESOLUCION',
         confidencialidad: DocumentoConfidencialidad.CONFIDENCIAL,
-        estado: DocumentoEstado.ACTIVO,
+        estado: 'ACTIVO',
         creadoPor: 'alejandro.mamani',
         nombreArchivo: 'resolucion.pdf',
         mimeType: 'application/pdf',
@@ -187,6 +192,7 @@ describe('DocumentosOperacionesService', () => {
 
     expect(created.alfrescoNodeId).toBe('alf-existing-1');
     expect(created.versionLabel).toBe('1.2');
+    expect(created.estado).toBe('BORRADOR');
     expect(created.confidencialidad).toBe(
       DocumentoConfidencialidad.CONFIDENCIAL,
     );
@@ -200,7 +206,7 @@ describe('DocumentosOperacionesService', () => {
       alfrescoNodeId: 'alf-doc-1',
       alfrescoPath: '/Company Home/Documentos/2026/contrato.pdf',
       expedienteId: null,
-      estado: DocumentoEstado.ACTIVO,
+      estado: 'ACTIVO',
       creadoPor: 'alejandro.mamani',
     } as Documento);
 

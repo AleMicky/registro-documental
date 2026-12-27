@@ -1,7 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsOptional, IsString, MaxLength, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../../common';
-import { DocumentoEstado } from '../entities/documento.entity';
 
 export class ListDocumentosQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ format: 'uuid' })
@@ -14,10 +13,14 @@ export class ListDocumentosQueryDto extends PaginationQueryDto {
   @IsString()
   tipoDocumental?: string;
 
-  @ApiPropertyOptional({ enum: DocumentoEstado })
+  @ApiPropertyOptional({
+    description: 'Código de cat_estados_documentales',
+    example: 'BORRADOR',
+  })
   @IsOptional()
-  @IsEnum(DocumentoEstado)
-  estado?: DocumentoEstado;
+  @IsString()
+  @MaxLength(40)
+  estado?: string;
 
   @ApiPropertyOptional({
     description: 'Búsqueda por código, título o nombre de archivo',

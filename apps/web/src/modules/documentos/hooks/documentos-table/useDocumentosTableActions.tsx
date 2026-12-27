@@ -1,8 +1,8 @@
+import { EstadoDocumentoBadge } from "@/modules/documentos/components/EstadoDocumentoBadge";
 import { User } from "lucide-react";
 import { useMemo } from "react";
 import {
   DataTableColumnHeader,
-  StatusBadge,
   type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
@@ -11,8 +11,6 @@ import { cn } from "@/lib/utils";
 import {
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
   DOCUMENTO_CONFIDENCIALIDAD_VARIANTS,
-  DOCUMENTO_ESTADO_LABELS,
-  DOCUMENTO_ESTADO_VARIANTS,
 } from "@/modules/documentos/constants";
 import type { Documento } from "@/modules/documentos/types";
 import { getFileTypeVisual } from "@/modules/documentos/utils/file.utils";
@@ -139,11 +137,7 @@ export function useDocumentosTableActions({
         ),
         cell: ({ row }) => (
           <div className="[&_[data-slot=badge]]:h-5 [&_[data-slot=badge]]:px-1.5 [&_[data-slot=badge]]:text-[11px]">
-            <StatusBadge
-              value={row.original.estado}
-              labels={DOCUMENTO_ESTADO_LABELS}
-              variants={DOCUMENTO_ESTADO_VARIANTS}
-            />
+            <EstadoDocumentoBadge estado={row.original.estado} />
           </div>
         ),
       },

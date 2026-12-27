@@ -13,6 +13,7 @@ import { AlfrescoService } from '../../../integrations/alfresco';
 import type { AuthenticatedUser } from '../../auth';
 import { CampoSinonimosService } from '../../catalogos/services/campo-sinonimos.service';
 import type { BuscarDocumentosQueryDto } from '../dto/buscar-documentos.dto';
+import { EstadosDocumentalesService } from '../../catalogos/services/estados-documentales.service';
 import { Documento } from '../entities/documento.entity';
 import type {
   SearchDocumentItem,
@@ -33,6 +34,7 @@ export class DocumentosBusquedaService {
     private readonly alfrescoService: AlfrescoService,
     private readonly accessService: DocumentosAccessService,
     @Optional() private readonly sinonimosService?: CampoSinonimosService,
+    @Optional() private readonly estadosService?: EstadosDocumentalesService,
   ) {}
 
   async expandKeywordTerms(rawKeyword: string): Promise<string[]> {
@@ -95,12 +97,15 @@ export class DocumentosBusquedaService {
     const terminos = query.palabraClave?.trim()
       ? await this.expandKeywordTerms(query.palabraClave)
       : [];
+    const vigentes = query.soloVigentes
+      ? ((await this.estadosService?.codigosVigentes()) ?? [])
+      : [];
     const consultaBase = () => {
       const qb = this.documentoRepo
         .createQueryBuilder('documento')
         .leftJoinAndSelect('documento.expediente', 'expediente');
       aplicarAlcance(qb, { isAdmin, userSites, restringidos, user });
-      aplicarFiltros(qb, query);
+      aplicarFiltros(qb, query, vigentes);
       aplicarPalabrasClave(qb, terminos);
       if (query.expedienteId) {
         qb.andWhere('documento.expedienteId = :expedienteId', {

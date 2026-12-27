@@ -11,6 +11,7 @@ const site = {
 function crear(valores: Record<string, string>) {
   const carpeta = { upsertConfig: vi.fn() };
   const formato = { crearPropio: vi.fn() };
+  const auditoria = { registrar: vi.fn() };
   const service = new SitioInicialService(
     { getValor: vi.fn((clave: string) => valores[clave] ?? '') } as never,
     {
@@ -20,8 +21,9 @@ function crear(valores: Record<string, string>) {
     } as never,
     carpeta as never,
     formato as never,
+    auditoria as never,
   );
-  return { service, carpeta, formato };
+  return { service, carpeta, formato, auditoria };
 }
 
 describe('SitioInicialService', () => {
@@ -56,5 +58,23 @@ describe('SitioInicialService', () => {
 
     expect(carpeta.upsertConfig).not.toHaveBeenCalled();
     expect(formato.crearPropio).not.toHaveBeenCalled();
+  });
+
+  it('deja constancia de los campos que el catálogo no tiene', async () => {
+    const { service, carpeta, auditoria } = crear({
+      SITIO_CAMPOS_INICIALES: 'descripcion,confidencialidad',
+    });
+    carpeta.upsertConfig.mockResolvedValueOnce({
+      camposVisibles: ['descripcion'],
+    });
+
+    await service.inicializar(site as never, 'admin');
+
+    expect(auditoria.registrar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accion: 'SITIO_CAMPOS_DESCARTADOS',
+        detalle: { descartados: ['confidencialidad'] },
+      }),
+    );
   });
 });

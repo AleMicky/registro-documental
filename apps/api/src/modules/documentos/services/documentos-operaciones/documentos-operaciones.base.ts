@@ -1,7 +1,8 @@
-import { Logger, Optional } from '@nestjs/common';
+import { InternalServerErrorException, Logger, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AlfrescoService } from '../../../../integrations/alfresco';
+import type { EstadosDocumentalesService } from '../../../catalogos/services/estados-documentales.service';
 import { AuditoriaService } from '../../../auditoria';
 import { ExpedientesService } from '../../../expedientes';
 import { Documento } from '../../entities/documento.entity';
@@ -19,5 +20,15 @@ export class DocumentosOperacionesBase {
     protected readonly accessService: DocumentosAccessService,
     @Optional() protected readonly auditoriaService?: AuditoriaService,
     protected readonly alfrescoSyncService?: AlfrescoMetadatosSyncService,
+    protected readonly estadosService?: EstadosDocumentalesService,
   ) {}
+
+  async estaRetirado(estado: string): Promise<boolean> {
+    if (!this.estadosService) {
+      throw new InternalServerErrorException(
+        'No está disponible el catálogo de estados documentales.',
+      );
+    }
+    return (await this.estadosService.codigosRetirados()).includes(estado);
+  }
 }

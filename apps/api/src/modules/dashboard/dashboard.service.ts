@@ -7,7 +7,6 @@ import type { AuthenticatedUser } from '../auth';
 import {
   Documento,
   DocumentoConfidencialidad,
-  DocumentoEstado,
 } from '../documentos/entities/documento.entity';
 import { DocumentosAccessService } from '../documentos/services/documentos-access.service';
 import {
@@ -37,13 +36,14 @@ export interface DashboardResumenResponse {
     nombreArchivo: string;
     tipoDocumental: string | null;
     confidencialidad: DocumentoConfidencialidad | string | null;
-    estado: DocumentoEstado | string;
+    estado: string;
     versionLabel: string;
     creadoPor: string;
     createdAt: Date;
   }>;
   recentAuditoria: AuditoriaLog[];
 }
+import { EstadosDocumentalesService } from '../catalogos/services/estados-documentales.service';
 
 @Injectable()
 export class DashboardService {
@@ -55,6 +55,7 @@ export class DashboardService {
     private readonly alfrescoService: AlfrescoService,
     private readonly auditoriaService: AuditoriaService,
     private readonly accessService: DocumentosAccessService,
+    private readonly estadosService: EstadosDocumentalesService,
   ) {}
 
   async getResumen(user: AuthenticatedUser): Promise<DashboardResumenResponse> {
@@ -105,6 +106,11 @@ export class DashboardService {
             { restringidos, propietario: user.username },
           );
 
+    const retirados = await this.estadosService.codigosRetirados();
+    const filtroActivos = retirados.length
+      ? ' FILTER (WHERE documento.estado NOT IN (:...retirados))'
+      : '';
+
     const [
       expEstadoRows,
       docTotalsRaw,
@@ -127,9 +133,10 @@ export class DashboardService {
           .createQueryBuilder('documento')
           .select('COUNT(*)::int', 'total')
           .addSelect(
-            `COUNT(*) FILTER (WHERE documento.estado = '${DocumentoEstado.ACTIVO}')::int`,
+            `COUNT(*)${filtroActivos}::int`,
             'activos',
           )
+          .setParameter('retirados', retirados)
           .addSelect(
             'COALESCE(SUM(documento.tamanoBytes), 0)::bigint',
             'bytes',

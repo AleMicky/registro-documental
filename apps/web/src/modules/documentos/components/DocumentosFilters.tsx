@@ -1,3 +1,4 @@
+import { useEstadosDocumento } from "@/modules/documentos/hooks/useEstadosDocumento";
 import { RotateCcw } from "lucide-react";
 import { SearchInput } from "@/components/common";
 import { Button } from "@/components/ui/button";
@@ -9,10 +10,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Expediente } from "@/modules/expedientes";
-import {
-  DOCUMENTO_ESTADO_LABELS,
-  DOCUMENTO_ESTADOS,
-} from "../constants";
 
 interface DocumentosFiltersProps {
   search: string;
@@ -35,6 +32,7 @@ export function DocumentosFilters({
   onEstadoChange,
   onReset,
 }: DocumentosFiltersProps) {
+  const { opciones } = useEstadosDocumento();
   const hasFilters =
     Boolean(search.trim()) || expedienteId !== "ALL" || estado !== "ALL";
 
@@ -67,9 +65,9 @@ export function DocumentosFilters({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="ALL">Todos</SelectItem>
-          {DOCUMENTO_ESTADOS.map((item) => (
-            <SelectItem key={item} value={item}>
-              {DOCUMENTO_ESTADO_LABELS[item]}
+          {opciones.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
             </SelectItem>
           ))}
         </SelectContent>

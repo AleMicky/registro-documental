@@ -1,5 +1,7 @@
 import {
+  BadRequestException,
   ConflictException,
+  InternalServerErrorException,
   Injectable,
   NotFoundException,
   Optional,
@@ -34,6 +36,43 @@ export class EstadosDocumentalesService {
     });
   }
 
+  /**
+   * Estado con el que entra un documento o una revisión nueva. El preferido
+   * (p. ej. el de la carpeta) solo vale si no equivale a una aprobación.
+   */
+  async resolverEstadoNuevo(preferido?: string | null): Promise<string> {
+    const estados = await this.list(true);
+    const elegido = estados.find(
+      (e) => e.codigo === preferido && !e.esVigente && !e.bloqueaEdicion,
+    );
+    const estado = elegido ?? estados.find((e) => e.esInicial);
+    if (!estado) {
+      throw new InternalServerErrorException(
+        'No hay un estado documental inicial activo en Catálogos.',
+      );
+    }
+    return estado.codigo;
+  }
+
+  async codigosRetirados(): Promise<string[]> {
+    const estados = await this.list();
+    return estados.filter((e) => e.esRetirado).map((e) => e.codigo);
+  }
+
+  async codigosVigentes(): Promise<string[]> {
+    const estados = await this.list();
+    return estados.filter((e) => e.esVigente).map((e) => e.codigo);
+  }
+
+  /** Un retiro se puede fijar editando la ficha: nunca debe aprobar nada. */
+  private assertRetiroCoherente(estado: Partial<CatEstadoDocumental>): void {
+    if (estado.esRetirado && (estado.esVigente || estado.esInicial)) {
+      throw new BadRequestException(
+        'Un estado de retiro no puede ser inicial ni vigente.',
+      );
+    }
+  }
+
   async create(
     dto: CreateEstadoDocumentalDto,
     user: AuditActor,
@@ -48,6 +87,8 @@ export class EstadosDocumentalesService {
       );
     }
 
+    this.assertRetiroCoherente(dto);
+
     const saved = await this.repo.save(
       this.repo.create({
         codigo,
@@ -57,6 +98,7 @@ export class EstadosDocumentalesService {
         esInicial: dto.esInicial ?? false,
         esVigente: dto.esVigente ?? false,
         bloqueaEdicion: dto.bloqueaEdicion ?? false,
+        esRetirado: dto.esRetirado ?? false,
         colorVariant: dto.colorVariant?.trim() || 'secondary',
         activo: dto.activo ?? true,
         ...buildCreateAudit(user),
@@ -93,6 +135,8 @@ export class EstadosDocumentalesService {
     if (dto.bloqueaEdicion !== undefined) {
       entity.bloqueaEdicion = dto.bloqueaEdicion;
     }
+    if (dto.esRetirado !== undefined) entity.esRetirado = dto.esRetirado;
+    this.assertRetiroCoherente(entity);
     if (dto.colorVariant !== undefined) {
       entity.colorVariant = dto.colorVariant.trim();
     }

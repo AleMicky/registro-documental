@@ -3,7 +3,7 @@ import { buildUpdateAudit } from '../../../../common';
 import type { AuthenticatedUser } from '../../../auth';
 import { ExpedienteEstado } from '../../../expedientes';
 import type { MoveDocumentoDto } from '../../dto/catalogar-documento.dto';
-import { Documento, DocumentoEstado } from '../../entities/documento.entity';
+import { Documento } from '../../entities/documento.entity';
 import { DocumentosOperacionesBase } from './documentos-operaciones.base';
 
 export class DocumentosTraslado extends DocumentosOperacionesBase {
@@ -15,9 +15,8 @@ export class DocumentosTraslado extends DocumentosOperacionesBase {
     const documento = await this.accessService.findOne(id, user);
 
     if (
-      (documento.estado === DocumentoEstado.ANULADO ||
-        documento.estado === DocumentoEstado.ARCHIVADO) &&
-      !this.alfrescoService.isAppAdmin(user)
+      !this.alfrescoService.isAppAdmin(user) &&
+      (await this.estaRetirado(documento.estado))
     ) {
       throw new ForbiddenException(
         `No se puede mover un documento en estado ${documento.estado}.`,

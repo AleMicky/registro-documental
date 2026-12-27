@@ -24,6 +24,10 @@ export class CatEstadoDocumental extends AuditableEntity {
   @Column({ name: 'bloquea_edicion', type: 'boolean', default: false })
   bloqueaEdicion: boolean;
 
+  /** Archivado o anulado: solo lectura y sin nuevas revisiones. */
+  @Column({ name: 'es_retirado', type: 'boolean', default: false })
+  esRetirado: boolean;
+
   @Column({ name: 'color_variant', type: 'varchar', length: 30, default: 'secondary' })
   colorVariant: string;
 

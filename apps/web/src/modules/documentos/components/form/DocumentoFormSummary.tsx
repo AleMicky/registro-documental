@@ -1,3 +1,4 @@
+import { useEstadosDocumento } from "@/modules/documentos/hooks/useEstadosDocumento";
 import { CheckCircle2, Circle, Layers, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,6 @@ import {
 import type { Expediente } from "@/modules/expedientes";
 import {
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
-  DOCUMENTO_ESTADO_LABELS,
 } from "../../constants";
 import type {
   Documento,
@@ -58,6 +58,7 @@ export function DocumentoFormSummary({
   checklist,
   onBack,
 }: DocumentoFormSummaryProps) {
+  const { etiqueta } = useEstadosDocumento();
   const completedChecks = checklist.filter((i) => i.done).length;
   const allChecksDone = completedChecks === checklist.length;
   const SubmitIcon = meta.submitIcon;
@@ -188,7 +189,7 @@ export function DocumentoFormSummary({
                 </dt>
                 <dd>
                   <Badge variant="secondary" className="h-5 px-1.5 text-[11px]">
-                    {DOCUMENTO_ESTADO_LABELS[watchedEstado]}
+                    {etiqueta(watchedEstado)}
                   </Badge>
                 </dd>
               </div>

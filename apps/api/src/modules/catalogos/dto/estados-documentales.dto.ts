@@ -48,6 +48,11 @@ export class CreateEstadoDocumentalDto {
   @IsBoolean()
   bloqueaEdicion?: boolean;
 
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  esRetirado?: boolean;
+
   @ApiPropertyOptional({ default: 'secondary' })
   @IsOptional()
   @IsString()
@@ -93,6 +98,11 @@ export class UpdateEstadoDocumentalDto {
   @IsOptional()
   @IsBoolean()
   bloqueaEdicion?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  esRetirado?: boolean;
 
   @ApiPropertyOptional()
   @IsOptional()

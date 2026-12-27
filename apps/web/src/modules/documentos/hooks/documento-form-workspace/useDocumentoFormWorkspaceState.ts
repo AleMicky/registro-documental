@@ -97,7 +97,7 @@ export function useDocumentoFormWorkspaceState({
       especialidadCodigo: documento?.especialidadCodigo ?? NONE_VALUE,
       etapaCodigo: documento?.etapaCodigo ?? NONE_VALUE,
       confidencialidad: documento?.confidencialidad ?? "INTERNA",
-      estado: documento?.estado ?? "ACTIVO",
+      estado: documento?.estado ?? "",
       expedienteId: targetFolder
         ? NONE_VALUE
         : (documento?.expedienteId ?? (defaultExpedienteId || NONE_VALUE)),

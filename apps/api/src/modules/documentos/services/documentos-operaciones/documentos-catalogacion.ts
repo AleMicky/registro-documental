@@ -7,7 +7,7 @@ import { buildCreateAudit } from '../../../../common';
 import type { AuthenticatedUser } from '../../../auth';
 import { ExpedienteEstado } from '../../../expedientes';
 import type { CatalogarDocumentoDto } from '../../dto/catalogar-documento.dto';
-import { Documento, DocumentoEstado } from '../../entities/documento.entity';
+import { Documento } from '../../entities/documento.entity';
 import { extractVersionLabel } from '../../utils/documentos.helpers';
 import { DocumentosOperacionesBase } from './documentos-operaciones.base';
 
@@ -99,7 +99,7 @@ export class DocumentosCatalogacion extends DocumentosOperacionesBase {
       alfrescoNodeId: node.id,
       alfrescoPath,
       versionLabel: extractVersionLabel(node.properties),
-      estado: DocumentoEstado.ACTIVO,
+      estado: await this.estadosService!.resolverEstadoNuevo(),
       ...buildCreateAudit(user),
     });
 

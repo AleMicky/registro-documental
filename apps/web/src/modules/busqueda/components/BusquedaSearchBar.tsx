@@ -1,3 +1,4 @@
+import { useEstadosDocumento } from "@/modules/documentos/hooks/useEstadosDocumento";
 import { Loader2, RotateCcw, Search, X } from "lucide-react";
 import { Controller, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -14,8 +15,6 @@ import { useOpcionesDeTodosLosSitios } from "@/modules/catalogos/hooks/useCampoO
 import {
   DOCUMENTO_CONFIDENCIALIDAD_LABELS,
   DOCUMENTO_CONFIDENCIALIDADES,
-  DOCUMENTO_ESTADO_LABELS,
-  DOCUMENTO_ESTADOS,
 } from "@/modules/documentos";
 import { ALL_VALUE } from "@/modules/busqueda/constants/busqueda.constants";
 import { type BusquedaSearchBarProps } from "@/modules/busqueda/components/busqueda-search-bar/BusquedaSearchBarProps";
@@ -29,6 +28,7 @@ export function BusquedaSearchBar({
   onSubmit,
   onReset,
 }: BusquedaSearchBarProps) {
+  const { opciones: estados } = useEstadosDocumento();
   const currentQuery = useWatch({ control: form.control, name: "q" }) ?? "";
   const especialidades = useOpcionesDeTodosLosSitios("especialidadCodigo");
   const etapas = useOpcionesDeTodosLosSitios("etapaCodigo");
@@ -165,9 +165,13 @@ export function BusquedaSearchBar({
                   <SelectItem value={ALL_VALUE} className="text-xs">
                     Estado: Todos
                   </SelectItem>
-                  {DOCUMENTO_ESTADOS.map((e) => (
-                    <SelectItem key={e} value={e} className="text-xs">
-                      {DOCUMENTO_ESTADO_LABELS[e]}
+                  {estados.map((e) => (
+                    <SelectItem
+                      key={e.value}
+                      value={e.value}
+                      className="text-xs"
+                    >
+                      {e.label}
                     </SelectItem>
                   ))}
                 </SelectContent>

@@ -27,7 +27,7 @@ export const documentoFichaSchema = z.object({
   especialidadCodigo: z.string().optional(),
   etapaCodigo: z.string().optional(),
   confidencialidad: z.string(),
-  estado: z.string().min(1),
+  estado: z.string(),
   expedienteId: z.string(),
   descripcion: z.string().trim().max(2000, "Máximo 2000 caracteres."),
   fechaDocumento: z.string().optional(),

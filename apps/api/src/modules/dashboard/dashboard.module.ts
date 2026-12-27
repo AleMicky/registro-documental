@@ -8,12 +8,15 @@ import { DocumentosModule } from '../documentos';
 import { DashboardController } from './dashboard.controller';
 import { DashboardService } from './dashboard.service';
 
+import { CatalogosModule } from '../catalogos';
+
 @Module({
   imports: [
     TypeOrmModule.forFeature([Expediente, Documento]),
     AuthModule,
     AlfrescoModule,
     DocumentosModule,
+    CatalogosModule,
   ],
   controllers: [DashboardController],
   providers: [DashboardService],

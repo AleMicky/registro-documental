@@ -1,28 +1,6 @@
 import type {
   DocumentoConfidencialidad,
-  DocumentoEstado,
 } from "../types/documento.types";
-
-export const DOCUMENTO_ESTADOS: DocumentoEstado[] = [
-  "ACTIVO",
-  "ARCHIVADO",
-  "ANULADO",
-];
-
-export const DOCUMENTO_ESTADO_LABELS: Record<DocumentoEstado, string> = {
-  ACTIVO: "Activo",
-  ARCHIVADO: "Archivado",
-  ANULADO: "Anulado",
-};
-
-export const DOCUMENTO_ESTADO_VARIANTS: Record<
-  DocumentoEstado,
-  "default" | "secondary" | "outline" | "destructive"
-> = {
-  ACTIVO: "default",
-  ARCHIVADO: "secondary",
-  ANULADO: "destructive",
-};
 
 export const DOCUMENTO_CONFIDENCIALIDADES: DocumentoConfidencialidad[] = [
   "PUBLICO",

@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import type { AuditActor } from '../../../common';
+import { AuditoriaService } from '../../auditoria';
 import type { AlfrescoSite } from '../../../integrations/alfresco';
 import { EsquemaCodificacionService } from '../../catalogos/services/esquema-codificacion.service';
 import { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
@@ -16,6 +17,7 @@ export class SitioInicialService {
     private readonly esquemaService: EsquemaCodificacionService,
     private readonly carpetaService: CarpetaMetadatosService,
     private readonly formatoCodigoService: SitioFormatoCodigoService,
+    @Optional() private readonly auditoriaService?: AuditoriaService,
   ) {}
 
   async inicializar(site: AlfrescoSite, actor: string): Promise<void> {
@@ -42,7 +44,7 @@ export class SitioInicialService {
       .filter(Boolean);
     if (!campos.length || !site.documentLibraryId) return;
 
-    await this.carpetaService.upsertConfig(
+    const guardada = await this.carpetaService.upsertConfig(
       site.documentLibraryId,
       {
         heredarASubcarpetas: true,
@@ -51,6 +53,31 @@ export class SitioInicialService {
       },
       user,
     );
+    await this.avisarDescartados(site, user, campos, guardada?.camposVisibles);
+  }
+
+  /** Un campo del parámetro que no está en el catálogo se pierde: se avisa. */
+  private async avisarDescartados(
+    site: AlfrescoSite,
+    user: AuditActor,
+    pedidos: string[],
+    aceptados?: string[],
+  ) {
+    if (!aceptados) return;
+    const descartados = pedidos.filter((c) => !aceptados.includes(c));
+    if (!descartados.length) return;
+
+    this.logger.warn(
+      `Sitio "${site.id}": SITIO_CAMPOS_INICIALES pide campos que no existen o están inactivos: ${descartados.join(', ')}.`,
+    );
+    await this.auditoriaService?.registrar({
+      usuario: user.username ?? user.sub,
+      accion: 'SITIO_CAMPOS_DESCARTADOS',
+      recursoTipo: 'SITIO',
+      recursoId: site.id,
+      recursoNombre: site.title,
+      detalle: { descartados },
+    });
   }
 
   private async asignarEsquema(site: AlfrescoSite, user: AuditActor) {

@@ -1,4 +1,4 @@
-import { StatusBadge } from "@/components/common";
+import { EstadoDocumentoBadge } from "@/modules/documentos/components/EstadoDocumentoBadge";
 import { Badge } from "@/components/ui/badge";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -7,10 +7,6 @@ import {
   type FolderItemActionHandlers,
   FolderItemActions,
 } from "@/modules/documentos/components/folder-documentos-table/FolderItemActions";
-import {
-  DOCUMENTO_ESTADO_LABELS,
-  DOCUMENTO_ESTADO_VARIANTS,
-} from "@/modules/documentos/constants";
 import type { FolderDocumentItem } from "@/modules/documentos/types";
 import { getFileTypeVisual } from "@/modules/documentos/utils/file.utils";
 
@@ -79,11 +75,7 @@ export function ArchivosGrid({ items, ...handlers }: ArchivosGridProps) {
               )}
               <div className="flex items-center justify-between gap-1">
                 {doc ? (
-                  <StatusBadge
-                    value={doc.estado}
-                    labels={DOCUMENTO_ESTADO_LABELS}
-                    variants={DOCUMENTO_ESTADO_VARIANTS}
-                  />
+                  <EstadoDocumentoBadge estado={doc.estado} />
                 ) : (
                   <Badge
                     variant="outline"

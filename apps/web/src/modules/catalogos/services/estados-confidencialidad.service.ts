@@ -9,6 +9,7 @@ export interface CatEstadoDocumentalItem {
   esInicial: boolean;
   esVigente: boolean;
   bloqueaEdicion: boolean;
+  esRetirado: boolean;
   colorVariant: string;
   activo: boolean;
 }

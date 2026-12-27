@@ -3,7 +3,6 @@ import type { CarpetaMetadatosService } from '../../repositorio/services/carpeta
 import type { CreateDocumentoDto } from '../dto/create-documento.dto';
 import {
   DocumentoConfidencialidad,
-  DocumentoEstado,
 } from '../entities/documento.entity';
 
 type ConfiguracionCarpeta = Awaited<
@@ -32,9 +31,6 @@ export function resolverMetadatosCarga(
     dto.confidencialidad ??
     (folderMetaDefaults?.defaultConfidencialidad as DocumentoConfidencialidad | null) ??
     null;
-  const resolvedEstado =
-    (folderMetaDefaults?.defaultEstado as DocumentoEstado | null) ??
-    DocumentoEstado.ACTIVO;
   const resolvedResponsable =
     dto.responsable?.trim() ||
     folderMetaDefaults?.defaultResponsable?.trim() ||
@@ -54,7 +50,6 @@ export function resolverMetadatosCarga(
     resolvedEspecialidadCodigo,
     resolvedEtapaCodigo,
     resolvedConfidencialidad,
-    resolvedEstado,
     resolvedResponsable,
     resolvedPalabrasClave,
     resolvedMetadatosExtra,

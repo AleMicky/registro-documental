@@ -3,7 +3,6 @@ export * from './dto';
 export {
   Documento,
   DocumentoConfidencialidad,
-  DocumentoEstado,
 } from './entities/documento.entity';
 export {
   DocumentosAccessService,

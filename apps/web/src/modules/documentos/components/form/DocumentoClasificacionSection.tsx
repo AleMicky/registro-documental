@@ -1,3 +1,4 @@
+import { useEstadosDocumento } from "../../hooks/useEstadosDocumento";
 import { Clock } from "lucide-react";
 import type { ReactNode } from "react";
 import { Controller, type UseFormReturn } from "react-hook-form";
@@ -8,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { CatTipoDocumental } from "@/modules/catalogos";
 import { AuthorityAutocomplete } from "@/modules/repositorio/components/AuthorityAutocomplete";
-import { DOCUMENTO_ESTADO_LABELS, DOCUMENTO_ESTADOS } from "../../constants";
 import type { DocumentoFichaFormValues } from "../../schemas";
 import { ConfidencialidadSelector } from "./ConfidencialidadSelector";
 import { NONE_VALUE } from "./documento-form.constants";
@@ -38,6 +38,18 @@ export function DocumentoClasificacionSection({
 }: DocumentoClasificacionSectionProps) {
   const visible = new Set(camposVisibles);
   const { errors } = form.formState;
+  const { etiqueta, retirados, inicial } = useEstadosDocumento();
+  // Editando la ficha solo se retira o reactiva; lo demás va por el flujo.
+  const estadoGuardado = form.formState.defaultValues?.estado ?? "";
+  const opcionesEstado = [
+    ...new Set([
+      estadoGuardado,
+      ...retirados,
+      ...(retirados.includes(estadoGuardado) && inicial ? [inicial] : []),
+    ]),
+  ]
+    .filter(Boolean)
+    .map((value) => ({ value, label: etiqueta(value) }));
   return (
     <Card className="gap-0 overflow-hidden border-border/80 py-0">
       <div className="flex flex-row items-center justify-between gap-2 border-b border-border/70 bg-muted/25 px-4 py-2.5">
@@ -134,10 +146,7 @@ export function DocumentoClasificacionSection({
                       className="h-8.5 text-xs"
                       clearable={false}
                       searchPlaceholder="Buscar estado..."
-                      options={DOCUMENTO_ESTADOS.map((estado) => ({
-                        value: estado,
-                        label: DOCUMENTO_ESTADO_LABELS[estado],
-                      }))}
+                      options={opcionesEstado}
                       value={field.value ?? ""}
                       onChange={field.onChange}
                       disabled={isSubmitting}

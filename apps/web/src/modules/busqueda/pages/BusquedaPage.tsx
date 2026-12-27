@@ -1,3 +1,4 @@
+import { useEstadosDocumento } from "@/modules/documentos/hooks/useEstadosDocumento";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FileSearch, RefreshCw, Sparkles } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
@@ -68,12 +69,18 @@ export function BusquedaPage() {
   );
   const items = searchQuery.data?.items ?? [];
 
+  const { etiqueta: etiquetaEstado } = useEstadosDocumento();
   const activeChips = useMemo(
     () =>
       hasSearched
-        ? buildActiveFilterChips(appliedParams, catalogTipos, expedientes)
+        ? buildActiveFilterChips(
+            appliedParams,
+            catalogTipos,
+            expedientes,
+            etiquetaEstado,
+          )
         : [],
-    [appliedParams, catalogTipos, expedientes, hasSearched],
+    [appliedParams, catalogTipos, expedientes, etiquetaEstado, hasSearched],
   );
 
   const hasAnyInput =

@@ -13,7 +13,6 @@ import {
 } from 'class-validator';
 import {
   DocumentoConfidencialidad,
-  DocumentoEstado,
 } from '../entities/documento.entity';
 import {
   parseBooleanInput,

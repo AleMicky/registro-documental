@@ -19,7 +19,7 @@ import type { AuthenticatedUser } from '../../auth';
 import { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
 import type { UploadNewVersionDto } from '../dto/version-documento.dto';
 import { DocumentoRevision } from '../entities/documento-revision.entity';
-import { Documento, DocumentoEstado } from '../entities/documento.entity';
+import { Documento } from '../entities/documento.entity';
 import { extractVersionLabel } from '../utils/documentos.helpers';
 import {
   codigoConRevision,
@@ -27,6 +27,7 @@ import {
 } from '../utils/revision-siguiente';
 import { AlfrescoMetadatosSyncService } from './alfresco-metadatos-sync.service';
 import { CodificacionDinamicaService } from './codificacion-dinamica.service';
+import { EstadosDocumentalesService } from '../../catalogos/services/estados-documentales.service';
 import { CodificacionService } from './codificacion.service';
 import { DocumentosAccessService } from './documentos-access.service';
 
@@ -48,6 +49,8 @@ export class DocumentosVersionesService {
     private readonly alfrescoSyncService?: AlfrescoMetadatosSyncService,
     @Optional()
     private readonly codificacionDinamicaService?: CodificacionDinamicaService,
+    @Optional()
+    private readonly estadosService?: EstadosDocumentalesService,
   ) {}
 
   async download(
@@ -87,10 +90,14 @@ export class DocumentosVersionesService {
     const documento = await this.accessService.findOne(id);
     await this.accessService.assertConfidencialidadAccess(documento, user);
 
+    if (!this.estadosService) {
+      throw new InternalServerErrorException(
+        'No está disponible el catálogo de estados documentales.',
+      );
+    }
     if (
-      (documento.estado === DocumentoEstado.ANULADO ||
-        documento.estado === DocumentoEstado.ARCHIVADO) &&
-      !this.alfrescoService.isAppAdmin(user)
+      !this.alfrescoService.isAppAdmin(user) &&
+      (await this.estadosService.codigosRetirados()).includes(documento.estado)
     ) {
       throw new ForbiddenException(
         `No se pueden subir nuevas versiones a un documento en estado ${documento.estado}.`,
@@ -106,7 +113,7 @@ export class DocumentosVersionesService {
 
     if (!this.parametrosService || !this.codificacionService) {
       throw new InternalServerErrorException(
-        'No está disponible el servicio de codificación de revisiones.',
+        'No están disponibles los servicios para registrar revisiones.',
       );
     }
     const formato = await this.parametrosService.getFormatoRevision();
@@ -132,6 +139,8 @@ export class DocumentosVersionesService {
           )
         : undefined);
 
+    const estadoNuevo = await this.estadosService.resolverEstadoNuevo();
+
     const updatedNode = await this.alfrescoService.updateContent(
       documento.alfrescoNodeId,
       await openAsBlob(file.path, { type: file.mimetype }),
@@ -152,6 +161,12 @@ export class DocumentosVersionesService {
       documento.versionLabel,
     );
     documento.revision = nextRev;
+    // La revisión nueva no hereda la aprobación de la anterior, que sigue
+    // vigente en el historial hasta que se publique esta.
+    documento.estado = estadoNuevo;
+    documento.aprobo = null;
+    documento.fechaAprobacion = null;
+    documento.evidenciaAprobacion = null;
     if (documento.codigo) {
       documento.codigo = codigoConRevision(
         documento.codigo,

@@ -10,6 +10,7 @@ import type {
 } from '../../../integrations/alfresco';
 import type { AuthenticatedUser } from '../../auth';
 import type { Documento } from '../entities/documento.entity';
+import type { EstadosDocumentalesService } from '../../catalogos/services/estados-documentales.service';
 import { DocumentosAccessService } from './documentos-access.service';
 import { DocumentosVersionesService } from './documentos-versiones.service';
 
@@ -89,7 +90,57 @@ describe('DocumentosVersionesService', () => {
       undefined,
       new CodificacionService(undefined, parametrosMock),
       parametrosMock,
+      undefined,
+      undefined,
+      { resolverEstadoNuevo: () => Promise.resolve('BORRADOR'), codigosRetirados: () => Promise.resolve(['ARCHIVADO', 'ANULADO']) } as unknown as EstadosDocumentalesService,
     );
+  });
+
+  it('rechaza revisiones de un documento retirado si no es administrador', async () => {
+    alfrescoService.isAppAdmin.mockReturnValue(false);
+    repo.findOne.mockResolvedValueOnce({
+      id: 'doc-uuid-1',
+      alfrescoNodeId: 'alf-doc-1',
+      estado: 'ANULADO',
+      creadoPor: mockUser.username,
+    } as Documento);
+
+    await expect(
+      service.uploadNewVersion('doc-uuid-1', mockFile, {}, mockUser),
+    ).rejects.toThrow(ForbiddenException);
+    expect(alfrescoService.updateContent).not.toHaveBeenCalled();
+  });
+
+  it('no hereda la aprobación de la revisión anterior', async () => {
+    repo.findOne.mockResolvedValueOnce({
+      id: 'doc-uuid-1',
+      alfrescoNodeId: 'alf-doc-1',
+      estado: 'VIGENTE',
+      revision: 'RV00',
+      aprobo: 'ana.gomez',
+      fechaAprobacion: new Date(),
+      evidenciaAprobacion: 'Acta 001',
+    } as Documento);
+    alfrescoService.updateContent.mockResolvedValueOnce({
+      id: 'alf-doc-1',
+      name: 'resolucion-v2.pdf',
+      properties: { 'cm:versionLabel': '1.1' },
+    });
+
+    const result = await service.uploadNewVersion(
+      'doc-uuid-1',
+      mockFile,
+      {},
+      mockUser,
+    );
+
+    expect(result).toMatchObject({
+      estado: 'BORRADOR',
+      revision: 'RV01',
+      aprobo: null,
+      fechaAprobacion: null,
+      evidenciaAprobacion: null,
+    });
   });
 
   it('sube una nueva versión en Alfresco y actualiza versionLabel y tamaño en BD', async () => {

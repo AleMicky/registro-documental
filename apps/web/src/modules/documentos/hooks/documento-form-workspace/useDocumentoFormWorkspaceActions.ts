@@ -7,7 +7,6 @@ import {
 import { type DocumentoFichaFormValues } from "@/modules/documentos/schemas";
 import type {
   DocumentoConfidencialidad,
-  DocumentoEstado,
 } from "@/modules/documentos/types";
 import { type DocumentoFormWorkspaceProps } from "@/modules/documentos/components/documento-form-page/DocumentoFormWorkspaceProps";
 import { useDocumentoFormWorkspaceState } from "@/modules/documentos/hooks/documento-form-workspace/useDocumentoFormWorkspaceState";
@@ -145,7 +144,7 @@ export function useDocumentoFormWorkspaceActions(
             especialidadCodigo,
             etapaCodigo,
             confidencialidad,
-            estado: values.estado as DocumentoEstado,
+            estado: values.estado || undefined,
             fechaDocumento: values.fechaNoIdentificada
               ? undefined
               : values.fechaDocumento || undefined,

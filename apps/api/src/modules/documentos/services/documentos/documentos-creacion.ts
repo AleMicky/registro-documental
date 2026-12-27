@@ -56,11 +56,14 @@ export class DocumentosCreacion extends DocumentosBase {
       resolvedEspecialidadCodigo,
       resolvedEtapaCodigo,
       resolvedConfidencialidad,
-      resolvedEstado,
       resolvedResponsable,
       resolvedPalabrasClave,
       resolvedMetadatosExtra,
     } = resolverMetadatosCarga(dto, user, folderMetaDefaults);
+
+    const resolvedEstado = await this.resolverEstadoNuevo(
+      folderMetaDefaults?.defaultEstado,
+    );
 
     if (this.codificacionDinamicaService) {
       const codOptions = { folderId: targetParentId };

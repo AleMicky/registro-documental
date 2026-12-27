@@ -2,6 +2,7 @@ import { InternalServerErrorException, Logger, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AlfrescoService } from '../../../../integrations/alfresco';
+import { EstadosDocumentalesService } from '../../../catalogos/services/estados-documentales.service';
 import { AuditoriaService } from '../../../auditoria';
 import { ExpedientesService } from '../../../expedientes';
 import { CarpetaMetadatosService } from '../../../repositorio';
@@ -28,6 +29,8 @@ export class DocumentosBase {
     protected readonly carpetaMetadatosService?: CarpetaMetadatosService,
     @Optional()
     protected readonly codificacionDinamicaService?: CodificacionDinamicaService,
+    @Optional()
+    protected readonly estadosService?: EstadosDocumentalesService,
   ) {}
 
   async cleanupAlfrescoNode(nodeId: string): Promise<void> {
@@ -42,6 +45,24 @@ export class DocumentosBase {
         }`,
       );
     }
+  }
+
+  resolverEstadoNuevo(preferido?: string | null): Promise<string> {
+    if (!this.estadosService) {
+      throw new InternalServerErrorException(
+        'No está disponible el catálogo de estados documentales.',
+      );
+    }
+    return this.estadosService.resolverEstadoNuevo(preferido);
+  }
+
+  async estaRetirado(estado: string): Promise<boolean> {
+    if (!this.estadosService) {
+      throw new InternalServerErrorException(
+        'No está disponible el catálogo de estados documentales.',
+      );
+    }
+    return (await this.estadosService.codigosRetirados()).includes(estado);
   }
 
   getRevisionInicial(): Promise<string> {

@@ -5,11 +5,10 @@ import {
   Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { In, IsNull, Not, Repository } from 'typeorm';
 import { AuditoriaService } from '../../auditoria';
 import {
   Documento,
-  DocumentoEstado,
 } from '../../documentos/entities/documento.entity';
 import type {
   CreateTipoDocumentalDto,
@@ -22,6 +21,8 @@ import type {
   SugerirCodigoResponse,
 } from '../types/tipos-documentales.types';
 
+import { EstadosDocumentalesService } from './estados-documentales.service';
+
 @Injectable()
 export class TiposDocumentalesService {
   constructor(
@@ -30,6 +31,7 @@ export class TiposDocumentalesService {
     @InjectRepository(Documento)
     private readonly documentoRepo: Repository<Documento>,
     @Optional() private readonly auditoriaService?: AuditoriaService,
+    @Optional() private readonly estadosService?: EstadosDocumentalesService,
   ) {}
 
   async listTiposDocumentales(
@@ -226,8 +228,9 @@ export class TiposDocumentalesService {
       return { totalVencidos: 0, totalProximos: 0, items: [] };
     }
 
+    const retirados = (await this.estadosService?.codigosRetirados()) ?? [];
     const docs = await this.documentoRepo.find({
-      where: { estado: DocumentoEstado.ACTIVO },
+      where: retirados.length ? { estado: Not(In(retirados)) } : {},
       order: { createdAt: 'ASC' },
     });
 

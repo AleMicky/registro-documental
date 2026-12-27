@@ -1,6 +1,7 @@
 import type { Expediente } from "@/modules/expedientes";
 
-export type DocumentoEstado = "ACTIVO" | "ARCHIVADO" | "ANULADO";
+/** Código de cat_estados_documentales. */
+export type DocumentoEstado = string;
 
 export type DocumentoConfidencialidad =
   | "PUBLICA"

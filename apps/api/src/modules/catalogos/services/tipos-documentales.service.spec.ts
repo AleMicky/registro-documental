@@ -1,7 +1,7 @@
+import type { EstadosDocumentalesService } from './estados-documentales.service';
 import type { Repository } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  DocumentoEstado,
   type Documento,
 } from '../../documentos/entities/documento.entity';
 import {
@@ -42,6 +42,8 @@ describe('TiposDocumentalesService', () => {
     service = new TiposDocumentalesService(
       tipoRepo as unknown as Repository<CatTipoDocumental>,
       documentoRepo as unknown as Repository<Documento>,
+      undefined,
+      { codigosRetirados: () => Promise.resolve(['ARCHIVADO', 'ANULADO']) } as unknown as EstadosDocumentalesService,
     );
   });
 
@@ -86,7 +88,7 @@ describe('TiposDocumentalesService', () => {
         codigo: 'MEM-2023-0001',
         titulo: 'Memo vencido',
         tipoDocumental: 'MEMORANDUM',
-        estado: DocumentoEstado.ACTIVO,
+        estado: 'ACTIVO',
         createdAt: oldDate,
       },
     ]);
