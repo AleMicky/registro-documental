@@ -3,7 +3,6 @@ import { Module } from '@nestjs/common';
 import { AuthModule } from '../../modules/auth';
 import { AlfrescoAuditDiscoveryService } from './alfresco-audit-discovery.service';
 import { AlfrescoCmmService } from './alfresco-cmm.service';
-import { AlfrescoCollaborationService } from './alfresco-collaboration.service';
 import { AlfrescoHttpClient } from './alfresco-http.client';
 import { AlfrescoModelsService } from './alfresco-models.service';
 import { AlfrescoNodesExtendedService } from './alfresco-nodes-extended.service';
@@ -22,7 +21,6 @@ import { NodeAccessPolicyRegistry } from './node-access-policy.registry';
     NodeAccessPolicyRegistry,
     AlfrescoCmmService,
     AlfrescoNodesExtendedService,
-    AlfrescoCollaborationService,
     AlfrescoSharedLinksService,
     AlfrescoModelsService,
     AlfrescoAuditDiscoveryService,
@@ -33,7 +31,6 @@ import { NodeAccessPolicyRegistry } from './node-access-policy.registry';
     NodeAccessPolicyRegistry,
     AlfrescoCmmService,
     AlfrescoNodesExtendedService,
-    AlfrescoCollaborationService,
     AlfrescoSharedLinksService,
     AlfrescoModelsService,
     AlfrescoAuditDiscoveryService,

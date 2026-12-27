@@ -66,6 +66,19 @@ export function useSitioEstructuraCodigoTabModel({
       },
     );
   };
+  const handleInheritGlobal = () => {
+    setActionError(null);
+    upsertSitioMutation.mutate(
+      { siteId, payload: { esquemaCodificacionId: null } },
+      {
+        onSuccess: () => {
+          setSelectedId(null);
+          toast.success("El sitio vuelve a usar la estructura global");
+        },
+        onError: (err) => setActionError(getApiErrorMessage(err)),
+      },
+    );
+  };
   const onCreateSubmit = createForm.handleSubmit((values) => {
     setActionError(null);
     const prefijo = values.prefijoInicial.trim().toUpperCase() || "DOC";
@@ -153,6 +166,7 @@ export function useSitioEstructuraCodigoTabModel({
     selectedEsquema,
     createForm,
     handleAssignToSite,
+    handleInheritGlobal,
     onCreateSubmit,
   };
 }

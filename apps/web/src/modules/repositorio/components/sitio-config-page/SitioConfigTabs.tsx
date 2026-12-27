@@ -67,11 +67,11 @@ export function SitioConfigTabs({
           </TabsTrigger>
           <TabsTrigger value="estructura" className="gap-1.5 px-3 text-xs">
             <FileCode2 className="size-3.5" />
-            Estructura Código
+            Formato del código
           </TabsTrigger>
           <TabsTrigger value="parametros" className="gap-1.5 px-3 text-xs">
             <Settings2 className="size-3.5" />
-            Parámetros y Correlativos
+            Numeración y valores
           </TabsTrigger>
           <TabsTrigger value="notificaciones" className="gap-1.5 px-3 text-xs">
             <Mail className="size-3.5" />

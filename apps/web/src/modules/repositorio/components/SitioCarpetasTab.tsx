@@ -1,8 +1,6 @@
 import {
   FileText,
   FolderLock,
-  MessageSquare,
-  Tag,
 } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog, ErrorAlert } from "@/components/common";
@@ -19,9 +17,7 @@ import type { RepositorioSitio } from "../types/sitios.types";
 import { AplicarPlantillaDialog } from "./AplicarPlantillaDialog";
 import { CrearCarpetasLoteDialog } from "./CrearCarpetasLoteDialog";
 import { FolderFormDialog } from "./FolderFormDialog";
-import { NodoComentariosPanel } from "./NodoComentariosPanel";
 import { NodoContenidoList } from "./NodoContenidoList";
-import { NodoTagsPanel } from "./NodoTagsPanel";
 import { SitioCarpetaToolbar } from "./SitioCarpetaToolbar";
 import { SitioFolderAclCard } from "./SitioFolderAclCard";
 import type { CarpetaAccion } from "./SitioFolderContextMenu";
@@ -124,17 +120,6 @@ export function SitioCarpetasTab({
                 <FolderLock className="size-3.5" />
                 Permisos ACL
               </TabsTrigger>
-              <TabsTrigger value="tags" className="gap-1.5 px-2.5 text-xs">
-                <Tag className="size-3.5" />
-                Etiquetas
-              </TabsTrigger>
-              <TabsTrigger
-                value="comentarios"
-                className="gap-1.5 px-2.5 text-xs"
-              >
-                <MessageSquare className="size-3.5" />
-                Comentarios
-              </TabsTrigger>
             </TabsList>
           </div>
 
@@ -151,20 +136,6 @@ export function SitioCarpetasTab({
               nodeId={selectedFolder.nodeId}
               folderLabel={selectedFolder.label}
               autoridades={autoridades}
-            />
-          </TabsContent>
-
-          <TabsContent value="tags" className="mt-0">
-            <NodoTagsPanel
-              key={selectedFolder.nodeId}
-              nodeId={selectedFolder.nodeId}
-            />
-          </TabsContent>
-
-          <TabsContent value="comentarios" className="mt-0">
-            <NodoComentariosPanel
-              key={selectedFolder.nodeId}
-              nodeId={selectedFolder.nodeId}
             />
           </TabsContent>
         </Tabs>

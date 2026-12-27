@@ -12,7 +12,6 @@ import {
   AutoridadesController,
   BusquedaAftsController,
   CarpetaMetadatosController,
-  ComentariosController,
   EnlacesCompartidosController,
   ModelosCmmController,
   NodosAccionesController,
@@ -21,7 +20,6 @@ import {
   SistemaController,
   SitioConfigController,
   SitiosController,
-  TagsController,
 } from './controllers';
 import { CarpetaMetadatosConfig, SitioConfig } from './entities';
 import {
@@ -29,7 +27,6 @@ import {
   AutoridadesService,
   BusquedaAftsService,
   CarpetaMetadatosService,
-  ComentariosService,
   EnlacesCompartidosService,
   ModelosCmmService,
   NodosAccionesService,
@@ -38,7 +35,6 @@ import {
   SistemaService,
   SitioConfigService,
   SitiosService,
-  TagsService,
 } from './services';
 
 @Module({
@@ -61,8 +57,6 @@ import {
     NodosController,
     NodosAccionesController,
     CarpetaMetadatosController,
-    TagsController,
-    ComentariosController,
     BusquedaAftsController,
     EnlacesCompartidosController,
     ModelosCmmController,
@@ -77,8 +71,6 @@ import {
     NodosService,
     NodosAccionesService,
     CarpetaMetadatosService,
-    TagsService,
-    ComentariosService,
     BusquedaAftsService,
     EnlacesCompartidosService,
     ModelosCmmService,
@@ -93,8 +85,6 @@ import {
     NodosService,
     NodosAccionesService,
     CarpetaMetadatosService,
-    TagsService,
-    ComentariosService,
     BusquedaAftsService,
     EnlacesCompartidosService,
     ModelosCmmService,

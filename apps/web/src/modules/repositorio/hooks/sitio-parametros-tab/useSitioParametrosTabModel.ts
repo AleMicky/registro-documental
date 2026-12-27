@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
-import { useEsquemasCodificacionQuery } from "@/modules/catalogos";
 import {
   useResetSitioConfigMutation,
   useSitioCorrelativosQuery,
@@ -14,7 +13,6 @@ import {
   sitioParametrosFormSchema,
 } from "@/modules/repositorio/schemas/sitio-config.schema";
 import {
-  GLOBAL_SCHEME_VALUE,
   type SitioParametrosTabProps,
 } from "@/modules/repositorio/components/sitio-parametros-tab/SitioParametrosTab.shared";
 
@@ -24,15 +22,12 @@ export function useSitioParametrosTabModel({
 }: SitioParametrosTabProps) {
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const esquemasQuery = useEsquemasCodificacionQuery(true, siteId);
   const correlativosQuery = useSitioCorrelativosQuery(siteId);
   const upsertMutation = useUpsertSitioConfigMutation();
   const resetMutation = useResetSitioConfigMutation();
   const form = useForm<SitioParametrosFormValues>({
     resolver: zodResolver(sitioParametrosFormSchema),
     defaultValues: {
-      esquemaCodificacionId:
-        detalle.config?.esquemaCodificacionId ?? GLOBAL_SCHEME_VALUE,
       correlativoPorSitio: detalle.config?.correlativoPorSitio ?? false,
       prefijoSitio: detalle.config?.prefijoSitio ?? "",
       prefijoRevisionOverride: detalle.config?.prefijoRevisionOverride ?? "",
@@ -45,8 +40,6 @@ export function useSitioParametrosTabModel({
   });
   useEffect(() => {
     form.reset({
-      esquemaCodificacionId:
-        detalle.config?.esquemaCodificacionId ?? GLOBAL_SCHEME_VALUE,
       correlativoPorSitio: detalle.config?.correlativoPorSitio ?? false,
       prefijoSitio: detalle.config?.prefijoSitio ?? "",
       prefijoRevisionOverride: detalle.config?.prefijoRevisionOverride ?? "",
@@ -68,10 +61,6 @@ export function useSitioParametrosTabModel({
       {
         siteId,
         payload: {
-          esquemaCodificacionId:
-            values.esquemaCodificacionId === GLOBAL_SCHEME_VALUE
-              ? null
-              : values.esquemaCodificacionId,
           correlativoPorSitio: values.correlativoPorSitio,
           prefijoSitio: values.prefijoSitio.trim() || null,
           prefijoRevisionOverride:
@@ -100,7 +89,6 @@ export function useSitioParametrosTabModel({
     setResetDialogOpen,
     actionError,
     setActionError,
-    esquemasQuery,
     upsertMutation,
     resetMutation,
     form,

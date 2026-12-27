@@ -4,9 +4,7 @@ import {
   FolderLock,
   FolderPlus,
   ListPlus,
-  MessageSquare,
   Pencil,
-  Tag,
   Trash2,
 } from "lucide-react";
 import { type ReactElement, useRef } from "react";
@@ -23,8 +21,6 @@ export type CarpetaAccion =
   | "crear-varias"
   | "plantilla"
   | "acl"
-  | "tags"
-  | "comentarios"
   | "renombrar"
   | "copiar-id"
   | "eliminar";
@@ -82,8 +78,6 @@ export function SitioFolderContextMenu({
         {item("plantilla", "Aplicar plantilla", FolderKanban)}
         <ContextMenuSeparator />
         {item("acl", "Permisos ACL", FolderLock)}
-        {item("tags", "Etiquetas", Tag)}
-        {item("comentarios", "Comentarios", MessageSquare)}
         <ContextMenuSeparator />
         {canRenameOrDelete && item("renombrar", "Renombrar", Pencil)}
         {item("copiar-id", "Copiar nodeId", Copy)}

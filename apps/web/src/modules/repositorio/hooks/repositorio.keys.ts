@@ -13,11 +13,6 @@ export const repositorioKeys = {
     ["repositorio", "node-versions", nodeId] as const,
   nodeRenditions: (nodeId: string) =>
     ["repositorio", "node-renditions", nodeId] as const,
-  nodeTags: (nodeId: string) => ["repositorio", "node-tags", nodeId] as const,
-  tags: (skipCount = 0, maxItems = 100) =>
-    ["repositorio", "tags", skipCount, maxItems] as const,
-  nodeComments: (nodeId: string) =>
-    ["repositorio", "node-comments", nodeId] as const,
   permissions: (nodeId: string) =>
     ["repositorio", "permissions", nodeId] as const,
   folderMetadata: (nodeId: string) =>

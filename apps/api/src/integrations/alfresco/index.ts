@@ -4,7 +4,6 @@ export {
   type CmmSyncResult,
   type EnsureCmmPropertyParams,
 } from './alfresco-cmm.service';
-export { AlfrescoCollaborationService } from './alfresco-collaboration.service';
 export { AlfrescoHttpClient } from './alfresco-http.client';
 export { AlfrescoModelsService } from './alfresco-models.service';
 export { AlfrescoNodesExtendedService } from './alfresco-nodes-extended.service';

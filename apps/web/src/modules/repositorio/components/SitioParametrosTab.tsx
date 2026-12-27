@@ -5,13 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -26,7 +19,6 @@ import { formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import {
-  GLOBAL_SCHEME_VALUE,
   type SitioParametrosTabProps,
 } from "@/modules/repositorio/components/sitio-parametros-tab/SitioParametrosTab.shared";
 import { useSitioParametrosTabModel } from "@/modules/repositorio/hooks/sitio-parametros-tab/useSitioParametrosTabModel";
@@ -42,7 +34,6 @@ export function SitioParametrosTab({
     setResetDialogOpen,
     actionError,
     setActionError,
-    esquemasQuery,
     upsertMutation,
     resetMutation,
     form,
@@ -59,10 +50,10 @@ export function SitioParametrosTab({
           <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/70 px-4 py-3">
             <div className="min-w-0">
               <h3 className="text-sm font-semibold text-foreground">
-                Codificación y Correlativos del Sitio
+                Numeración y valores del sitio
               </h3>
               <p className="text-xs text-muted-foreground">
-                Esquema efectivo actual:{" "}
+                Formato del código en uso:{" "}
                 <span className="font-medium text-foreground">
                   {detalle.esquemaEfectivoNombre ?? "Predeterminado global"}
                 </span>
@@ -99,40 +90,6 @@ export function SitioParametrosTab({
 
           <CardContent className="space-y-4 p-4">
             <div className="grid gap-3 md:grid-cols-2">
-              <FormField
-                label="Esquema de codificación del sitio"
-                error={form.formState.errors.esquemaCodificacionId?.message}
-              >
-                <Controller
-                  control={form.control}
-                  name="esquemaCodificacionId"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="h-9 w-full text-xs">
-                        <SelectValue placeholder="Heredar esquema global" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem
-                          value={GLOBAL_SCHEME_VALUE}
-                          className="text-xs"
-                        >
-                          Heredar esquema global predeterminado
-                        </SelectItem>
-                        {(esquemasQuery.data ?? []).map((esq) => (
-                          <SelectItem
-                            key={esq.id}
-                            value={esq.id}
-                            className="text-xs"
-                          >
-                            {esq.nombre} ({esq.codigo})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </FormField>
-
               <FormField label="Alcance de numeración correlativa">
                 <Controller
                   control={form.control}

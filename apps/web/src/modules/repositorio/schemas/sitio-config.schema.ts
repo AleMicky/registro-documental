@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 export const sitioParametrosFormSchema = z.object({
-  esquemaCodificacionId: z.string(),
   correlativoPorSitio: z.boolean(),
   prefijoSitio: z.string().trim().max(40, "Máximo 40 caracteres"),
   prefijoRevisionOverride: z.string().trim().max(20, "Máximo 20 caracteres"),

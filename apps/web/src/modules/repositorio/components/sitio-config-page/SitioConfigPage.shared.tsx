@@ -26,7 +26,8 @@ export const TAB_DESCRIPTIONS: Record<SitioTabValue, string> = {
   carpetas: "Organiza las carpetas del sitio y define quién accede a cada una.",
   miembros: "Grupos y usuarios con acceso al sitio, y el rol de cada uno.",
   metadatos: "Campos que se piden en los documentos y sus listas de valores.",
-  estructura: "Cómo se arma el código de los documentos de este sitio.",
-  parametros: "Parámetros propios del sitio y numeración correlativa.",
+  estructura:
+    "Elige cómo se arma el código de los documentos de este sitio.",
+  parametros: "Prefijos, dígitos, correlativos y valores propios de este sitio.",
   notificaciones: "Correos y avisos que se envían desde este sitio.",
 };

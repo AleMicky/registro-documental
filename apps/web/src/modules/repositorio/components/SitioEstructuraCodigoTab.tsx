@@ -43,6 +43,7 @@ export function SitioEstructuraCodigoTab({
     selectedEsquema,
     createForm,
     handleAssignToSite,
+    handleInheritGlobal,
     onCreateSubmit,
   } = m0;
 
@@ -74,6 +75,18 @@ export function SitioEstructuraCodigoTab({
             </Button>
           </div>
           <CardContent className="space-y-1.5 p-2.5">
+            {detalle.config?.esquemaCodificacionId && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-7 w-full text-xs"
+                disabled={upsertSitioMutation.isPending}
+                onClick={handleInheritGlobal}
+              >
+                Usar la estructura global
+              </Button>
+            )}
             {esquemas.map((esq) => {
               const isSelected = selectedEsquema?.id === esq.id;
               const isAssigned = detalle.esquemaEfectivoId === esq.id;

@@ -28,35 +28,6 @@ export interface AlfrescoDownloadStatus {
   totalBytes: number;
 }
 
-export interface AlfrescoTag {
-  id: string;
-  tag: string;
-  count?: number;
-}
-
-export interface AlfrescoTagList {
-  items: AlfrescoTag[];
-  pagination: AlfrescoPagination;
-}
-
-export interface AlfrescoComment {
-  id: string;
-  title?: string;
-  content: string;
-  createdBy?: AlfrescoUserInfo;
-  createdAt?: string;
-  modifiedBy?: AlfrescoUserInfo;
-  modifiedAt?: string;
-  edited?: boolean;
-  canEdit?: boolean;
-  canDelete?: boolean;
-}
-
-export interface AlfrescoCommentList {
-  items: AlfrescoComment[];
-  pagination: AlfrescoPagination;
-}
-
 export interface AlfrescoSharedLink {
   id: string;
   nodeId: string;
