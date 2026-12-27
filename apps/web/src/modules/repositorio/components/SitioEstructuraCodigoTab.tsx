@@ -68,7 +68,10 @@ export function SitioEstructuraCodigoTab({
           onSelect={setSelectedId}
           onUsar={handleAssignToSite}
           onEliminar={setDeleting}
-          onNuevo={() => setCreateOpen(true)}
+          onNuevo={() => {
+            createForm.reset();
+            setCreateOpen(true);
+          }}
         />
 
         <div className="min-w-0">

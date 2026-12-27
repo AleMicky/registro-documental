@@ -52,9 +52,9 @@ export function useSitioEstructuraCodigoTabModel({
   const createForm = useForm<CreateSitioEsquemaValues>({
     resolver: zodResolver(createSitioEsquemaSchema),
     defaultValues: {
-      codigo: `${siteId.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}_STD`,
-      nombre: `Estructura ${siteTitle}`,
-      prefijoInicial: siteId.slice(0, 4).toUpperCase(),
+      codigo: "",
+      nombre: "",
+      prefijoInicial: "",
     },
   });
   const handleAssignToSite = (esquema: CatEsquemaCodificacionItem) => {
