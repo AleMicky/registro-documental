@@ -165,6 +165,12 @@ export class UpdateCampoDocumentoDto {
   @MaxLength(255)
   descripcion?: string | null;
 
+  @ApiPropertyOptional({ maxLength: 40 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  grupo?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()

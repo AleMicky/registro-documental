@@ -9,3 +9,4 @@ export { NivelesConfidencialidadService } from './niveles-confidencialidad.servi
 export { ParametrosRepositorioService } from './parametros-repositorio.service';
 export { PlantillasService } from './plantillas.service';
 export { TiposDocumentalesService } from './tipos-documentales.service';
+export * from './secciones-campo.service';

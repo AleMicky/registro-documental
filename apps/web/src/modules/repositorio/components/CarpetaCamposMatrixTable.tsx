@@ -17,7 +17,11 @@ import {
   useNivelesConfidencialidadQuery,
   useTiposDocumentalesQuery,
 } from "@/modules/catalogos";
-import { CAMPO_GRUPOS } from "@/modules/catalogos/components/campo-metadato-form-dialog/campoDatosBase";
+import {
+  CAMPO_GRUPOS,
+  etiquetaSeccion,
+  SIN_SECCION,
+} from "@/modules/catalogos/components/campo-metadato-form-dialog/campoDatosBase";
 import { normalizeText } from "@/modules/repositorio/components/authority-autocomplete/AuthorityAutocomplete.shared";
 import {
   CarpetaCamposMatrixRow,
@@ -86,7 +90,8 @@ export function CarpetaCamposMatrixTable({
   const extra = [...new Set(filtered.map((c) => c.grupo))].filter(
     (g) => !known.includes(g),
   );
-  const groups = [...known, ...extra]
+  // Los campos sin sección van primero y sin encabezado.
+  const groups = [...new Set([SIN_SECCION, ...known, ...extra])]
     .map((value) => ({
       value,
       meta: CAMPO_GRUPOS.find((g) => g.value === value),
@@ -153,16 +158,18 @@ export function CarpetaCamposMatrixTable({
             )}
             {groups.map((group) => (
               <Fragment key={group.value}>
-                <TableRow className="bg-muted/30 hover:bg-muted/30">
-                  <TableCell colSpan={4} className="py-1.5 whitespace-normal">
-                    <span className="text-xs font-semibold text-foreground">
-                      {group.meta?.label ?? group.value}
-                    </span>
-                    <span className="ml-2 text-[11px] text-muted-foreground">
-                      {group.meta?.help}
-                    </span>
-                  </TableCell>
-                </TableRow>
+                {group.value !== SIN_SECCION && (
+                  <TableRow className="bg-muted/30 hover:bg-muted/30">
+                    <TableCell colSpan={4} className="py-1.5 whitespace-normal">
+                      <span className="text-xs font-semibold text-foreground">
+                        {etiquetaSeccion(group.value)}
+                      </span>
+                      <span className="ml-2 text-[11px] text-muted-foreground">
+                        {group.meta?.help}
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                )}
                 {group.items.map((campo) => (
                   <CarpetaCamposMatrixRow
                     key={campo.id}

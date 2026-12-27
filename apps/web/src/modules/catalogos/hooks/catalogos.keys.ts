@@ -5,3 +5,8 @@ export const catalogosKeys = {
   plantillas: (soloActivos = false) =>
     ["catalogos", "plantillas", soloActivos] as const,
 };
+
+export const seccionesCampoKeys = {
+  all: ["catalogos", "secciones-campo"] as const,
+  list: (siteId: string) => [...seccionesCampoKeys.all, siteId] as const,
+};

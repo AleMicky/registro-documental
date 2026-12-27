@@ -7,3 +7,4 @@ export { NivelesConfidencialidadController } from './niveles-confidencialidad.co
 export { ParametrosRepositorioController } from './parametros-repositorio.controller';
 export { PlantillasController } from './plantillas.controller';
 export { TiposDocumentalesController } from './tipos-documentales.controller';
+export * from './secciones-campo.controller';

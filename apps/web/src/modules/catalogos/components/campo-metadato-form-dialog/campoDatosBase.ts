@@ -22,6 +22,15 @@ export const CAMPO_GRUPOS = [
   },
 ] as const;
 
+/** Valor de `grupo` de un campo que no pertenece a ninguna sección. */
+export const SIN_SECCION = "METADATOS";
+
+/** Nombre visible de una sección, sea de las base o creada por el usuario. */
+export function etiquetaSeccion(grupo: string): string {
+  const base = CAMPO_GRUPOS.find((g) => g.value === grupo);
+  return base?.label ?? grupo.charAt(0) + grupo.slice(1).toLowerCase();
+}
+
 /** "Número de contrato" -> "numeroDeContrato". */
 export function claveDesdeEtiqueta(etiqueta: string): string {
   return etiqueta

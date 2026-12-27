@@ -47,6 +47,7 @@ export interface CreateCampoDocumentoPayload {
 }
 
 export interface UpdateCampoDocumentoPayload {
+  grupo?: string;
   etiqueta?: string;
   alfrescoPropiedad?: string;
   ambito?: CampoAmbito;

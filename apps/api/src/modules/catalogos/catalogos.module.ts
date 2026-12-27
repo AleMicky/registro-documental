@@ -14,6 +14,7 @@ import {
   NivelesConfidencialidadController,
   ParametrosRepositorioController,
   PlantillasController,
+  SeccionesCampoController,
   TiposDocumentalesController,
 } from './controllers';
 import { CatCampoAtributo } from './entities/cat-campo-atributo.entity';
@@ -27,6 +28,7 @@ import { CatFormatoArchivo } from './entities/cat-formato-archivo.entity';
 import { CatNivelConfidencialidad } from './entities/cat-nivel-confidencialidad.entity';
 import { CatParametroRepositorio } from './entities/cat-parametro-repositorio.entity';
 import { CatPlantillaCarpeta } from './entities/cat-plantilla-carpeta.entity';
+import { CatSeccionCampo } from './entities/cat-seccion-campo.entity';
 import { CatTipoDocumental } from './entities/cat-tipo-documental.entity';
 import {
   CampoAtributosService,
@@ -39,6 +41,7 @@ import {
   NivelesConfidencialidadService,
   ParametrosRepositorioService,
   PlantillasService,
+  SeccionesCampoService,
   TiposDocumentalesService,
 } from './services';
 
@@ -46,6 +49,7 @@ import {
   imports: [
     TypeOrmModule.forFeature([
       CatCampoDocumento,
+      CatSeccionCampo,
       CatCampoAtributo,
       CatCampoOpcion,
       CatCampoOpcionAtributo,
@@ -66,6 +70,7 @@ import {
   controllers: [
     CampoOpcionesController,
     CamposDocumentoController,
+    SeccionesCampoController,
     EsquemaCodificacionController,
     TiposDocumentalesController,
     PlantillasController,
@@ -79,6 +84,7 @@ import {
     CampoAtributosService,
     CampoOpcionesService,
     CamposDocumentoService,
+    SeccionesCampoService,
     EsquemaCodificacionService,
     TiposDocumentalesService,
     PlantillasService,

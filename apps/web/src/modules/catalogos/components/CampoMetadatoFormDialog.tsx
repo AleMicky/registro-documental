@@ -24,6 +24,7 @@ import {
   TIPOS_CONTROL_OPTIONS,
 } from "@/modules/catalogos/schemas/campos-documento.schema";
 import { CampoDatosTecnicos } from "@/modules/catalogos/components/campo-metadato-form-dialog/CampoDatosTecnicos";
+import { CampoSeccionField } from "@/modules/catalogos/components/campo-metadato-form-dialog/CampoSeccionField";
 import { CAMPO_GRUPOS } from "@/modules/catalogos/components/campo-metadato-form-dialog/campoDatosBase";
 import { type CampoMetadatoFormDialogProps } from "@/modules/catalogos/components/campo-metadato-form-dialog/CampoMetadatoFormDialogProps";
 import { useCampoMetadatoFormDialogModel } from "@/modules/catalogos/hooks/campo-metadato-form-dialog/useCampoMetadatoFormDialogModel";
@@ -56,6 +57,8 @@ export function CampoMetadatoFormDialog({
     onSubmit,
   } = m0;
   const isEdit = Boolean(campo);
+  // Las secciones propias son de un sitio; los campos generales usan las fijas.
+  const sitio = campo?.siteId ?? siteId;
 
   return (
     <Dialog
@@ -154,7 +157,24 @@ export function CampoMetadatoFormDialog({
               </FormField>
             )}
 
-            {!isEdit && (
+            {sitio && (
+              <Controller
+                control={form.control}
+                name="grupo"
+                render={({ field }) => (
+                  <CampoSeccionField
+                    // Al reabrir el diálogo vuelve al selector.
+                    key={String(open)}
+                    siteId={sitio}
+                    value={field.value}
+                    onChange={field.onChange}
+                    disabled={mutation.isPending}
+                  />
+                )}
+              />
+            )}
+
+            {!sitio && !isEdit && (
               <FormField
                 label="Sección"
                 hint="Encabezado bajo el que se lista el campo al configurar una carpeta. No tiene relación con los grupos de usuarios."

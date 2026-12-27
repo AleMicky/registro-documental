@@ -161,6 +161,9 @@ export class CamposDocumentoService {
     if (dto.descripcion !== undefined) {
       existing.descripcion = dto.descripcion?.trim() || null;
     }
+    if (dto.grupo !== undefined) {
+      existing.grupo = dto.grupo.trim().toUpperCase() || 'METADATOS';
+    }
     if (dto.visiblePorDefecto !== undefined) {
       existing.visiblePorDefecto = dto.visiblePorDefecto;
     }

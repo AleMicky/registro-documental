@@ -70,6 +70,7 @@ export function useCampoMetadatoFormDialogModel({
           id: campo.id,
           payload: {
             etiqueta: values.etiqueta,
+            grupo: values.grupo,
             placeholder: values.placeholder || null,
             ...(values.tipoControl === "SELECT_CATALOGO" && {
               catalogoFuente: values.catalogoFuente,

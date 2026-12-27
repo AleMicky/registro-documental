@@ -80,6 +80,7 @@ export class SitioLimpiezaService {
         'cat_especialidades',
         'cat_etapas',
         'cat_palabras_clave',
+        'cat_secciones_campo',
       ]) {
         await manager.query(`DELETE FROM ${tabla} WHERE site_id = $1`, [id]);
       }
