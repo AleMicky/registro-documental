@@ -4,11 +4,7 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
-import {
-  type CatCampoDocumentoItem,
-  useCamposDocumentoMutations,
-  useEsquemasCodificacionQuery,
-} from "@/modules/catalogos";
+import { useEsquemasCodificacionQuery } from "@/modules/catalogos";
 import {
   useDeleteCarpetaMetadatosConfigMutation,
   useUpsertCarpetaMetadatosConfigMutation,
@@ -31,11 +27,8 @@ export function useCarpetaDocumentosConfigFormModel({
 }: CarpetaDocumentosConfigFormProps) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
-  const [deleteCampoTarget, setDeleteCampoTarget] =
-    useState<CatCampoDocumentoItem | null>(null);
   const upsertMutation = useUpsertCarpetaMetadatosConfigMutation();
   const deleteMutation = useDeleteCarpetaMetadatosConfigMutation();
-  const { remove: removeCampoMutation } = useCamposDocumentoMutations();
   const esquemasQuery = useEsquemasCodificacionQuery(true);
   const source = config ?? effectiveConfig;
   const isInheritedOnly = !config && Boolean(effectiveConfig);
@@ -146,7 +139,11 @@ export function useCarpetaDocumentosConfigFormModel({
           defaultResponsable:
             values.valoresPorDefecto.responsable?.trim() || null,
           defaultPalabrasClave: palabras,
-          camposVisibles: values.camposVisibles,
+          // Una lista vacía significa "usar los de por defecto": para no pedir
+          // ninguno se guarda solo la descripción, que ya es parte de la ficha.
+          camposVisibles: values.camposVisibles.length
+            ? values.camposVisibles
+            : ["descripcion"],
           camposObligatorios: values.camposObligatorios,
           valoresPorDefecto: cleanDefaults,
           esquemaCodificacionId:
@@ -187,11 +184,8 @@ export function useCarpetaDocumentosConfigFormModel({
     submitError,
     confirmResetOpen,
     setConfirmResetOpen,
-    deleteCampoTarget,
-    setDeleteCampoTarget,
     upsertMutation,
     deleteMutation,
-    removeCampoMutation,
     esquemasQuery,
     isInheritedOnly,
     form,

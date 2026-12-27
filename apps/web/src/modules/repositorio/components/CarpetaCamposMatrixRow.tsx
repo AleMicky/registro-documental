@@ -1,8 +1,7 @@
-import { List, Pencil, Trash2 } from "lucide-react";
+import { List, Pencil, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
 import {
   type CatCampoDocumentoItem,
   DynamicCampoControl,
@@ -16,7 +15,6 @@ export interface CampoRowActions {
   onToggleVisible: (clave: string, checked: boolean) => void;
   onToggleRequired: (clave: string, checked: boolean) => void;
   onChangeDefault: (clave: string, value: string) => void;
-  onDeleteCampo: (campo: CatCampoDocumentoItem) => void;
   onEditCampo: (campo: CatCampoDocumentoItem) => void;
   onValoresCampo: (campo: CatCampoDocumentoItem) => void;
 }
@@ -25,7 +23,6 @@ interface CarpetaCamposMatrixRowProps extends CampoRowActions {
   siteId: string;
   valores: Record<string, string>;
   campo: CatCampoDocumentoItem;
-  visible: boolean;
   required: boolean;
   value: string;
   disabled: boolean;
@@ -36,7 +33,6 @@ export function CarpetaCamposMatrixRow({
   siteId,
   valores,
   campo,
-  visible,
   required,
   value,
   disabled,
@@ -44,7 +40,6 @@ export function CarpetaCamposMatrixRow({
   onToggleVisible,
   onToggleRequired,
   onChangeDefault,
-  onDeleteCampo,
   onEditCampo,
   onValoresCampo,
 }: CarpetaCamposMatrixRowProps) {
@@ -59,25 +54,12 @@ export function CarpetaCamposMatrixRow({
   return (
     <TableRow>
       <TableCell className="py-2.5 whitespace-normal">
-        <div className={cn("min-w-0 space-y-0.5", !visible && "opacity-55")}>
+        <div className="min-w-0 space-y-0.5">
           <div className="text-xs font-medium text-foreground">
             {campo.etiqueta}
           </div>
-          <div className="text-[11px] text-muted-foreground">
-            {tipo} ·{" "}
-            <span className="font-mono text-[11px] break-all">
-              {campo.alfrescoPropiedad}
-            </span>
-          </div>
+          <div className="text-[11px] text-muted-foreground">{tipo}</div>
         </div>
-      </TableCell>
-      <TableCell className="py-2.5 text-center">
-        <Checkbox
-          checked={visible}
-          onCheckedChange={(v) => onToggleVisible(campo.clave, v === true)}
-          disabled={disabled}
-          aria-label={`Visible ${campo.etiqueta}`}
-        />
       </TableCell>
       <TableCell className="py-2.5 text-center">
         <Checkbox
@@ -94,7 +76,7 @@ export function CarpetaCamposMatrixRow({
               campo={campo}
               value={value}
               onChange={(val) => onChangeDefault(campo.clave, val)}
-              disabled={disabled || !visible}
+              disabled={disabled}
               compact
               catalogOptionsBySource={catalogOptionsBySource}
               siteId={siteId}
@@ -140,13 +122,13 @@ export function CarpetaCamposMatrixRow({
             type="button"
             variant="ghost"
             size="icon-xs"
-            className="size-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
-            title="Quitar campo"
-            aria-label={`Quitar campo ${campo.etiqueta}`}
+            className="size-7"
+            title="Dejar de pedir este campo"
+            aria-label={`Dejar de pedir ${campo.etiqueta}`}
             disabled={disabled}
-            onClick={() => onDeleteCampo(campo)}
+            onClick={() => onToggleVisible(campo.clave, false)}
           >
-            <Trash2 className="size-3.5" />
+            <X className="size-3.5" />
           </Button>
         </div>
       </TableCell>

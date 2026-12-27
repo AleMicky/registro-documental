@@ -16,12 +16,14 @@ import type {
   UpdateSitioDto,
 } from '../dto/sitios.dto';
 import type { RepositorioSitioDetalle } from '../types/repositorio.types';
+import { SitioInicialService } from './sitio-inicial.service';
 
 @Injectable()
 export class SitiosService {
   constructor(
     private readonly alfrescoService: AlfrescoService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
+    @Optional() private readonly sitioInicialService?: SitioInicialService,
   ) {}
 
   async listSitios(query: ListSitiosQueryDto = {}): Promise<AlfrescoSiteList> {
@@ -68,10 +70,7 @@ export class SitiosService {
     };
   }
 
-  async createSitio(
-    dto: CreateSitioDto,
-    actor: string,
-  ): Promise<AlfrescoSite> {
+  async createSitio(dto: CreateSitioDto, actor: string): Promise<AlfrescoSite> {
     const slugId = dto.id?.trim() || this.slugifySiteId(dto.title);
 
     const created = await this.alfrescoService.createSite({
@@ -89,6 +88,8 @@ export class SitiosService {
       recursoNombre: created.title,
       detalle: { visibility: created.visibility },
     });
+
+    await this.sitioInicialService?.inicializar(created, actor);
 
     return created;
   }

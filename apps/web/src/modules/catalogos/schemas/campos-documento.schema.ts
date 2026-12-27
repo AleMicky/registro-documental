@@ -55,6 +55,7 @@ export const createCampoDocumentoSchema = z
     catalogoFuente: z.string().trim().max(60),
     placeholder: z.string().trim().max(160),
     descripcion: z.string().trim().max(255),
+    grupo: z.string().trim().max(40),
   })
   .superRefine((data, ctx) => {
     if (data.tipoControl === "SELECT_CATALOGO" && !data.catalogoFuente) {

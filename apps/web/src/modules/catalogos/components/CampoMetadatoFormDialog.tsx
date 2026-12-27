@@ -23,6 +23,8 @@ import {
   CATALOGO_FUENTE_OPTIONS,
   TIPOS_CONTROL_OPTIONS,
 } from "@/modules/catalogos/schemas/campos-documento.schema";
+import { CampoDatosTecnicos } from "@/modules/catalogos/components/campo-metadato-form-dialog/CampoDatosTecnicos";
+import { CAMPO_GRUPOS } from "@/modules/catalogos/components/campo-metadato-form-dialog/campoDatosBase";
 import { type CampoMetadatoFormDialogProps } from "@/modules/catalogos/components/campo-metadato-form-dialog/CampoMetadatoFormDialogProps";
 import { useCampoMetadatoFormDialogModel } from "@/modules/catalogos/hooks/campo-metadato-form-dialog/useCampoMetadatoFormDialogModel";
 
@@ -40,8 +42,15 @@ export function CampoMetadatoFormDialog({
     lockAmbito,
     onClose,
   });
-  const { mutation, cmmPrefix, form, tipoControl, handleClaveBlur, onSubmit } =
-    m0;
+  const {
+    mutation,
+    cmmPrefix,
+    form,
+    tipoControl,
+    handleEtiquetaChange,
+    fillTechnical,
+    onSubmit,
+  } = m0;
   const isEdit = Boolean(campo);
 
   return (
@@ -58,8 +67,8 @@ export function CampoMetadatoFormDialog({
           </DialogTitle>
           <DialogDescription>
             {isEdit
-              ? "Los cambios se aplican en todos los sitios y carpetas que usan este campo. La clave, la propiedad Alfresco y el tipo de control no se pueden cambiar."
-              : `Crea un campo dinámico y regístralo automáticamente en el Custom Model de Alfresco (${cmmPrefix}:*).`}
+              ? "Los cambios se aplican en todos los sitios y carpetas que usan este campo. El tipo de dato no se puede cambiar."
+              : "Escribe el nombre y elige qué tipo de dato guarda. Lo demás se completa solo."}
           </DialogDescription>
         </DialogHeader>
 
@@ -74,23 +83,7 @@ export function CampoMetadatoFormDialog({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <FormField
-              label="Clave técnica"
-              htmlFor="dlg-campo-clave"
-              required
-              error={form.formState.errors.clave?.message}
-            >
-              <Input
-                id="dlg-campo-clave"
-                className="h-8.5 font-mono text-xs"
-                readOnly={isEdit}
-                placeholder="Ej. prioridadDocumento"
-                disabled={mutation.isPending}
-                {...form.register("clave", { onBlur: handleClaveBlur })}
-              />
-            </FormField>
-
-            <FormField
-              label="Etiqueta visible"
+              label="Nombre del campo"
               htmlFor="dlg-campo-etiqueta"
               required
               error={form.formState.errors.etiqueta?.message}
@@ -100,49 +93,13 @@ export function CampoMetadatoFormDialog({
                 className="h-8.5 text-xs"
                 placeholder="Ej. Prioridad"
                 disabled={mutation.isPending}
-                {...form.register("etiqueta")}
+                {...form.register("etiqueta", {
+                  onChange: (e) => handleEtiquetaChange(e.target.value),
+                })}
               />
             </FormField>
 
-            <FormField
-              label="Propiedad en Alfresco"
-              htmlFor="dlg-campo-alfresco"
-              required
-              error={form.formState.errors.alfrescoPropiedad?.message}
-            >
-              <Input
-                id="dlg-campo-alfresco"
-                className="h-8.5 font-mono text-xs"
-                readOnly={isEdit}
-                placeholder={`${cmmPrefix}:prioridadDocumento`}
-                disabled={mutation.isPending}
-                {...form.register("alfrescoPropiedad")}
-              />
-            </FormField>
-
-            <FormField label="Ámbito">
-              <Controller
-                control={form.control}
-                name="ambito"
-                render={({ field }) => (
-                  <Select
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    disabled={mutation.isPending || lockAmbito || isEdit}
-                  >
-                    <SelectTrigger className="h-8.5 text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="DOCUMENTO">Documento</SelectItem>
-                      <SelectItem value="CARPETA">Carpeta</SelectItem>
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </FormField>
-
-            <FormField label="Tipo de control en formulario" required>
+            <FormField label="Tipo de dato" required>
               <Controller
                 control={form.control}
                 name="tipoControl"
@@ -167,8 +124,59 @@ export function CampoMetadatoFormDialog({
               />
             </FormField>
 
+            {!isEdit && !lockAmbito && (
+              <FormField label="Se usa en">
+                <Controller
+                  control={form.control}
+                  name="ambito"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      disabled={mutation.isPending}
+                    >
+                      <SelectTrigger className="h-8.5 w-full text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="DOCUMENTO">Documentos</SelectItem>
+                        <SelectItem value="CARPETA">Carpetas</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </FormField>
+            )}
+
+            {!isEdit && (
+              <FormField label="Grupo">
+                <Controller
+                  control={form.control}
+                  name="grupo"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      disabled={mutation.isPending}
+                    >
+                      <SelectTrigger className="h-8.5 w-full text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CAMPO_GRUPOS.map((grupo) => (
+                          <SelectItem key={grupo.value} value={grupo.value}>
+                            {grupo.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </FormField>
+            )}
+
             <FormField
-              label="Placeholder (opcional)"
+              label="Texto de ayuda (opcional)"
               htmlFor="dlg-campo-placeholder"
               error={form.formState.errors.placeholder?.message}
             >
@@ -181,6 +189,14 @@ export function CampoMetadatoFormDialog({
               />
             </FormField>
           </div>
+
+          <CampoDatosTecnicos
+            form={form}
+            cmmPrefix={cmmPrefix}
+            isEdit={isEdit}
+            disabled={mutation.isPending}
+            onClaveChange={fillTechnical}
+          />
 
           {tipoControl === "SELECT_CATALOGO" && (
             <FormField
@@ -216,7 +232,7 @@ export function CampoMetadatoFormDialog({
           {tipoControl.startsWith("SELECCION") && (
             <p className="text-[11px] text-muted-foreground">
               Las opciones se administran con el botón Valores de la tabla de
-              campos del sitio.
+              campos, después de crear el campo.
             </p>
           )}
 
@@ -239,7 +255,7 @@ export function CampoMetadatoFormDialog({
               {mutation.isPending && (
                 <Loader2 className="size-3.5 animate-spin" />
               )}
-              {isEdit ? "Guardar cambios" : "Crear y sincronizar"}
+              {isEdit ? "Guardar cambios" : "Crear campo"}
             </Button>
           </DialogFooter>
         </form>

@@ -70,7 +70,7 @@ export function CampoOpcionCondiciones({
       )}
       <AuthorityAutocomplete
         kind="option"
-        className="h-8 text-xs"
+        className="h-9 text-sm"
         options={padres.filter((p) => !value.includes(p.value))}
         value=""
         onChange={(id) => id && onChange([...value, id])}

@@ -34,6 +34,7 @@ import {
   PapeleraService,
   SistemaService,
   SitioConfigService,
+  SitioInicialService,
   SitiosService,
 } from './services';
 
@@ -67,6 +68,7 @@ import {
   ],
   providers: [
     SitiosService,
+    SitioInicialService,
     SitioConfigService,
     NodosService,
     NodosAccionesService,

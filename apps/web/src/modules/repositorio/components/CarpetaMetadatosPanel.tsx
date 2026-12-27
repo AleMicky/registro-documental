@@ -1,5 +1,7 @@
+import { FileText, Folder } from "lucide-react";
 import { ErrorAlert } from "@/components/common";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
 import { useCarpetaMetadatosDetalleQuery } from "../hooks/useCarpetaMetadatos";
 import { CarpetaAlfrescoMetadatosCard } from "./CarpetaAlfrescoMetadatosCard";
@@ -36,19 +38,51 @@ export function CarpetaMetadatosPanel({
   const { alfresco, config, effectiveConfig } = detalleQuery.data;
 
   return (
-    <div className="space-y-3">
-      <CarpetaAlfrescoMetadatosCard
-        key={`alfresco-${alfresco.nodeId}-${alfresco.modifiedAt ?? ""}`}
-        alfresco={alfresco}
-      />
-      <CarpetaDocumentosConfigCard
-        key={`config-${nodeId}-${config?.updatedAt ?? effectiveConfig?.updatedAt ?? "none"}`}
-        siteId={siteId}
-        nodeId={nodeId}
-        folderName={folderName}
-        config={config}
-        effectiveConfig={effectiveConfig}
-      />
-    </div>
+    // forceMount: cambiar de vista no descarta lo escrito en la otra.
+    <Tabs defaultValue="documentos" className="min-w-0 gap-3">
+      <TabsList>
+        <TabsTrigger value="documentos">
+          <FileText />
+          Campos de los documentos
+        </TabsTrigger>
+        <TabsTrigger value="carpeta">
+          <Folder />
+          Datos de la carpeta
+        </TabsTrigger>
+      </TabsList>
+
+      <TabsContent
+        value="documentos"
+        forceMount
+        className="space-y-2 data-[state=inactive]:hidden"
+      >
+        <p className="text-xs text-muted-foreground">
+          Qué se pide al subir un documento a “{folderName}”. Las subcarpetas lo
+          heredan, salvo que definan su propia regla.
+        </p>
+        <CarpetaDocumentosConfigCard
+          key={`config-${nodeId}-${config?.updatedAt ?? effectiveConfig?.updatedAt ?? "none"}`}
+          siteId={siteId}
+          nodeId={nodeId}
+          folderName={folderName}
+          config={config}
+          effectiveConfig={effectiveConfig}
+        />
+      </TabsContent>
+
+      <TabsContent
+        value="carpeta"
+        forceMount
+        className="space-y-2 data-[state=inactive]:hidden"
+      >
+        <p className="text-xs text-muted-foreground">
+          Información que describe a la carpeta en sí, no a sus documentos.
+        </p>
+        <CarpetaAlfrescoMetadatosCard
+          key={`alfresco-${alfresco.nodeId}-${alfresco.modifiedAt ?? ""}`}
+          alfresco={alfresco}
+        />
+      </TabsContent>
+    </Tabs>
   );
 }

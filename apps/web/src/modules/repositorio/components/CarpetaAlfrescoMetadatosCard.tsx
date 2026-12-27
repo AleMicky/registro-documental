@@ -4,7 +4,6 @@ import { Loader2, Plus, Save, Tags } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { ErrorAlert, FormField } from "@/components/common";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -133,8 +132,8 @@ function CarpetaAlfrescoMetadatosForm({
         onSuccess: () => {
           form.reset(values);
           toast.success(
-            "Metadatos de Alfresco actualizados",
-            `Se sincronizaron las propiedades de "${alfresco.name}".`,
+            "Datos de la carpeta actualizados",
+            `Se guardaron los datos de "${alfresco.name}".`,
           );
         },
         onError: (err) => setSubmitError(getApiErrorMessage(err)),
@@ -150,40 +149,23 @@ function CarpetaAlfrescoMetadatosForm({
     >
       {submitError && <ErrorAlert message={submitError} />}
 
-      {alfresco.aspectNames.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-medium text-muted-foreground">
-            Aspectos activos:
-          </span>
-          {alfresco.aspectNames.map((aspect) => (
-            <Badge
-              key={aspect}
-              variant="secondary"
-              className="h-5 font-mono text-[11px] font-normal"
-            >
-              {aspect}
-            </Badge>
-          ))}
-        </div>
-      )}
-
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField
-          label="Título (cm:title)"
+          label="Título"
           htmlFor="meta-alfresco-title"
           error={form.formState.errors.title?.message}
         >
           <Input
             id="meta-alfresco-title"
             className="h-8.5 text-xs"
-            placeholder="Título descriptivo en Alfresco"
+            placeholder="Nombre descriptivo de la carpeta"
             disabled={updateMutation.isPending}
             {...form.register("title")}
           />
         </FormField>
 
         <FormField
-          label="Descripción (cm:description)"
+          label="Descripción"
           htmlFor="meta-alfresco-desc"
           error={form.formState.errors.description?.message}
         >
@@ -199,7 +181,6 @@ function CarpetaAlfrescoMetadatosForm({
 
       <CarpetaAlfrescoAspectFields
         form={form}
-        aspectoExpediente={alfresco.aspectoExpediente}
         camposCarpeta={camposCarpeta}
         disabled={updateMutation.isPending}
       />
@@ -216,7 +197,7 @@ function CarpetaAlfrescoMetadatosForm({
           ) : (
             <Save className="size-3.5" />
           )}
-          Guardar propiedades en Alfresco
+          Guardar datos de la carpeta
         </Button>
       </div>
     </form>
@@ -240,13 +221,10 @@ export function CarpetaAlfrescoMetadatosCard({
           <div className="flex items-center gap-2">
             <Tags className="size-4 text-primary" />
             <CardTitle className="text-sm font-semibold">
-              Propiedades del nodo en Alfresco
+              Datos de la carpeta
             </CardTitle>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="h-5 font-mono text-[11px]">
-              {alfresco.nodeType}
-            </Badge>
             <Button
               type="button"
               variant="outline"
@@ -260,8 +238,7 @@ export function CarpetaAlfrescoMetadatosCard({
           </div>
         </div>
         <CardDescription className="text-xs">
-          Edita propiedades nativas (cm:title, cm:description) y campos
-          parametrizados de carpeta sincronizados con Alfresco.
+          Título, descripción y demás datos que identifican a esta carpeta.
         </CardDescription>
       </CardHeader>
 

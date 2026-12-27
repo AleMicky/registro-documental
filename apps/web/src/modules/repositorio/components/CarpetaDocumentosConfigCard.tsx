@@ -43,7 +43,7 @@ export function CarpetaDocumentosConfigCard({
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="size-4 text-primary" />
             <CardTitle className="text-sm font-semibold">
-              Campos de documento y metadatos por carpeta
+              Campos que se piden
             </CardTitle>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -76,8 +76,8 @@ export function CarpetaDocumentosConfigCard({
           </div>
         </div>
         <CardDescription className="text-xs">
-          Parametriza qué campos de documento (propiedades en Alfresco) son
-          visibles, obligatorios y sus valores por defecto en esta carpeta.
+          Elija qué datos se piden al subir un documento, cuáles son
+          obligatorios y con qué valor vienen llenos.
         </CardDescription>
       </div>
 

@@ -4,8 +4,6 @@ import { ConfirmDialog, ErrorAlert, FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { getApiErrorMessage } from "@/lib/api";
-import { toast } from "@/lib/toast";
 import { AuthorityAutocomplete } from "@/modules/repositorio/components/AuthorityAutocomplete";
 import { CarpetaCamposMatrixTable } from "@/modules/repositorio/components/CarpetaCamposMatrixTable";
 import { type CarpetaDocumentosConfigFormProps } from "@/modules/repositorio/components/carpeta-documentos-config-card/CarpetaDocumentosConfigCard.shared";
@@ -35,11 +33,8 @@ export function CarpetaDocumentosConfigForm({
     submitError,
     confirmResetOpen,
     setConfirmResetOpen,
-    deleteCampoTarget,
-    setDeleteCampoTarget,
     upsertMutation,
     deleteMutation,
-    removeCampoMutation,
     esquemasQuery,
     isInheritedOnly,
     form,
@@ -96,8 +91,8 @@ export function CarpetaDocumentosConfigForm({
       </div>
 
       <FormField
-        label="Esquema de codificación automática para esta carpeta"
-        hint="Se heredará a subcarpetas si la herencia está activa. Si no eliges uno, aplica el esquema predeterminado global."
+        label="Formato del código de los documentos"
+        hint="Se heredará a subcarpetas si la herencia está activa. Si no eliges uno, se usa el formato del sitio."
       >
         <Controller
           control={form.control}
@@ -105,11 +100,10 @@ export function CarpetaDocumentosConfigForm({
           render={({ field }) => (
             <AuthorityAutocomplete
               kind="option"
-              className="h-8.5 text-xs"
               options={[
                 {
                   value: "__default__",
-                  label: "Usar esquema predeterminado global",
+                  label: "Usar el formato del sitio",
                 },
                 ...(esquemasQuery.data ?? []).map((esq) => ({
                   value: esq.id,
@@ -135,7 +129,6 @@ export function CarpetaDocumentosConfigForm({
         onToggleVisible={handleToggleVisible}
         onToggleRequired={handleToggleRequired}
         onChangeDefault={handleChangeDefault}
-        onDeleteCampo={setDeleteCampoTarget}
         onEditCampo={onEditCampo}
         onValoresCampo={onValoresCampo}
         siteId={siteId}
@@ -182,32 +175,6 @@ export function CarpetaDocumentosConfigForm({
         isLoading={deleteMutation.isPending}
         onConfirm={handleConfirmDelete}
         onCancel={() => setConfirmResetOpen(false)}
-      />
-
-      <ConfirmDialog
-        open={Boolean(deleteCampoTarget)}
-        title="¿Eliminar campo dinámico?"
-        description={`Se quitará el campo "${deleteCampoTarget?.etiqueta ?? ""}" (${deleteCampoTarget?.alfrescoPropiedad ?? ""}) del catálogo y de los formularios.`}
-        confirmLabel="Eliminar campo"
-        variant="destructive"
-        isLoading={removeCampoMutation.isPending}
-        onCancel={() => setDeleteCampoTarget(null)}
-        onConfirm={() => {
-          if (!deleteCampoTarget) return;
-          removeCampoMutation.mutate(deleteCampoTarget.id, {
-            onSuccess: () => {
-              toast.success(
-                "Campo eliminado",
-                `Se quitó "${deleteCampoTarget.etiqueta}".`,
-              );
-              setDeleteCampoTarget(null);
-            },
-            onError: (err) => {
-              toast.error("No se pudo eliminar", getApiErrorMessage(err));
-              setDeleteCampoTarget(null);
-            },
-          });
-        }}
       />
     </form>
   );

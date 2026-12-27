@@ -7,6 +7,7 @@ import {
   type CreateCampoDocumentoFormValues,
   createCampoDocumentoSchema,
 } from "@/modules/catalogos/schemas/campos-documento.schema";
+import { claveDesdeEtiqueta } from "@/modules/catalogos/components/campo-metadato-form-dialog/campoDatosBase";
 import { type CampoMetadatoFormDialogProps } from "@/modules/catalogos/components/campo-metadato-form-dialog/CampoMetadatoFormDialogProps";
 
 export function useCampoMetadatoFormDialogModel({
@@ -34,17 +35,31 @@ export function useCampoMetadatoFormDialogModel({
       catalogoFuente: campo?.catalogoFuente ?? "",
       placeholder: campo?.placeholder ?? "",
       descripcion: campo?.descripcion ?? "",
+      grupo:
+        campo?.grupo ??
+        (defaultAmbito === "CARPETA" ? "EXPEDIENTE" : "METADATOS"),
     },
   });
   const tipoControl = useWatch({ control: form.control, name: "tipoControl" });
-  const handleClaveBlur = () => {
-    const clave = form.getValues("clave").trim();
-    const prop = form.getValues("alfrescoPropiedad").trim();
-    if (clave && !prop) {
-      form.setValue("alfrescoPropiedad", `${cmmPrefix}:${clave}`, {
-        shouldValidate: true,
-      });
+  // Leerlo al renderizar suscribe el formulario a los campos editados a mano.
+  const { dirtyFields } = form.formState;
+  // Mientras no se editen a mano, clave y propiedad siguen a la etiqueta.
+  const fillTechnical = (clave: string) => {
+    const opts = { shouldValidate: form.formState.isSubmitted };
+    if (!dirtyFields.clave) {
+      form.setValue("clave", clave, opts);
     }
+    if (!dirtyFields.alfrescoPropiedad) {
+      const current = form.getValues("clave");
+      form.setValue(
+        "alfrescoPropiedad",
+        current ? `${cmmPrefix}:${current}` : "",
+        opts,
+      );
+    }
+  };
+  const handleEtiquetaChange = (etiqueta: string) => {
+    if (!campo) fillTechnical(claveDesdeEtiqueta(etiqueta));
   };
   const onSubmit = (values: CreateCampoDocumentoFormValues) => {
     if (campo) {
@@ -81,31 +96,12 @@ export function useCampoMetadatoFormDialogModel({
             : null,
         placeholder: values.placeholder || null,
         descripcion: values.descripcion || null,
+        grupo: values.grupo,
       },
       {
         onSuccess: (created) => {
-          if (created.alfrescoSync?.synced) {
-            toast.success(
-              "Campo creado y sincronizado con Alfresco",
-              created.alfrescoSync.message,
-            );
-          } else {
-            toast.success(
-              "Campo de metadatos creado",
-              created.alfrescoSync?.message ??
-                `${values.etiqueta} (${values.alfrescoPropiedad})`,
-            );
-          }
-          form.reset({
-            clave: "",
-            etiqueta: "",
-            alfrescoPropiedad: "",
-            ambito: defaultAmbito,
-            tipoControl: "TEXTO",
-            catalogoFuente: "",
-            placeholder: "",
-            descripcion: "",
-          });
+          toast.success("Campo creado", created.etiqueta);
+          form.reset();
           onClose();
         },
       },
@@ -117,7 +113,8 @@ export function useCampoMetadatoFormDialogModel({
     cmmPrefix,
     form,
     tipoControl,
-    handleClaveBlur,
+    handleEtiquetaChange,
+    fillTechnical,
     onSubmit,
   };
 }

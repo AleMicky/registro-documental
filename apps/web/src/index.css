@@ -135,3 +135,17 @@
   --tw-ring-shadow: 0 0 #0000 !important;
   --tw-ring-offset-shadow: 0 0 #0000 !important;
 }
+
+/*
+ * Misma altura y letra en todos los controles de formulario. Las celdas de
+ * tabla quedan fuera para no deformar las grillas compactas.
+ */
+[data-slot="input"]:not(td *),
+[data-slot="select-trigger"]:not(td *) {
+  height: 2.25rem !important;
+  font-size: 0.875rem !important;
+}
+
+[data-slot="dialog-footer"] [data-slot="button"] {
+  height: 2.25rem;
+}

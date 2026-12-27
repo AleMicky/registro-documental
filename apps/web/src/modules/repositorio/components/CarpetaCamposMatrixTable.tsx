@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { SearchInput } from "@/components/common";
 import {
   Table,
@@ -15,7 +15,9 @@ import {
   useNivelesConfidencialidadQuery,
   useTiposDocumentalesQuery,
 } from "@/modules/catalogos";
+import { CAMPO_GRUPOS } from "@/modules/catalogos/components/campo-metadato-form-dialog/campoDatosBase";
 import { normalizeText } from "@/modules/repositorio/components/authority-autocomplete/AuthorityAutocomplete.shared";
+import { CarpetaCamposAgregar } from "@/modules/repositorio/components/CarpetaCamposAgregar";
 import {
   CarpetaCamposMatrixRow,
   type CampoRowActions,
@@ -67,32 +69,55 @@ export function CarpetaCamposMatrixTable({
   const visibleSet = new Set(camposVisibles);
   const requiredSet = new Set(camposObligatorios);
   const term = normalizeText(search.trim());
-  const filtered = campos.filter((c) =>
+  // Descripción y código están siempre en la ficha: aquí no hay nada que elegir.
+  const elegibles = campos.filter(
+    (c) => c.clave !== "descripcion" && c.clave !== "codigo",
+  );
+  const selected = elegibles.filter((c) => visibleSet.has(c.clave));
+  const filtered = selected.filter((c) =>
     normalizeText(`${c.etiqueta} ${c.alfrescoPropiedad}`).includes(term),
   );
+
+  // Los grupos conocidos van en orden fijo; cualquier otro, al final.
+  const known: string[] = CAMPO_GRUPOS.map((g) => g.value);
+  const extra = [...new Set(filtered.map((c) => c.grupo))].filter(
+    (g) => !known.includes(g),
+  );
+  const groups = [...known, ...extra]
+    .map((value) => ({
+      value,
+      meta: CAMPO_GRUPOS.find((g) => g.value === value),
+      items: filtered.filter((c) => c.grupo === value),
+    }))
+    .filter((group) => group.items.length > 0);
 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder="Buscar campo..."
-        />
         <p className="text-xs text-muted-foreground tabular-nums">
-          {campos.filter((c) => visibleSet.has(c.clave)).length} de{" "}
-          {campos.length} visibles ·{" "}
-          {campos.filter((c) => requiredSet.has(c.clave)).length} obligatorios
+          {selected.length} campo(s) ·{" "}
+          {selected.filter((c) => requiredSet.has(c.clave)).length} obligatorios
         </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {selected.length > 6 && (
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Buscar campo..."
+            />
+          )}
+          <CarpetaCamposAgregar
+            campos={elegibles.filter((c) => !visibleSet.has(c.clave))}
+            disabled={disabled}
+            onAdd={(clave) => actions.onToggleVisible(clave, true)}
+          />
+        </div>
       </div>
       <div className="overflow-x-auto rounded-lg border border-border/70">
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
               <TableHead className="h-8 text-xs">Campo</TableHead>
-              <TableHead className="h-8 w-20 text-center text-xs">
-                Visible
-              </TableHead>
               <TableHead className="h-8 w-24 text-center text-xs">
                 Obligatorio
               </TableHead>
@@ -108,26 +133,41 @@ export function CarpetaCamposMatrixTable({
             {filtered.length === 0 && (
               <TableRow>
                 <TableCell
-                  colSpan={5}
+                  colSpan={4}
                   className="py-6 text-center text-xs text-muted-foreground"
                 >
-                  No hay campos que coincidan.
+                  {selected.length === 0
+                    ? "Aún no se pide ningún campo. Agregue uno existente o cree uno nuevo."
+                    : "No hay campos que coincidan."}
                 </TableCell>
               </TableRow>
             )}
-            {filtered.map((campo) => (
-              <CarpetaCamposMatrixRow
-                key={campo.id}
-                siteId={siteId}
-                valores={valoresPorDefecto}
-                campo={campo}
-                visible={visibleSet.has(campo.clave)}
-                required={requiredSet.has(campo.clave)}
-                value={valoresPorDefecto[campo.clave] ?? ""}
-                disabled={disabled}
-                catalogOptionsBySource={catalogOptionsBySource}
-                {...actions}
-              />
+            {groups.map((group) => (
+              <Fragment key={group.value}>
+                <TableRow className="bg-muted/30 hover:bg-muted/30">
+                  <TableCell colSpan={4} className="py-1.5 whitespace-normal">
+                    <span className="text-xs font-semibold text-foreground">
+                      {group.meta?.label ?? group.value}
+                    </span>
+                    <span className="ml-2 text-[11px] text-muted-foreground">
+                      {group.meta?.help}
+                    </span>
+                  </TableCell>
+                </TableRow>
+                {group.items.map((campo) => (
+                  <CarpetaCamposMatrixRow
+                    key={campo.id}
+                    siteId={siteId}
+                    valores={valoresPorDefecto}
+                    campo={campo}
+                    required={requiredSet.has(campo.clave)}
+                    value={valoresPorDefecto[campo.clave] ?? ""}
+                    disabled={disabled}
+                    catalogOptionsBySource={catalogOptionsBySource}
+                    {...actions}
+                  />
+                ))}
+              </Fragment>
             ))}
           </TableBody>
         </Table>
