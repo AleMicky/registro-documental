@@ -22,7 +22,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.915 0.008 260);
   --input: oklch(0.915 0.008 260);
-  --ring: oklch(0.45 0.09 260);
+  --ring: var(--input);
   --chart-1: oklch(0.32 0.11 260);
   --chart-2: oklch(0.76 0.15 86);
   --chart-3: oklch(0.52 0.12 245);
@@ -57,7 +57,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 11%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.68 0.11 252);
+  --ring: var(--input);
   --chart-1: oklch(0.68 0.13 252);
   --chart-2: oklch(0.82 0.15 86);
   --chart-3: oklch(0.62 0.13 230);
@@ -123,4 +123,15 @@
     min-width: 320px;
     min-height: 100vh;
   }
+}
+
+/*
+ * Sin indicador de foco (borde o anillo) en toda la aplicación.
+ * Va fuera de @layer para ganar a las utilidades focus:* de los componentes.
+ */
+*:focus,
+*:focus-visible {
+  outline: none !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
 }
