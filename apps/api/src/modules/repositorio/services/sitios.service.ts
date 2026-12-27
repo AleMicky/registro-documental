@@ -17,6 +17,7 @@ import type {
 } from '../dto/sitios.dto';
 import type { RepositorioSitioDetalle } from '../types/repositorio.types';
 import { SitioInicialService } from './sitio-inicial.service';
+import { SitioLimpiezaService } from './sitio-limpieza.service';
 
 @Injectable()
 export class SitiosService {
@@ -24,6 +25,7 @@ export class SitiosService {
     private readonly alfrescoService: AlfrescoService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
     @Optional() private readonly sitioInicialService?: SitioInicialService,
+    @Optional() private readonly sitioLimpiezaService?: SitioLimpiezaService,
   ) {}
 
   async listSitios(query: ListSitiosQueryDto = {}): Promise<AlfrescoSiteList> {
@@ -131,6 +133,8 @@ export class SitiosService {
       recursoNombre: siteId,
       detalle: { permanent },
     });
+    // En la papelera el sitio se puede restaurar: sus datos se conservan.
+    if (permanent) await this.sitioLimpiezaService?.limpiar(siteId, actor);
   }
 
   async addSiteGroupMember(

@@ -1,5 +1,6 @@
 export { ActionIconButton } from "./ActionIconButton";
 export { ConfirmDialog } from "./ConfirmDialog";
+export { ConfirmNombreDialog } from "./ConfirmNombreDialog";
 export {
   createDataTableColumnHelper,
   DataTable,

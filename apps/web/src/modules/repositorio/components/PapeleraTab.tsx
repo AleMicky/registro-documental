@@ -1,6 +1,7 @@
 import { HardDrive, Loader2, RefreshCw, RotateCcw, Trash2 } from "lucide-react";
 import {
   ConfirmDialog,
+  ConfirmNombreDialog,
   DataTable,
   DataTableCard,
   EmptyState,
@@ -40,6 +41,26 @@ export function PapeleraTab() {
     handleBulkPurgeConfirm,
   } = m0;
   const { columns } = m1;
+  const purgingSite = purgingNode?.nodeType === "st:site";
+  const siteName = String(
+    purgingNode?.properties?.["cm:title"] ?? purgingNode?.name ?? "",
+  );
+  const handlePurgeConfirm = () => {
+    if (!purgingNode) return;
+    purgeMutation.mutate(purgingNode.id, {
+      onSuccess: () => {
+        toast.success(
+          "Elemento purgado permanentemente",
+          `"${purgingNode.name}" fue eliminado definitivamente de Alfresco.`,
+        );
+        setPurgingNode(null);
+      },
+      onError: (err) => {
+        setActionError(getApiErrorMessage(err));
+        setPurgingNode(null);
+      },
+    });
+  };
 
   return (
     <div className="space-y-3">
@@ -146,12 +167,18 @@ export function PapeleraTab() {
                 variant="destructive"
                 className="h-7 gap-1.5 text-xs"
                 disabled={isBusy}
-                onClick={() =>
+                onClick={() => {
+                  if (selectedRows.some((n) => n.nodeType === "st:site")) {
+                    setActionError(
+                      "Los sitios se borran de uno en uno, desde la acción de su fila.",
+                    );
+                    return;
+                  }
                   setBulkPurgeTargets({
                     nodes: selectedRows,
                     clearSelection,
-                  })
-                }
+                  });
+                }}
               >
                 <Trash2 className="size-3" />
                 Purgar ({selectedRows.length})
@@ -191,7 +218,7 @@ export function PapeleraTab() {
 
       {/* Confirmación de purga individual */}
       <ConfirmDialog
-        open={Boolean(purgingNode)}
+        open={Boolean(purgingNode) && !purgingSite}
         title="Purgar permanentemente"
         description={
           purgingNode
@@ -201,22 +228,18 @@ export function PapeleraTab() {
         confirmLabel="Eliminar definitivamente"
         isLoading={purgeMutation.isPending}
         onCancel={() => setPurgingNode(null)}
-        onConfirm={() => {
-          if (!purgingNode) return;
-          purgeMutation.mutate(purgingNode.id, {
-            onSuccess: () => {
-              toast.success(
-                "Elemento purgado permanentemente",
-                `"${purgingNode.name}" fue eliminado definitivamente de Alfresco.`,
-              );
-              setPurgingNode(null);
-            },
-            onError: (err) => {
-              setActionError(getApiErrorMessage(err));
-              setPurgingNode(null);
-            },
-          });
-        }}
+        onConfirm={handlePurgeConfirm}
+      />
+
+      <ConfirmNombreDialog
+        open={purgingSite}
+        title="Borrar sitio definitivamente"
+        description="Se borrará el sitio de Alfresco junto con sus documentos, proyectos, carpetas, campos, catálogos, codificación y configuración. NO podrá recuperarse."
+        nombre={siteName}
+        confirmLabel="Borrar todo"
+        isLoading={purgeMutation.isPending}
+        onCancel={() => setPurgingNode(null)}
+        onConfirm={handlePurgeConfirm}
       />
 
       {/* Confirmación de purga masiva */}

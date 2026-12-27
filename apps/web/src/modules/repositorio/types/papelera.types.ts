@@ -4,6 +4,7 @@ export interface DeletedNodeItem {
   id: string;
   name: string;
   nodeType: string;
+  properties?: Record<string, unknown>;
   isFolder: boolean;
   isFile: boolean;
   archivedAt?: string;

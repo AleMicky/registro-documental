@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import {
   AlfrescoNodesExtendedService,
   AlfrescoService,
@@ -8,6 +8,7 @@ import {
 } from '../../../integrations/alfresco';
 import { AuditoriaService } from '../../auditoria';
 import type { ListPapeleraQueryDto } from '../dto/papelera.dto';
+import { SitioLimpiezaService } from './sitio-limpieza.service';
 
 export interface BatchPapeleraResult {
   processed: number;
@@ -20,6 +21,7 @@ export class PapeleraService {
     private readonly alfrescoService: AlfrescoService,
     @Optional() private readonly nodesExtended?: AlfrescoNodesExtendedService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
+    @Optional() private readonly sitioLimpiezaService?: SitioLimpiezaService,
   ) {}
 
   async listPapelera(
@@ -62,7 +64,9 @@ export class PapeleraService {
   }
 
   async purgeDeletedNode(nodeId: string, actor: string): Promise<void> {
+    const siteId = await this.sitioEnPapelera(nodeId);
     await this.alfrescoService.purgeDeletedNode(nodeId);
+    if (siteId) await this.sitioLimpiezaService?.limpiar(siteId, actor);
     await this.auditoriaService?.registrar({
       usuario: actor,
       accion: 'PAPELERA_PURGADA',
@@ -70,6 +74,18 @@ export class PapeleraService {
       recursoId: nodeId,
       recursoNombre: nodeId,
     });
+  }
+
+  /** Id del sitio si el nodo de la papelera es un sitio. */
+  private async sitioEnPapelera(nodeId: string): Promise<string | null> {
+    if (!this.nodesExtended) return null;
+    try {
+      const node = await this.nodesExtended.getDeletedNode(nodeId);
+      return node.nodeType === 'st:site' ? node.name : null;
+    } catch (error) {
+      if (error instanceof NotFoundException) return null;
+      throw error;
+    }
   }
 
   async restoreBatch(

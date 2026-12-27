@@ -38,9 +38,8 @@ export function usePurgeDeletedNodeMutation() {
   return useMutation({
     mutationFn: (nodeId: string) => purgeDeletedNode(nodeId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["repositorio", "papelera"],
-      });
+      // Purgar un sitio borra también catálogos, documentos y proyectos.
+      void queryClient.invalidateQueries();
     },
   });
 }

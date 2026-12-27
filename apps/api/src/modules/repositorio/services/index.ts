@@ -11,3 +11,4 @@ export { SistemaService } from './sistema.service';
 export { SitioConfigService } from './sitio-config.service';
 export { SitiosService } from './sitios.service';
 export { SitioInicialService } from './sitio-inicial.service';
+export * from './sitio-limpieza.service';

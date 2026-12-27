@@ -35,6 +35,7 @@ import {
   SistemaService,
   SitioConfigService,
   SitioInicialService,
+  SitioLimpiezaService,
   SitiosService,
 } from './services';
 
@@ -69,6 +70,7 @@ import {
   providers: [
     SitiosService,
     SitioInicialService,
+    SitioLimpiezaService,
     SitioConfigService,
     NodosService,
     NodosAccionesService,
