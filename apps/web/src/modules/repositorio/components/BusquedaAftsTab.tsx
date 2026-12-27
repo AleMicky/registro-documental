@@ -39,6 +39,7 @@ import {
   type BusquedaAftsFormValues,
   busquedaAftsSchema,
 } from "../schemas/busqueda.schema";
+import { BusquedaAftsAyudaDialog } from "./BusquedaAftsAyudaDialog";
 
 export function BusquedaAftsTab() {
   const [submittedParams, setSubmittedParams] = useState<{
@@ -94,15 +95,22 @@ export function BusquedaAftsTab() {
   return (
     <div className="space-y-3">
       <Card className="gap-0 border-border/80 py-0">
-        <CardHeader className="border-b border-border/70 px-4 py-3">
-          <CardTitle className="flex items-center gap-1.5 text-sm font-semibold">
-            <Search className="size-4 text-primary" />
-            Consola de Búsqueda AFTS (OpenSearch / Alfresco)
-          </CardTitle>
-          <CardDescription className="text-xs">
-            Ejecuta consultas AFTS administrativas sobre nodos, propiedades, aspectos y sitios del repositorio.
-          </CardDescription>
-        </CardHeader>
+        <div className="flex flex-col gap-3 border-b border-border/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-1">
+            <CardTitle className="flex items-center gap-1.5 text-sm font-semibold">
+              <Search className="size-4 text-primary" />
+              Consola de Búsqueda AFTS (OpenSearch / Alfresco)
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Ejecuta consultas AFTS administrativas sobre nodos, propiedades, aspectos y sitios del repositorio.
+            </CardDescription>
+          </div>
+          <BusquedaAftsAyudaDialog
+            onUsarEjemplo={(consulta) =>
+              form.setValue("query", consulta, { shouldValidate: true })
+            }
+          />
+        </div>
         <CardContent className="p-4">
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
@@ -147,6 +155,7 @@ export function BusquedaAftsTab() {
               <Button
                 type="submit"
                 size="sm"
+                className="w-full sm:w-auto"
                 disabled={searchQuery.isFetching}
               >
                 {searchQuery.isFetching ? (
