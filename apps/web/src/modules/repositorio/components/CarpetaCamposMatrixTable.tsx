@@ -30,6 +30,7 @@ interface CarpetaCamposMatrixTableProps extends CampoRowActions {
   camposObligatorios: string[];
   valoresPorDefecto: Record<string, string>;
   disabled: boolean;
+  onCrearCampo: () => void;
 }
 
 export function CarpetaCamposMatrixTable({
@@ -39,6 +40,7 @@ export function CarpetaCamposMatrixTable({
   valoresPorDefecto,
   disabled,
   siteId,
+  onCrearCampo,
   ...actions
 }: CarpetaCamposMatrixTableProps) {
   const [search, setSearch] = useState("");
@@ -110,6 +112,8 @@ export function CarpetaCamposMatrixTable({
             campos={elegibles.filter((c) => !visibleSet.has(c.clave))}
             disabled={disabled}
             onAdd={(clave) => actions.onToggleVisible(clave, true)}
+            onCreate={onCrearCampo}
+            onEdit={actions.onEditCampo}
           />
         </div>
       </div>
@@ -137,7 +141,7 @@ export function CarpetaCamposMatrixTable({
                   className="py-6 text-center text-xs text-muted-foreground"
                 >
                   {selected.length === 0
-                    ? "Aún no se pide ningún campo. Agregue uno existente o cree uno nuevo."
+                    ? "Aún no se pide ningún campo. Use «Agregar campo»."
                     : "No hay campos que coincidan."}
                 </TableCell>
               </TableRow>

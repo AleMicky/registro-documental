@@ -4,6 +4,7 @@ export type CampoAmbito = "DOCUMENTO" | "CARPETA";
 
 export interface CatCampoDocumentoItem {
   id: string;
+  siteId?: string | null;
   clave: string;
   etiqueta: string;
   alfrescoPropiedad: string;
@@ -30,6 +31,7 @@ export interface CampoDocumentoWithSync extends CatCampoDocumentoItem {
 }
 
 export interface CreateCampoDocumentoPayload {
+  siteId?: string | null;
   clave: string;
   etiqueta: string;
   alfrescoPropiedad: string;
@@ -60,10 +62,12 @@ export interface UpdateCampoDocumentoPayload {
 export async function listCamposDocumento(
   soloActivos = true,
   ambito?: CampoAmbito,
+  siteId?: string,
 ): Promise<CatCampoDocumentoItem[]> {
   const params: Record<string, unknown> = {};
   if (soloActivos) params.soloActivos = true;
   if (ambito) params.ambito = ambito;
+  if (siteId) params.siteId = siteId;
 
   const { data } = await api.get<CatCampoDocumentoItem[]>(
     "/catalogos/campos-documento",

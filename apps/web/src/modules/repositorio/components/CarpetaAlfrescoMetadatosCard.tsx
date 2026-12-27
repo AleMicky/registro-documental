@@ -205,14 +205,21 @@ function CarpetaAlfrescoMetadatosForm({
 }
 
 interface CarpetaAlfrescoMetadatosCardProps {
+  siteId: string;
   alfresco: CarpetaAlfrescoMetadatos;
 }
 
 export function CarpetaAlfrescoMetadatosCard({
+  siteId,
   alfresco,
 }: CarpetaAlfrescoMetadatosCardProps) {
   const [newFieldOpen, setNewFieldOpen] = useState(false);
-  const camposCarpetaQuery = useCamposDocumentoQuery(true, true, "CARPETA");
+  const camposCarpetaQuery = useCamposDocumentoQuery(
+    true,
+    true,
+    "CARPETA",
+    siteId,
+  );
 
   return (
     <Card className="gap-0 border-border/80 py-0">
@@ -260,6 +267,7 @@ export function CarpetaAlfrescoMetadatosCard({
         open={newFieldOpen}
         defaultAmbito="CARPETA"
         lockAmbito
+        siteId={siteId}
         onClose={() => setNewFieldOpen(false)}
       />
     </Card>

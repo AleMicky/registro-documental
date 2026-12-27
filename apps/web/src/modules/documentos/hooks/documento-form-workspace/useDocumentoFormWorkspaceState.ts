@@ -61,7 +61,12 @@ export function useDocumentoFormWorkspaceState({
   }, [folderMetaQuery.data?.alfrescoPath, documento?.alfrescoPath]);
   const tiposQuery = useTiposDocumentalesQuery(true, true, resolvedSiteId);
   const catalogTipos = useMemo(() => tiposQuery.data ?? [], [tiposQuery.data]);
-  const camposDocQuery = useCamposDocumentoQuery(true, true, "DOCUMENTO");
+  const camposDocQuery = useCamposDocumentoQuery(
+    true,
+    true,
+    "DOCUMENTO",
+    targetFolder?.siteId ?? resolvedSiteId,
+  );
   const appliedFolderConfigIdRef = useRef<string | null>(null);
   const initialTitle = isEdit
     ? (documento?.titulo ?? "")

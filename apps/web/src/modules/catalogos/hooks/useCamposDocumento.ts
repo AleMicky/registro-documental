@@ -12,18 +12,24 @@ import {
 
 export const camposDocumentoKeys = {
   all: ["catalogos", "campos-documento"] as const,
-  list: (soloActivos = true, ambito?: CampoAmbito) =>
-    ["catalogos", "campos-documento", soloActivos, ambito ?? "ALL"] as const,
+  list: (soloActivos = true, ambito?: CampoAmbito, siteId?: string) =>
+    [
+      ...camposDocumentoKeys.all,
+      soloActivos,
+      ambito ?? "ALL",
+      siteId ?? "ALL",
+    ] as const,
 };
 
 export function useCamposDocumentoQuery(
   soloActivos = true,
   enabled = true,
   ambito?: CampoAmbito,
+  siteId?: string,
 ) {
   return useQuery({
-    queryKey: camposDocumentoKeys.list(soloActivos, ambito),
-    queryFn: () => listCamposDocumento(soloActivos, ambito),
+    queryKey: camposDocumentoKeys.list(soloActivos, ambito, siteId),
+    queryFn: () => listCamposDocumento(soloActivos, ambito, siteId),
     enabled,
     staleTime: 60_000,
   });

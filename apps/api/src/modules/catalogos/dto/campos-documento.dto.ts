@@ -34,9 +34,21 @@ export class ListCamposDocumentoQueryDto {
   @IsOptional()
   @IsIn(['DOCUMENTO', 'CARPETA'])
   ambito?: 'DOCUMENTO' | 'CARPETA';
+
+  @ApiPropertyOptional({ description: 'Sitio Alfresco dueño del campo' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  siteId?: string;
 }
 
 export class CreateCampoDocumentoDto {
+  @ApiPropertyOptional({ description: 'Sitio Alfresco dueño del campo' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  siteId?: string;
+
   @ApiProperty({ example: 'prioridadDocumento' })
   @IsString()
   @IsNotEmpty()

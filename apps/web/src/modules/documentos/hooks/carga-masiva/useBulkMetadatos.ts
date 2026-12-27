@@ -16,7 +16,12 @@ export function useBulkMetadatos(
   const config = useCarpetaMetadatosEfectivaQuery(
     folder?.folderId ?? null,
   ).data;
-  const camposQuery = useCamposDocumentoQuery(true, true, "DOCUMENTO");
+  const camposQuery = useCamposDocumentoQuery(
+    true,
+    true,
+    "DOCUMENTO",
+    folder?.siteId ?? undefined,
+  );
   const campos = camposDelMotor(camposQuery.data ?? [], config?.camposVisibles);
 
   // Lo elegido para el lote tiene prioridad sobre el valor de la carpeta.

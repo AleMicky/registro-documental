@@ -12,9 +12,15 @@ import {
 import { type SitioEsquemaEditorCardProps } from "@/modules/repositorio/components/sitio-esquema-editor-card/SitioEsquemaEditorCardProps";
 
 export function useSitioEsquemaEditorCardModel({
+  siteId,
   esquema,
 }: SitioEsquemaEditorCardProps) {
-  const camposQuery = useCamposDocumentoQuery(true, true, "DOCUMENTO");
+  const camposQuery = useCamposDocumentoQuery(
+    true,
+    true,
+    "DOCUMENTO",
+    siteId,
+  );
   const updateMutation = useUpdateEsquemaCodificacionMutation();
   const metadataFieldOptions = useMemo(() => {
     const base = [

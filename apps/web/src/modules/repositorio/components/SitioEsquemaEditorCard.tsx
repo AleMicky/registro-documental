@@ -13,9 +13,10 @@ import { useSitioEsquemaEditorCardModel } from "@/modules/repositorio/hooks/siti
 import { SitioEsquemaEditorCardSelect } from "@/modules/repositorio/components/sitio-esquema-editor-card/SitioEsquemaEditorCardSelect";
 
 export function SitioEsquemaEditorCard({
+  siteId,
   esquema,
 }: SitioEsquemaEditorCardProps) {
-  const m0 = useSitioEsquemaEditorCardModel({ esquema });
+  const m0 = useSitioEsquemaEditorCardModel({ siteId, esquema });
   const {
     updateMutation,
     metadataFieldOptions,

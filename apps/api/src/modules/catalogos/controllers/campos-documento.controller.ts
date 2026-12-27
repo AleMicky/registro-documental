@@ -43,7 +43,11 @@ export class CamposDocumentoController {
   list(
     @Query() query: ListCamposDocumentoQueryDto,
   ): Promise<CatCampoDocumento[]> {
-    return this.service.list(query.soloActivos ?? false, query.ambito);
+    return this.service.list(
+      query.soloActivos ?? false,
+      query.ambito,
+      query.siteId,
+    );
   }
 
   @Post()

@@ -74,6 +74,7 @@ export function CamposDocumentoTab() {
           <TableHeader>
             <TableRow>
               <TableHead>Ámbito</TableHead>
+              <TableHead>Sitio</TableHead>
               <TableHead>Clave</TableHead>
               <TableHead>Etiqueta</TableHead>
               <TableHead>Propiedad Alfresco</TableHead>
@@ -94,6 +95,9 @@ export function CamposDocumentoTab() {
                   >
                     {item.ambito}
                   </Badge>
+                </TableCell>
+                <TableCell className="text-xs text-muted-foreground">
+                  {item.siteId ?? "General"}
                 </TableCell>
                 <TableCell className="font-mono text-xs">
                   {item.clave}

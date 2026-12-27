@@ -3,6 +3,10 @@ import { AuditableEntity } from '../../../common';
 
 @Entity({ name: 'cat_campos_documento' })
 export class CatCampoDocumento extends AuditableEntity {
+  /** null = global; con valor, el campo solo existe en ese sitio. */
+  @Column({ name: 'site_id', type: 'varchar', length: 120, nullable: true })
+  siteId: string | null;
+
   @Column({ type: 'varchar', length: 60, unique: true })
   clave: string;
 

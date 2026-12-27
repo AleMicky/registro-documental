@@ -33,6 +33,8 @@ export function CampoMetadatoFormDialog({
   campo,
   defaultAmbito = "DOCUMENTO",
   lockAmbito = false,
+  siteId,
+  onCreated,
   onClose,
 }: CampoMetadatoFormDialogProps) {
   const m0 = useCampoMetadatoFormDialogModel({
@@ -40,6 +42,8 @@ export function CampoMetadatoFormDialog({
     campo,
     defaultAmbito,
     lockAmbito,
+    siteId,
+    onCreated,
     onClose,
   });
   const {
@@ -68,7 +72,9 @@ export function CampoMetadatoFormDialog({
           <DialogDescription>
             {isEdit
               ? "Los cambios se aplican en todos los sitios y carpetas que usan este campo. El tipo de dato no se puede cambiar."
-              : "Escribe el nombre y elige qué tipo de dato guarda. Lo demás se completa solo."}
+              : siteId
+                ? "El campo será solo de este sitio. Escribe el nombre y elige el tipo de dato."
+                : "Escribe el nombre y elige qué tipo de dato guarda. Lo demás se completa solo."}
           </DialogDescription>
         </DialogHeader>
 
@@ -149,7 +155,10 @@ export function CampoMetadatoFormDialog({
             )}
 
             {!isEdit && (
-              <FormField label="Grupo">
+              <FormField
+                label="Sección"
+                hint="Encabezado bajo el que se lista el campo al configurar una carpeta. No tiene relación con los grupos de usuarios."
+              >
                 <Controller
                   control={form.control}
                   name="grupo"

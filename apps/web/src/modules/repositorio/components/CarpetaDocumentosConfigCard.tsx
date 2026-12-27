@@ -1,8 +1,7 @@
-import { Plus, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { ErrorAlert } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -27,13 +26,12 @@ export function CarpetaDocumentosConfigCard({
   config,
   effectiveConfig,
 }: CarpetaDocumentosConfigCardProps) {
-  const [newFieldOpen, setNewFieldOpen] = useState(false);
   const [editCampo, setEditCampo] = useState<CatCampoDocumentoItem | null>(
     null,
   );
   const [valoresCampo, setValoresCampo] =
     useState<CatCampoDocumentoItem | null>(null);
-  const camposQuery = useCamposDocumentoQuery(true, true, "DOCUMENTO");
+  const camposQuery = useCamposDocumentoQuery(true, true, "DOCUMENTO", siteId);
   const isInheritedOnly = !config && Boolean(effectiveConfig);
 
   return (
@@ -63,16 +61,6 @@ export function CarpetaDocumentosConfigCard({
                 Sin configurar
               </Badge>
             )}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-7 gap-1 text-[11px]"
-              onClick={() => setNewFieldOpen(true)}
-            >
-              <Plus className="size-3" />
-              Nuevo campo
-            </Button>
           </div>
         </div>
         <CardDescription className="text-xs">
@@ -88,7 +76,7 @@ export function CarpetaDocumentosConfigCard({
           <ErrorAlert message={getApiErrorMessage(camposQuery.error)} />
         ) : (
           <CarpetaDocumentosConfigForm
-            key={`cfg-form-${nodeId}-${config?.updatedAt ?? effectiveConfig?.updatedAt ?? "none"}-${camposQuery.data?.length ?? 0}`}
+            key={`cfg-form-${nodeId}-${config?.updatedAt ?? effectiveConfig?.updatedAt ?? "none"}`}
             siteId={siteId}
             nodeId={nodeId}
             folderName={folderName}
@@ -100,13 +88,6 @@ export function CarpetaDocumentosConfigCard({
           />
         )}
       </CardContent>
-
-      <CampoMetadatoFormDialog
-        open={newFieldOpen}
-        defaultAmbito="DOCUMENTO"
-        lockAmbito
-        onClose={() => setNewFieldOpen(false)}
-      />
 
       {valoresCampo && (
         <CampoValoresDrawer

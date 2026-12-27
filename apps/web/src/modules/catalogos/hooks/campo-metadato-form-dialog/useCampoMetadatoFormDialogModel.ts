@@ -14,6 +14,8 @@ export function useCampoMetadatoFormDialogModel({
   open,
   campo,
   defaultAmbito = "DOCUMENTO",
+  siteId,
+  onCreated,
   onClose,
 }: CampoMetadatoFormDialogProps) {
   const { create, update } = useCamposDocumentoMutations();
@@ -85,6 +87,7 @@ export function useCampoMetadatoFormDialogModel({
     }
     create.mutate(
       {
+        siteId,
         clave: values.clave,
         etiqueta: values.etiqueta,
         alfrescoPropiedad: values.alfrescoPropiedad,
@@ -102,6 +105,7 @@ export function useCampoMetadatoFormDialogModel({
         onSuccess: (created) => {
           toast.success("Campo creado", created.etiqueta);
           form.reset();
+          onCreated?.(created);
           onClose();
         },
       },

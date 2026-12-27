@@ -106,18 +106,20 @@ export function CarpetaCamposMatrixRow({
       </TableCell>
       <TableCell className="py-2.5 text-right">
         <div className="flex justify-end gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            className="size-7"
-            title="Editar campo"
-            aria-label={`Editar campo ${campo.etiqueta}`}
-            disabled={disabled}
-            onClick={() => onEditCampo(campo)}
-          >
-            <Pencil className="size-3.5" />
-          </Button>
+          {campo.siteId && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              className="size-7"
+              title="Editar campo"
+              aria-label={`Editar campo ${campo.etiqueta}`}
+              disabled={disabled}
+              onClick={() => onEditCampo(campo)}
+            >
+              <Pencil className="size-3.5" />
+            </Button>
+          )}
           <Button
             type="button"
             variant="ghost"

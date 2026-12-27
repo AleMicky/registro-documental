@@ -164,6 +164,7 @@ export function SitioEstructuraCodigoTab({
           {selectedEsquema ? (
             <SitioEsquemaEditorCard
               key={selectedEsquema.id}
+              siteId={siteId}
               esquema={selectedEsquema}
             />
           ) : (

@@ -5,7 +5,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { type FindOptionsWhere, Repository } from 'typeorm';
+import { type FindOptionsWhere, IsNull, Repository } from 'typeorm';
 import {
   buildCreateAudit,
   buildUpdateAudit,
@@ -42,13 +42,22 @@ export class CamposDocumentoService {
   list(
     soloActivos = false,
     ambito?: 'DOCUMENTO' | 'CARPETA',
+    siteId?: string,
   ): Promise<CatCampoDocumento[]> {
     const where: FindOptionsWhere<CatCampoDocumento> = {};
     if (soloActivos) where.activo = true;
     if (ambito) where.ambito = ambito;
 
     return this.repo.find({
-      where: Object.keys(where).length > 0 ? where : undefined,
+      // Con sitio: los globales más los propios. Sin sitio: todos.
+      where: siteId
+        ? [
+            { ...where, siteId: IsNull() },
+            { ...where, siteId },
+          ]
+        : Object.keys(where).length > 0
+          ? where
+          : undefined,
       order: { ambito: 'ASC', orden: 'ASC', etiqueta: 'ASC' },
     });
   }
@@ -57,20 +66,20 @@ export class CamposDocumentoService {
     dto: CreateCampoDocumentoDto,
     user: AuditActor,
   ): Promise<CampoDocumentoWithSync> {
-    const clave = dto.clave.trim();
-    const existing = await this.repo.findOne({ where: { clave } });
-    if (existing) {
-      throw new ConflictException(
-        `Ya existe un campo de metadatos con la clave "${clave}".`,
-      );
-    }
+    const siteId = dto.siteId?.trim() || null;
+    const { clave, alfrescoPropiedad } = await this.resolverClave(
+      dto.clave.trim(),
+      dto.alfrescoPropiedad.trim(),
+      siteId,
+    );
 
     const tipoControl = dto.tipoControl ?? 'TEXTO';
     const saved = await this.repo.save(
       this.repo.create({
+        siteId,
         clave,
         etiqueta: dto.etiqueta.trim(),
-        alfrescoPropiedad: dto.alfrescoPropiedad.trim(),
+        alfrescoPropiedad,
         ambito: dto.ambito ?? 'DOCUMENTO',
         tipoControl,
         catalogoFuente: dto.catalogoFuente?.trim() || null,
@@ -98,6 +107,33 @@ export class CamposDocumentoService {
     });
 
     return { ...saved, alfrescoSync };
+  }
+
+  /**
+   * La clave es única en todo el sistema (la propiedad de Alfresco es global).
+   * Si otro sitio ya la usa, el campo de sitio recibe un sufijo numérico.
+   */
+  private async resolverClave(
+    base: string,
+    propiedad: string,
+    siteId: string | null,
+  ): Promise<{ clave: string; alfrescoPropiedad: string }> {
+    let clave = base;
+    for (let n = 2; ; n++) {
+      const existing = await this.repo.findOne({ where: { clave } });
+      if (!existing) break;
+      if (!siteId || !existing.siteId || existing.siteId === siteId) {
+        throw new ConflictException(
+          `Ya existe un campo de metadatos con la clave "${clave}".`,
+        );
+      }
+      clave = `${base.slice(0, 57)}${n}`;
+    }
+    return {
+      clave,
+      alfrescoPropiedad:
+        clave === base ? propiedad : `${propiedad.split(':')[0]}:${clave}`,
+    };
   }
 
   async update(

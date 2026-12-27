@@ -80,6 +80,7 @@ export function CarpetaMetadatosPanel({
         </p>
         <CarpetaAlfrescoMetadatosCard
           key={`alfresco-${alfresco.nodeId}-${alfresco.modifiedAt ?? ""}`}
+          siteId={siteId}
           alfresco={alfresco}
         />
       </TabsContent>

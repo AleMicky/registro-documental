@@ -20,7 +20,8 @@ export function CampoOpcionCondiciones({
   value,
   onChange,
 }: CampoOpcionCondicionesProps) {
-  const campos = useCamposDocumentoQuery(true).data ?? [];
+  const campos = useCamposDocumentoQuery(true, true, undefined, siteId || undefined)
+    .data ?? [];
   const tipos =
     useTiposDocumentalesQuery(true, true, siteId || undefined).data ?? [];
   const etiqueta = (opcion: CampoOpcionItem) =>

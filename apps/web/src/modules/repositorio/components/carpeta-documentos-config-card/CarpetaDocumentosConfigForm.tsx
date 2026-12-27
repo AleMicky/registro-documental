@@ -1,9 +1,11 @@
 import { Info, Loader2, Save, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { Controller } from "react-hook-form";
 import { ConfirmDialog, ErrorAlert, FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { CampoMetadatoFormDialog } from "@/modules/catalogos";
 import { AuthorityAutocomplete } from "@/modules/repositorio/components/AuthorityAutocomplete";
 import { CarpetaCamposMatrixTable } from "@/modules/repositorio/components/CarpetaCamposMatrixTable";
 import { type CarpetaDocumentosConfigFormProps } from "@/modules/repositorio/components/carpeta-documentos-config-card/CarpetaDocumentosConfigCard.shared";
@@ -48,8 +50,11 @@ export function CarpetaDocumentosConfigForm({
     onSubmit,
     handleConfirmDelete,
   } = m0;
+  const [newFieldOpen, setNewFieldOpen] = useState(false);
 
+  // El diálogo va fuera del <form>: su submit burbujearía hasta este.
   return (
+    <>
     <form
       onSubmit={form.handleSubmit(onSubmit)}
       className="space-y-4"
@@ -132,6 +137,7 @@ export function CarpetaDocumentosConfigForm({
         onEditCampo={onEditCampo}
         onValoresCampo={onValoresCampo}
         siteId={siteId}
+        onCrearCampo={() => setNewFieldOpen(true)}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -177,5 +183,14 @@ export function CarpetaDocumentosConfigForm({
         onCancel={() => setConfirmResetOpen(false)}
       />
     </form>
+      <CampoMetadatoFormDialog
+        open={newFieldOpen}
+        defaultAmbito="DOCUMENTO"
+        lockAmbito
+        siteId={siteId}
+        onCreated={(campo) => handleToggleVisible(campo.clave, true)}
+        onClose={() => setNewFieldOpen(false)}
+      />
+    </>
   );
 }
