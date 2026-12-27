@@ -1,4 +1,4 @@
-import { CheckCircle2, FileCode2, Loader2, Plus, Trash2 } from "lucide-react";
+import { FileCode2, Loader2 } from "lucide-react";
 import { ConfirmDialog, ErrorAlert, FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,8 +14,8 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
-import { cn } from "@/lib/utils";
 import { SitioEsquemaEditorCard } from "@/modules/repositorio/components/SitioEsquemaEditorCard";
+import { SitioFormatosBar } from "@/modules/repositorio/components/sitio-estructura-codigo-tab/SitioFormatosBar";
 import { type SitioEstructuraCodigoTabProps } from "@/modules/repositorio/components/sitio-estructura-codigo-tab/SitioEstructuraCodigoTab.shared";
 import { useSitioEstructuraCodigoTabModel } from "@/modules/repositorio/hooks/sitio-estructura-codigo-tab/useSitioEstructuraCodigoTabModel";
 
@@ -56,96 +56,20 @@ export function SitioEstructuraCodigoTab({
   }
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="min-w-0 space-y-3">
       {actionError && <ErrorAlert message={actionError} />}
 
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[290px_minmax(0,1fr)]">
-        <Card className="min-w-0 gap-0 overflow-hidden border-border/80 py-0">
-          <div className="flex items-center justify-between gap-2 border-b border-border/70 px-3.5 py-2.5">
-            <h3 className="truncate text-xs font-semibold text-foreground">
-              Formatos de este sitio
-            </h3>
-            <Button
-              type="button"
-              size="sm"
-              className="h-7 shrink-0 gap-1 px-2 text-[11px]"
-              onClick={() => setCreateOpen(true)}
-            >
-              <Plus className="size-3" />
-              Nueva
-            </Button>
-          </div>
-          <CardContent className="space-y-1.5 p-2.5">
-            {esquemas.length === 0 && (
-              <p className="p-1 text-xs text-muted-foreground">
-                Este sitio aún no tiene un formato propio.
-              </p>
-            )}
-            {esquemas.map((esq) => {
-              const isSelected = selectedEsquema?.id === esq.id;
-              const isAssigned = detalle.esquemaEfectivoId === esq.id;
-
-              return (
-                <div
-                  key={esq.id}
-                  className={cn(
-                    "rounded-lg border p-2.5 transition-colors",
-                    isSelected
-                      ? "border-primary/40 bg-primary/[0.06]"
-                      : "border-border/60 bg-background hover:bg-muted/40",
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSelectedId(esq.id)}
-                    className="w-full text-left"
-                  >
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="truncate text-xs font-semibold text-foreground">
-                        {esq.nombre}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
-                      {esq.codigo}
-                    </p>
-                  </button>
-
-                  <div className="mt-2 flex items-center justify-between gap-1.5 border-t border-border/50 pt-2">
-                    {isAssigned ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                        <CheckCircle2 className="size-3" />
-                        Activa en sitio
-                      </span>
-                    ) : (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-6.5 px-2 text-[11px]"
-                        disabled={upsertSitioMutation.isPending}
-                        onClick={() => handleAssignToSite(esq)}
-                      >
-                        Usar en este sitio
-                      </Button>
-                    )}
-
-                    {!isAssigned && !esq.esPredeterminado && (
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        className="size-6.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        onClick={() => setDeleting(esq)}
-                      >
-                        <Trash2 className="size-3" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
+      <div className="min-w-0 space-y-3">
+        <SitioFormatosBar
+          esquemas={esquemas}
+          seleccionado={selectedEsquema?.id}
+          activo={detalle.esquemaEfectivoId}
+          asignando={upsertSitioMutation.isPending}
+          onSelect={setSelectedId}
+          onUsar={handleAssignToSite}
+          onEliminar={setDeleting}
+          onNuevo={() => setCreateOpen(true)}
+        />
 
         <div className="min-w-0">
           {esquemaCompartido && esquemas.length === 0 ? (

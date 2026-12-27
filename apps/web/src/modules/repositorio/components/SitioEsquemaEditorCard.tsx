@@ -7,7 +7,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { getApiErrorMessage } from "@/lib/api";
-import { cn } from "@/lib/utils";
 import { type SitioEsquemaEditorCardProps } from "@/modules/repositorio/components/sitio-esquema-editor-card/SitioEsquemaEditorCardProps";
 import { useSitioEsquemaEditorCardModel } from "@/modules/repositorio/hooks/sitio-esquema-editor-card/useSitioEsquemaEditorCardModel";
 import { SitioEsquemaEditorCardSelect } from "@/modules/repositorio/components/sitio-esquema-editor-card/SitioEsquemaEditorCardSelect";
@@ -32,24 +31,19 @@ export function SitioEsquemaEditorCard({
   } = m0;
 
   return (
-    <form onSubmit={onSubmit} className="min-w-0 space-y-4">
+    <form onSubmit={onSubmit} className="min-w-0 space-y-3">
       {updateMutation.isError && (
         <ErrorAlert message={getApiErrorMessage(updateMutation.error)} />
       )}
 
       <Card className="min-w-0 gap-0 overflow-hidden border-border/80 py-0">
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/70 px-4 py-3">
-          <div className="min-w-0 space-y-0.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="truncate text-sm font-semibold text-foreground">
-                {esquema.nombre}
-              </h3>
-              <Badge variant="outline" className="h-5 font-mono text-[11px]">
-                {esquema.codigo}
-              </Badge>
-            </div>
-            <p className="font-mono text-xs text-primary">
-              Vista previa: {previewCode || "—"}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3 py-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <Badge variant="outline" className="h-5 font-mono text-[11px]">
+              {esquema.codigo}
+            </Badge>
+            <p className="min-w-0 font-mono text-sm font-semibold break-all text-primary">
+              {previewCode || "—"}
             </p>
           </div>
           <Button
@@ -63,18 +57,18 @@ export function SitioEsquemaEditorCard({
             ) : (
               <Save className="size-3.5" />
             )}
-            Guardar estructura
+            Guardar
           </Button>
         </div>
 
-        <CardContent className="space-y-4 p-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <div className="sm:col-span-2">
+        <CardContent className="space-y-3 p-3">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-[minmax(0,1fr)_90px_90px_90px]">
+            <div className="col-span-3 min-w-0 sm:col-span-1">
               <FormField
-                label="Nombre del esquema"
+                label="Nombre"
                 error={form.formState.errors.nombre?.message}
               >
-                <Input {...form.register("nombre")} className="h-9 text-xs" />
+                <Input {...form.register("nombre")} className="h-8 text-xs" />
               </FormField>
             </div>
             <FormField
@@ -83,11 +77,11 @@ export function SitioEsquemaEditorCard({
             >
               <Input
                 {...form.register("separador")}
-                className="h-9 font-mono text-xs"
+                className="h-8 font-mono text-xs"
               />
             </FormField>
             <FormField
-              label="Dígitos corr."
+              label="Dígitos"
               error={form.formState.errors.digitosCorrelativo?.message}
             >
               <Input
@@ -97,7 +91,7 @@ export function SitioEsquemaEditorCard({
                 type="number"
                 min={1}
                 max={8}
-                className="h-9 text-xs"
+                className="h-8 text-xs"
               />
             </FormField>
             <FormField
@@ -106,7 +100,7 @@ export function SitioEsquemaEditorCard({
             >
               <Input
                 {...form.register("prefijoRevision")}
-                className="h-9 font-mono text-xs uppercase"
+                className="h-8 font-mono text-xs uppercase"
               />
             </FormField>
           </div>
@@ -116,35 +110,23 @@ export function SitioEsquemaEditorCard({
             name="correlativoPorCarpeta"
             render={({ field }) => (
               <label
-                className={cn(
-                  "flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 transition-colors select-none",
-                  field.value
-                    ? "border-primary/35 bg-primary/[0.04]"
-                    : "border-border/80 bg-muted/25 hover:bg-muted/40",
-                )}
+                className="flex cursor-pointer items-center gap-2 text-xs text-foreground select-none"
+                title="Reinicia la numeración en cada carpeta destino."
               >
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-foreground">
-                    Correlativo independiente por carpeta
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Reinicia la numeración en cada carpeta destino donde se use
-                    este esquema.
-                  </p>
-                </div>
                 <Switch
                   checked={field.value}
                   onCheckedChange={field.onChange}
                 />
+                Correlativo independiente por carpeta
               </label>
             )}
           />
 
-          <div className="space-y-2.5 border-t border-border/60 pt-3">
+          <div className="space-y-2 border-t border-border/60 pt-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-semibold text-foreground">
-                  Segmentos del código ({fields.length})
+                  Segmentos ({fields.length})
                 </p>
                 {form.formState.errors.segmentos?.root?.message && (
                   <p className="text-xs text-destructive">
@@ -156,7 +138,7 @@ export function SitioEsquemaEditorCard({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-7.5 gap-1.5 text-xs"
+                className="h-7 gap-1.5 text-xs"
                 onClick={() =>
                   append({
                     orden: fields.length + 1,
@@ -174,15 +156,13 @@ export function SitioEsquemaEditorCard({
               </Button>
             </div>
 
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[11px] text-muted-foreground">
               {numeraPor.length > 0
-                ? `El correlativo se cuenta aparte por cada combinación de: ${numeraPor.join(" + ")}.`
-                : "Un solo correlativo para todo el formato."}{" "}
-              Marca "Numera aparte" para cambiarlo; una combinación nueva empieza
-              en 1, así que incluye en el código lo que la distingue.
+                ? `Correlativo aparte por: ${numeraPor.join(" + ")}.`
+                : "Un solo correlativo para todo el formato."}
             </p>
 
-            <div className="space-y-2">
+            <div className="divide-y divide-border/60 rounded-lg border border-border/70">
               {fields.map((fieldItem, idx) => {
                 const tipo = watched.segmentos?.[idx]?.tipo ?? fieldItem.tipo;
                 return (

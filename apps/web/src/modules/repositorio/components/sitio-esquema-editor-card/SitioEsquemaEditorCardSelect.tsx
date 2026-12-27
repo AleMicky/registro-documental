@@ -1,6 +1,5 @@
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { Controller } from "react-hook-form";
-import { FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -47,81 +46,78 @@ export function SitioEsquemaEditorCardSelect({
   return (
     <div
       key={fieldItem.id}
-      className="grid items-end gap-2.5 rounded-lg border border-border/75 bg-muted/15 p-3 lg:grid-cols-[140px_minmax(0,1fr)_minmax(0,1fr)_auto]"
+      className="grid items-center gap-2 px-2 py-1.5 sm:grid-cols-[130px_minmax(0,1fr)_minmax(0,1fr)_auto]"
     >
-      <FormField label="Tipo">
+      <Controller
+        control={form.control}
+        name={`segmentos.${idx}.tipo`}
+        render={({ field }) => (
+          <Select value={field.value} onValueChange={field.onChange}>
+            <SelectTrigger aria-label="Tipo" className="h-8 w-full text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="PREFIJO_FIJO" className="text-xs">
+                Prefijo fijo
+              </SelectItem>
+              <SelectItem value="METADATO" className="text-xs">
+                Metadato
+              </SelectItem>
+              <SelectItem value="GESTION" className="text-xs">
+                Gestión (año)
+              </SelectItem>
+              <SelectItem value="CORRELATIVO" className="text-xs">
+                Correlativo
+              </SelectItem>
+              <SelectItem value="REVISION" className="text-xs">
+                Revisión
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        )}
+      />
+
+      <Input
+        {...form.register(`segmentos.${idx}.etiqueta`)}
+        aria-label="Etiqueta"
+        className="h-8 text-xs"
+      />
+
+      {tipo === "PREFIJO_FIJO" ? (
+        <Input
+          {...form.register(`segmentos.${idx}.valorFijo`)}
+          placeholder="Ej. EC"
+          aria-label="Valor fijo"
+          className="h-8 font-mono text-xs uppercase"
+        />
+      ) : tipo === "METADATO" ? (
         <Controller
           control={form.control}
-          name={`segmentos.${idx}.tipo`}
+          name={`segmentos.${idx}.campoClave`}
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger className="h-9 w-full text-xs">
-                <SelectValue />
+              <SelectTrigger
+                aria-label="Campo metadato"
+                className="h-8 w-full text-xs"
+              >
+                <SelectValue placeholder="Seleccionar campo..." />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="PREFIJO_FIJO" className="text-xs">
-                  Prefijo fijo
-                </SelectItem>
-                <SelectItem value="METADATO" className="text-xs">
-                  Metadato
-                </SelectItem>
-                <SelectItem value="GESTION" className="text-xs">
-                  Gestión (año)
-                </SelectItem>
-                <SelectItem value="CORRELATIVO" className="text-xs">
-                  Correlativo
-                </SelectItem>
-                <SelectItem value="REVISION" className="text-xs">
-                  Revisión
-                </SelectItem>
+                {metadataFieldOptions.map((opt) => (
+                  <SelectItem
+                    key={opt.value}
+                    value={opt.value}
+                    className="text-xs"
+                  >
+                    {opt.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           )}
         />
-      </FormField>
-
-      <FormField label="Etiqueta">
-        <Input
-          {...form.register(`segmentos.${idx}.etiqueta`)}
-          className="h-9 text-xs"
-        />
-      </FormField>
-
-      {tipo === "PREFIJO_FIJO" ? (
-        <FormField label="Valor fijo">
-          <Input
-            {...form.register(`segmentos.${idx}.valorFijo`)}
-            placeholder="Ej. EC"
-            className="h-9 font-mono text-xs uppercase"
-          />
-        </FormField>
-      ) : tipo === "METADATO" ? (
-        <FormField label="Campo metadato">
-          <Controller
-            control={form.control}
-            name={`segmentos.${idx}.campoClave`}
-            render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger className="h-9 w-full text-xs">
-                  <SelectValue placeholder="Seleccionar campo..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {metadataFieldOptions.map((opt) => (
-                    <SelectItem
-                      key={opt.value}
-                      value={opt.value}
-                      className="text-xs"
-                    >
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </FormField>
       ) : (
-        <div className="flex h-9 items-center text-xs text-muted-foreground">
+        <div className="flex h-8 items-center text-xs text-muted-foreground">
           {tipo === "CORRELATIVO"
             ? "Secuencia automática"
             : tipo === "GESTION"
@@ -130,7 +126,7 @@ export function SitioEsquemaEditorCardSelect({
         </div>
       )}
 
-      <div className="flex h-9 items-center gap-1.5">
+      <div className="flex h-8 items-center justify-end gap-1 sm:min-w-52">
         {(tipo === "METADATO" || tipo === "GESTION") && (
           <Controller
             control={form.control}
@@ -149,6 +145,7 @@ export function SitioEsquemaEditorCardSelect({
         <Button
           type="button"
           size="icon"
+          aria-label="Subir"
           variant="ghost"
           className="size-7"
           disabled={idx === 0}
@@ -159,6 +156,7 @@ export function SitioEsquemaEditorCardSelect({
         <Button
           type="button"
           size="icon"
+          aria-label="Bajar"
           variant="ghost"
           className="size-7"
           disabled={idx === fields.length - 1}
@@ -169,6 +167,7 @@ export function SitioEsquemaEditorCardSelect({
         <Button
           type="button"
           size="icon"
+          aria-label="Quitar"
           variant="ghost"
           className="size-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
           disabled={fields.length <= 1}
