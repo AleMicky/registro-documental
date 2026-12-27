@@ -131,6 +131,13 @@ export class CreateEsquemaCodificacionDto {
 }
 
 export class UpdateEsquemaCodificacionDto {
+  @ApiPropertyOptional({ maxLength: 60 })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(60)
+  codigo?: string;
+
   @ApiPropertyOptional({ maxLength: 120 })
   @IsOptional()
   @IsString()

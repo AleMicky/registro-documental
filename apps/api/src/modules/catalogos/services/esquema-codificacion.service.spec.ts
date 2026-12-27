@@ -90,4 +90,50 @@ describe('EsquemaCodificacionService', () => {
       }),
     );
   });
+
+  it('rechaza un prefijo que ya usa el formato de otro sitio', async () => {
+    const fijo = { orden: 1, tipo: 'PREFIJO_FIJO', etiqueta: 'Prefijo' };
+    const repo = {
+      findOne: vi.fn().mockResolvedValue(null),
+      find: vi.fn().mockResolvedValue([
+        {
+          nombre: 'Formato A',
+          siteId: 'a',
+          segmentos: [{ ...fijo, valorFijo: 'OBRA' }],
+        },
+      ]),
+      save: vi.fn(),
+    };
+    const service = new EsquemaCodificacionService(
+      repo as unknown as Repository<CatEsquemaCodificacion>,
+    );
+
+    await expect(
+      service.create(
+        {
+          codigo: 'B_STD',
+          nombre: 'Formato B',
+          siteId: 'b',
+          segmentos: [
+            {
+              ...fijo,
+              tipo: 'PREFIJO_FIJO',
+              valorFijo: 'obra',
+              usaEnCorrelativo: false,
+              obligatorio: true,
+            },
+            {
+              orden: 2,
+              tipo: 'CORRELATIVO',
+              etiqueta: 'Correlativo',
+              usaEnCorrelativo: false,
+              obligatorio: true,
+            },
+          ],
+        },
+        { sub: 'u-1', username: 'admin' },
+      ),
+    ).rejects.toThrow('ya lo usa');
+    expect(repo.save).not.toHaveBeenCalled();
+  });
 });

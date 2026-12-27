@@ -1,20 +1,12 @@
 import { FileCode2, Loader2 } from "lucide-react";
-import { ConfirmDialog, ErrorAlert, FormField } from "@/components/common";
+import { ConfirmDialog, ErrorAlert } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { SitioEsquemaEditorCard } from "@/modules/repositorio/components/SitioEsquemaEditorCard";
+import { SitioFormatoDialog } from "@/modules/repositorio/components/sitio-estructura-codigo-tab/SitioFormatoDialog";
 import { SitioFormatosBar } from "@/modules/repositorio/components/sitio-estructura-codigo-tab/SitioFormatosBar";
 import { type SitioEstructuraCodigoTabProps } from "@/modules/repositorio/components/sitio-estructura-codigo-tab/SitioEstructuraCodigoTab.shared";
 import { useSitioEstructuraCodigoTabModel } from "@/modules/repositorio/hooks/sitio-estructura-codigo-tab/useSitioEstructuraCodigoTabModel";
@@ -27,7 +19,6 @@ export function SitioEstructuraCodigoTab({
   const m0 = useSitioEstructuraCodigoTabModel({ siteId, siteTitle, detalle });
   const {
     esquemasQuery,
-    createMutation,
     deleteMutation,
     upsertSitioMutation,
     selectedId,
@@ -46,6 +37,10 @@ export function SitioEstructuraCodigoTab({
     esquemaCompartido,
     formatoMutation,
     onCreateSubmit,
+    openCreate,
+    openEdit,
+    editing,
+    isSaving,
   } = m0;
 
   if (esquemasQuery.isLoading) {
@@ -68,10 +63,8 @@ export function SitioEstructuraCodigoTab({
           onSelect={setSelectedId}
           onUsar={handleAssignToSite}
           onEliminar={setDeleting}
-          onNuevo={() => {
-            createForm.reset();
-            setCreateOpen(true);
-          }}
+          onNuevo={openCreate}
+          onEditar={openEdit}
         />
 
         <div className="min-w-0">
@@ -101,7 +94,8 @@ export function SitioEstructuraCodigoTab({
             </Card>
           ) : selectedEsquema ? (
             <SitioEsquemaEditorCard
-              key={selectedEsquema.id}
+              // Editar desde la ventana (también el prefijo) recarga el editor.
+              key={JSON.stringify(selectedEsquema)}
               siteId={siteId}
               esquema={selectedEsquema}
             />
@@ -118,71 +112,16 @@ export function SitioEstructuraCodigoTab({
         </div>
       </div>
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base">
-              Nueva estructura de código para {siteTitle}
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              Se creará vinculada a este sitio y se asignará como su estructura
-              activa.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={onCreateSubmit} className="space-y-3">
-            <FormField
-              label="Código único"
-              required
-              error={createForm.formState.errors.codigo?.message}
-            >
-              <Input
-                {...createForm.register("codigo")}
-                className="h-9 font-mono text-xs uppercase"
-              />
-            </FormField>
-            <FormField
-              label="Nombre descriptivo"
-              required
-              error={createForm.formState.errors.nombre?.message}
-            >
-              <Input
-                {...createForm.register("nombre")}
-                className="h-9 text-xs"
-              />
-            </FormField>
-            <FormField
-              label="Prefijo fijo inicial"
-              error={createForm.formState.errors.prefijoInicial?.message}
-            >
-              <Input
-                {...createForm.register("prefijoInicial")}
-                placeholder="Ej. EC, GG, PRY"
-                className="h-9 font-mono text-xs uppercase"
-              />
-            </FormField>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setCreateOpen(false)}
-              >
-                Cancelar
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={createMutation.isPending}
-              >
-                {createMutation.isPending && (
-                  <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-                )}
-                Crear y activar
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <SitioFormatoDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        siteTitle={siteTitle}
+        editando={Boolean(editing)}
+        form={createForm}
+        error={actionError}
+        isSaving={isSaving}
+        onSubmit={onCreateSubmit}
+      />
 
       <ConfirmDialog
         open={Boolean(deleting)}

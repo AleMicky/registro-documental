@@ -3,11 +3,13 @@ import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
+import { useUnsavedChangesStore } from "@/store/unsaved-changes.store";
 import {
   type CatEsquemaCodificacionItem,
   useCreateEsquemaCodificacionMutation,
   useDeleteEsquemaCodificacionMutation,
   useEsquemasCodificacionQuery,
+  useUpdateEsquemaCodificacionMutation,
 } from "@/modules/catalogos";
 import {
   useCreateSitioFormatoCodigoMutation,
@@ -57,6 +59,77 @@ export function useSitioEstructuraCodigoTabModel({
       prefijoInicial: "",
     },
   });
+  const updateMutation = useUpdateEsquemaCodificacionMutation();
+  const [editing, setEditing] = useState<CatEsquemaCodificacionItem | null>(
+    null,
+  );
+  const prefijoDe = (esquema: CatEsquemaCodificacionItem) =>
+    [...esquema.segmentos]
+      .sort((a, b) => a.orden - b.orden)
+      .find((s) => s.tipo === "PREFIJO_FIJO");
+  const openCreate = () => {
+    setActionError(null);
+    setEditing(null);
+    createForm.reset({ codigo: "", nombre: "", prefijoInicial: "" });
+    setCreateOpen(true);
+  };
+  const openEdit = (esquema: CatEsquemaCodificacionItem) => {
+    // Guardar aquí recarga el editor: no perder lo que aún no se guardó.
+    if (useUnsavedChangesStore.getState().dirtyForms.size > 0) {
+      toast.warning("Guarde primero los cambios del formato");
+      return;
+    }
+    setActionError(null);
+    setEditing(esquema);
+    createForm.reset({
+      codigo: esquema.codigo,
+      nombre: esquema.nombre,
+      prefijoInicial: prefijoDe(esquema)?.valorFijo ?? "",
+    });
+    setCreateOpen(true);
+  };
+  const saveEdit = (
+    esquema: CatEsquemaCodificacionItem,
+    values: CreateSitioEsquemaValues,
+  ) => {
+    const prefijo = values.prefijoInicial.trim().toUpperCase();
+    const actual = prefijoDe(esquema);
+    const segmentos = actual
+      ? esquema.segmentos.map((s) =>
+          s === actual ? { ...s, valorFijo: prefijo } : s,
+        )
+      : prefijo
+        ? [
+            {
+              orden: 0,
+              tipo: "PREFIJO_FIJO" as const,
+              etiqueta: "Prefijo",
+              valorFijo: prefijo,
+              campoClave: null,
+              usaEnCorrelativo: false,
+              obligatorio: true,
+            },
+            ...esquema.segmentos,
+          ]
+        : esquema.segmentos;
+    updateMutation.mutate(
+      {
+        id: esquema.id,
+        payload: {
+          codigo: values.codigo,
+          nombre: values.nombre,
+          segmentos,
+        },
+      },
+      {
+        onSuccess: (saved) => {
+          setCreateOpen(false);
+          toast.success("Formato actualizado", saved.nombre);
+        },
+        onError: (err) => setActionError(getApiErrorMessage(err)),
+      },
+    );
+  };
   const handleAssignToSite = (esquema: CatEsquemaCodificacionItem) => {
     setActionError(null);
     upsertSitioMutation.mutate(
@@ -87,7 +160,15 @@ export function useSitioEstructuraCodigoTabModel({
   };
   const onCreateSubmit = createForm.handleSubmit((values) => {
     setActionError(null);
-    const prefijo = values.prefijoInicial.trim().toUpperCase() || "DOC";
+    const prefijo = values.prefijoInicial.trim().toUpperCase();
+    if (!prefijo && (!editing || prefijoDe(editing))) {
+      createForm.setError("prefijoInicial", { message: "Indique el prefijo" });
+      return;
+    }
+    if (editing) {
+      saveEdit(editing, values);
+      return;
+    }
     createMutation.mutate(
       {
         codigo: values.codigo,
@@ -176,5 +257,9 @@ export function useSitioEstructuraCodigoTabModel({
     esquemaCompartido,
     formatoMutation,
     onCreateSubmit,
+    openCreate,
+    openEdit,
+    editing,
+    isSaving: createMutation.isPending || updateMutation.isPending,
   };
 }

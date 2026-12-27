@@ -1,4 +1,4 @@
-import { CheckCircle2, Plus, Trash2 } from "lucide-react";
+import { CheckCircle2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { CatEsquemaCodificacionItem } from "@/modules/catalogos";
@@ -12,6 +12,7 @@ interface SitioFormatosBarProps {
   onUsar: (esquema: CatEsquemaCodificacionItem) => void;
   onEliminar: (esquema: CatEsquemaCodificacionItem) => void;
   onNuevo: () => void;
+  onEditar: (esquema: CatEsquemaCodificacionItem) => void;
 }
 
 export function SitioFormatosBar({
@@ -23,6 +24,7 @@ export function SitioFormatosBar({
   onUsar,
   onEliminar,
   onNuevo,
+  onEditar,
 }: SitioFormatosBarProps) {
   const actual = esquemas.find((e) => e.id === seleccionado);
   const enUso = actual?.id === activo;
@@ -57,6 +59,18 @@ export function SitioFormatosBar({
         </Button>
       ))}
       <div className="ml-auto flex items-center gap-1.5">
+        {actual && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-8 gap-1 text-xs"
+            onClick={() => onEditar(actual)}
+          >
+            <Pencil className="size-3.5" />
+            Editar
+          </Button>
+        )}
         {actual && !enUso && (
           <Button
             type="button"

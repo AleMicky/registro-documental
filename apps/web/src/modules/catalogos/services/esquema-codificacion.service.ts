@@ -47,6 +47,7 @@ export interface CreateEsquemaCodificacionPayload {
 }
 
 export interface UpdateEsquemaCodificacionPayload {
+  codigo?: string;
   nombre?: string;
   descripcion?: string | null;
   separador?: string;

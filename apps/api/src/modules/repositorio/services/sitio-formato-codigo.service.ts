@@ -75,6 +75,7 @@ export class SitioFormatoCodigoService {
         segmentos: origen.segmentos,
       },
       user,
+      { copia: true },
     );
   }
 

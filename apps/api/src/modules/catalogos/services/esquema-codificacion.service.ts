@@ -23,6 +23,7 @@ import {
   CatEsquemaCodificacion,
   type SegmentoCodificacion,
 } from '../entities/cat-esquema-codificacion.entity';
+import { prefijoInicial } from '../utils/prefijo-inicial';
 import { ParametrosRepositorioService } from './parametros-repositorio.service';
 
 function normalizeSegmentos(
@@ -116,9 +117,29 @@ export class EsquemaCodificacionService {
     return this.repo.findOne({ where: { activo: true } });
   }
 
+  /** Dos sitios con el mismo prefijo podrían generar códigos iguales. */
+  private async assertPrefijoLibre(
+    prefijo: string | null,
+    siteId: string | null,
+  ): Promise<void> {
+    if (!prefijo || !siteId) return;
+    const otro = (await this.repo.find()).find(
+      (e) =>
+        e.siteId &&
+        e.siteId !== siteId &&
+        prefijoInicial(e.segmentos) === prefijo,
+    );
+    if (otro) {
+      throw new ConflictException(
+        `El prefijo "${prefijo}" ya lo usa el formato "${otro.nombre}" de otro sitio.`,
+      );
+    }
+  }
+
   async create(
     dto: CreateEsquemaCodificacionDto,
     user: AuditActor,
+    { copia = false }: { copia?: boolean } = {},
   ): Promise<CatEsquemaCodificacion> {
     const codigo = dto.codigo.trim().toUpperCase().replace(/\s+/g, '_');
     const existing = await this.repo.findOne({ where: { codigo } });
@@ -129,6 +150,13 @@ export class EsquemaCodificacionService {
     }
 
     const segmentos = normalizeSegmentos(dto.segmentos);
+    // La copia de un formato compartido conserva su prefijo institucional.
+    if (!copia) {
+      await this.assertPrefijoLibre(
+        prefijoInicial(segmentos),
+        dto.siteId?.trim() || null,
+      );
+    }
     const saved = await this.repo.save(
       this.repo.create({
         codigo,
@@ -170,6 +198,16 @@ export class EsquemaCodificacionService {
       throw new NotFoundException(`Esquema de codificación ${id} no encontrado.`);
     }
 
+    if (dto.codigo !== undefined) {
+      const codigo = dto.codigo.trim().toUpperCase().replace(/\s+/g, '_');
+      const otro = await this.repo.findOne({ where: { codigo } });
+      if (otro && otro.id !== id) {
+        throw new ConflictException(
+          `Ya existe un esquema de codificación con código "${codigo}".`,
+        );
+      }
+      existing.codigo = codigo;
+    }
     if (dto.nombre !== undefined) existing.nombre = dto.nombre.trim();
     if (dto.descripcion !== undefined) {
       existing.descripcion = dto.descripcion?.trim() || null;
@@ -188,7 +226,13 @@ export class EsquemaCodificacionService {
       existing.correlativoPorCarpeta = dto.correlativoPorCarpeta;
     }
     if (dto.segmentos !== undefined) {
-      existing.segmentos = normalizeSegmentos(dto.segmentos);
+      const segmentos = normalizeSegmentos(dto.segmentos);
+      const prefijo = prefijoInicial(segmentos);
+      // Solo al cambiarlo: no bloquea formatos que ya comparten prefijo.
+      if (prefijo !== prefijoInicial(existing.segmentos)) {
+        await this.assertPrefijoLibre(prefijo, existing.siteId);
+      }
+      existing.segmentos = segmentos;
     }
 
     Object.assign(existing, buildUpdateAudit(user));
