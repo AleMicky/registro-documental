@@ -1,12 +1,10 @@
 import { Info, Loader2, Save, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Controller } from "react-hook-form";
-import { ConfirmDialog, ErrorAlert, FormField } from "@/components/common";
+import { ConfirmDialog, ErrorAlert } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { CampoMetadatoFormDialog } from "@/modules/catalogos";
-import { AuthorityAutocomplete } from "@/modules/repositorio/components/AuthorityAutocomplete";
 import { CarpetaCamposMatrixTable } from "@/modules/repositorio/components/CarpetaCamposMatrixTable";
 import { type CarpetaDocumentosConfigFormProps } from "@/modules/repositorio/components/carpeta-documentos-config-card/CarpetaDocumentosConfigCard.shared";
 import { useCarpetaDocumentosConfigFormModel } from "@/modules/repositorio/hooks/carpeta-documentos-config-form/useCarpetaDocumentosConfigFormModel";
@@ -37,7 +35,6 @@ export function CarpetaDocumentosConfigForm({
     setConfirmResetOpen,
     upsertMutation,
     deleteMutation,
-    esquemasQuery,
     isInheritedOnly,
     form,
     camposVisibles,
@@ -94,39 +91,6 @@ export function CarpetaDocumentosConfigForm({
           disabled={upsertMutation.isPending}
         />
       </div>
-
-      <FormField
-        label="Formato del código de los documentos"
-        hint="Se heredará a subcarpetas si la herencia está activa. Si no eliges uno, se usa el formato del sitio."
-      >
-        <Controller
-          control={form.control}
-          name="esquemaCodificacionId"
-          render={({ field }) => (
-            <AuthorityAutocomplete
-              kind="option"
-              options={[
-                {
-                  value: "__default__",
-                  label: "Usar el formato del sitio",
-                },
-                // Solo los del sitio, más el ya guardado en esta carpeta.
-                ...(esquemasQuery.data ?? [])
-                  .filter((e) => e.siteId === siteId || e.id === field.value)
-                  .map((esq) => ({
-                  value: esq.id,
-                    label: esq.correlativoPorCarpeta
-                    ? `${esq.nombre} · Correlativo por carpeta`
-                    : esq.nombre,
-                })),
-              ]}
-              value={field.value}
-              onChange={(next) => field.onChange(next || "__default__")}
-              disabled={upsertMutation.isPending}
-            />
-          )}
-        />
-      </FormField>
 
       <CarpetaCamposMatrixTable
         campos={campos}

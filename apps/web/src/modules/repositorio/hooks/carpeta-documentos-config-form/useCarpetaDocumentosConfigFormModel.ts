@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
-import { useEsquemasCodificacionQuery } from "@/modules/catalogos";
 import {
   useDeleteCarpetaMetadatosConfigMutation,
   useUpsertCarpetaMetadatosConfigMutation,
@@ -19,7 +18,6 @@ import {
 } from "@/modules/repositorio/components/carpeta-documentos-config-card/CarpetaDocumentosConfigCard.shared";
 
 export function useCarpetaDocumentosConfigFormModel({
-  siteId,
   nodeId,
   folderName,
   campos,
@@ -30,7 +28,6 @@ export function useCarpetaDocumentosConfigFormModel({
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const upsertMutation = useUpsertCarpetaMetadatosConfigMutation();
   const deleteMutation = useDeleteCarpetaMetadatosConfigMutation();
-  const esquemasQuery = useEsquemasCodificacionQuery(true, siteId);
   const source = config ?? effectiveConfig;
   const isInheritedOnly = !config && Boolean(effectiveConfig);
   const defaultVisibleKeys = campos
@@ -43,7 +40,6 @@ export function useCarpetaDocumentosConfigFormModel({
     resolver: zodResolver(carpetaMetadatosConfigSchema),
     defaultValues: {
       heredarASubcarpetas: config?.heredarASubcarpetas ?? true,
-      esquemaCodificacionId: source?.esquemaCodificacionId ?? "__default__",
       camposVisibles:
         source && source.camposVisibles.length > 0
           ? source.camposVisibles
@@ -147,11 +143,8 @@ export function useCarpetaDocumentosConfigFormModel({
             : ["descripcion"],
           camposObligatorios: values.camposObligatorios,
           valoresPorDefecto: cleanDefaults,
-          esquemaCodificacionId:
-            values.esquemaCodificacionId &&
-            values.esquemaCodificacionId !== "__default__"
-              ? values.esquemaCodificacionId
-              : null,
+          // El formato del código es el del sitio (pestaña «Formato del código»).
+          esquemaCodificacionId: null,
         },
       },
       {
@@ -187,7 +180,6 @@ export function useCarpetaDocumentosConfigFormModel({
     setConfirmResetOpen,
     upsertMutation,
     deleteMutation,
-    esquemasQuery,
     isInheritedOnly,
     form,
     camposVisibles,
