@@ -1,3 +1,4 @@
+import { useTrackUnsavedChanges } from "@/store/unsaved-changes.store";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMemo } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
@@ -46,6 +47,7 @@ export function useSitioEsquemaEditorCardModel({
         })),
     },
   });
+  useTrackUnsavedChanges(form.formState.isDirty);
   const { fields, append, remove, swap } = useFieldArray({
     control: form.control,
     name: "segmentos",
@@ -91,6 +93,7 @@ export function useSitioEsquemaEditorCardModel({
       },
       {
         onSuccess: () => {
+          form.reset(values);
           toast.success("Estructura de código actualizada", values.nombre);
         },
       },

@@ -1,3 +1,4 @@
+import { useTrackUnsavedChanges } from "@/store/unsaved-changes.store";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -33,6 +34,7 @@ export function useSitioFolderAclCardModel({
     setLocalEntries(permsQuery.data.locallySet);
     setDirty(false);
   }, [permsQuery.data]);
+  useTrackUnsavedChanges(dirty);
   const authorityOptions = useMemo<AuthorityAutocompleteOption[]>(() => {
     if (authorityKind === "group") {
       return (autoridades?.groups ?? []).map((g) => ({

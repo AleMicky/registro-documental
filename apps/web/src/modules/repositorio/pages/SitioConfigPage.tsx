@@ -21,7 +21,11 @@ import {
   useSitioDetalleQuery,
   useUpdateSitioMutation,
 } from "@/modules/repositorio/hooks/useSitios";
-import { parseSiteTab } from "@/modules/repositorio/components/sitio-config-page/SitioConfigPage.shared";
+import {
+  parseSiteTab,
+  type SitioTabValue,
+} from "@/modules/repositorio/components/sitio-config-page/SitioConfigPage.shared";
+import { useUnsavedChangesStore } from "@/store/unsaved-changes.store";
 import { SitioConfigTabs } from "@/modules/repositorio/components/sitio-config-page/SitioConfigTabs";
 
 export function SitioConfigPage() {
@@ -32,9 +36,10 @@ export function SitioConfigPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  const [pendingTab, setPendingTab] = useState<SitioTabValue | null>(null);
+
   const activeTab = parseSiteTab(searchParams.get("tab"));
-  const handleTabChange = (value: string) => {
-    const next = parseSiteTab(value);
+  const goToTab = (next: SitioTabValue) => {
     setSearchParams(
       (prev) => {
         const updated = new URLSearchParams(prev);
@@ -44,6 +49,17 @@ export function SitioConfigPage() {
       },
       { replace: true },
     );
+  };
+
+  // Cambiar de pestaña desmonta sus formularios: confirmar antes de perder cambios.
+  const handleTabChange = (value: string) => {
+    const next = parseSiteTab(value);
+    if (next === activeTab) return;
+    if (useUnsavedChangesStore.getState().dirtyForms.size > 0) {
+      setPendingTab(next);
+    } else {
+      goToTab(next);
+    }
   };
 
   const miAccesoQuery = useMiAccesoQuery();
@@ -146,6 +162,19 @@ export function SitioConfigPage() {
                   onError: (err) => setFormError(getApiErrorMessage(err)),
                 },
               );
+            }}
+          />
+
+          <ConfirmDialog
+            open={pendingTab !== null}
+            title="Cambios sin guardar"
+            description="Si cambia de pestaña se perderán los cambios que no ha guardado."
+            confirmLabel="Descartar y cambiar"
+            cancelLabel="Seguir editando"
+            onCancel={() => setPendingTab(null)}
+            onConfirm={() => {
+              if (pendingTab) goToTab(pendingTab);
+              setPendingTab(null);
             }}
           />
 

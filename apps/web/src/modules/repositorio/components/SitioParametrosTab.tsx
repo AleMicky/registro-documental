@@ -1,6 +1,12 @@
-import { Hash, Loader2, RotateCcw, Save } from "lucide-react";
+import { Hash, RotateCcw } from "lucide-react";
 import { Controller } from "react-hook-form";
-import { ConfirmDialog, ErrorAlert, FormField } from "@/components/common";
+import {
+  ConfirmDialog,
+  ErrorAlert,
+  FormField,
+  FormSaveBar,
+  FormSection,
+} from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,9 +24,7 @@ import { getApiErrorMessage } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import {
-  type SitioParametrosTabProps,
-} from "@/modules/repositorio/components/sitio-parametros-tab/SitioParametrosTab.shared";
+import { type SitioParametrosTabProps } from "@/modules/repositorio/components/sitio-parametros-tab/SitioParametrosTab.shared";
 import { useSitioParametrosTabModel } from "@/modules/repositorio/hooks/sitio-parametros-tab/useSitioParametrosTabModel";
 import { SitioParametrosCard } from "@/modules/repositorio/components/sitio-parametros-tab/SitioParametrosCard";
 
@@ -45,118 +49,114 @@ export function SitioParametrosTab({
     <div className="min-w-0 space-y-4">
       {actionError && <ErrorAlert message={actionError} />}
 
-      <form onSubmit={onSubmit} className="min-w-0 space-y-4">
-        <Card className="min-w-0 gap-0 overflow-hidden border-border/80 py-0">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/70 px-4 py-3">
-            <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-foreground">
-                Numeración y valores del sitio
-              </h3>
-              <p className="text-xs text-muted-foreground">
+      <form onSubmit={onSubmit} className="min-w-0 space-y-3" noValidate>
+        <Card className="min-w-0 gap-0 divide-y divide-border/70 overflow-hidden border-border/80 py-0">
+          <FormSection
+            title="Numeración correlativa"
+            description={
+              <>
                 Formato del código en uso:{" "}
                 <span className="font-medium text-foreground">
                   {detalle.esquemaEfectivoNombre ?? "Predeterminado global"}
                 </span>
-              </p>
-            </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              {detalle.hasCustomConfig && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-8 gap-1.5 text-xs"
-                  onClick={() => setResetDialogOpen(true)}
-                >
-                  <RotateCcw className="size-3.5" />
-                  Restablecer herencia
-                </Button>
-              )}
-              <Button
-                type="submit"
-                size="sm"
-                className="h-8 gap-1.5 text-xs"
-                disabled={upsertMutation.isPending}
-              >
-                {upsertMutation.isPending ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <Save className="size-3.5" />
-                )}
-                Guardar configuración
-              </Button>
-            </div>
-          </div>
-
-          <CardContent className="space-y-4 p-4">
-            <div className="grid gap-3 md:grid-cols-2">
-              <FormField label="Alcance de numeración correlativa">
-                <Controller
-                  control={form.control}
-                  name="correlativoPorSitio"
-                  render={({ field }) => (
-                    <label
-                      className={cn(
-                        "flex h-9 cursor-pointer items-center justify-between gap-2.5 rounded-md border px-3 transition-colors select-none",
-                        field.value
-                          ? "border-primary/35 bg-primary/[0.04]"
-                          : "border-border/80 bg-background hover:bg-muted/30",
-                      )}
-                    >
-                      <span className="truncate text-xs font-medium text-foreground">
-                        Correlativo independiente (SITE:{siteId.toUpperCase()})
-                      </span>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </label>
+              </>
+            }
+          >
+            <Controller
+              control={form.control}
+              name="correlativoPorSitio"
+              render={({ field }) => (
+                <label
+                  className={cn(
+                    "flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3.5 py-3 transition-colors select-none",
+                    field.value
+                      ? "border-primary/35 bg-primary/[0.04]"
+                      : "border-border/80 bg-background hover:bg-muted/30",
                   )}
-                />
-              </FormField>
-            </div>
+                >
+                  <span className="min-w-0 text-xs font-medium text-foreground">
+                    Correlativo independiente (SITE:{siteId.toUpperCase()})
+                  </span>
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                </label>
+              )}
+            />
+          </FormSection>
 
-            <div className="grid gap-3 border-t border-border/60 pt-4 sm:grid-cols-3">
+          <FormSection
+            title="Prefijos y dígitos"
+            description="Deja un campo vacío para heredar el valor del esquema."
+          >
+            <div className="grid gap-3 sm:grid-cols-3">
               <FormField
-                label="Prefijo del sitio (opcional)"
+                label="Prefijo del sitio"
+                htmlFor="param-prefijo-sitio"
+                hint="Opcional."
                 error={form.formState.errors.prefijoSitio?.message}
               >
                 <Input
                   {...form.register("prefijoSitio")}
-                  placeholder="Ej. GT, PRY-SUR"
+                  id="param-prefijo-sitio"
                   className="h-9 font-mono text-xs uppercase"
                 />
               </FormField>
 
               <FormField
-                label="Prefijo de revisión (override)"
+                label="Prefijo de revisión"
+                htmlFor="param-prefijo-revision"
                 error={form.formState.errors.prefijoRevisionOverride?.message}
               >
                 <Input
                   {...form.register("prefijoRevisionOverride")}
+                  id="param-prefijo-revision"
                   placeholder="Heredar del esquema"
                   className="h-9 font-mono text-xs uppercase"
                 />
               </FormField>
 
               <FormField
-                label="Dígitos de correlativo (2-8)"
+                label="Dígitos de correlativo"
+                htmlFor="param-digitos"
+                hint="Entre 2 y 8."
                 error={
                   form.formState.errors.digitosCorrelativoOverride?.message
                 }
               >
                 <Input
                   {...form.register("digitosCorrelativoOverride")}
+                  id="param-digitos"
                   placeholder="Heredar del esquema"
                   inputMode="numeric"
                   className="h-9 text-xs"
                 />
               </FormField>
             </div>
-          </CardContent>
+          </FormSection>
         </Card>
 
         <SitioParametrosCard detalle={detalle} form={form} />
+
+        <FormSaveBar
+          isDirty={form.formState.isDirty}
+          isSaving={upsertMutation.isPending}
+          onDiscard={() => form.reset()}
+        >
+          {detalle.hasCustomConfig && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-8 gap-1.5 text-xs"
+              onClick={() => setResetDialogOpen(true)}
+            >
+              <RotateCcw className="size-3.5" />
+              Restablecer herencia
+            </Button>
+          )}
+        </FormSaveBar>
       </form>
 
       <Card className="min-w-0 gap-0 overflow-hidden border-border/80 py-0">

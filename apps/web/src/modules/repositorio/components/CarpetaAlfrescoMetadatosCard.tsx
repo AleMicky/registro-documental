@@ -1,3 +1,4 @@
+import { useTrackUnsavedChanges } from "@/store/unsaved-changes.store";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Plus, Save, Tags } from "lucide-react";
 import { useState } from "react";
@@ -53,7 +54,9 @@ function extractExtraProps(
         !k.startsWith("cm:") &&
         !k.startsWith("sys:") &&
         !k.startsWith("app:") &&
-        (typeof v === "string" || typeof v === "number" || typeof v === "boolean"),
+        (typeof v === "string" ||
+          typeof v === "number" ||
+          typeof v === "boolean"),
     )
     .map(([key, value]) => ({ key, value: String(value) }));
 }
@@ -94,6 +97,8 @@ function CarpetaAlfrescoMetadatosForm({
     },
   });
 
+  useTrackUnsavedChanges(form.formState.isDirty);
+
   const onSubmit = (values: CarpetaAlfrescoMetadatosFormValues) => {
     setSubmitError(null);
 
@@ -126,6 +131,7 @@ function CarpetaAlfrescoMetadatosForm({
       },
       {
         onSuccess: () => {
+          form.reset(values);
           toast.success(
             "Metadatos de Alfresco actualizados",
             `Se sincronizaron las propiedades de "${alfresco.name}".`,

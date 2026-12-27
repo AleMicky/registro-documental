@@ -34,3 +34,5 @@ export { PaginationControls } from "./PaginationControls";
 export { SearchInput } from "./SearchInput";
 export { type BadgeVariant, StatusBadge } from "./StatusBadge";
 export { TableSkeleton } from "./TableSkeleton";
+export { FormSaveBar } from "./FormSaveBar";
+export { FormSection } from "./FormSection";

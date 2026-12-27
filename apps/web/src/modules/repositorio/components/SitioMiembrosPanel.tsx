@@ -4,13 +4,7 @@ import { DataTable, ErrorAlert } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { AuthorityAutocomplete } from "@/modules/repositorio/components/AuthorityAutocomplete";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -63,12 +57,12 @@ export function SitioMiembrosPanel({
 
   return (
     <Card className="gap-0 border-border/80 py-0">
-      <CardHeader className="gap-1 border-b border-border/70 px-4 py-3.5 sm:px-5">
+      <div className="flex flex-col gap-1 border-b border-border/70 px-4 py-3.5 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <CardTitle className="text-sm font-semibold">
+            <h3 className="text-sm font-semibold">
               Miembros y acceso al sitio
-            </CardTitle>
+            </h3>
             {!detalleQuery.isLoading && (
               <Badge
                 variant="secondary"
@@ -79,11 +73,11 @@ export function SitioMiembrosPanel({
             )}
           </div>
         </div>
-        <CardDescription className="text-xs">
+        <p className="text-xs text-muted-foreground">
           Recomendado: asigna grupos organizacionales para controlar el acceso
           por área de forma centralizada.
-        </CardDescription>
-      </CardHeader>
+        </p>
+      </div>
 
       <CardContent className="space-y-4 p-4 sm:p-5">
         {feedbackError && <ErrorAlert message={feedbackError} />}

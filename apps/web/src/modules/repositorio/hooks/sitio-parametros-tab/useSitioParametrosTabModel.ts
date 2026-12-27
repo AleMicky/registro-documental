@@ -1,3 +1,4 @@
+import { useTrackUnsavedChanges } from "@/store/unsaved-changes.store";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -12,9 +13,27 @@ import {
   type SitioParametrosFormValues,
   sitioParametrosFormSchema,
 } from "@/modules/repositorio/schemas/sitio-config.schema";
-import {
-  type SitioParametrosTabProps,
-} from "@/modules/repositorio/components/sitio-parametros-tab/SitioParametrosTab.shared";
+import { type SitioParametrosTabProps } from "@/modules/repositorio/components/sitio-parametros-tab/SitioParametrosTab.shared";
+
+// Cada parámetro necesita un valor inicial para que `isDirty` sea fiable.
+function toFormValues(
+  detalle: SitioParametrosTabProps["detalle"],
+): SitioParametrosFormValues {
+  const { config, parametrosResueltos } = detalle;
+  return {
+    correlativoPorSitio: config?.correlativoPorSitio ?? false,
+    prefijoSitio: config?.prefijoSitio ?? "",
+    prefijoRevisionOverride: config?.prefijoRevisionOverride ?? "",
+    digitosCorrelativoOverride:
+      config?.digitosCorrelativoOverride != null
+        ? String(config.digitosCorrelativoOverride)
+        : "",
+    parametrosOverride: {
+      ...Object.fromEntries(parametrosResueltos.map((p) => [p.clave, ""])),
+      ...config?.parametrosOverride,
+    },
+  };
+}
 
 export function useSitioParametrosTabModel({
   siteId,
@@ -27,29 +46,12 @@ export function useSitioParametrosTabModel({
   const resetMutation = useResetSitioConfigMutation();
   const form = useForm<SitioParametrosFormValues>({
     resolver: zodResolver(sitioParametrosFormSchema),
-    defaultValues: {
-      correlativoPorSitio: detalle.config?.correlativoPorSitio ?? false,
-      prefijoSitio: detalle.config?.prefijoSitio ?? "",
-      prefijoRevisionOverride: detalle.config?.prefijoRevisionOverride ?? "",
-      digitosCorrelativoOverride:
-        detalle.config?.digitosCorrelativoOverride != null
-          ? String(detalle.config.digitosCorrelativoOverride)
-          : "",
-      parametrosOverride: detalle.config?.parametrosOverride ?? {},
-    },
+    defaultValues: toFormValues(detalle),
   });
   useEffect(() => {
-    form.reset({
-      correlativoPorSitio: detalle.config?.correlativoPorSitio ?? false,
-      prefijoSitio: detalle.config?.prefijoSitio ?? "",
-      prefijoRevisionOverride: detalle.config?.prefijoRevisionOverride ?? "",
-      digitosCorrelativoOverride:
-        detalle.config?.digitosCorrelativoOverride != null
-          ? String(detalle.config.digitosCorrelativoOverride)
-          : "",
-      parametrosOverride: detalle.config?.parametrosOverride ?? {},
-    });
+    form.reset(toFormValues(detalle));
   }, [detalle, form]);
+  useTrackUnsavedChanges(form.formState.isDirty);
   const onSubmit = form.handleSubmit((values) => {
     setActionError(null);
     const cleanedOverrides: Record<string, string> = {};

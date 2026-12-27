@@ -1,3 +1,4 @@
+import { useTrackUnsavedChanges } from "@/store/unsaved-changes.store";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -59,6 +60,7 @@ export function useCarpetaDocumentosConfigFormModel({
       valoresPorDefecto: buildInitialDefaultsMap(source),
     },
   });
+  useTrackUnsavedChanges(form.formState.isDirty);
   const camposVisibles = useWatch({
     control: form.control,
     name: "camposVisibles",
@@ -84,8 +86,12 @@ export function useCarpetaDocumentosConfigFormModel({
       nextVisibles.delete(clave);
       nextRequired.delete(clave);
     }
-    form.setValue("camposVisibles", Array.from(nextVisibles));
-    form.setValue("camposObligatorios", Array.from(nextRequired));
+    form.setValue("camposVisibles", Array.from(nextVisibles), {
+      shouldDirty: true,
+    });
+    form.setValue("camposObligatorios", Array.from(nextRequired), {
+      shouldDirty: true,
+    });
   };
   const handleToggleRequired = (clave: string, checked: boolean) => {
     const nextRequired = new Set(camposObligatorios);
@@ -96,14 +102,19 @@ export function useCarpetaDocumentosConfigFormModel({
     } else {
       nextRequired.delete(clave);
     }
-    form.setValue("camposObligatorios", Array.from(nextRequired));
-    form.setValue("camposVisibles", Array.from(nextVisibles));
+    form.setValue("camposObligatorios", Array.from(nextRequired), {
+      shouldDirty: true,
+    });
+    form.setValue("camposVisibles", Array.from(nextVisibles), {
+      shouldDirty: true,
+    });
   };
   const handleChangeDefault = (clave: string, value: string) => {
-    form.setValue("valoresPorDefecto", {
-      ...valoresPorDefecto,
-      [clave]: value,
-    });
+    form.setValue(
+      "valoresPorDefecto",
+      { ...valoresPorDefecto, [clave]: value },
+      { shouldDirty: true },
+    );
   };
   const onSubmit = (values: CarpetaMetadatosConfigFormValues) => {
     setSubmitError(null);

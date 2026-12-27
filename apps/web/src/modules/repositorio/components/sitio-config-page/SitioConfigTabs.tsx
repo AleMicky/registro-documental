@@ -1,22 +1,12 @@
-import {
-  type SitioTabValue,
-  TAB_DESCRIPTIONS,
-} from "@/modules/repositorio/components/sitio-config-page/SitioConfigPage.shared";
+import type { SitioTabValue } from "@/modules/repositorio/components/sitio-config-page/SitioConfigPage.shared";
+import { SitioConfigTabsNav } from "@/modules/repositorio/components/sitio-config-page/SitioConfigTabsNav";
 import type { RepositorioSitio } from "@/modules/repositorio/types/sitios.types";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { RepositorioAutoridadesResponse } from "@/modules/repositorio/types/autoridades.types";
 import type { SitioConfigDetalle } from "@/modules/repositorio/types/sitio-config.types";
-import {
-  FileCode2,
-  FolderLock,
-  Mail,
-  Settings2,
-  SlidersHorizontal,
-  Users,
-} from "lucide-react";
 import { ErrorAlert } from "@/components/common";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
 import { SitioCarpetasTab } from "@/modules/repositorio/components/SitioCarpetasTab";
 import { SitioEstructuraCodigoTab } from "@/modules/repositorio/components/SitioEstructuraCodigoTab";
@@ -48,41 +38,7 @@ export function SitioConfigTabs({
       onValueChange={handleTabChange}
       className="min-w-0 space-y-3"
     >
-      <div className="overflow-x-auto pb-0.5">
-        <TabsList className="inline-flex h-9 w-max gap-0.5 rounded-lg bg-muted/70 p-0.5">
-          <TabsTrigger value="carpetas" className="gap-1.5 px-3 text-xs">
-            <FolderLock className="size-3.5" />
-            Carpetas y ACL
-          </TabsTrigger>
-          <TabsTrigger value="miembros" className="gap-1.5 px-3 text-xs">
-            <Users className="size-3.5" />
-            Miembros
-            <span className="rounded-full bg-background/80 px-1.5 text-[11px] font-medium text-muted-foreground tabular-nums">
-              {totalMiembros}
-            </span>
-          </TabsTrigger>
-          <TabsTrigger value="metadatos" className="gap-1.5 px-3 text-xs">
-            <SlidersHorizontal className="size-3.5" />
-            Metadatos
-          </TabsTrigger>
-          <TabsTrigger value="estructura" className="gap-1.5 px-3 text-xs">
-            <FileCode2 className="size-3.5" />
-            Formato del código
-          </TabsTrigger>
-          <TabsTrigger value="parametros" className="gap-1.5 px-3 text-xs">
-            <Settings2 className="size-3.5" />
-            Numeración y valores
-          </TabsTrigger>
-          <TabsTrigger value="notificaciones" className="gap-1.5 px-3 text-xs">
-            <Mail className="size-3.5" />
-            Correo y Notificaciones
-          </TabsTrigger>
-        </TabsList>
-      </div>
-
-      <p className="px-0.5 text-xs text-muted-foreground">
-        {TAB_DESCRIPTIONS[activeTab]}
-      </p>
+      <SitioConfigTabsNav activeTab={activeTab} totalMiembros={totalMiembros} />
 
       <TabsContent value="carpetas" className="mt-0 min-w-0">
         <SitioCarpetasTab
