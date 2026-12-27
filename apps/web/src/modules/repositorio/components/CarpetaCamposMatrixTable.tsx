@@ -1,5 +1,7 @@
+import { Plus } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 import { SearchInput } from "@/components/common";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -17,7 +19,6 @@ import {
 } from "@/modules/catalogos";
 import { CAMPO_GRUPOS } from "@/modules/catalogos/components/campo-metadato-form-dialog/campoDatosBase";
 import { normalizeText } from "@/modules/repositorio/components/authority-autocomplete/AuthorityAutocomplete.shared";
-import { CarpetaCamposAgregar } from "@/modules/repositorio/components/CarpetaCamposAgregar";
 import {
   CarpetaCamposMatrixRow,
   type CampoRowActions,
@@ -108,13 +109,17 @@ export function CarpetaCamposMatrixTable({
               placeholder="Buscar campo..."
             />
           )}
-          <CarpetaCamposAgregar
-            campos={elegibles.filter((c) => !visibleSet.has(c.clave))}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-8 gap-1.5 text-xs"
             disabled={disabled}
-            onAdd={(clave) => actions.onToggleVisible(clave, true)}
-            onCreate={onCrearCampo}
-            onEdit={actions.onEditCampo}
-          />
+            onClick={onCrearCampo}
+          >
+            <Plus className="size-3.5" />
+            Agregar campo
+          </Button>
         </div>
       </div>
       <div className="overflow-x-auto rounded-lg border border-border/70">
