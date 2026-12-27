@@ -58,7 +58,7 @@ export function useAuthorityAutocompleteModel({
   useEffect(() => {
     if (!open) return;
     const raf = requestAnimationFrame(() => {
-      inputRef.current?.focus();
+      inputRef.current?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(raf);
   }, [open]);
@@ -68,7 +68,15 @@ export function useAuthorityAutocompleteModel({
     const item = container?.querySelector<HTMLElement>(
       `[data-option-index="${effectiveHighlightedIndex}"]`,
     );
-    item?.scrollIntoView({ block: "nearest" });
+    if (!container || !item) return;
+    // Solo se desplaza la lista: scrollIntoView arrastraría también la página.
+    const lista = container.getBoundingClientRect();
+    const opcion = item.getBoundingClientRect();
+    if (opcion.top < lista.top) {
+      container.scrollTop -= lista.top - opcion.top;
+    } else if (opcion.bottom > lista.bottom) {
+      container.scrollTop += opcion.bottom - lista.bottom;
+    }
   }, [effectiveHighlightedIndex, open]);
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);

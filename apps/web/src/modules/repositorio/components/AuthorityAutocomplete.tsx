@@ -149,7 +149,7 @@ export function AuthorityAutocomplete({
                 onClick={() => {
                   setQuery("");
                   setHighlightedIndex(0);
-                  inputRef.current?.focus();
+                  inputRef.current?.focus({ preventScroll: true });
                 }}
                 className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
               >
