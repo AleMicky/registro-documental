@@ -3,6 +3,7 @@ import { api } from "@/lib/api";
 export type SegmentoCodificacionTipo =
   | "PREFIJO_FIJO"
   | "METADATO"
+  | "GESTION"
   | "CORRELATIVO"
   | "REVISION";
 

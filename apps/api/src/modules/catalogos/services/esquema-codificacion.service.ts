@@ -58,11 +58,14 @@ function normalizeSegmentos(
       campoClave:
         seg.tipo === 'METADATO' ? seg.campoClave?.trim() || null : null,
       usaEnCorrelativo:
-        seg.tipo === 'METADATO' ? Boolean(seg.usaEnCorrelativo) : false,
+        seg.tipo === 'METADATO' || seg.tipo === 'GESTION'
+          ? Boolean(seg.usaEnCorrelativo)
+          : false,
       obligatorio:
         seg.tipo === 'CORRELATIVO' ||
         seg.tipo === 'REVISION' ||
-        seg.tipo === 'PREFIJO_FIJO'
+        seg.tipo === 'PREFIJO_FIJO' ||
+        seg.tipo === 'GESTION'
           ? true
           : Boolean(seg.obligatorio),
     };

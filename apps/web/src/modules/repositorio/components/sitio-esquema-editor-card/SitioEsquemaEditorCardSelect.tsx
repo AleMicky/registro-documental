@@ -16,7 +16,7 @@ import { useSitioEsquemaEditorCardModel } from "@/modules/repositorio/hooks/siti
 interface SitioEsquemaEditorCardSelectProps {
   fieldItem: {
     orden: number;
-    tipo: "PREFIJO_FIJO" | "METADATO" | "CORRELATIVO" | "REVISION";
+    tipo: "PREFIJO_FIJO" | "METADATO" | "GESTION" | "CORRELATIVO" | "REVISION";
     etiqueta: string;
     valorFijo: string;
     campoClave: string;
@@ -25,7 +25,7 @@ interface SitioEsquemaEditorCardSelectProps {
   } & Record<"id", string> & { disabled?: boolean | undefined };
   form: ReturnType<typeof useSitioEsquemaEditorCardModel>["form"];
   idx: number;
-  tipo: "PREFIJO_FIJO" | "METADATO" | "CORRELATIVO" | "REVISION";
+  tipo: "PREFIJO_FIJO" | "METADATO" | "GESTION" | "CORRELATIVO" | "REVISION";
   metadataFieldOptions: ReturnType<
     typeof useSitioEsquemaEditorCardModel
   >["metadataFieldOptions"];
@@ -64,6 +64,9 @@ export function SitioEsquemaEditorCardSelect({
                 </SelectItem>
                 <SelectItem value="METADATO" className="text-xs">
                   Metadato
+                </SelectItem>
+                <SelectItem value="GESTION" className="text-xs">
+                  Gestión (año)
                 </SelectItem>
                 <SelectItem value="CORRELATIVO" className="text-xs">
                   Correlativo
@@ -121,12 +124,14 @@ export function SitioEsquemaEditorCardSelect({
         <div className="flex h-9 items-center text-xs text-muted-foreground">
           {tipo === "CORRELATIVO"
             ? "Secuencia automática"
-            : "Revisión automática"}
+            : tipo === "GESTION"
+              ? "Año automático"
+              : "Revisión automática"}
         </div>
       )}
 
       <div className="flex h-9 items-center gap-1.5">
-        {tipo === "METADATO" && (
+        {(tipo === "METADATO" || tipo === "GESTION") && (
           <Controller
             control={form.control}
             name={`segmentos.${idx}.usaEnCorrelativo`}
@@ -136,7 +141,7 @@ export function SitioEsquemaEditorCardSelect({
                   checked={field.value}
                   onCheckedChange={(v) => field.onChange(Boolean(v))}
                 />
-                <span>Clave</span>
+                <span>Numera aparte</span>
               </label>
             )}
           />

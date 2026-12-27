@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { AlfrescoService } from '../../../integrations/alfresco';
 import type { CatEsquemaCodificacion } from '../../catalogos/entities/cat-esquema-codificacion.entity';
 import { EsquemaCodificacionService } from '../../catalogos/services/esquema-codificacion.service';
 import { CarpetaMetadatosService, SitioConfigService } from '../../repositorio';
@@ -29,6 +30,7 @@ export class CodificacionDinamicaService {
     private readonly carpetaMetadatosService?: CarpetaMetadatosService,
     @Optional()
     private readonly sitioConfigService?: SitioConfigService,
+    @Optional() private readonly alfrescoService?: AlfrescoService,
   ) {}
 
   private async resolveContext(
@@ -54,6 +56,13 @@ export class CodificacionDinamicaService {
       }
       if (!resolvedSiteId) {
         resolvedSiteId = extractSiteIdFromPath(folderCfg?.alfrescoPath);
+      }
+      // Sin configuración de carpeta, el sitio sale de la ruta en Alfresco.
+      if (!resolvedSiteId && this.alfrescoService) {
+        const node = await this.alfrescoService
+          .getNode(options.folderId)
+          .catch(() => null);
+        resolvedSiteId = extractSiteIdFromPath(node?.path?.name);
       }
     }
 

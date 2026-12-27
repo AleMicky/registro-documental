@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const segmentoCodificacionSchema = z.object({
   orden: z.number().int().min(1),
-  tipo: z.enum(["PREFIJO_FIJO", "METADATO", "CORRELATIVO", "REVISION"]),
+  tipo: z.enum(["PREFIJO_FIJO", "METADATO", "GESTION", "CORRELATIVO", "REVISION"]),
   etiqueta: z.string().trim().min(1, "La etiqueta es obligatoria").max(80),
   valorFijo: z.string().trim().max(40),
   campoClave: z.string().trim().max(60),

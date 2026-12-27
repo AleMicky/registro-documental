@@ -15,6 +15,13 @@ function normalizeCodeToken(raw: unknown): string {
     .replace(/[^A-Z0-9-]/g, '');
 }
 
+/** Año del código: el metadato "gestion" si se llenó, si no el actual. */
+function resolverGestion(valores: Record<string, unknown>): string {
+  return (
+    normalizeCodeToken(valores.gestion) || String(new Date().getFullYear())
+  );
+}
+
 export function evaluateInputs(
   esquema: CatEsquemaCodificacion,
   valores: Record<string, unknown>,
@@ -33,7 +40,9 @@ export function evaluateInputs(
   }
 
   for (const seg of sorted) {
-    if (seg.tipo === 'METADATO') {
+    if (seg.tipo === 'GESTION') {
+      if (seg.usaEnCorrelativo) keyParts.push(resolverGestion(valores));
+    } else if (seg.tipo === 'METADATO') {
       const token = seg.campoClave
         ? normalizeCodeToken(valores[seg.campoClave])
         : '';
@@ -99,6 +108,20 @@ export function buildResponse(
         baseParts.push(token || placeholder);
         fullParts.push(token || placeholder);
       }
+    } else if (seg.tipo === 'GESTION') {
+      const gestion = resolverGestion(valores);
+      segmentosResueltos.push({
+        orden: seg.orden,
+        tipo: seg.tipo,
+        etiqueta: seg.etiqueta,
+        campoClave: null,
+        valor: gestion,
+        completo: true,
+        obligatorio: true,
+        usaEnCorrelativo: seg.usaEnCorrelativo,
+      });
+      baseParts.push(gestion);
+      fullParts.push(gestion);
     } else if (seg.tipo === 'CORRELATIVO') {
       segmentosResueltos.push({
         orden: seg.orden,

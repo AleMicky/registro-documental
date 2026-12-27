@@ -16,7 +16,7 @@ export interface PreviewCodigoResponse {
 
 export interface SegmentoResueltoItem {
   orden: number;
-  tipo: "PREFIJO_FIJO" | "METADATO" | "CORRELATIVO" | "REVISION";
+  tipo: "PREFIJO_FIJO" | "METADATO" | "GESTION" | "CORRELATIVO" | "REVISION";
   etiqueta: string;
   campoClave: string | null;
   valor: string;

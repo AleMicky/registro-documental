@@ -4,6 +4,7 @@ import { AuditableEntity } from '../../../common';
 export type SegmentoCodificacionTipo =
   | 'PREFIJO_FIJO'
   | 'METADATO'
+  | 'GESTION'
   | 'CORRELATIVO'
   | 'REVISION';
 

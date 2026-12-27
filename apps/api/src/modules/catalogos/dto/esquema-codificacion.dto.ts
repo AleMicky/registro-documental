@@ -15,6 +15,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import type { SegmentoCodificacionTipo } from '../entities/cat-esquema-codificacion.entity';
 
 export class SegmentoCodificacionDto {
   @ApiProperty({ example: 1 })
@@ -24,10 +25,10 @@ export class SegmentoCodificacionDto {
   orden: number;
 
   @ApiProperty({
-    enum: ['PREFIJO_FIJO', 'METADATO', 'CORRELATIVO', 'REVISION'],
+    enum: ['PREFIJO_FIJO', 'METADATO', 'GESTION', 'CORRELATIVO', 'REVISION'],
   })
-  @IsIn(['PREFIJO_FIJO', 'METADATO', 'CORRELATIVO', 'REVISION'])
-  tipo: 'PREFIJO_FIJO' | 'METADATO' | 'CORRELATIVO' | 'REVISION';
+  @IsIn(['PREFIJO_FIJO', 'METADATO', 'GESTION', 'CORRELATIVO', 'REVISION'])
+  tipo: SegmentoCodificacionTipo;
 
   @ApiProperty({ example: 'Proyecto' })
   @IsString()

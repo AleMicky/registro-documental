@@ -27,6 +27,7 @@ export function SitioEsquemaEditorCard({
     swap,
     watched,
     previewCode,
+    numeraPor,
     onSubmit,
   } = m0;
 
@@ -172,6 +173,14 @@ export function SitioEsquemaEditorCard({
                 Agregar segmento
               </Button>
             </div>
+
+            <p className="text-xs text-muted-foreground">
+              {numeraPor.length > 0
+                ? `El correlativo se cuenta aparte por cada combinación de: ${numeraPor.join(" + ")}.`
+                : "Un solo correlativo para todo el formato."}{" "}
+              Marca "Numera aparte" para cambiarlo; una combinación nueva empieza
+              en 1, así que incluye en el código lo que la distingue.
+            </p>
 
             <div className="space-y-2">
               {fields.map((fieldItem, idx) => {

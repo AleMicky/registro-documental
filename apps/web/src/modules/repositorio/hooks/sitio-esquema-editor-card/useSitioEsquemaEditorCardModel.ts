@@ -29,6 +29,9 @@ export function useSitioEsquemaEditorCardModel({
     for (const c of camposQuery.data ?? []) {
       base.push({ value: c.clave, label: `${c.etiqueta} (${c.clave})` });
     }
+    if (!base.some((o) => o.value === "tipoDocumental")) {
+      base.push({ value: "tipoDocumental", label: "Tipo documental" });
+    }
     return base;
   }, [camposQuery.data]);
   const form = useForm<EsquemaCodificacionFormValues>({
@@ -68,12 +71,20 @@ export function useSitioEsquemaEditorCardModel({
       .map((seg) => {
         if (seg.tipo === "PREFIJO_FIJO")
           return (seg.valorFijo || "PRE").toUpperCase();
+        if (seg.tipo === "GESTION") return String(new Date().getFullYear());
         if (seg.tipo === "CORRELATIVO") return corr;
         if (seg.tipo === "REVISION") return rev;
         return (seg.campoClave || "CAMPO").slice(0, 6).toUpperCase();
       })
       .join(sep);
   }, [watched]);
+  const numeraPor = (watched.segmentos ?? [])
+    .filter(
+      (s) =>
+        (s.tipo === "METADATO" || s.tipo === "GESTION") && s.usaEnCorrelativo,
+    )
+    .map((s) => s.etiqueta);
+  if (watched.correlativoPorCarpeta) numeraPor.push("Carpeta");
   const onSubmit = form.handleSubmit((values) => {
     updateMutation.mutate(
       {
@@ -92,7 +103,9 @@ export function useSitioEsquemaEditorCardModel({
             valorFijo: s.tipo === "PREFIJO_FIJO" ? s.valorFijo : null,
             campoClave: s.tipo === "METADATO" ? s.campoClave : null,
             usaEnCorrelativo:
-              s.tipo === "METADATO" ? s.usaEnCorrelativo : false,
+              s.tipo === "METADATO" || s.tipo === "GESTION"
+                ? s.usaEnCorrelativo
+                : false,
             obligatorio: s.obligatorio,
           })),
         },
@@ -116,6 +129,7 @@ export function useSitioEsquemaEditorCardModel({
     swap,
     watched,
     previewCode,
+    numeraPor,
     onSubmit,
   };
 }
