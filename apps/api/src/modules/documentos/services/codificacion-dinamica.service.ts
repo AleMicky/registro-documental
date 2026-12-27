@@ -7,6 +7,7 @@ import { CarpetaMetadatosService, SitioConfigService } from '../../repositorio';
 import type { SitioConfig } from '../../repositorio';
 import type { PreviewCodigoDinamicoResponse } from '../dto/codificacion.dto';
 import { buildResponse, evaluateInputs } from '../utils/codificacion-segmentos';
+import type { FormatoRevisionSitio } from '../utils/revision-siguiente';
 
 export interface CodificacionContextOptions {
   folderId?: string;
@@ -116,6 +117,19 @@ export class CodificacionDinamicaService {
   ): Promise<CatEsquemaCodificacion | null> {
     const { esquema } = await this.resolveContext(options);
     return esquema;
+  }
+
+  /** Prefijo y dígitos de revisión del formato que aplica a la carpeta. */
+  async getFormatoRevisionSitio(
+    options: CodificacionContextOptions,
+  ): Promise<FormatoRevisionSitio | null> {
+    const esquema = await this.getEsquemaActivo(options);
+    return esquema
+      ? {
+          prefijo: esquema.prefijoRevision,
+          digitos: esquema.digitosRevision,
+        }
+      : null;
   }
 
   async previewDinamico(

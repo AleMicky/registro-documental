@@ -1,6 +1,8 @@
 import { useTrackUnsavedChanges } from "@/store/unsaved-changes.store";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMemo } from "react";
+import { useCarpetaMetadatosEfectivaQuery } from "@/modules/repositorio/hooks/useCarpetaMetadatos";
+import { useSitioConfigQuery } from "@/modules/repositorio/hooks/useSitioConfig";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "@/lib/toast";
 import {
@@ -22,18 +24,6 @@ export function useSitioEsquemaEditorCardModel({
     siteId,
   );
   const updateMutation = useUpdateEsquemaCodificacionMutation();
-  const metadataFieldOptions = useMemo(() => {
-    const base = [
-      { value: "proyectoCodigo", label: "Proyecto (proyectoCodigo)" },
-    ];
-    for (const c of camposQuery.data ?? []) {
-      base.push({ value: c.clave, label: `${c.etiqueta} (${c.clave})` });
-    }
-    if (!base.some((o) => o.value === "tipoDocumental")) {
-      base.push({ value: "tipoDocumental", label: "Tipo documental" });
-    }
-    return base;
-  }, [camposQuery.data]);
   const form = useForm<EsquemaCodificacionFormValues>({
     resolver: zodResolver(esquemaCodificacionFormSchema),
     defaultValues: {
@@ -62,6 +52,28 @@ export function useSitioEsquemaEditorCardModel({
     name: "segmentos",
   });
   const watched = useWatch({ control: form.control });
+  // Solo los campos que el sitio pide; lo ya elegido en el formato se avisa.
+  const sitioQuery = useSitioConfigQuery(siteId);
+  const pedidosQuery = useCarpetaMetadatosEfectivaQuery(
+    sitioQuery.data?.documentLibraryNodeId ?? null,
+  );
+  const pedidos = pedidosQuery.data?.camposVisibles;
+  const campos = camposQuery.data ?? [];
+  const metadataFieldOptions = campos
+    .filter(
+      (c) =>
+        c.siteId === siteId ||
+        (pedidos?.length ? pedidos.includes(c.clave) : c.visiblePorDefecto),
+    )
+    .map((c) => ({ value: c.clave, label: `${c.etiqueta} (${c.clave})` }));
+  for (const { campoClave: clave } of watched.segmentos ?? []) {
+    if (!clave || metadataFieldOptions.some((o) => o.value === clave)) continue;
+    const etiqueta = campos.find((c) => c.clave === clave)?.etiqueta ?? clave;
+    metadataFieldOptions.push({
+      value: clave,
+      label: `${etiqueta} (no se pide en este sitio)`,
+    });
+  }
   const previewCode = useMemo(() => {
     const sep = watched.separador || "-";
     const corr =

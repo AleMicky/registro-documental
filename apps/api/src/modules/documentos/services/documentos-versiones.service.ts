@@ -21,7 +21,12 @@ import type { UploadNewVersionDto } from '../dto/version-documento.dto';
 import { DocumentoRevision } from '../entities/documento-revision.entity';
 import { Documento, DocumentoEstado } from '../entities/documento.entity';
 import { extractVersionLabel } from '../utils/documentos.helpers';
+import {
+  codigoConRevision,
+  siguienteRevision,
+} from '../utils/revision-siguiente';
 import { AlfrescoMetadatosSyncService } from './alfresco-metadatos-sync.service';
+import { CodificacionDinamicaService } from './codificacion-dinamica.service';
 import { CodificacionService } from './codificacion.service';
 import { DocumentosAccessService } from './documentos-access.service';
 
@@ -41,6 +46,8 @@ export class DocumentosVersionesService {
     private readonly parametrosService?: ParametrosRepositorioService,
     @Optional()
     private readonly alfrescoSyncService?: AlfrescoMetadatosSyncService,
+    @Optional()
+    private readonly codificacionDinamicaService?: CodificacionDinamicaService,
   ) {}
 
   async download(
@@ -104,11 +111,16 @@ export class DocumentosVersionesService {
     }
     const formato = await this.parametrosService.getFormatoRevision();
     const currentRev = documento.revision || formato.inicial;
-    const nextRev = this.codificacionService.nextRevision(
-      currentRev,
-      formato.prefijo,
-      formato.digitos,
+    const formatoSitio = await this.resolverFormatoSitio(
+      documento.alfrescoNodeId,
     );
+    const nextRev =
+      (formatoSitio && siguienteRevision(currentRev, formatoSitio)) ||
+      this.codificacionService.nextRevision(
+        currentRev,
+        formato.prefijo,
+        formato.digitos,
+      );
 
     const nextName =
       dto.nombreArchivo?.trim() ||
@@ -140,7 +152,13 @@ export class DocumentosVersionesService {
       documento.versionLabel,
     );
     documento.revision = nextRev;
-    if (documento.codigoBase) {
+    if (documento.codigo) {
+      documento.codigo = codigoConRevision(
+        documento.codigo,
+        currentRev,
+        nextRev,
+      );
+    } else if (documento.codigoBase) {
       documento.codigo = `${documento.codigoBase}-${nextRev}`;
     }
     if (updatedNode.path?.name) {
@@ -222,5 +240,13 @@ export class DocumentosVersionesService {
       ...content,
       fileName: content.fileName || `${versionId}-${documento.nombreArchivo}`,
     };
+  }
+
+  private async resolverFormatoSitio(nodeId: string) {
+    if (!this.codificacionDinamicaService) return null;
+    const node = await this.alfrescoService.getNode(nodeId);
+    return this.codificacionDinamicaService.getFormatoRevisionSitio({
+      folderId: node.parentId,
+    });
   }
 }
