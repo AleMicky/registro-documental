@@ -1,5 +1,10 @@
 import { Card, CardContent } from "@/components/ui/card";
+import { ErrorAlert } from "@/components/common";
 import { getApiErrorMessage } from "@/lib/api";
+import { useAlfrescoSubfolders } from "@/modules/alfresco";
+import { SubcarpetasList } from "@/modules/documentos/components/SubcarpetasList";
+import type { SelectedSpaceFolder } from "@/modules/documentos/types";
+import { toChildFolder } from "@/modules/documentos/utils/folder-navigation.utils";
 import { CarpetaSeleccionadaCard } from "@/modules/documentos/components/CarpetaSeleccionadaCard";
 import { DocumentosFilters } from "@/modules/documentos/components/DocumentosFilters";
 import { DocumentosTable } from "@/modules/documentos/components/DocumentosTable";
@@ -115,19 +120,32 @@ export function DocumentosSection({
   handlePreviewDocumento,
   setFlujoTarget,
 }: DocumentosSectionProps) {
+  const subfoldersQuery = useAlfrescoSubfolders(
+    selectedFolder?.folderId ?? null,
+    isEspaciosView,
+  );
+  const subfolders = (subfoldersQuery.data?.items ?? []).map((folder) => ({
+    folderId: folder.id,
+    folderName: folder.name,
+  }));
+  const openFolder = (folder: SelectedSpaceFolder) => {
+    setActionError(null);
+    setSelectedFolder(folder);
+  };
+  const hasFiles = Boolean(folderDocsQuery.data?.items.length);
+  const showFiles =
+    hasFiles || folderDocsQuery.isError || subfolders.length === 0;
+
   return (
     <>
       {isEspaciosView ? (
-        <div className="grid items-start gap-3.5 lg:grid-cols-[270px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)]">
+        <div className="grid min-h-[calc(100vh-11rem)] grid-rows-[auto_1fr] border-t border-border/70 lg:grid-cols-[240px_minmax(0,1fr)] lg:grid-rows-1">
           <MisEspaciosTree
             selectedFolderId={selectedFolder?.folderId ?? null}
-            onSelectFolder={(folder) => {
-              setActionError(null);
-              setSelectedFolder(folder);
-            }}
+            onSelectFolder={openFolder}
           />
 
-          <div className="min-w-0 space-y-3">
+          <div className="min-w-0">
             <CarpetaSeleccionadaCard
               selectedFolder={selectedFolder}
               permissions={folderPermissionsQuery.data}
@@ -143,7 +161,9 @@ export function DocumentosSection({
               onRefreshFolder={() => {
                 void folderDocsQuery.refetch();
                 void folderPermissionsQuery.refetch();
+                void subfoldersQuery.refetch();
               }}
+              onNavigate={openFolder}
               onUploadClick={() => {
                 if (!selectedFolder) return;
                 handleNavigateNew(selectedFolder);
@@ -151,7 +171,24 @@ export function DocumentosSection({
               onSwitchToAll={() => handleViewModeChange("todos")}
             />
 
+            {selectedFolder && subfoldersQuery.isError && (
+              <div className="p-3">
+                <ErrorAlert
+                  message={getApiErrorMessage(subfoldersQuery.error)}
+                />
+              </div>
+            )}
+
             {selectedFolder && (
+              <SubcarpetasList
+                folders={subfolders}
+                onOpen={(child) =>
+                  openFolder(toChildFolder(selectedFolder, child))
+                }
+              />
+            )}
+
+            {selectedFolder && showFiles && (
               <FolderDocumentosTable
                 key={selectedFolder.folderId}
                 items={folderDocsQuery.data?.items ?? []}

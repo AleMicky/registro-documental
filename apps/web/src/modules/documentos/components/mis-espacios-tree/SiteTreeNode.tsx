@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useAlfrescoSubfolders } from "@/modules/alfresco";
+import { DOCUMENT_LIBRARY_LABEL } from "@/modules/documentos/utils/folder-navigation.utils";
 import { formatAlfrescoSiteRole } from "@/modules/documentos/constants";
 import { getRoleBadgeClass } from "@/modules/documentos/components/mis-espacios-tree/MisEspaciosTree.shared";
 import {
@@ -30,11 +31,13 @@ export function SiteTreeNode({
     if (!site.documentLibraryId) return;
     onSelectFolder({
       folderId: site.documentLibraryId,
-      folderName: "Biblioteca de documentos",
+      folderName: DOCUMENT_LIBRARY_LABEL,
       siteId: site.id,
       siteTitle: site.title,
       siteRole: site.role,
-      displayPath: `${site.title} / Biblioteca de documentos`,
+      displayPath: `${site.title} / ${DOCUMENT_LIBRARY_LABEL}`,
+      rootFolderId: site.documentLibraryId,
+      ancestors: [],
     });
   };
 
@@ -42,7 +45,7 @@ export function SiteTreeNode({
     <div className="space-y-0.5">
       <div
         className={cn(
-          "flex items-center gap-1 rounded-md px-1.5 py-1.5 text-xs transition-colors",
+          "flex items-center gap-1 rounded-md px-1.5 py-1 text-[13px] transition-colors",
           isSelected
             ? "bg-primary/10 font-medium text-primary"
             : "text-foreground hover:bg-muted/70",
@@ -78,7 +81,7 @@ export function SiteTreeNode({
           className="flex min-w-0 flex-1 items-center justify-between gap-1.5 text-left disabled:cursor-not-allowed disabled:opacity-60"
         >
           <span className="flex min-w-0 items-center gap-1.5">
-            <Building2 className="size-3.5 shrink-0 text-primary" />
+            <Building2 className="size-4 shrink-0 text-primary" />
             <span className="truncate font-medium" title={site.title}>
               {site.title}
             </span>
@@ -116,6 +119,8 @@ export function SiteTreeNode({
               folderName={child.name}
               site={site}
               parentPath={site.title}
+              rootFolderId={site.documentLibraryId ?? undefined}
+              ancestors={[]}
               depth={1}
               selectedFolderId={selectedFolderId}
               onSelectFolder={onSelectFolder}

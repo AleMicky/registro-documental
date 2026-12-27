@@ -2,7 +2,7 @@ import { Download, FileText } from "lucide-react";
 import { DataTable, EmptyState } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { Documento } from "@/modules/documentos/types";
 import { type FolderDocumentosTableProps } from "@/modules/documentos/components/folder-documentos-table/FolderDocumentosTable.types";
@@ -73,58 +73,49 @@ export function FolderDocumentosTable({
   const { columns } = m1;
 
   return (
-    <Card className="gap-0 overflow-hidden border-border/80 py-0">
-      <div className="flex flex-col gap-2 border-b border-border/70 bg-muted/20 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          <CardTitle className="text-xs font-semibold">
-            Archivos en carpeta
-          </CardTitle>
-          {!isLoading && (
-            <Badge
-              variant="secondary"
-              className="h-5 px-1.5 font-mono text-[11px] tabular-nums"
-            >
-              {items.length}
-            </Badge>
-          )}
-          {!isLoading && sinFichaCount > 0 && (
-            <Badge
-              variant="outline"
-              className="h-5 border-amber-500/35 bg-amber-500/10 px-1.5 text-[11px] font-medium text-amber-800 tabular-nums dark:text-amber-300"
-            >
-              {sinFichaCount} sin ficha
-            </Badge>
+    <Card className="gap-0 rounded-none border-0 py-0 shadow-none">
+      {!isLoading && sinFichaCount > 0 && (
+        <div className="flex flex-col gap-2 border-b border-border/70 bg-muted/20 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            {!isLoading && sinFichaCount > 0 && (
+              <Badge
+                variant="outline"
+                className="h-5 border-amber-500/35 bg-amber-500/10 px-1.5 text-[11px] font-medium text-amber-800 tabular-nums dark:text-amber-300"
+              >
+                {sinFichaCount} sin ficha
+              </Badge>
+            )}
+          </div>
+
+          {!isLoading && sinFichaCount > 0 && conFichaCount > 0 && (
+            <div className="inline-flex rounded-md border border-border/80 bg-background p-0.5 text-[11px]">
+              {(
+                [
+                  { key: "all", label: `Todos (${items.length})` },
+                  { key: "cataloged", label: `Con ficha (${conFichaCount})` },
+                  { key: "uncataloged", label: `Sin ficha (${sinFichaCount})` },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setFichaFilter(opt.key)}
+                  className={cn(
+                    "rounded px-2 py-0.5 font-medium transition-colors tabular-nums",
+                    fichaFilter === opt.key
+                      ? "bg-muted text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           )}
         </div>
+      )}
 
-        {!isLoading && sinFichaCount > 0 && conFichaCount > 0 && (
-          <div className="inline-flex rounded-md border border-border/80 bg-background p-0.5 text-[11px]">
-            {(
-              [
-                { key: "all", label: `Todos (${items.length})` },
-                { key: "cataloged", label: `Con ficha (${conFichaCount})` },
-                { key: "uncataloged", label: `Sin ficha (${sinFichaCount})` },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.key}
-                type="button"
-                onClick={() => setFichaFilter(opt.key)}
-                className={cn(
-                  "rounded px-2 py-0.5 font-medium transition-colors tabular-nums",
-                  fichaFilter === opt.key
-                    ? "bg-muted text-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <CardContent className="p-3">
+      <CardContent className="px-3 py-2 [&_.mb-3]:mb-1.5">
         <DataTable
           columns={columns}
           data={filteredItems}
@@ -138,7 +129,9 @@ export function FolderDocumentosTable({
           enableRowSelection
           initialPageSize={15}
           pageSizeOptions={[10, 15, 25, 50]}
-          tableClassName="[&_th]:h-8 [&_th]:px-2.5 [&_td]:px-2.5 [&_td]:py-1.5"
+          showColumnToggle={false}
+          containerClassName="[&_[data-slot=table-container]]:rounded-none [&_[data-slot=table-container]]:border-0"
+          tableClassName="[&_thead]:bg-transparent [&_th]:h-8 [&_th_button]:normal-case [&_th_button]:tracking-normal [&_th_button]:text-xs [&_th_button]:font-medium [&_th]:px-3 [&_th]:text-xs [&_th]:font-medium [&_th]:normal-case [&_th]:tracking-normal [&_td]:px-3 [&_td]:py-1.5"
           onRowClick={onView}
           selectionActions={(selectedRows, clearSelection) => {
             const downloadable = selectedRows

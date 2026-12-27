@@ -1,5 +1,8 @@
 import { type AlfrescoUserSite } from "@/modules/alfresco";
-import type { SelectedSpaceFolder } from "@/modules/documentos/types";
+import type {
+  SelectedSpaceFolder,
+  SpaceFolderCrumb,
+} from "@/modules/documentos/types";
 
 export interface MisEspaciosTreeProps {
   selectedFolderId: string | null;
@@ -21,6 +24,8 @@ export interface FolderNodeProps {
   folderName: string;
   site: AlfrescoUserSite;
   parentPath: string;
+  ancestors: SpaceFolderCrumb[];
+  rootFolderId?: string;
   depth: number;
   selectedFolderId: string | null;
   onSelectFolder: (folder: SelectedSpaceFolder) => void;

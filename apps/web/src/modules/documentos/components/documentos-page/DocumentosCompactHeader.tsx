@@ -5,7 +5,6 @@ import {
   RefreshCw,
   Upload,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useDocumentosPageState } from "@/modules/documentos/hooks/documentos-page/useDocumentosPageState";
@@ -52,84 +51,75 @@ export function DocumentosCompactHeader({
   const activeMode = isEspaciosView ? "espacios" : "todos";
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              Documentos
-            </h1>
-            {count && (
-              <Badge variant="secondary" className="tabular-nums">
-                {count}
-              </Badge>
-            )}
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Explora tus espacios en Alfresco, verifica permisos por carpeta y
-            gestiona fichas documentales.
-          </p>
-        </div>
-
-        {isTodosView && (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-3">
+        <h1 className="text-lg font-semibold tracking-tight text-foreground">
+          Documentos
+        </h1>
+        <nav className="inline-flex rounded-lg border border-border/80 bg-muted/40 p-0.5">
+          {views.map(({ mode, label, icon: Icon }) => (
+            <button
+              key={mode}
               type="button"
-              size="icon"
-              variant="outline"
-              className="size-9 shrink-0"
-              title="Actualizar listado"
-              aria-label="Actualizar listado"
-              disabled={documentosQuery.isFetching}
-              onClick={() => void documentosQuery.refetch()}
+              aria-current={activeMode === mode ? "page" : undefined}
+              onClick={() => handleViewModeChange(mode)}
+              className={cn(
+                "flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
+                activeMode === mode
+                  ? "bg-background text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
             >
-              <RefreshCw
-                className={cn(
-                  "size-4",
-                  documentosQuery.isFetching && "animate-spin",
-                )}
-              />
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-9 gap-2"
-              onClick={() => navigate("/carga-masiva")}
-            >
-              <FileSpreadsheet className="size-4" />
-              Carga masiva
-            </Button>
-            <Button
-              type="button"
-              className="h-9 gap-2"
-              onClick={() => handleNavigateNew(null)}
-            >
-              <Upload className="size-4" />
-              Subir documento
-            </Button>
-          </div>
+              <Icon className="size-3.5" />
+              {label}
+            </button>
+          ))}
+        </nav>
+        {count && (
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {count}
+          </span>
         )}
       </div>
 
-      <nav className="flex gap-5 border-b border-border">
-        {views.map(({ mode, label, icon: Icon }) => (
-          <button
-            key={mode}
+      {isTodosView && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
             type="button"
-            aria-current={activeMode === mode ? "page" : undefined}
-            onClick={() => handleViewModeChange(mode)}
-            className={cn(
-              "-mb-px flex items-center gap-2 border-b-2 px-0.5 pb-2 text-sm font-medium transition-colors",
-              activeMode === mode
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
+            size="icon"
+            variant="outline"
+            className="size-8 shrink-0"
+            title="Actualizar listado"
+            aria-label="Actualizar listado"
+            disabled={documentosQuery.isFetching}
+            onClick={() => void documentosQuery.refetch()}
           >
-            <Icon className="size-4" />
-            {label}
-          </button>
-        ))}
-      </nav>
+            <RefreshCw
+              className={cn(
+                "size-4",
+                documentosQuery.isFetching && "animate-spin",
+              )}
+            />
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-8 gap-1.5 text-xs"
+            onClick={() => navigate("/carga-masiva")}
+          >
+            <FileSpreadsheet className="size-4" />
+            Carga masiva
+          </Button>
+          <Button
+            type="button"
+            className="h-8 gap-1.5 text-xs"
+            onClick={() => handleNavigateNew(null)}
+          >
+            <Upload className="size-4" />
+            Subir documento
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

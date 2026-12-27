@@ -55,7 +55,7 @@ export function buildFolderDocumentosActionsColumn({
     enableHiding: false,
     meta: {
       label: "Acciones",
-      className: "w-[130px] text-right",
+      className: "w-px text-right",
     },
     header: () => <span className="sr-only">Acciones</span>,
     cell: ({ row }) => {
@@ -67,20 +67,19 @@ export function buildFolderDocumentosActionsColumn({
           className="inline-flex items-center justify-end gap-0.5"
           onClick={(e) => e.stopPropagation()}
         >
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-7 text-muted-foreground hover:text-foreground"
-            title="Vista previa"
-            aria-label="Vista previa"
-            onClick={() => onView(item)}
-          >
-            <Eye className="size-3.5" />
-          </Button>
-
           {!doc ? (
             <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-7 text-muted-foreground hover:text-foreground"
+                title="Vista previa"
+                aria-label="Vista previa"
+                onClick={() => onView(item)}
+              >
+                <Eye className="size-3.5" />
+              </Button>
               <Button
                 type="button"
                 variant="secondary"
@@ -116,23 +115,6 @@ export function buildFolderDocumentosActionsColumn({
             </>
           ) : (
             <>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                disabled={!canModify}
-                className="size-7 text-muted-foreground hover:text-foreground"
-                title={
-                  canModify
-                    ? "Editar ficha"
-                    : (readOnlyReason ?? "Carpeta de solo lectura")
-                }
-                aria-label="Editar ficha"
-                onClick={() => onEditFicha(doc)}
-              >
-                <Pencil className="size-3.5" />
-              </Button>
-
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -146,6 +128,10 @@ export function buildFolderDocumentosActionsColumn({
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem onClick={() => onView(item)}>
+                    <Eye className="mr-2 size-3.5" />
+                    Vista previa
+                  </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={!canModify}
                     onClick={() => onEditFicha(doc)}

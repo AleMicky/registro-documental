@@ -19,6 +19,8 @@ export function FolderTreeNode({
   folderName,
   site,
   parentPath,
+  ancestors,
+  rootFolderId,
   depth,
   selectedFolderId,
   onSelectFolder,
@@ -34,7 +36,7 @@ export function FolderTreeNode({
     <div>
       <div
         className={cn(
-          "group flex items-center gap-1 rounded-md py-1 pr-1.5 text-xs transition-colors",
+          "group flex items-center gap-1 rounded-md py-1 pr-1.5 text-[13px] transition-colors",
           isSelected
             ? "bg-primary/10 font-medium text-primary"
             : "text-foreground/90 hover:bg-muted/70",
@@ -72,13 +74,15 @@ export function FolderTreeNode({
               siteTitle: site.title,
               siteRole: site.role,
               displayPath,
+              rootFolderId,
+              ancestors,
             })
           }
         >
           {isSelected || expanded ? (
-            <FolderOpen className="size-3.5 shrink-0 text-amber-500" />
+            <FolderOpen className="size-4 shrink-0 text-amber-500" />
           ) : (
-            <Folder className="size-3.5 shrink-0 text-amber-500/80" />
+            <Folder className="size-4 shrink-0 text-amber-500/80" />
           )}
           <span className="truncate" title={folderName}>
             {folderName}
@@ -113,6 +117,8 @@ export function FolderTreeNode({
               folderName={child.name}
               site={site}
               parentPath={displayPath}
+              rootFolderId={rootFolderId}
+              ancestors={[...ancestors, { folderId, folderName }]}
               depth={depth + 1}
               selectedFolderId={selectedFolderId}
               onSelectFolder={onSelectFolder}

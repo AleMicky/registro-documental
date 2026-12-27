@@ -23,6 +23,11 @@ export interface FolderDocumentsResponse {
   total: number;
 }
 
+export interface SpaceFolderCrumb {
+  folderId: string;
+  folderName: string;
+}
+
 export interface SelectedSpaceFolder {
   folderId: string;
   folderName: string;
@@ -30,6 +35,10 @@ export interface SelectedSpaceFolder {
   siteTitle: string;
   siteRole: AlfrescoSiteRole;
   displayPath: string;
+  /** Nodo de la biblioteca de documentos del sitio. */
+  rootFolderId?: string;
+  /** Carpetas entre la biblioteca y la carpeta seleccionada. */
+  ancestors?: SpaceFolderCrumb[];
 }
 
 export interface CatalogarDocumentoPayload {

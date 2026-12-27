@@ -1,11 +1,11 @@
+import { Fragment } from "react";
 import {
-  FolderOpen,
+  ChevronRight,
   FolderTree,
   List,
   Loader2,
   RefreshCw,
   ShieldAlert,
-  ShieldCheck,
   Upload,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -13,8 +13,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { AlfrescoFolderPermissions } from "@/modules/alfresco";
-import { formatAlfrescoSiteRole } from "../constants";
 import type { SelectedSpaceFolder } from "../types";
+import {
+  toAncestorFolder,
+  toRootFolder,
+} from "../utils/folder-navigation.utils";
 
 interface CarpetaSeleccionadaCardProps {
   selectedFolder: SelectedSpaceFolder | null;
@@ -25,6 +28,7 @@ interface CarpetaSeleccionadaCardProps {
   onRefreshFolder?: () => void;
   onUploadClick: () => void;
   onSwitchToAll?: () => void;
+  onNavigate: (folder: SelectedSpaceFolder) => void;
 }
 
 export function CarpetaSeleccionadaCard({
@@ -36,6 +40,7 @@ export function CarpetaSeleccionadaCard({
   onRefreshFolder,
   onUploadClick,
   onSwitchToAll,
+  onNavigate,
 }: CarpetaSeleccionadaCardProps) {
   if (!selectedFolder) {
     return (
@@ -72,80 +77,68 @@ export function CarpetaSeleccionadaCard({
   }
 
   const canUpload = !isCheckingPermissions && Boolean(permissions?.canUpload);
+  const root = toRootFolder(selectedFolder);
+  const parents = [
+    { label: selectedFolder.siteTitle, target: root },
+    ...(selectedFolder.ancestors ?? []).map((crumb, index) => ({
+      label: crumb.folderName,
+      target: toAncestorFolder(selectedFolder, index),
+    })),
+  ];
 
   return (
-    <Card className="gap-0 overflow-hidden border-border/80 py-0">
-      <CardContent className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/10">
-          <FolderOpen className="size-5 text-amber-500" />
-        </div>
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <h2
-              className="min-w-0 truncate text-base font-semibold text-foreground"
-              title={selectedFolder.folderName}
+    <Card className="gap-0 rounded-none border-0 border-b border-border/70 py-0 shadow-none">
+      <CardContent className="flex flex-col gap-3 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5"
+          title={permissions?.folderPath ?? selectedFolder.displayPath}
+        >
+          {parents.map(({ label, target }, index) => (
+            <Fragment key={`${index}-${label}`}>
+              <button
+                type="button"
+                disabled={!target}
+                onClick={() => target && onNavigate(target)}
+                className="max-w-40 truncate rounded px-1 text-sm text-muted-foreground transition-colors enabled:hover:bg-muted enabled:hover:text-foreground"
+              >
+                {label}
+              </button>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground/60" />
+            </Fragment>
+          ))}
+          <h2 className="min-w-0 truncate text-sm font-semibold text-foreground">
+            {selectedFolder.folderName}
+          </h2>
+
+          {/* Solo se avisa cuando algo impide cargar */}
+          {isCheckingPermissions ? (
+            <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
+          ) : permissionsError ? (
+            <Badge
+              variant="outline"
+              title={permissionsError}
+              className="ml-1 gap-1 border-destructive/35 bg-destructive/10 text-destructive"
             >
-              {selectedFolder.folderName}
-            </h2>
-            <Badge variant="outline" className="h-5 px-1.5 text-[11px] font-normal">
-              {selectedFolder.siteTitle}
+              <ShieldAlert className="size-3" />
+              Error de permisos
             </Badge>
-            <Badge variant="secondary" className="h-5 px-1.5 text-[11px] font-normal">
-              {formatAlfrescoSiteRole(selectedFolder.siteRole)}
+          ) : permissions && !permissions.canUpload ? (
+            <Badge
+              variant="outline"
+              title={permissions.reason}
+              className="ml-1 gap-1 border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+            >
+              <ShieldAlert className="size-3" />
+              Solo lectura
             </Badge>
-
-            {/* Inline permission status pill */}
-            {isCheckingPermissions ? (
-              <Badge
-                variant="outline"
-                className="h-5 gap-1 px-1.5 text-[11px] font-normal text-muted-foreground"
-              >
-                <Loader2 className="size-2.5 animate-spin" />
-                Verificando...
-              </Badge>
-            ) : permissionsError ? (
-              <Badge
-                variant="outline"
-                title={permissionsError}
-                className="h-5 gap-1 border-destructive/35 bg-destructive/10 px-1.5 text-[11px] font-medium text-destructive"
-              >
-                <ShieldAlert className="size-2.5" />
-                Error de permisos
-              </Badge>
-            ) : permissions ? (
-              <Badge
-                variant="outline"
-                title={permissions.reason}
-                className={cn(
-                  "h-5 gap-1 px-1.5 text-[11px] font-medium",
-                  permissions.canUpload
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                    : "border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300",
-                )}
-              >
-                {permissions.canUpload ? (
-                  <ShieldCheck className="size-2.5" />
-                ) : (
-                  <ShieldAlert className="size-2.5" />
-                )}
-                {permissions.canUpload ? "Carga habilitada" : "Solo lectura"}
-              </Badge>
-            ) : null}
-          </div>
-
-          <p
-            className="truncate font-mono text-[11px] text-muted-foreground"
-            title={permissions?.folderPath ?? selectedFolder.displayPath}
-          >
-            {permissions?.folderPath ?? selectedFolder.displayPath}
-          </p>
+          ) : null}
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
           {onRefreshFolder && (
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="icon"
               className="size-8 shrink-0"
               title="Actualizar archivos de la carpeta"
