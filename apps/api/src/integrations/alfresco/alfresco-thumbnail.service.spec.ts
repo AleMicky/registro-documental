@@ -32,6 +32,14 @@ describe('AlfrescoThumbnailService', () => {
     expect(nodes.createRendition).toHaveBeenCalledWith('n1', 'doclib');
   });
 
+  it('usa la rendición grande cuando se permite', async () => {
+    const download = vi.fn().mockResolvedValue({});
+    const { service } = setup(download);
+
+    await service.download('n1', true);
+    expect(download).toHaveBeenCalledWith('n1', 'imgpreview');
+  });
+
   it('propaga otros errores sin solicitar la rendición', async () => {
     const { nodes, service } = setup(
       vi.fn().mockRejectedValue(new ForbiddenException()),

@@ -13,6 +13,9 @@ export interface NodeAccessPolicy {
   ): Promise<void>;
 
   getHidden(nodeIds: string[], user: AuthenticatedUser): Promise<Set<string>>;
+
+  /** Si la clasificación del nodo admite una miniatura legible. */
+  allowsLargeThumbnail(nodeId: string): Promise<boolean>;
 }
 
 /**
@@ -33,6 +36,10 @@ export class NodeAccessPolicyRegistry {
     action: NodeAccessAction,
   ): Promise<void> {
     await this.getPolicy().assert(nodeId, user, action);
+  }
+
+  allowsLargeThumbnail(nodeId: string): Promise<boolean> {
+    return this.getPolicy().allowsLargeThumbnail(nodeId);
   }
 
   async filterVisible<T extends { id: string }>(

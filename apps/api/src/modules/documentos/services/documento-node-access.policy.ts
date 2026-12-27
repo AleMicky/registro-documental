@@ -7,6 +7,7 @@ import {
   type NodeAccessPolicy,
 } from '../../../integrations/alfresco';
 import { AuditoriaService } from '../../auditoria';
+import { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
 import type { AuthenticatedUser } from '../../auth';
 import { Documento } from '../entities/documento.entity';
 import { DocumentosAccessService } from './documentos-access.service';
@@ -22,6 +23,7 @@ export class DocumentoNodeAccessPolicy
     private readonly registry: NodeAccessPolicyRegistry,
     private readonly accessService: DocumentosAccessService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
+    @Optional() private readonly parametros?: ParametrosRepositorioService,
   ) {}
 
   onModuleInit(): void {
@@ -32,19 +34,29 @@ export class DocumentoNodeAccessPolicy
     return this.accessService.getNodosOcultos(nodeIds, user);
   }
 
+  /** Sin ficha, sin parámetro o con nivel restringido: miniatura pequeña. */
+  async allowsLargeThumbnail(nodeId: string): Promise<boolean> {
+    const documento = await this.findByNode(nodeId);
+    const nivel = documento?.confidencialidad;
+    if (!nivel || !this.parametros) return false;
+
+    const amplios = await this.parametros.getValor(
+      'MINIATURA_AMPLIA_NIVELES',
+      '',
+    );
+    if (!amplios.split(',').some((codigo) => codigo.trim() === nivel)) {
+      return false;
+    }
+    const restringidos = await this.accessService.getNivelesRestringidos();
+    return !restringidos.includes(nivel);
+  }
+
   async assert(
     nodeId: string,
     user: AuthenticatedUser,
     action: NodeAccessAction,
   ): Promise<void> {
-    // Alfresco acepta NodeRef y sufijo de versión para el mismo nodo.
-    const alfrescoNodeId = nodeId
-      .trim()
-      .replace(/^workspace:\/\/SpacesStore\//i, '')
-      .split(';')[0];
-    const documento = await this.documentoRepo.findOne({
-      where: { alfrescoNodeId },
-    });
+    const documento = await this.findByNode(nodeId);
     if (!documento) return;
 
     await this.accessService.assertConfidencialidadAccess(documento, user);
@@ -60,7 +72,16 @@ export class DocumentoNodeAccessPolicy
       recursoTipo: 'DOCUMENTO',
       recursoId: documento.id,
       recursoNombre: documento.titulo,
-      detalle: { alfrescoNodeId },
+      detalle: { alfrescoNodeId: documento.alfrescoNodeId },
     });
+  }
+
+  private findByNode(nodeId: string): Promise<Documento | null> {
+    // Alfresco acepta NodeRef y sufijo de versión para el mismo nodo.
+    const alfrescoNodeId = nodeId
+      .trim()
+      .replace(/^workspace:\/\/SpacesStore\//i, '')
+      .split(';')[0];
+    return this.documentoRepo.findOne({ where: { alfrescoNodeId } });
   }
 }

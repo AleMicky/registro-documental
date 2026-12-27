@@ -18,6 +18,8 @@ export function MiniaturaArchivo({
     mimeType === "application/pdf" || Boolean(mimeType?.startsWith("image/"));
   const { data } = useMiniaturaQuery(nodeId, version, supported);
   const [url, setUrl] = useState<string | null>(null);
+  // La API decide el tamaño según la confidencialidad del documento.
+  const [isLarge, setIsLarge] = useState(false);
 
   useEffect(() => {
     if (!data) return;
@@ -35,7 +37,12 @@ export function MiniaturaArchivo({
     <img
       src={url}
       alt=""
-      className="max-h-24 max-w-[85%] rounded border border-border/70 bg-white object-contain shadow-sm"
+      onLoad={(event) => setIsLarge(event.currentTarget.naturalWidth > 200)}
+      className={
+        isLarge
+          ? "size-full bg-white object-cover object-top"
+          : "max-h-24 max-w-[85%] rounded border border-border/70 bg-white object-contain shadow-sm"
+      }
     />
   );
 }

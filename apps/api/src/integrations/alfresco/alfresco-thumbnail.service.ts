@@ -2,8 +2,9 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { AlfrescoNodesExtendedService } from './alfresco-nodes-extended.service';
 import type { DownloadedContent } from './types/alfresco.types';
 
-/** Rendición pequeña (≈100 px) que Alfresco usa en sus listados. */
-const THUMBNAIL_RENDITION = 'doclib';
+/** Rendiciones estándar de Alfresco: ≈100 px y ≈960 px. */
+const SMALL_RENDITION = 'doclib';
+const LARGE_RENDITION = 'imgpreview';
 
 @Injectable()
 export class AlfrescoThumbnailService {
@@ -13,17 +14,15 @@ export class AlfrescoThumbnailService {
    * Alfresco genera las rendiciones bajo demanda: si aún no existe se solicita
    * y se responde 404 para que el cliente reintente en unos segundos.
    */
-  async download(nodeId: string): Promise<DownloadedContent> {
+  async download(nodeId: string, large = false): Promise<DownloadedContent> {
+    const rendition = large ? LARGE_RENDITION : SMALL_RENDITION;
     try {
-      return await this.nodes.downloadRenditionContent(
-        nodeId,
-        THUMBNAIL_RENDITION,
-      );
+      return await this.nodes.downloadRenditionContent(nodeId, rendition);
     } catch (error) {
       if (!(error instanceof NotFoundException)) throw error;
       // Falla si ya está en cola o el formato no admite miniatura: se ignora.
       await this.nodes
-        .createRendition(nodeId, THUMBNAIL_RENDITION)
+        .createRendition(nodeId, rendition)
         .catch(() => undefined);
       throw new NotFoundException('La miniatura todavía no está disponible.');
     }

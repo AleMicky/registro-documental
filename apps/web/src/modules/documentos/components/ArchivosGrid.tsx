@@ -39,7 +39,7 @@ export function ArchivosGrid({ items, ...handlers }: ArchivosGridProps) {
               type="button"
               onClick={() => handlers.onView(item)}
               aria-label={`Vista previa de ${title}`}
-              className="flex h-28 w-full items-center justify-center bg-muted/40 transition-colors group-hover:bg-muted/70"
+              className="flex h-36 w-full items-center overflow-hidden justify-center bg-muted/40 transition-colors group-hover:bg-muted/70"
             >
               <MiniaturaArchivo
                 nodeId={item.alfrescoNodeId}

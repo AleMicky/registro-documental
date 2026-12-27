@@ -130,7 +130,10 @@ export class AlfrescoDocumentsController {
   ): Promise<StreamableFile> {
     await this.alfrescoService.assertUserNodePermission(nodeId, user, 'read');
     await this.nodeAccess.assert(nodeId, user, 'thumbnail');
-    const downloaded = await this.thumbnails.download(nodeId);
+    const downloaded = await this.thumbnails.download(
+      nodeId,
+      await this.nodeAccess.allowsLargeThumbnail(nodeId),
+    );
 
     return buildStreamableFile({ ...downloaded, attachment: false });
   }
