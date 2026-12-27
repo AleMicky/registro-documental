@@ -39,12 +39,12 @@ export function DocumentosFilters({
     Boolean(search.trim()) || expedienteId !== "ALL" || estado !== "ALL";
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
       <SearchInput
         value={search}
         onChange={onSearchChange}
         placeholder="Buscar código, título o archivo..."
-        className="w-full sm:w-56 [&_input]:h-8 [&_input]:text-xs [&_svg]:top-2"
+        className="w-full sm:w-72 [&_input]:h-8 [&_input]:text-xs [&_svg]:top-2"
       />
 
       <Select value={expedienteId} onValueChange={onExpedienteChange}>

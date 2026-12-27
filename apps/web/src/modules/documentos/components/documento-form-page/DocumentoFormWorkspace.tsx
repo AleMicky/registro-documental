@@ -134,23 +134,6 @@ export function DocumentoFormWorkspace({
             onPreview={handleOpenPreview}
           />
 
-          {!isEdit && (
-            <DocumentoCodigoPreviewCard
-              folderId={targetFolder?.folderId}
-              proyectoCodigo={selectedExpediente?.codigo}
-              etapaCodigo={watchedEtapa}
-              especialidadCodigo={watchedEspecialidad}
-              tipoDocumentalCodigo={activeTipoCodigo}
-              confidencialidad={watchedConfidencialidad}
-              estado={watchedEstado}
-              responsable={watchedResponsable}
-              metadatosExtra={watchedMetadatosExtra}
-              selectedFileName={
-                selectedFile?.name ?? linkedFile.fileName ?? undefined
-              }
-            />
-          )}
-
           <DocumentoClasificacionSection
             form={form}
             isEdit={isEdit}
@@ -169,6 +152,23 @@ export function DocumentoFormWorkspace({
               siteId={resolvedSiteId}
             />
           </DocumentoClasificacionSection>
+
+          {!isEdit && (
+            <DocumentoCodigoPreviewCard
+              folderId={targetFolder?.folderId}
+              proyectoCodigo={selectedExpediente?.codigo}
+              etapaCodigo={watchedEtapa}
+              especialidadCodigo={watchedEspecialidad}
+              tipoDocumentalCodigo={activeTipoCodigo}
+              confidencialidad={watchedConfidencialidad}
+              estado={watchedEstado}
+              responsable={watchedResponsable}
+              metadatosExtra={watchedMetadatosExtra}
+              selectedFileName={
+                selectedFile?.name ?? linkedFile.fileName ?? undefined
+              }
+            />
+          )}
         </div>
 
         <DocumentoFormSummary

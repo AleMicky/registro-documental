@@ -75,12 +75,14 @@ export function CarpetaSeleccionadaCard({
 
   return (
     <Card className="gap-0 overflow-hidden border-border/80 py-0">
-      <CardContent className="flex flex-col gap-2.5 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <CardContent className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/10">
+          <FolderOpen className="size-5 text-amber-500" />
+        </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <FolderOpen className="size-4 shrink-0 text-amber-500" />
             <h2
-              className="truncate text-sm font-semibold text-foreground"
+              className="min-w-0 truncate text-base font-semibold text-foreground"
               title={selectedFolder.folderName}
             >
               {selectedFolder.folderName}

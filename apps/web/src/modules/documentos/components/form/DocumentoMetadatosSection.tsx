@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { Controller, type UseFormReturn } from "react-hook-form";
 import { FormField } from "@/components/common";
 import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 import {
   agruparPorSeccion,
   type CatCampoDocumentoItem,
@@ -51,8 +52,17 @@ export function DocumentoMetadatosSection({
             </h3>
           )}
           {grupo.items.map((campo) => (
-            <div key={campo.id} className="min-w-0 space-y-1.5">
+            <div
+              key={campo.id}
+              className={cn(
+                "min-w-0 space-y-1.5",
+                (campo.tipoControl === "TEXTAREA" ||
+                  campo.tipoControl === "SELECCION_MULTIPLE") &&
+                  "col-span-full",
+              )}
+            >
               <FormField
+                compact
                 label={campo.etiqueta}
                 htmlFor={`doc-${campo.clave}`}
                 required={

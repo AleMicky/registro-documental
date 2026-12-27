@@ -2,7 +2,7 @@ import { AlertCircle, Eye, FolderOpen, Upload, X } from "lucide-react";
 import { type DragEvent, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { SelectedSpaceFolder } from "../../types";
@@ -54,7 +54,7 @@ export function DocumentoFileSection({
 
   return (
     <Card className="gap-0 overflow-hidden border-border/80 py-0">
-      <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 bg-muted/25 px-4 py-2.5">
+      <div className="flex flex-row items-center justify-between gap-2 border-b border-border/70 bg-muted/25 px-4 py-2.5">
         <div className="flex items-center gap-2">
           <span className="flex size-5 items-center justify-center rounded-md bg-primary/10 font-mono text-[11px] font-semibold text-primary">
             1
@@ -72,7 +72,7 @@ export function DocumentoFileSection({
             </span>
           </div>
         )}
-      </CardHeader>
+      </div>
 
       <CardContent className="p-3.5">
         {isCreate ? (

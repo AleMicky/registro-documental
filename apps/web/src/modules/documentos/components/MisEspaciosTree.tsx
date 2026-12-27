@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { ErrorAlert } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/api";
@@ -33,7 +33,7 @@ export function MisEspaciosTree({
 
   return (
     <Card className="h-fit gap-0 overflow-hidden border-border/80 py-0">
-      <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 bg-muted/25 px-3 py-2">
+      <div className="flex items-center justify-between gap-2 border-b border-border/70 bg-muted/25 px-3 py-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <CardTitle className="truncate text-xs font-semibold">
             Mis espacios
@@ -61,7 +61,7 @@ export function MisEspaciosTree({
             className={cn("size-3.5", spacesQuery.isFetching && "animate-spin")}
           />
         </Button>
-      </CardHeader>
+      </div>
 
       {sites.length > 3 && (
         <div className="border-b border-border/60 px-2.5 py-2">

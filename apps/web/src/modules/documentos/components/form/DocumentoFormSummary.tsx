@@ -1,7 +1,7 @@
 import { CheckCircle2, Circle, Layers, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import {
@@ -69,7 +69,7 @@ export function DocumentoFormSummary({
   return (
     <aside className="space-y-3 lg:sticky lg:top-18">
       <Card className="gap-0 overflow-hidden border-border/80 py-0">
-        <CardHeader className="border-b border-border/70 bg-muted/25 px-3.5 py-2.5">
+        <div className="border-b border-border/70 bg-muted/25 px-3.5 py-2.5">
           <div className="flex items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-1.5 text-xs font-semibold">
               <Layers className="size-3.5 text-primary" />
@@ -87,7 +87,7 @@ export function DocumentoFormSummary({
               {completedChecks}/{checklist.length}
             </Badge>
           </div>
-        </CardHeader>
+        </div>
 
         <CardContent className="space-y-3 p-3.5 text-xs">
           <dl className="space-y-2">

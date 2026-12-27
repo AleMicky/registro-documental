@@ -16,6 +16,8 @@ export interface AuthorityAutocompleteProps {
   searchPlaceholder?: string;
   emptyMessage?: string;
   disabled?: boolean;
+  /** Muestra el botón para vaciar la selección. */
+  clearable?: boolean;
   className?: string;
 }
 

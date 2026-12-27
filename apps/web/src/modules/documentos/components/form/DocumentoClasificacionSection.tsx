@@ -1,30 +1,17 @@
-import { Clock, Shield } from "lucide-react";
+import { Clock } from "lucide-react";
 import type { ReactNode } from "react";
 import { Controller, type UseFormReturn } from "react-hook-form";
+import { FormField } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import type { CatTipoDocumental } from "@/modules/catalogos";
-import {
-  DOCUMENTO_CONFIDENCIALIDAD_LABELS,
-  DOCUMENTO_CONFIDENCIALIDADES,
-  DOCUMENTO_ESTADO_LABELS,
-  DOCUMENTO_ESTADOS,
-} from "../../constants";
+import { AuthorityAutocomplete } from "@/modules/repositorio/components/AuthorityAutocomplete";
+import { DOCUMENTO_ESTADO_LABELS, DOCUMENTO_ESTADOS } from "../../constants";
 import type { DocumentoFichaFormValues } from "../../schemas";
-import {
-  CONFIDENCIALIDAD_STYLES,
-  NONE_VALUE,
-} from "./documento-form.constants";
+import { ConfidencialidadSelector } from "./ConfidencialidadSelector";
+import { NONE_VALUE } from "./documento-form.constants";
 
 interface DocumentoClasificacionSectionProps {
   form: UseFormReturn<DocumentoFichaFormValues>;
@@ -50,9 +37,10 @@ export function DocumentoClasificacionSection({
   children,
 }: DocumentoClasificacionSectionProps) {
   const visible = new Set(camposVisibles);
+  const { errors } = form.formState;
   return (
     <Card className="gap-0 overflow-hidden border-border/80 py-0">
-      <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 bg-muted/25 px-4 py-2.5">
+      <div className="flex flex-row items-center justify-between gap-2 border-b border-border/70 bg-muted/25 px-4 py-2.5">
         <div className="flex items-center gap-2">
           <span className="flex size-5 items-center justify-center rounded-md bg-primary/10 font-mono text-[11px] font-semibold text-primary">
             2
@@ -70,187 +58,140 @@ export function DocumentoClasificacionSection({
             Retención: {selectedCatalogTipo.plazoRetencionAnios} año(s)
           </Badge>
         )}
-      </CardHeader>
+      </div>
 
       <CardContent className="space-y-3 p-3.5">
-        {/* Título */}
-        <div className="space-y-1">
-          <Label
-            htmlFor="doc-titulo"
-            className="text-xs font-medium text-foreground"
-          >
-            Título documental
-            <span className="ml-0.5 text-destructive">*</span>
-          </Label>
+        <FormField
+          compact
+          required
+          label="Título documental"
+          htmlFor="doc-titulo"
+          error={errors.titulo?.message}
+        >
           <Input
             id="doc-titulo"
             placeholder="Ej. Resolución Administrativa N° 045/2026"
             disabled={isSubmitting}
-            className={cn(
-              "h-8.5 text-xs",
-              form.formState.errors.titulo &&
-                "border-destructive focus-visible:ring-destructive",
-            )}
+            aria-invalid={Boolean(errors.titulo)}
+            className="h-8.5 text-xs"
             {...form.register("titulo")}
           />
-          {form.formState.errors.titulo?.message && (
-            <p className="text-xs font-medium text-destructive">
-              {form.formState.errors.titulo.message}
-            </p>
-          )}
-        </div>
+        </FormField>
 
-        {/* Tipo documental + Código / Estado */}
         <div className="grid gap-3 empty:hidden sm:grid-cols-2">
           {visible.has("tipoDocumental") && (
-            <div className="space-y-1">
-              <Label className="text-xs font-medium text-foreground">
-                Tipo documental
-              </Label>
-              <Controller
-                control={form.control}
-                name="tipoDocumental"
-                render={({ field }) => (
-                  <Select
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    disabled={isSubmitting}
-                  >
-                    <SelectTrigger className="h-8.5 w-full text-xs">
-                      <SelectValue placeholder="Seleccionar tipo" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NONE_VALUE}>
-                        Sin especificar
-                      </SelectItem>
-                      {catalogTipos.map((tipo) => (
-                        <SelectItem key={tipo.id} value={tipo.codigo}>
-                          {tipo.nombre}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-              {selectedCatalogTipo?.descripcion && (
-                <p className="truncate text-[11px] text-muted-foreground">
-                  {selectedCatalogTipo.descripcion}
-                </p>
-              )}
+            <div className="min-w-0">
+              <FormField
+                compact
+                label="Tipo documental"
+                htmlFor="doc-tipo"
+                error={errors.tipoDocumental?.message}
+                hint={selectedCatalogTipo?.descripcion ?? undefined}
+              >
+                <Controller
+                  control={form.control}
+                  name="tipoDocumental"
+                  render={({ field }) => (
+                    <AuthorityAutocomplete
+                      kind="option"
+                      id="doc-tipo"
+                      className="h-8.5 text-xs"
+                      placeholder="Sin especificar"
+                      searchPlaceholder="Buscar por nombre o código..."
+                      emptyMessage="No hay tipos documentales."
+                      options={catalogTipos.map((tipo) => ({
+                        value: tipo.codigo,
+                        label: tipo.nombre,
+                        subtitle: tipo.codigo,
+                      }))}
+                      value={
+                        field.value === NONE_VALUE ? "" : (field.value ?? "")
+                      }
+                      onChange={(value) => field.onChange(value || NONE_VALUE)}
+                      disabled={isSubmitting}
+                    />
+                  )}
+                />
+              </FormField>
             </div>
           )}
 
           {isEdit && visible.has("estado") && (
-            <div className="space-y-1">
-              <Label className="text-xs font-medium text-foreground">
-                Estado documental
-              </Label>
-              <Controller
-                control={form.control}
-                name="estado"
-                render={({ field }) => (
-                  <Select
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    disabled={isSubmitting}
-                  >
-                    <SelectTrigger className="h-8.5 w-full text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {DOCUMENTO_ESTADOS.map((estado) => (
-                        <SelectItem key={estado} value={estado}>
-                          {DOCUMENTO_ESTADO_LABELS[estado]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
+            <div className="min-w-0">
+              <FormField
+                compact
+                label="Estado documental"
+                htmlFor="doc-estado"
+                error={errors.estado?.message}
+              >
+                <Controller
+                  control={form.control}
+                  name="estado"
+                  render={({ field }) => (
+                    <AuthorityAutocomplete
+                      kind="option"
+                      id="doc-estado"
+                      className="h-8.5 text-xs"
+                      clearable={false}
+                      searchPlaceholder="Buscar estado..."
+                      options={DOCUMENTO_ESTADOS.map((estado) => ({
+                        value: estado,
+                        label: DOCUMENTO_ESTADO_LABELS[estado],
+                      }))}
+                      value={field.value ?? ""}
+                      onChange={field.onChange}
+                      disabled={isSubmitting}
+                    />
+                  )}
+                />
+              </FormField>
             </div>
           )}
         </div>
 
-        {/* Confidencialidad — selector visual compacto */}
         {visible.has("confidencialidad") && (
-          <div className="space-y-1.5">
-            <Label className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-              <Shield className="size-3.5 text-muted-foreground" />
-              Nivel de confidencialidad
-            </Label>
+          <FormField compact label="Nivel de confidencialidad">
             <Controller
               control={form.control}
               name="confidencialidad"
               render={({ field }) => (
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                  {DOCUMENTO_CONFIDENCIALIDADES.map((nivel) => {
-                    const isSelected = field.value === nivel;
-                    const style = CONFIDENCIALIDAD_STYLES[nivel];
-                    return (
-                      <button
-                        key={nivel}
-                        type="button"
-                        disabled={isSubmitting}
-                        onClick={() => field.onChange(nivel)}
-                        className={cn(
-                          "flex h-8 items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-all",
-                          isSelected
-                            ? style.active
-                            : "border-border/80 bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground",
-                          isSubmitting && "cursor-not-allowed opacity-60",
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "size-1.5 shrink-0 rounded-full",
-                            style.dot,
-                          )}
-                        />
-                        <span className="truncate">
-                          {DOCUMENTO_CONFIDENCIALIDAD_LABELS[nivel]}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <ConfidencialidadSelector
+                  value={field.value}
+                  onChange={field.onChange}
+                  disabled={isSubmitting}
+                />
               )}
             />
-          </div>
+          </FormField>
         )}
 
-        {/* Descripción */}
         {visible.has("descripcion") && (
-          <div className="space-y-1">
-            <div className="flex items-center justify-between">
-              <Label
-                htmlFor="doc-descripcion"
-                className="text-xs font-medium text-foreground"
-              >
-                Descripción / Resumen
-              </Label>
+          <FormField
+            compact
+            label="Descripción / Resumen"
+            htmlFor="doc-descripcion"
+            error={errors.descripcion?.message}
+            labelAddon={
               <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
                 {descripcionLength}/2000
               </span>
-            </div>
+            }
+          >
             <textarea
               id="doc-descripcion"
               rows={2}
               disabled={isSubmitting}
+              aria-invalid={Boolean(errors.descripcion)}
               placeholder="Notas breves, resumen ejecutivo o referencias del documento..."
               className={cn(
                 "flex w-full resize-y rounded-md border bg-background px-2.5 py-1.5 text-xs shadow-2xs transition-colors placeholder:text-muted-foreground/70 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
-                form.formState.errors.descripcion
+                errors.descripcion
                   ? "border-destructive focus-visible:ring-destructive"
                   : "border-input",
               )}
               {...form.register("descripcion")}
             />
-            {form.formState.errors.descripcion?.message && (
-              <p className="text-xs font-medium text-destructive">
-                {form.formState.errors.descripcion.message}
-              </p>
-            )}
-          </div>
+          </FormField>
         )}
 
         {children}

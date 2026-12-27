@@ -2,7 +2,7 @@ import { Download, FileText } from "lucide-react";
 import { DataTable, EmptyState } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { Documento } from "@/modules/documentos/types";
 import { type FolderDocumentosTableProps } from "@/modules/documentos/components/folder-documentos-table/FolderDocumentosTable.types";
@@ -74,7 +74,7 @@ export function FolderDocumentosTable({
 
   return (
     <Card className="gap-0 overflow-hidden border-border/80 py-0">
-      <CardHeader className="flex flex-col gap-2 border-b border-border/70 bg-muted/20 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 border-b border-border/70 bg-muted/20 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <CardTitle className="text-xs font-semibold">
             Archivos en carpeta
@@ -122,7 +122,7 @@ export function FolderDocumentosTable({
             ))}
           </div>
         )}
-      </CardHeader>
+      </div>
 
       <CardContent className="p-3">
         <DataTable

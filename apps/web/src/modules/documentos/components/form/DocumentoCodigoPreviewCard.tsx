@@ -133,12 +133,12 @@ export function DocumentoCodigoPreviewCard({
         </div>
 
         {preview && preview.segmentosResueltos.length > 0 && (
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-7">
+          <div className="flex flex-wrap gap-1.5">
             {preview.segmentosResueltos.map((seg) => (
               <div
                 key={`${seg.orden}-${seg.etiqueta}`}
                 className={cn(
-                  "rounded-md border px-2 py-1 text-center",
+                  "min-w-20 flex-1 rounded-md border px-2 py-1 text-center",
                   seg.completo
                     ? "border-primary/25 bg-background"
                     : "border-dashed border-amber-500/40 bg-amber-500/5",

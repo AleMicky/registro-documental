@@ -22,6 +22,7 @@ export function AuthorityAutocomplete({
   searchPlaceholder,
   emptyMessage,
   disabled = false,
+  clearable = true,
   className,
 }: AuthorityAutocompleteProps) {
   const m0 = useAuthorityAutocompleteModel({
@@ -94,7 +95,7 @@ export function AuthorityAutocomplete({
           </span>
 
           <span className="flex shrink-0 items-center gap-1">
-            {selectedOption && !disabled && (
+            {clearable && selectedOption && !disabled && (
               <span
                 role="button"
                 tabIndex={-1}

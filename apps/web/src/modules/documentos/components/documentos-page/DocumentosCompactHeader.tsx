@@ -38,67 +38,46 @@ export function DocumentosCompactHeader({
   navigate,
   handleNavigateNew,
 }: DocumentosCompactHeaderProps) {
-  return (
-    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">
-            Documentos
-          </h1>
-          {isTodosView && meta && (
-            <Badge
-              variant="secondary"
-              className="h-5 px-2 font-mono text-[11px] font-medium tabular-nums"
-            >
-              {meta.total} registro(s)
-            </Badge>
-          )}
-          {isEspaciosView && selectedFolder && folderDocsQuery.data && (
-            <Badge
-              variant="secondary"
-              className="h-5 px-2 font-mono text-[11px] font-medium tabular-nums"
-            >
-              {folderDocsQuery.data.items.length} archivo(s)
-            </Badge>
-          )}
-        </div>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          Explora tus espacios en Alfresco, verifica permisos por carpeta y
-          gestiona fichas documentales.
-        </p>
-      </div>
+  const count =
+    isTodosView && meta
+      ? `${meta.total} registro(s)`
+      : isEspaciosView && selectedFolder && folderDocsQuery.data
+        ? `${folderDocsQuery.data.items.length} archivo(s)`
+        : null;
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-lg border border-border/80 bg-muted/40 p-0.5">
-          <Button
-            type="button"
-            size="sm"
-            variant={isEspaciosView ? "secondary" : "ghost"}
-            className="h-7.5 gap-1.5 rounded-md px-2.5 text-xs"
-            onClick={() => handleViewModeChange("espacios")}
-          >
-            <FolderTree className="size-3.5" />
-            Mis espacios
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={isTodosView ? "secondary" : "ghost"}
-            className="h-7.5 gap-1.5 rounded-md px-2.5 text-xs"
-            onClick={() => handleViewModeChange("todos")}
-          >
-            <List className="size-3.5" />
-            Todos los registros
-          </Button>
+  const views = [
+    { mode: "espacios", label: "Mis espacios", icon: FolderTree },
+    { mode: "todos", label: "Todos los registros", icon: List },
+  ] as const;
+  const activeMode = isEspaciosView ? "espacios" : "todos";
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+              Documentos
+            </h1>
+            {count && (
+              <Badge variant="secondary" className="tabular-nums">
+                {count}
+              </Badge>
+            )}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Explora tus espacios en Alfresco, verifica permisos por carpeta y
+            gestiona fichas documentales.
+          </p>
         </div>
 
         {isTodosView && (
-          <>
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               size="icon"
               variant="outline"
-              className="size-8 shrink-0"
+              className="size-9 shrink-0"
               title="Actualizar listado"
               aria-label="Actualizar listado"
               disabled={documentosQuery.isFetching}
@@ -106,35 +85,51 @@ export function DocumentosCompactHeader({
             >
               <RefreshCw
                 className={cn(
-                  "size-3.5",
+                  "size-4",
                   documentosQuery.isFetching && "animate-spin",
                 )}
               />
             </Button>
-
             <Button
               type="button"
-              size="sm"
               variant="outline"
-              className="h-8 gap-1.5 px-2.5 text-xs"
+              className="h-9 gap-2"
               onClick={() => navigate("/carga-masiva")}
             >
-              <FileSpreadsheet className="size-3.5" />
+              <FileSpreadsheet className="size-4" />
               Carga masiva
             </Button>
-
             <Button
               type="button"
-              size="sm"
-              className="h-8 gap-1.5 px-3 text-xs"
+              className="h-9 gap-2"
               onClick={() => handleNavigateNew(null)}
             >
-              <Upload className="size-3.5" />
+              <Upload className="size-4" />
               Subir documento
             </Button>
-          </>
+          </div>
         )}
       </div>
+
+      <nav className="flex gap-5 border-b border-border">
+        {views.map(({ mode, label, icon: Icon }) => (
+          <button
+            key={mode}
+            type="button"
+            aria-current={activeMode === mode ? "page" : undefined}
+            onClick={() => handleViewModeChange(mode)}
+            className={cn(
+              "-mb-px flex items-center gap-2 border-b-2 px-0.5 pb-2 text-sm font-medium transition-colors",
+              activeMode === mode
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <Icon className="size-4" />
+            {label}
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }
