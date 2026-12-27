@@ -1,3 +1,4 @@
+export { AlfrescoAsociacionesService } from './alfresco-asociaciones.service';
 export { AlfrescoAuditDiscoveryService } from './alfresco-audit-discovery.service';
 export {
   AlfrescoCmmService,

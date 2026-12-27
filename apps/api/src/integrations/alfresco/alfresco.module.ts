@@ -1,6 +1,7 @@
 import { SubidasModule } from '../../common/uploads/archivo-subido';
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../../modules/auth';
+import { AlfrescoAsociacionesService } from './alfresco-asociaciones.service';
 import { AlfrescoAuditDiscoveryService } from './alfresco-audit-discovery.service';
 import { AlfrescoCmmService } from './alfresco-cmm.service';
 import { AlfrescoHttpClient } from './alfresco-http.client';
@@ -26,6 +27,7 @@ import { NodeAccessPolicyRegistry } from './node-access-policy.registry';
     AlfrescoSharedLinksService,
     AlfrescoModelsService,
     AlfrescoAuditDiscoveryService,
+    AlfrescoAsociacionesService,
   ],
   exports: [
     AlfrescoHttpClient,
@@ -36,6 +38,7 @@ import { NodeAccessPolicyRegistry } from './node-access-policy.registry';
     AlfrescoSharedLinksService,
     AlfrescoModelsService,
     AlfrescoAuditDiscoveryService,
+    AlfrescoAsociacionesService,
   ],
 })
 export class AlfrescoModule {}

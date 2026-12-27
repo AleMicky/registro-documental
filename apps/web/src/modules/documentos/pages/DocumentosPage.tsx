@@ -4,6 +4,7 @@ import { toast } from "@/lib/toast";
 import { DocumentoPreviewDialog } from "@/modules/documentos/components/DocumentoPreviewDialog";
 import { DocumentoFlujoDialog } from "@/modules/documentos/components/DocumentoFlujoDialog";
 import { DocumentoVersionsDialog } from "@/modules/documentos/components/DocumentoVersionsDialog";
+import { DocumentoRelacionesDialog } from "@/modules/documentos/components/relaciones/DocumentoRelacionesDialog";
 import { MoveDocumentoDialog } from "@/modules/documentos/components/MoveDocumentoDialog";
 import { UploadVersionDialog } from "@/modules/documentos/components/UploadVersionDialog";
 import { useDocumentosPageState } from "@/modules/documentos/hooks/documentos-page/useDocumentosPageState";
@@ -159,6 +160,8 @@ export function DocumentosPage() {
         documento={historyTarget}
         onClose={() => setHistoryTarget(null)}
       />
+
+      <DocumentoRelacionesDialog />
 
       <DocumentoFlujoDialog
         documento={flujoTarget}

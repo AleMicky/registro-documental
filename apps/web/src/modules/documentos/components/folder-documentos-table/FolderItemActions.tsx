@@ -7,6 +7,7 @@ import {
   FileUp,
   FolderInput,
   History,
+  Link2,
   MoreHorizontal,
   Pencil,
   Trash2,
@@ -19,6 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useDocumentoRelacionesStore } from "@/store";
 import type { FolderDocumentItem } from "@/modules/documentos/types";
 
 export interface FolderItemActionHandlers {
@@ -161,6 +163,14 @@ export function FolderItemActions({
               >
                 <FileUp className="mr-2 size-3.5" />
                 Subir nueva versión
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  useDocumentoRelacionesStore.getState().abrir(doc)
+                }
+              >
+                <Link2 className="mr-2 size-3.5" />
+                Documentos relacionados
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onViewVersions(doc)}>
                 <History className="mr-2 size-3.5" />

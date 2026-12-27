@@ -3,3 +3,4 @@ export * from "./useDocumentos";
 export * from "./useDocumentosBusqueda";
 export * from "./useDocumentosOperaciones";
 export * from "./useDocumentosVersiones";
+export * from "./useDocumentoRelaciones";

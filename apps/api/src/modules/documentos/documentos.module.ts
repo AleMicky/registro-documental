@@ -13,12 +13,15 @@ import {
   DocumentosController,
   DocumentosFlujoController,
   DocumentosOperacionesController,
+  DocumentosRelacionesController,
   DocumentosVersionesController,
 } from './controllers';
+import { CatTipoRelacionDocumento } from './entities/cat-tipo-relacion-documento.entity';
 import { CatFlujoTransicion } from './entities/cat-flujo-transicion.entity';
 import { DocumentoAdjunto } from './entities/documento-adjunto.entity';
 import { DocumentoFlujoEvento } from './entities/documento-flujo-evento.entity';
 import { DocumentoHistorialResponsable } from './entities/documento-historial-responsable.entity';
+import { DocumentoRelacion } from './entities/documento-relacion.entity';
 import { DocumentoRevision } from './entities/documento-revision.entity';
 import { Documento } from './entities/documento.entity';
 import {
@@ -29,6 +32,7 @@ import {
   DocumentosBusquedaService,
   DocumentosFlujoService,
   DocumentosOperacionesService,
+  DocumentosRelacionesService,
   DocumentosService,
   DocumentosVersionesService,
 } from './services';
@@ -43,6 +47,8 @@ import { DocumentoNodeAccessPolicy } from './services/documento-node-access.poli
       DocumentoRevision,
       DocumentoFlujoEvento,
       DocumentoHistorialResponsable,
+      CatTipoRelacionDocumento,
+      DocumentoRelacion,
     ]),
     AuthModule,
     AlfrescoModule,
@@ -58,6 +64,7 @@ import { DocumentoNodeAccessPolicy } from './services/documento-node-access.poli
     DocumentosBusquedaController,
     DocumentosOperacionesController,
     DocumentosFlujoController,
+    DocumentosRelacionesController,
     DocumentosVersionesController,
     DocumentosController,
   ],
@@ -70,6 +77,7 @@ import { DocumentoNodeAccessPolicy } from './services/documento-node-access.poli
     DocumentosService,
     DocumentosFlujoService,
     DocumentosOperacionesService,
+    DocumentosRelacionesService,
     DocumentosVersionesService,
     DocumentosBusquedaService,
   ],
