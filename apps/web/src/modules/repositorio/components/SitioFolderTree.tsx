@@ -5,11 +5,15 @@ import {
   FolderOpen,
   FolderPlus,
   Loader2,
+  Lock,
 } from "lucide-react";
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { useRepoChildrenQuery } from "../hooks/useNodos";
+import {
+  useNodePermissionsQuery,
+  useRepoChildrenQuery,
+} from "../hooks/useNodos";
 import {
   type CarpetaAccion,
   SitioFolderContextMenu,
@@ -31,10 +35,11 @@ interface FolderNodeRowProps {
   depth: number;
   canRenameOrDelete: boolean;
   defaultExpanded?: boolean;
+  isCustomAccess?: boolean;
   ancestors: string[];
   selectedNodeId: string;
   onSelect: (folder: SelectedSiteFolder) => void;
-  onAction: (folder: SelectedSiteFolder, accion: CarpetaAccion) => void;
+  onAction?: (folder: SelectedSiteFolder, accion: CarpetaAccion) => void;
 }
 
 function FolderNodeRow({
@@ -44,6 +49,7 @@ function FolderNodeRow({
   depth,
   canRenameOrDelete,
   defaultExpanded = false,
+  isCustomAccess = false,
   ancestors,
   selectedNodeId,
   onSelect,
@@ -55,77 +61,97 @@ function FolderNodeRow({
   const subFolders = childrenQuery.data?.items ?? [];
   const folder = { nodeId, name, label, canRenameOrDelete, ancestors };
 
+  const row = (
+    <div
+      className={cn(
+        "group flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs transition-colors",
+        isSelected
+          ? "bg-primary/10 font-medium text-primary"
+          : "text-foreground/90 hover:bg-muted/70",
+      )}
+      style={{ paddingLeft: `${depth * 14 + 6}px` }}
+    >
+      <button
+        type="button"
+        onClick={() => setExpanded((prev) => !prev)}
+        className="flex size-5 shrink-0 items-center justify-center rounded hover:bg-muted"
+        aria-label={expanded ? "Contraer carpeta" : "Expandir carpeta"}
+      >
+        {expanded && childrenQuery.isLoading ? (
+          <Loader2 className="size-3 animate-spin text-muted-foreground" />
+        ) : expanded ? (
+          <ChevronDown className="size-3 text-muted-foreground" />
+        ) : (
+          <ChevronRight className="size-3 text-muted-foreground" />
+        )}
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          setExpanded(true);
+          onSelect(folder);
+        }}
+        aria-current={isSelected ? "true" : undefined}
+        title={label}
+        className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-left"
+      >
+        {expanded ? (
+          <FolderOpen className="size-3.5 shrink-0 text-amber-500" />
+        ) : (
+          <Folder className="size-3.5 shrink-0 text-amber-500/85" />
+        )}
+        <span className="truncate">{label}</span>
+        {isCustomAccess && (
+          <span
+            className="shrink-0"
+            title="Acceso personalizado"
+            role="img"
+            aria-label="Acceso personalizado"
+          >
+            <Lock className="size-3 text-amber-600" />
+          </span>
+        )}
+      </button>
+
+      {onAction && (
+        <button
+          type="button"
+          onClick={() => {
+            setExpanded(true);
+            onAction(folder, "crear");
+          }}
+          className={cn(
+            "flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100",
+            !isSelected && "opacity-0",
+          )}
+          aria-label={`Nueva subcarpeta en ${label}`}
+          title="Nueva subcarpeta aquí"
+        >
+          <FolderPlus className="size-3" />
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div className="min-w-0">
-      <SitioFolderContextMenu
-        canRenameOrDelete={canRenameOrDelete}
-        onOpen={() => onSelect(folder)}
-        onAction={(accion) => {
-          if (accion === "crear" || accion === "crear-varias") {
-            setExpanded(true);
-          }
-          onAction(folder, accion);
-        }}
-      >
-        <div
-          className={cn(
-            "group flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs transition-colors",
-            isSelected
-              ? "bg-primary/10 font-medium text-primary"
-              : "text-foreground/90 hover:bg-muted/70",
-          )}
-          style={{ paddingLeft: `${depth * 14 + 6}px` }}
+      {onAction ? (
+        <SitioFolderContextMenu
+          canRenameOrDelete={canRenameOrDelete}
+          onOpen={() => onSelect(folder)}
+          onAction={(accion) => {
+            if (accion === "crear" || accion === "crear-varias") {
+              setExpanded(true);
+            }
+            onAction(folder, accion);
+          }}
         >
-          <button
-            type="button"
-            onClick={() => setExpanded((prev) => !prev)}
-            className="flex size-5 shrink-0 items-center justify-center rounded hover:bg-muted"
-            aria-label={expanded ? "Contraer carpeta" : "Expandir carpeta"}
-          >
-            {expanded && childrenQuery.isLoading ? (
-              <Loader2 className="size-3 animate-spin text-muted-foreground" />
-            ) : expanded ? (
-              <ChevronDown className="size-3 text-muted-foreground" />
-            ) : (
-              <ChevronRight className="size-3 text-muted-foreground" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setExpanded(true);
-              onSelect(folder);
-            }}
-            aria-current={isSelected ? "true" : undefined}
-            title={label}
-            className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-left"
-          >
-            {expanded ? (
-              <FolderOpen className="size-3.5 shrink-0 text-amber-500" />
-            ) : (
-              <Folder className="size-3.5 shrink-0 text-amber-500/85" />
-            )}
-            <span className="truncate">{label}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setExpanded(true);
-              onAction(folder, "crear");
-            }}
-            className={cn(
-              "flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100",
-              !isSelected && "opacity-0",
-            )}
-            aria-label={`Nueva subcarpeta en ${label}`}
-            title="Nueva subcarpeta aquí"
-          >
-            <FolderPlus className="size-3" />
-          </button>
-        </div>
-      </SitioFolderContextMenu>
+          {row}
+        </SitioFolderContextMenu>
+      ) : (
+        row
+      )}
 
       {expanded && subFolders.length > 0 && (
         <div className="space-y-0.5">
@@ -137,6 +163,7 @@ function FolderNodeRow({
               label={child.name}
               depth={depth + 1}
               canRenameOrDelete
+              isCustomAccess={child.accesoPersonalizado}
               ancestors={[...ancestors, label]}
               selectedNodeId={selectedNodeId}
               onSelect={onSelect}
@@ -152,18 +179,24 @@ function FolderNodeRow({
 interface SitioFolderTreeProps {
   documentLibraryId: string;
   siteTitle: string;
-  selectedFolder: SelectedSiteFolder;
+  selectedNodeId: string;
   onSelect: (folder: SelectedSiteFolder) => void;
-  onAction: (folder: SelectedSiteFolder, accion: CarpetaAccion) => void;
+  onAction?: (folder: SelectedSiteFolder, accion: CarpetaAccion) => void;
 }
 
 export function SitioFolderTree({
   documentLibraryId,
   siteTitle,
-  selectedFolder,
+  selectedNodeId,
   onSelect,
   onAction,
 }: SitioFolderTreeProps) {
+  // La raíz no llega en ningún listado de hijos: se consulta aparte.
+  const rootPerms = useNodePermissionsQuery(documentLibraryId).data;
+  const isRootCustom =
+    rootPerms !== undefined &&
+    (!rootPerms.isInheritanceEnabled || rootPerms.locallySet.length > 0);
+
   return (
     <Card className="min-w-0 gap-0 overflow-hidden border-border/80 py-0">
       <div className="border-b border-border/70 px-3.5 py-2.5">
@@ -180,7 +213,8 @@ export function SitioFolderTree({
           canRenameOrDelete={false}
           ancestors={[]}
           defaultExpanded
-          selectedNodeId={selectedFolder.nodeId}
+          isCustomAccess={isRootCustom}
+          selectedNodeId={selectedNodeId}
           onSelect={onSelect}
           onAction={onAction}
         />

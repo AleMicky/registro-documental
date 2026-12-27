@@ -61,7 +61,7 @@ export function SitioMiembrosPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold">
-              Miembros y acceso al sitio
+              Todo el sitio: ¿quién tiene acceso?
             </h3>
             {!detalleQuery.isLoading && (
               <Badge

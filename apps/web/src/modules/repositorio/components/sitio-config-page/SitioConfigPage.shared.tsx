@@ -1,6 +1,6 @@
 import {
   FileCode2,
-  FolderLock,
+  FolderTree,
   Hash,
   type LucideIcon,
   Mail,
@@ -10,7 +10,7 @@ import {
 
 export type SitioTabValue =
   | "carpetas"
-  | "miembros"
+  | "accesos"
   | "metadatos"
   | "estructura"
   | "parametros"
@@ -18,7 +18,7 @@ export type SitioTabValue =
 
 export const VALID_TABS: readonly SitioTabValue[] = [
   "carpetas",
-  "miembros",
+  "accesos",
   "metadatos",
   "estructura",
   "parametros",
@@ -26,6 +26,7 @@ export const VALID_TABS: readonly SitioTabValue[] = [
 ];
 
 export function parseSiteTab(raw: string | null): SitioTabValue {
+  if (raw === "miembros") return "accesos"; // enlaces anteriores
   if (raw && (VALID_TABS as readonly string[]).includes(raw)) {
     return raw as SitioTabValue;
   }
@@ -46,17 +47,16 @@ export const TAB_GROUPS: readonly { id: string; items: SitioTabItem[] }[] = [
     items: [
       {
         value: "carpetas",
-        label: "Carpetas y ACL",
-        icon: FolderLock,
-        description:
-          "Organiza las carpetas del sitio y define quién accede a cada una.",
+        label: "Carpetas",
+        icon: FolderTree,
+        description: "Organiza las carpetas del sitio y revisa su contenido.",
       },
       {
-        value: "miembros",
-        label: "Miembros",
+        value: "accesos",
+        label: "Accesos",
         icon: Users,
         description:
-          "Grupos y usuarios con acceso al sitio, y el rol de cada uno.",
+          "Quién puede entrar a todo el sitio o a una carpeta concreta.",
       },
     ],
   },

@@ -30,7 +30,7 @@ export function SitioConfigTabsNav({
               >
                 <Icon />
                 {label}
-                {value === "miembros" && (
+                {value === "accesos" && (
                   <span className="text-xs text-muted-foreground tabular-nums">
                     {totalMiembros}
                   </span>

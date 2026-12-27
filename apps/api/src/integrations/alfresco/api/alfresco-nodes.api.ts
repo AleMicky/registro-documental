@@ -34,7 +34,9 @@ export class AlfrescoNodesApi extends AlfrescoApiBase {
     const url = this.buildCoreUrl(
       `/nodes/${encodeURIComponent(targetId)}/children`,
       {
-        include: 'path,properties',
+        include: options.includePermissions
+          ? 'path,properties,permissions'
+          : 'path,properties',
         skipCount: options.skipCount ?? 0,
         maxItems: options.maxItems ?? 50,
         relativePath: options.relativePath,

@@ -27,6 +27,7 @@ export interface ListChildrenOptions {
   maxItems?: number;
   relativePath?: string;
   where?: string;
+  includePermissions?: boolean;
 }
 
 export interface CreateFolderParams {

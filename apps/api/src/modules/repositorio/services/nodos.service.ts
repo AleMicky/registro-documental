@@ -24,11 +24,24 @@ export class NodosService {
     nodeId: string,
     query: ListRepoChildrenQueryDto = {},
   ): Promise<AlfrescoNodeList> {
-    return this.alfrescoService.listChildren(nodeId, {
+    const result = await this.alfrescoService.listChildren(nodeId, {
       skipCount: query.skipCount ?? 0,
       maxItems: query.maxItems ?? 100,
       where: query.onlyFolders ? '(isFolder=true)' : undefined,
+      includePermissions: query.onlyFolders,
     });
+    if (!query.onlyFolders) return result;
+
+    // Solo sale el indicador: las reglas ACL no se exponen en el listado.
+    return {
+      ...result,
+      items: result.items.map(({ permissions, ...node }) => ({
+        ...node,
+        accesoPersonalizado:
+          permissions?.isInheritanceEnabled === false ||
+          Boolean(permissions?.locallySet?.length),
+      })),
+    };
   }
 
   async createFolder(dto: CreateRepoFolderDto): Promise<AlfrescoNode> {

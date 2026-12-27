@@ -25,6 +25,7 @@ import {
   parseSiteTab,
   type SitioTabValue,
 } from "@/modules/repositorio/components/sitio-config-page/SitioConfigPage.shared";
+import type { SelectedSiteFolder } from "@/modules/repositorio/components/SitioFolderTree";
 import { useUnsavedChangesStore } from "@/store/unsaved-changes.store";
 import { SitioConfigTabs } from "@/modules/repositorio/components/sitio-config-page/SitioConfigTabs";
 
@@ -37,6 +38,10 @@ export function SitioConfigPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const [pendingTab, setPendingTab] = useState<SitioTabValue | null>(null);
+
+  const [accessFolder, setAccessFolder] = useState<SelectedSiteFolder | null>(
+    null,
+  );
 
   const activeTab = parseSiteTab(searchParams.get("tab"));
   const goToTab = (next: SitioTabValue) => {
@@ -126,7 +131,10 @@ export function SitioConfigPage() {
           <SitioConfigHeader
             sitio={sitio}
             totalMiembros={totalMiembros}
-            onShowMembers={() => handleTabChange("miembros")}
+            onShowMembers={() => {
+              if (activeTab !== "accesos") setAccessFolder(null);
+              handleTabChange("accesos");
+            }}
             onEdit={() => {
               setFormError(null);
               setEditOpen(true);
@@ -141,6 +149,8 @@ export function SitioConfigPage() {
             sitio={sitio}
             autoridadesQuery={autoridadesQuery}
             configQuery={configQuery}
+            accessFolder={accessFolder}
+            onAccessFolderChange={setAccessFolder}
           />
 
           <SitioFormDialog

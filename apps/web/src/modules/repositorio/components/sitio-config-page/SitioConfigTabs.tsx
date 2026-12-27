@@ -11,7 +11,8 @@ import { getApiErrorMessage } from "@/lib/api";
 import { SitioCarpetasTab } from "@/modules/repositorio/components/SitioCarpetasTab";
 import { SitioEstructuraCodigoTab } from "@/modules/repositorio/components/SitioEstructuraCodigoTab";
 import { SitioMetadatosTab } from "@/modules/repositorio/components/SitioMetadatosTab";
-import { SitioMiembrosPanel } from "@/modules/repositorio/components/SitioMiembrosPanel";
+import { SitioAccesosTab } from "@/modules/repositorio/components/sitio-accesos/SitioAccesosTab";
+import type { SelectedSiteFolder } from "@/modules/repositorio/components/SitioFolderTree";
 import { SitioNotificacionesTab } from "@/modules/repositorio/components/SitioNotificacionesTab";
 import { SitioParametrosTab } from "@/modules/repositorio/components/SitioParametrosTab";
 
@@ -22,6 +23,8 @@ interface SitioConfigTabsProps {
   sitio: RepositorioSitio;
   autoridadesQuery: UseQueryResult<RepositorioAutoridadesResponse, Error>;
   configQuery: UseQueryResult<SitioConfigDetalle, Error>;
+  accessFolder: SelectedSiteFolder | null;
+  onAccessFolderChange: (folder: SelectedSiteFolder | null) => void;
 }
 
 export function SitioConfigTabs({
@@ -31,6 +34,8 @@ export function SitioConfigTabs({
   sitio,
   autoridadesQuery,
   configQuery,
+  accessFolder,
+  onAccessFolderChange,
 }: SitioConfigTabsProps) {
   return (
     <Tabs
@@ -44,15 +49,20 @@ export function SitioConfigTabs({
         <SitioCarpetasTab
           key={sitio.id}
           sitio={sitio}
-          autoridades={autoridadesQuery.data}
+          onManageAccess={(folder) => {
+            onAccessFolderChange(folder);
+            handleTabChange("accesos");
+          }}
         />
       </TabsContent>
 
-      <TabsContent value="miembros" className="mt-0 min-w-0">
-        <SitioMiembrosPanel
+      <TabsContent value="accesos" className="mt-0 min-w-0">
+        <SitioAccesosTab
           key={sitio.id}
           sitio={sitio}
           autoridades={autoridadesQuery.data}
+          folder={accessFolder}
+          onFolderChange={onAccessFolderChange}
         />
       </TabsContent>
 

@@ -77,7 +77,7 @@ export function SitioFolderContextMenu({
         {item("crear-varias", "Crear varias", ListPlus)}
         {item("plantilla", "Aplicar plantilla", FolderKanban)}
         <ContextMenuSeparator />
-        {item("acl", "Permisos ACL", FolderLock)}
+        {item("acl", "Gestionar accesos", FolderLock)}
         <ContextMenuSeparator />
         {canRenameOrDelete && item("renombrar", "Renombrar", Pencil)}
         {item("copiar-id", "Copiar nodeId", Copy)}

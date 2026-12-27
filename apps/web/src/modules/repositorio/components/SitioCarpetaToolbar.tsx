@@ -2,6 +2,7 @@ import {
   ChevronRight,
   Copy,
   FolderKanban,
+  FolderLock,
   FolderPlus,
   ListPlus,
   MoreHorizontal,
@@ -96,12 +97,25 @@ export function SitioCarpetaToolbar({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
               {folder.canRenameOrDelete && (
-                <DropdownMenuItem className="text-xs" onSelect={() => onAction("renombrar")}>
+                <DropdownMenuItem
+                  className="text-xs"
+                  onSelect={() => onAction("renombrar")}
+                >
                   <Pencil className="size-3.5" />
                   Renombrar
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem className="text-xs" onSelect={() => onAction("copiar-id")}>
+              <DropdownMenuItem
+                className="text-xs"
+                onSelect={() => onAction("acl")}
+              >
+                <FolderLock className="size-3.5" />
+                Gestionar accesos
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="text-xs"
+                onSelect={() => onAction("copiar-id")}
+              >
                 <Copy className="size-3.5" />
                 Copiar nodeId
               </DropdownMenuItem>

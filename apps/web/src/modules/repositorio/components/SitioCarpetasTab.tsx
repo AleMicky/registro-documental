@@ -1,10 +1,5 @@
-import {
-  FileText,
-  FolderLock,
-} from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog, ErrorAlert } from "@/components/common";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import {
@@ -12,25 +7,23 @@ import {
   useDeleteRepoFolderMutation,
   useUpdateRepoFolderMutation,
 } from "../hooks/useNodos";
-import type { RepositorioAutoridadesResponse } from "../types/autoridades.types";
 import type { RepositorioSitio } from "../types/sitios.types";
 import { AplicarPlantillaDialog } from "./AplicarPlantillaDialog";
 import { CrearCarpetasLoteDialog } from "./CrearCarpetasLoteDialog";
 import { FolderFormDialog } from "./FolderFormDialog";
 import { NodoContenidoList } from "./NodoContenidoList";
 import { SitioCarpetaToolbar } from "./SitioCarpetaToolbar";
-import { SitioFolderAclCard } from "./SitioFolderAclCard";
 import type { CarpetaAccion } from "./SitioFolderContextMenu";
 import { type SelectedSiteFolder, SitioFolderTree } from "./SitioFolderTree";
 
 interface SitioCarpetasTabProps {
   sitio: RepositorioSitio;
-  autoridades: RepositorioAutoridadesResponse | undefined;
+  onManageAccess: (folder: SelectedSiteFolder) => void;
 }
 
 export function SitioCarpetasTab({
   sitio,
-  autoridades,
+  onManageAccess,
 }: SitioCarpetasTabProps) {
   const docLibId = sitio.documentLibraryId;
   const rootFolder: SelectedSiteFolder = {
@@ -43,7 +36,6 @@ export function SitioCarpetasTab({
 
   const [selectedFolder, setSelectedFolder] =
     useState<SelectedSiteFolder>(rootFolder);
-  const [subTab, setSubTab] = useState("contenido");
   const [folderDialogMode, setFolderDialogMode] = useState<
     "create" | "edit" | null
   >(null);
@@ -82,8 +74,8 @@ export function SitioCarpetasTab({
           .then(() => toast.success("nodeId copiado", folder.nodeId))
           .catch(() => toast.error("No se pudo copiar el nodeId."));
         break;
-      default:
-        setSubTab(accion);
+      case "acl":
+        onManageAccess(folder);
     }
   };
 
@@ -98,7 +90,7 @@ export function SitioCarpetasTab({
       <SitioFolderTree
         documentLibraryId={docLibId}
         siteTitle={sitio.title}
-        selectedFolder={selectedFolder}
+        selectedNodeId={selectedFolder.nodeId}
         onSelect={setSelectedFolder}
         onAction={handleAction}
       />
@@ -109,36 +101,10 @@ export function SitioCarpetasTab({
           onAction={(accion) => handleAction(selectedFolder, accion)}
         />
 
-        <Tabs value={subTab} onValueChange={setSubTab} className="space-y-3">
-          <div className="overflow-x-auto pb-0.5">
-            <TabsList className="inline-flex h-8.5 w-max gap-0.5 rounded-lg bg-muted/70 p-0.5">
-              <TabsTrigger value="contenido" className="gap-1.5 px-2.5 text-xs">
-                <FileText className="size-3.5" />
-                Contenido
-              </TabsTrigger>
-              <TabsTrigger value="acl" className="gap-1.5 px-2.5 text-xs">
-                <FolderLock className="size-3.5" />
-                Permisos ACL
-              </TabsTrigger>
-            </TabsList>
-          </div>
-
-          <TabsContent value="contenido" className="mt-0">
-            <NodoContenidoList
-              folderId={selectedFolder.nodeId}
-              folderName={selectedFolder.label}
-            />
-          </TabsContent>
-
-          <TabsContent value="acl" className="mt-0">
-            <SitioFolderAclCard
-              key={selectedFolder.nodeId}
-              nodeId={selectedFolder.nodeId}
-              folderLabel={selectedFolder.label}
-              autoridades={autoridades}
-            />
-          </TabsContent>
-        </Tabs>
+        <NodoContenidoList
+          folderId={selectedFolder.nodeId}
+          folderName={selectedFolder.label}
+        />
       </div>
 
       {plantillaDialogOpen && (

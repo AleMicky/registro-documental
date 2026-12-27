@@ -42,6 +42,8 @@ export interface AlfrescoNode {
   path?: AlfrescoPathInfo;
   permissions?: AlfrescoPermissionsInfo;
   allowableOperations?: string[];
+  /** Calculado al listar carpetas: tiene reglas propias o no hereda. */
+  accesoPersonalizado?: boolean;
 }
 
 export interface AlfrescoVersion {

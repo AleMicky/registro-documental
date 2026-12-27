@@ -31,6 +31,8 @@ export interface RepoNodeItem {
     name?: string;
   };
   properties?: Record<string, unknown>;
+  /** Solo en listados de carpetas. */
+  accesoPersonalizado?: boolean;
 }
 
 export interface RepoNodeList {

@@ -109,6 +109,9 @@ export function useUpdateNodePermissionsMutation() {
       void queryClient.invalidateQueries({
         queryKey: repositorioKeys.permissions(vars.nodeId),
       });
+      void queryClient.invalidateQueries({
+        queryKey: ["repositorio", "children"],
+      });
       void queryClient.invalidateQueries({ queryKey: ["alfresco"] });
     },
   });
