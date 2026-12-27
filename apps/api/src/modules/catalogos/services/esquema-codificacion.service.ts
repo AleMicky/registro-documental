@@ -58,6 +58,7 @@ function normalizeSegmentos(
           : null,
       campoClave:
         seg.tipo === 'METADATO' ? seg.campoClave?.trim() || null : null,
+      usarNombre: seg.tipo === 'METADATO' && Boolean(seg.usarNombre),
       usaEnCorrelativo:
         seg.tipo === 'METADATO' || seg.tipo === 'GESTION'
           ? Boolean(seg.usaEnCorrelativo)

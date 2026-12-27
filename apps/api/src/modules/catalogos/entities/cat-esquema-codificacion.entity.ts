@@ -14,6 +14,8 @@ export interface SegmentoCodificacion {
   etiqueta: string;
   valorFijo?: string | null;
   campoClave?: string | null;
+  /** En campos de selección: el código usa el nombre de la opción. */
+  usarNombre?: boolean;
   usaEnCorrelativo: boolean;
   obligatorio: boolean;
 }

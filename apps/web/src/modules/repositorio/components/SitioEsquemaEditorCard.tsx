@@ -19,6 +19,7 @@ export function SitioEsquemaEditorCard({
   const {
     updateMutation,
     metadataFieldOptions,
+    clavesConOpciones,
     form,
     fields,
     append,
@@ -146,6 +147,7 @@ export function SitioEsquemaEditorCard({
                     etiqueta: "Nuevo segmento",
                     valorFijo: "",
                     campoClave: "",
+                    usarNombre: false,
                     usaEnCorrelativo: false,
                     obligatorio: true,
                   })
@@ -173,6 +175,7 @@ export function SitioEsquemaEditorCard({
                     idx={idx}
                     tipo={tipo}
                     metadataFieldOptions={metadataFieldOptions}
+                    clavesConOpciones={clavesConOpciones}
                     swap={swap}
                     fields={fields}
                     remove={remove}

@@ -6,6 +6,7 @@ export const segmentoCodificacionSchema = z.object({
   etiqueta: z.string().trim().min(1, "La etiqueta es obligatoria").max(80),
   valorFijo: z.string().trim().max(40),
   campoClave: z.string().trim().max(60),
+  usarNombre: z.boolean(),
   usaEnCorrelativo: z.boolean(),
   obligatorio: z.boolean(),
 });

@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
-import { Controller } from "react-hook-form";
+import { Controller, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ interface SitioEsquemaEditorCardSelectProps {
     etiqueta: string;
     valorFijo: string;
     campoClave: string;
+    usarNombre: boolean;
     usaEnCorrelativo: boolean;
     obligatorio: boolean;
   } & Record<"id", string> & { disabled?: boolean | undefined };
@@ -28,6 +29,7 @@ interface SitioEsquemaEditorCardSelectProps {
   metadataFieldOptions: ReturnType<
     typeof useSitioEsquemaEditorCardModel
   >["metadataFieldOptions"];
+  clavesConOpciones: Set<string>;
   swap: ReturnType<typeof useSitioEsquemaEditorCardModel>["swap"];
   fields: ReturnType<typeof useSitioEsquemaEditorCardModel>["fields"];
   remove: ReturnType<typeof useSitioEsquemaEditorCardModel>["remove"];
@@ -39,10 +41,16 @@ export function SitioEsquemaEditorCardSelect({
   idx,
   tipo,
   metadataFieldOptions,
+  clavesConOpciones,
   swap,
   fields,
   remove,
 }: SitioEsquemaEditorCardSelectProps) {
+  const campoClave = useWatch({
+    control: form.control,
+    name: `segmentos.${idx}.campoClave`,
+  });
+
   return (
     <div
       key={fieldItem.id}
@@ -91,31 +99,62 @@ export function SitioEsquemaEditorCardSelect({
           className="h-8 font-mono text-xs uppercase"
         />
       ) : tipo === "METADATO" ? (
-        <Controller
-          control={form.control}
-          name={`segmentos.${idx}.campoClave`}
-          render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger
-                aria-label="Campo metadato"
-                className="h-8 w-full text-xs"
-              >
-                <SelectValue placeholder="Seleccionar campo..." />
-              </SelectTrigger>
-              <SelectContent>
-                {metadataFieldOptions.map((opt) => (
-                  <SelectItem
-                    key={opt.value}
-                    value={opt.value}
-                    className="text-xs"
+        <div className="flex min-w-0 items-center gap-1.5">
+          <div className="min-w-0 flex-1">
+            <Controller
+              control={form.control}
+              name={`segmentos.${idx}.campoClave`}
+              render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger
+                    aria-label="Campo metadato"
+                    className="h-8 w-full text-xs"
                   >
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                    <SelectValue placeholder="Seleccionar campo..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {metadataFieldOptions.map((opt) => (
+                      <SelectItem
+                        key={opt.value}
+                        value={opt.value}
+                        className="text-xs"
+                      >
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </div>
+          {clavesConOpciones.has(campoClave) && (
+            <Controller
+              control={form.control}
+              name={`segmentos.${idx}.usarNombre`}
+              render={({ field }) => (
+                <Select
+                  value={field.value ? "nombre" : "codigo"}
+                  onValueChange={(v) => field.onChange(v === "nombre")}
+                >
+                  <SelectTrigger
+                    aria-label="Usar código o nombre"
+                    className="h-8 w-28 shrink-0 text-xs"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="codigo" className="text-xs">
+                      Código
+                    </SelectItem>
+                    <SelectItem value="nombre" className="text-xs">
+                      Nombre
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            />
           )}
-        />
+        </div>
       ) : (
         <div className="flex h-8 items-center text-xs text-muted-foreground">
           {tipo === "CORRELATIVO"

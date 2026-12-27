@@ -13,6 +13,7 @@ export interface SegmentoCodificacionItem {
   etiqueta: string;
   valorFijo?: string | null;
   campoClave?: string | null;
+  usarNombre?: boolean;
   usaEnCorrelativo: boolean;
   obligatorio: boolean;
 }

@@ -41,6 +41,7 @@ export function useSitioEsquemaEditorCardModel({
           etiqueta: s.etiqueta,
           valorFijo: s.valorFijo ?? "",
           campoClave: s.campoClave ?? "",
+          usarNombre: Boolean(s.usarNombre),
           usaEnCorrelativo: s.usaEnCorrelativo,
           obligatorio: s.obligatorio,
         })),
@@ -66,6 +67,13 @@ export function useSitioEsquemaEditorCardModel({
         (pedidos?.length ? pedidos.includes(c.clave) : c.visiblePorDefecto),
     )
     .map((c) => ({ value: c.clave, label: `${c.etiqueta} (${c.clave})` }));
+  const clavesConOpciones = new Set(
+    campos
+      .filter(
+        (c) => c.tipoControl.startsWith("SELEC") || Boolean(c.catalogoFuente),
+      )
+      .map((c) => c.clave),
+  );
   for (const { campoClave: clave } of watched.segmentos ?? []) {
     if (!clave || metadataFieldOptions.some((o) => o.value === clave)) continue;
     const etiqueta = campos.find((c) => c.clave === clave)?.etiqueta ?? clave;
@@ -114,6 +122,7 @@ export function useSitioEsquemaEditorCardModel({
             etiqueta: s.etiqueta,
             valorFijo: s.tipo === "PREFIJO_FIJO" ? s.valorFijo : null,
             campoClave: s.tipo === "METADATO" ? s.campoClave : null,
+            usarNombre: s.tipo === "METADATO" && s.usarNombre,
             usaEnCorrelativo:
               s.tipo === "METADATO" || s.tipo === "GESTION"
                 ? s.usaEnCorrelativo
@@ -134,6 +143,7 @@ export function useSitioEsquemaEditorCardModel({
   return {
     updateMutation,
     metadataFieldOptions,
+    clavesConOpciones,
     form,
     fields,
     append,

@@ -6,6 +6,7 @@ import { EsquemaCodificacionService } from '../../catalogos/services/esquema-cod
 import { CarpetaMetadatosService, SitioConfigService } from '../../repositorio';
 import type { SitioConfig } from '../../repositorio';
 import type { PreviewCodigoDinamicoResponse } from '../dto/codificacion.dto';
+import { valoresParaCodigo } from '../utils/codificacion-nombres';
 import { buildResponse, evaluateInputs } from '../utils/codificacion-segmentos';
 import type { FormatoRevisionSitio } from '../utils/revision-siguiente';
 
@@ -168,9 +169,10 @@ export class CodificacionDinamicaService {
         ? String(lastNum + 1).padStart(esquema.digitosCorrelativo, '0')
         : 'N'.repeat(esquema.digitosCorrelativo);
 
+    // La numeración se cuenta por código; el nombre solo cambia lo escrito.
     return buildResponse(
       esquema,
-      valores,
+      await valoresParaCodigo(esquema, valores, this.dataSource, siteId),
       correlativo,
       claveCorrelativo,
       faltantes,
@@ -226,6 +228,6 @@ export class CodificacionDinamicaService {
       esquema.digitosCorrelativo,
       '0',
     );
-    return buildResponse(esquema, valores, correlativo, claveCorrelativo, []);
+    return buildResponse(esquema, await valoresParaCodigo(esquema, valores, this.dataSource, siteId), correlativo, claveCorrelativo, []);
   }
 }

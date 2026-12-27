@@ -48,6 +48,11 @@ export class SegmentoCodificacionDto {
   @MaxLength(60)
   campoClave?: string | null;
 
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  usarNombre?: boolean;
+
   @ApiProperty({ default: false })
   @IsBoolean()
   usaEnCorrelativo: boolean;
