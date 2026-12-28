@@ -103,7 +103,8 @@ export function useDocumentoFormWorkspaceActions(
       const previo = await previewCodigoDinamico(
         {
           ...cleanExtra,
-          proyectoCodigo: selectedExpediente?.codigo,
+          proyectoCodigo:
+            selectedExpediente?.codigo ?? cleanExtra.proyectoCodigo,
           etapaCodigo,
           especialidadCodigo,
           tipoDocumental,

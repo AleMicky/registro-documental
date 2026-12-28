@@ -43,7 +43,8 @@ export function DocumentoCodigoPreviewCard({
   const valores = useMemo<Record<string, unknown>>(
     () => ({
       ...(metadatosExtra ?? {}),
-      proyectoCodigo: cleanSelectValue(proyectoCodigo),
+      proyectoCodigo:
+        cleanSelectValue(proyectoCodigo) ?? metadatosExtra?.proyectoCodigo,
       etapaCodigo: cleanSelectValue(etapaCodigo),
       especialidadCodigo: cleanSelectValue(especialidadCodigo),
       tipoDocumental: cleanSelectValue(tipoDocumentalCodigo),

@@ -6,7 +6,11 @@ import { EsquemaCodificacionService } from '../../catalogos/services/esquema-cod
 import { CarpetaMetadatosService, SitioConfigService } from '../../repositorio';
 import type { PreviewCodigoDinamicoResponse } from '../dto/codificacion.dto';
 import { valoresParaCodigo } from '../utils/codificacion-nombres';
-import { buildResponse, evaluateInputs } from '../utils/codificacion-segmentos';
+import {
+  ajustarACamposDeCarpeta,
+  buildResponse,
+  evaluateInputs,
+} from '../utils/codificacion-segmentos';
 import type { FormatoRevisionSitio } from '../utils/revision-siguiente';
 
 export interface CodificacionContextOptions {
@@ -45,11 +49,13 @@ export class CodificacionDinamicaService {
     }
 
     let resolvedSiteId = options.siteId?.trim() || undefined;
+    let camposVisibles: string[] | undefined;
 
     if (options.folderId && this.carpetaMetadatosService) {
       const folderCfg = await this.carpetaMetadatosService
         .getEffectiveConfig(options.folderId)
         .catch(() => null);
+      camposVisibles = folderCfg?.camposVisibles;
       if (!resolvedSiteId) {
         resolvedSiteId = extractSiteIdFromPath(folderCfg?.alfrescoPath);
       }
@@ -87,7 +93,7 @@ export class CodificacionDinamicaService {
     }
 
     return {
-      esquema: baseEsquema,
+      esquema: ajustarACamposDeCarpeta(baseEsquema, camposVisibles),
       siteId: resolvedSiteId,
     };
   }

@@ -42,6 +42,26 @@ function resolverFecha(
   return gestion;
 }
 
+/**
+ * El código no exige datos que la carpeta no pide: un segmento de un campo
+ * ausente de sus metadatos deja de ser obligatorio (si llega con valor, se usa).
+ */
+export function ajustarACamposDeCarpeta(
+  esquema: CatEsquemaCodificacion,
+  camposVisibles?: string[],
+): CatEsquemaCodificacion {
+  if (!camposVisibles?.length) return esquema;
+  const visibles = new Set(camposVisibles);
+  return {
+    ...esquema,
+    segmentos: esquema.segmentos.map((seg) =>
+      seg.tipo === 'METADATO' && !visibles.has(seg.campoClave ?? '')
+        ? { ...seg, obligatorio: false }
+        : seg,
+    ),
+  };
+}
+
 export function evaluateInputs(
   esquema: CatEsquemaCodificacion,
   valores: Record<string, unknown>,

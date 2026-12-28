@@ -78,7 +78,8 @@ export class DocumentosCreacion extends DocumentosBase {
         folderId: targetParentId,
         valores: {
           ...resolvedMetadatosExtra,
-          proyectoCodigo,
+          proyectoCodigo:
+            proyectoCodigo ?? resolvedMetadatosExtra?.proyectoCodigo,
           etapaCodigo: resolvedEtapaCodigo,
           especialidadCodigo: resolvedEspecialidadCodigo,
           tipoDocumental: resolvedTipoDocumental,
