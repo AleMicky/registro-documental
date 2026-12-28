@@ -1,12 +1,10 @@
 import type { AlfrescoFolderPermissions } from "@/modules/alfresco/types/alfresco.types";
 import {
-  Download,
   FolderTree,
   Loader2,
   ShieldAlert,
   ShieldCheck,
   Undo2,
-  Upload,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,10 +20,6 @@ interface CargaMasivaToolbarFila1Props {
   isCheckingPermissions: boolean;
   permissionsError: string | null | undefined;
   folderPermissions: AlfrescoFolderPermissions | undefined;
-  hasRows: boolean;
-  onExportCsv: () => void;
-  csvInputRef: React.RefObject<HTMLInputElement | null>;
-  onImportCsvFile: (file: File) => void;
   canUndo: boolean;
   onUndo: () => void;
 }
@@ -38,10 +32,6 @@ export function CargaMasivaToolbarFila1({
   isCheckingPermissions,
   permissionsError,
   folderPermissions,
-  hasRows,
-  onExportCsv,
-  csvInputRef,
-  onImportCsvFile,
   canUndo,
   onUndo,
 }: CargaMasivaToolbarFila1Props) {
@@ -114,45 +104,8 @@ export function CargaMasivaToolbarFila1({
         </div>
       </div>
 
-      {/* Acciones de vista y CSV */}
+      {/* Acciones de vista */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={!hasRows}
-          className="h-7.5 gap-1.5 px-2.5 text-xs"
-          title="Exportar grilla actual como plantilla CSV para Excel"
-          onClick={onExportCsv}
-        >
-          <Download className="size-3.5" />
-          Exportar CSV
-        </Button>
-
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={!hasRows || isUploading}
-          className="h-7.5 gap-1.5 px-2.5 text-xs"
-          title="Importar valores desde CSV emparejando por nombre de archivo o fila"
-          onClick={() => csvInputRef.current?.click()}
-        >
-          <Upload className="size-3.5" />
-          Importar CSV
-        </Button>
-        <input
-          ref={csvInputRef}
-          type="file"
-          accept=".csv,text/csv"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) onImportCsvFile(file);
-            e.target.value = "";
-          }}
-        />
-
         <Button
           type="button"
           size="icon"

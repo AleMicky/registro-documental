@@ -13,7 +13,6 @@ import {
 import { CargaMasivaHeader } from "../components/carga-masiva/CargaMasivaHeader";
 import { CargaMasivaMetadatos } from "../components/carga-masiva/CargaMasivaMetadatos";
 import { useBulkMetadatos } from "../hooks/carga-masiva/useBulkMetadatos";
-import { useBulkCsv } from "../hooks/carga-masiva/useBulkCsv";
 import { useBulkDerived } from "../hooks/carga-masiva/useBulkDerived";
 import { useBulkGridInput } from "../hooks/carga-masiva/useBulkGridInput";
 import { useBulkHistory } from "../hooks/carga-masiva/useBulkHistory";
@@ -126,11 +125,6 @@ export function CargaMasivaPage() {
     columns,
     tipos,
   });
-  const { handleExportCsv, handleImportCsvFile } = useBulkCsv({
-    grid,
-    columns,
-    tipos,
-  });
   const { isStopping, runUploadQueue, stopUpload } = useBulkUpload({
     grid,
     errorsMap,
@@ -160,7 +154,7 @@ export function CargaMasivaPage() {
         />
       )}
 
-      {/* Configuración de destino, valores por defecto y CSV */}
+      {/* Configuración de destino, valores por defecto */}
       <CargaMasivaToolbar
         selectedFolder={selectedFolder}
         folderPermissions={folderPermissionsQuery.data}
@@ -180,8 +174,6 @@ export function CargaMasivaPage() {
         onSelectFolder={setSelectedFolder}
         onDefaultsChange={setDefaults}
         onApplyDefaults={handleApplyDefaults}
-        onExportCsv={handleExportCsv}
-        onImportCsvFile={handleImportCsvFile}
         onUndo={handleUndo}
       />
 

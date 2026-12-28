@@ -22,7 +22,5 @@ export interface CargaMasivaToolbarProps {
   onSelectFolder: (folder: SelectedSpaceFolder) => void;
   onDefaultsChange: (next: BulkDefaults) => void;
   onApplyDefaults: (scope: "empty" | "selected" | "all") => void;
-  onExportCsv: () => void;
-  onImportCsvFile: (file: File) => void;
   onUndo: () => void;
 }

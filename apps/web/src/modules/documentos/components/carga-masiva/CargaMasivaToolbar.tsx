@@ -1,6 +1,6 @@
 import { useNivelesDocumento } from "@/modules/documentos/hooks/useNivelesDocumento";
 import { Check, Sparkles } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -44,8 +44,6 @@ export function CargaMasivaToolbar({
   onSelectFolder,
   onDefaultsChange,
   onApplyDefaults,
-  onExportCsv,
-  onImportCsvFile,
   onUndo,
 }: CargaMasivaToolbarProps) {
   const { opciones: niveles } = useNivelesDocumento();
@@ -53,7 +51,6 @@ export function CargaMasivaToolbar({
   const [draftFolder, setDraftFolder] = useState<SelectedSpaceFolder | null>(
     selectedFolder,
   );
-  const csvInputRef = useRef<HTMLInputElement | null>(null);
 
   return (
     <>
@@ -68,10 +65,6 @@ export function CargaMasivaToolbar({
             isCheckingPermissions={isCheckingPermissions}
             permissionsError={permissionsError}
             folderPermissions={folderPermissions}
-            hasRows={hasRows}
-            onExportCsv={onExportCsv}
-            csvInputRef={csvInputRef}
-            onImportCsvFile={onImportCsvFile}
             canUndo={canUndo}
             onUndo={onUndo}
           />
