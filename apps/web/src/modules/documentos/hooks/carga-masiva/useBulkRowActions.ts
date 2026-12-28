@@ -5,21 +5,17 @@ import {
   applyCellValueToRow,
   deriveTitleFromFileName,
   nextBulkRowId,
+  SIN_FECHA,
 } from "../../utils/carga-masiva.utils";
 import { leerDatosDeArchivo } from "../../utils/carga-masiva.utils/leerDatosDeArchivo";
 import type { BulkGrid } from "./useBulkGrid";
 
 interface Params {
   grid: BulkGrid;
-  visibleRows: BulkRowItem[];
   setBannerError: Dispatch<SetStateAction<string | null>>;
 }
 
-export function useBulkRowActions({
-  grid,
-  visibleRows,
-  setBannerError,
-}: Params) {
+export function useBulkRowActions({ grid, setBannerError }: Params) {
   const { setRows, selectedIds, setSelectedIds } = grid;
 
   const handleFilesAdded = useCallback(
@@ -99,31 +95,26 @@ export function useBulkRowActions({
     [setRows],
   );
 
-  const handleToggleSelectRow = useCallback(
-    (rowId: string) => {
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        if (next.has(rowId)) next.delete(rowId);
-        else next.add(rowId);
-        return next;
-      });
+  /** A las filas marcadas o, si no hay ninguna, a todas las editables. */
+  const handleApplyValue = useCallback(
+    (col: BulkColumnDef, value: string) => {
+      setRows((prev) =>
+        prev.map((row) => {
+          const fuera = selectedIds.size > 0 && !selectedIds.has(row.id);
+          if (fuera || row.status === "success") return row;
+          const next = applyCellValueToRow(row, col, value);
+          // Poner una fecha quita "No identificada".
+          return col.key === "fechaDocumento"
+            ? {
+                ...next,
+                metadatos: { ...next.metadatos, [SIN_FECHA]: "false" },
+              }
+            : next;
+        }),
+      );
+      toast.success(`"${col.label}" aplicado.`);
     },
-    [setSelectedIds],
-  );
-
-  const handleToggleSelectAllVisible = useCallback(
-    (checked: boolean) => {
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        for (const row of visibleRows) {
-          if (row.status === "success" || row.status === "uploading") continue;
-          if (checked) next.add(row.id);
-          else next.delete(row.id);
-        }
-        return next;
-      });
-    },
-    [setSelectedIds, visibleRows],
+    [selectedIds, setRows],
   );
 
   const handleRemoveRow = useCallback(
@@ -163,8 +154,7 @@ export function useBulkRowActions({
   return {
     handleFilesAdded,
     handleCellChange,
-    handleToggleSelectRow,
-    handleToggleSelectAllVisible,
+    handleApplyValue,
     handleRemoveRow,
     handleRemoveSelected,
     handleClearCompleted,

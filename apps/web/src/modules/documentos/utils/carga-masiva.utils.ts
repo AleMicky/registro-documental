@@ -10,6 +10,7 @@ export {
 } from "@/modules/documentos/utils/carga-masiva.utils/buildBulkColumns";
 export {
   validateBulkRows,
+  filasARegistrar,
   buildCreatePayloadFromRow,
   coercePastedCellValue,
 } from "@/modules/documentos/utils/carga-masiva.utils/validateBulkRows";

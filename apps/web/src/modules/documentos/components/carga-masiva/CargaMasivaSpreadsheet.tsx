@@ -1,98 +1,78 @@
-import { ArrowDownToLine, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { useTable } from "@tanstack/react-table";
+import { Trash2 } from "lucide-react";
+import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+import { useCargaMasivaSpreadsheetModel } from "../../hooks/carga-masiva-spreadsheet/useCargaMasivaSpreadsheetModel";
 import { anchoColumna } from "../../utils/carga-masiva.utils/anchoColumna";
-import { getFileTypeVisual } from "@/modules/documentos/utils/file.utils";
-import { type CargaMasivaSpreadsheetProps } from "@/modules/documentos/components/carga-masiva-spreadsheet/CargaMasivaSpreadsheetProps";
-import { useCargaMasivaSpreadsheetModel } from "@/modules/documentos/hooks/carga-masiva-spreadsheet/useCargaMasivaSpreadsheetModel";
-import { CargaMasivaSpreadsheetSection } from "@/modules/documentos/components/carga-masiva-spreadsheet/CargaMasivaSpreadsheetSection";
+import type { CargaMasivaSpreadsheetProps } from "../carga-masiva-spreadsheet/CargaMasivaSpreadsheetProps";
+import {
+  createGridColumns,
+  gridFeatures,
+} from "../carga-masiva-spreadsheet/grid-columns";
+import { GridContext } from "../carga-masiva-spreadsheet/grid-context";
 
-export function CargaMasivaSpreadsheet({
-  rows,
-  columns,
-  errorsMap,
-  selectedIds,
-  tipos,
-  isUploading,
-  onToggleSelectRow,
-  onToggleSelectAllVisible,
-  onCellChange,
-  onRemoveRow,
-  onRemoveSelected,
-  onFillDown,
-  onPasteGrid,
-}: CargaMasivaSpreadsheetProps) {
-  const m0 = useCargaMasivaSpreadsheetModel({
+export function CargaMasivaSpreadsheet(props: CargaMasivaSpreadsheetProps) {
+  const {
     rows,
-    columns,
+    columns: bulkColumns,
     errorsMap,
     selectedIds,
+    onSelectionChange,
     tipos,
     isUploading,
-    onToggleSelectRow,
-    onToggleSelectAllVisible,
     onCellChange,
     onRemoveRow,
     onRemoveSelected,
-    onFillDown,
     onPasteGrid,
+  } = props;
+  const model = useCargaMasivaSpreadsheetModel(props);
+  const columns = useMemo(() => createGridColumns(bulkColumns), [bulkColumns]);
+  const rowSelection = useMemo(
+    () => Object.fromEntries([...selectedIds].map((id) => [id, true as const])),
+    [selectedIds],
+  );
+
+  const table = useTable({
+    features: gridFeatures,
+    columns,
+    data: rows,
+    getRowId: (row) => row.id,
+    state: { rowSelection },
+    enableRowSelection: (row) =>
+      !isUploading &&
+      row.original.status !== "uploading" &&
+      row.original.status !== "success",
+    onRowSelectionChange: (updater) => {
+      const next =
+        typeof updater === "function" ? updater(rowSelection) : updater;
+      onSelectionChange(new Set(Object.keys(next).filter((id) => next[id])));
+    },
   });
-  const {
-    activeCell,
-    registerInputRef,
-    handleNavigate,
-    handleActivate,
-    handleFillDownShortcut,
-    editableVisibleRows,
-    allVisibleSelected,
-    activeCol,
-    canFillFromActive,
-  } = m0;
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border/80 bg-card shadow-2xs">
-      {/* Barra contextual estilo barra de fórmulas / acciones de hoja */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-muted/30 px-3 py-1.5 text-[11px]">
-        <div className="flex flex-wrap items-center gap-2">
-          {activeCell && activeCol ? (
-            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-foreground">
-              <Badge
-                variant="secondary"
-                className="h-4.5 px-1.5 font-mono text-[11px]"
-              >
-                Fila {activeCell.rowIndex + 1} · {activeCol.label}
-              </Badge>
-            </span>
-          ) : (
-            <span className="text-muted-foreground">
-              Haz clic en cualquier celda para editar o pega desde Excel
-            </span>
-          )}
-
-          {canFillFromActive && activeCell && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-6 gap-1 px-2 text-[11px]"
-              onClick={() =>
-                onFillDown(
-                  activeCell.rowIndex,
-                  activeCell.colIndex,
-                  selectedIds.size > 0 ? "selected" : "below",
-                )
-              }
-            >
-              <ArrowDownToLine className="size-3" />
-              {selectedIds.size > 0
-                ? `Copiar a seleccionadas (${selectedIds.size})`
-                : "Rellenar abajo (Ctrl+D)"}
-            </Button>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {selectedIds.size > 0 && !isUploading && (
+    <GridContext.Provider
+      value={{
+        errorsMap,
+        tipos,
+        isUploading,
+        model,
+        onCellChange,
+        onPasteGrid,
+        onRemoveRow,
+      }}
+    >
+      <div className="overflow-hidden rounded-lg border border-border/80 bg-card shadow-2xs">
+        {selectedIds.size > 0 && !isUploading && (
+          <div className="flex justify-end border-b border-border/80 bg-muted/30 px-3 py-1.5">
             <Button
               type="button"
               size="sm"
@@ -101,124 +81,79 @@ export function CargaMasivaSpreadsheet({
               onClick={onRemoveSelected}
             >
               <Trash2 className="size-3" />
-              Quitar seleccionadas ({selectedIds.size})
+              Quitar marcadas ({selectedIds.size})
             </Button>
-          )}
-          <span className="hidden text-[11px] text-muted-foreground xl:inline">
-            Tab / Enter: moverse · Ctrl+V: pegar bloque Excel · Ctrl+D: rellenar
-            abajo
-          </span>
+          </div>
+        )}
+
+        <div className="*:data-[slot=table-container]:max-h-[max(320px,calc(100vh-420px))] *:data-[slot=table-container]:overflow-auto *:data-[slot=table-container]:rounded-none *:data-[slot=table-container]:border-0">
+          <Table className="w-max min-w-full border-separate border-spacing-0 text-xs">
+            <TableHeader className="sticky top-0 z-20 bg-muted">
+              {table.getHeaderGroups().map((group) => (
+                <TableRow key={group.id}>
+                  {group.headers.map((header) => {
+                    const meta = header.column.columnDef.meta;
+                    return (
+                      <TableHead
+                        key={header.id}
+                        className={cn(
+                          "h-7 border-r border-b border-border/80 bg-muted p-0 tracking-normal text-foreground/90 normal-case",
+                          meta?.className,
+                          meta?.className?.includes("sticky") && "z-30",
+                        )}
+                        style={
+                          meta?.bulk && {
+                            minWidth: anchoColumna(meta.bulk, rows, tipos),
+                          }
+                        }
+                      >
+                        <table.FlexRender header={header} />
+                      </TableHead>
+                    );
+                  })}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {rows.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={bulkColumns.length + 3}
+                    className="py-10 text-center text-muted-foreground"
+                  >
+                    No hay filas que coincidan con el filtro seleccionado.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                table.getRowModel().rows.map((row) => (
+                  <TableRow
+                    key={row.id}
+                    data-state={row.getIsSelected() ? "selected" : undefined}
+                    className="group"
+                  >
+                    {row.getAllCells().map((cell) => {
+                      const meta = cell.column.columnDef.meta;
+                      return (
+                        <TableCell
+                          key={cell.id}
+                          className={cn(
+                            "h-7 border-r border-b border-border/70 p-0",
+                            meta?.className,
+                            meta?.className?.includes("sticky") &&
+                              "z-[15] bg-card group-hover:bg-muted group-data-[state=selected]:bg-muted",
+                          )}
+                        >
+                          <table.FlexRender cell={cell} />
+                        </TableCell>
+                      );
+                    })}
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </div>
       </div>
-
-      {/* Grilla scrollable estilo Excel */}
-      <div className="max-h-[max(320px,calc(100vh-420px))] overflow-auto">
-        <table className="w-max min-w-full border-separate border-spacing-0 text-left text-xs">
-          <thead className="sticky top-0 z-20 bg-muted/95 backdrop-blur-xs">
-            <tr>
-              {/* Columna fija 1: Selección y # */}
-              <th className="sticky left-0 z-30 h-7 w-[56px] min-w-[56px] border-r border-b border-border/80 bg-muted px-2 text-center font-semibold text-muted-foreground">
-                <div className="flex items-center justify-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={allVisibleSelected}
-                    disabled={isUploading || editableVisibleRows.length === 0}
-                    aria-label="Seleccionar todas las filas"
-                    onChange={(e) => onToggleSelectAllVisible(e.target.checked)}
-                    className="size-3.5 cursor-pointer rounded border-input accent-primary"
-                  />
-                  <span className="font-mono text-[11px]">#</span>
-                </div>
-              </th>
-
-              {/* Columna fija 2: Estado */}
-              <th className="sticky left-[56px] z-30 h-7 w-[92px] min-w-[92px] border-r border-b border-border/80 bg-muted px-2 font-semibold text-muted-foreground">
-                Estado
-              </th>
-
-              {/* Columna fija 3: Archivo */}
-              <th className="sticky left-[148px] z-30 h-7 border-r-2 border-b border-border/90 bg-muted px-2.5 font-semibold text-muted-foreground">
-                Archivo
-              </th>
-
-              {/* Columnas editables */}
-              {columns.map((col) => (
-                <th
-                  key={col.key}
-                  className="h-7 border-r border-b border-border/80 px-2 font-semibold whitespace-nowrap text-foreground/90 select-none"
-                  style={{ minWidth: anchoColumna(col, rows, tipos) }}
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span>
-                      {col.label}
-                      {col.required && (
-                        <span className="ml-0.5 text-destructive">*</span>
-                      )}
-                    </span>
-                  </div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-
-          <tbody>
-            {rows.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={columns.length + 3}
-                  className="py-10 text-center text-xs text-muted-foreground"
-                >
-                  No hay filas que coincidan con el filtro seleccionado.
-                </td>
-              </tr>
-            ) : (
-              rows.map((row, rowIndex) => {
-                const rowErrors = errorsMap[row.id];
-                const errorCount = rowErrors
-                  ? Object.keys(rowErrors).length
-                  : 0;
-                const firstErrorMessage = rowErrors
-                  ? Object.values(rowErrors)[0]
-                  : null;
-                const visual = getFileTypeVisual(row.file.name, row.file.type);
-                const FileIcon = visual.icon;
-                const isRowLocked =
-                  isUploading ||
-                  row.status === "uploading" ||
-                  row.status === "success";
-                const isSelected = selectedIds.has(row.id);
-
-                return (
-                  <CargaMasivaSpreadsheetSection
-                    key={row.id}
-                    row={row}
-                    isSelected={isSelected}
-                    isRowLocked={isRowLocked}
-                    rowIndex={rowIndex}
-                    onToggleSelectRow={onToggleSelectRow}
-                    errorCount={errorCount}
-                    firstErrorMessage={firstErrorMessage}
-                    visual={visual}
-                    FileIcon={FileIcon}
-                    isUploading={isUploading}
-                    onRemoveRow={onRemoveRow}
-                    columns={columns}
-                    activeCell={activeCell}
-                    rowErrors={rowErrors}
-                    tipos={tipos}
-                    registerInputRef={registerInputRef}
-                    handleActivate={handleActivate}
-                    onCellChange={onCellChange}
-                    handleNavigate={handleNavigate}
-                    handleFillDownShortcut={handleFillDownShortcut}
-                    onPasteGrid={onPasteGrid}
-                  />
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    </GridContext.Provider>
   );
 }

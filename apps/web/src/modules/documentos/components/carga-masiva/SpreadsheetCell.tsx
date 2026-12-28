@@ -1,6 +1,7 @@
 import { useNivelesDocumento } from "@/modules/documentos/hooks/useNivelesDocumento";
 import type { CatTipoDocumental } from "@/modules/catalogos";
 import { cn } from "@/lib/utils";
+import { AuthorityAutocomplete } from "@/modules/repositorio/components/AuthorityAutocomplete";
 import type { BulkColumnDef, BulkRowItem } from "../../types";
 import { getCellDisplayValue, SIN_FECHA } from "../../utils/carga-masiva.utils";
 import { SpreadsheetCampo } from "./SpreadsheetCampo";
@@ -10,7 +11,6 @@ interface SpreadsheetCellProps {
   rowIndex: number;
   col: BulkColumnDef;
   colIndex: number;
-  applicable: boolean;
   locked: boolean;
   isActive: boolean;
   error?: string;
@@ -41,7 +41,6 @@ export function SpreadsheetCell({
   rowIndex,
   col,
   colIndex,
-  applicable,
   locked,
   isActive,
   error,
@@ -54,13 +53,12 @@ export function SpreadsheetCell({
   onPasteGrid,
 }: SpreadsheetCellProps) {
   const { opciones: niveles } = useNivelesDocumento();
-  const isDisabled = locked || !applicable;
   const displayValue = getCellDisplayValue(row, col);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") {
       e.preventDefault();
-      if (!isDisabled) {
+      if (!locked) {
         onFillDown(rowIndex, colIndex);
       }
       return;
@@ -89,7 +87,7 @@ export function SpreadsheetCell({
   };
 
   const handlePaste = (e: React.ClipboardEvent<HTMLElement>) => {
-    if (isDisabled) return;
+    if (locked) return;
     const text = e.clipboardData.getData("text/plain");
     if (!text) return;
 
@@ -108,25 +106,12 @@ export function SpreadsheetCell({
     "h-7 w-full bg-transparent px-2 text-xs text-foreground outline-none placeholder:text-muted-foreground/55 disabled:cursor-not-allowed disabled:text-muted-foreground";
 
   const renderControl = () => {
-    if (!applicable) {
-      return (
-        <div
-          ref={(el) => registerInputRef(rowIndex, colIndex, el)}
-          tabIndex={-1}
-          className="flex h-7 w-full items-center justify-center bg-muted/40 px-2 text-[11px] text-muted-foreground/50 select-none"
-          title="No aplica para el tipo documental de esta fila"
-        >
-          —
-        </div>
-      );
-    }
-
     if (col.campo) {
       return (
         <SpreadsheetCampo
           row={row}
           col={col}
-          disabled={isDisabled}
+          disabled={locked}
           registerRef={(el) => registerInputRef(rowIndex, colIndex, el)}
           onFocus={() => onActivate(rowIndex, colIndex)}
           onKeyDown={handleKeyDown}
@@ -139,47 +124,48 @@ export function SpreadsheetCell({
       );
     }
 
-    if (col.key === "tipoDocumental") {
+    if (col.kind === "select") {
+      const opciones =
+        col.key === "tipoDocumental"
+          ? tipos.map((t) => ({
+              value: t.codigo,
+              label: `${t.codigo} — ${t.nombre}`,
+            }))
+          : niveles;
       return (
-        <select
-          ref={(el) => registerInputRef(rowIndex, colIndex, el)}
-          value={displayValue}
-          disabled={isDisabled}
+        <div
+          ref={(el) =>
+            registerInputRef(
+              rowIndex,
+              colIndex,
+              el?.querySelector("button") ?? el,
+            )
+          }
           onFocus={() => onActivate(rowIndex, colIndex)}
-          onKeyDown={handleKeyDown}
-          onPaste={handlePaste}
-          onChange={(e) => onChange(row.id, col, e.target.value)}
-          className={cn(baseInputClass, "cursor-pointer pr-1")}
+          onKeyDown={(e) => {
+            // El buscador vive en un portal: sus teclas son solo suyas.
+            if (!e.currentTarget.contains(e.target as Node)) return;
+            // Enter y las flechas abren la lista.
+            if (e.key === "Tab" || e.ctrlKey || e.metaKey) handleKeyDown(e);
+          }}
+          onPaste={(e) => {
+            if (e.currentTarget.contains(e.target as Node)) handlePaste(e);
+          }}
         >
-          <option value="">Sin tipo</option>
-          {tipos.map((tipo) => (
-            <option key={tipo.id} value={tipo.codigo}>
-              {tipo.codigo} — {tipo.nombre}
-            </option>
-          ))}
-        </select>
-      );
-    }
-
-    if (col.key === "confidencialidad") {
-      return (
-        <select
-          ref={(el) => registerInputRef(rowIndex, colIndex, el)}
-          value={displayValue}
-          disabled={isDisabled}
-          onFocus={() => onActivate(rowIndex, colIndex)}
-          onKeyDown={handleKeyDown}
-          onPaste={handlePaste}
-          onChange={(e) => onChange(row.id, col, e.target.value)}
-          className={cn(baseInputClass, "cursor-pointer pr-1")}
-        >
-          <option value="">Sin definir</option>
-          {niveles.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label}
-            </option>
-          ))}
-        </select>
+          <AuthorityAutocomplete
+            kind="option"
+            className="h-7 rounded-none border-0 bg-transparent px-2 text-xs shadow-none"
+            placeholder={
+              col.key === "tipoDocumental" ? "Sin tipo" : "Sin definir"
+            }
+            searchPlaceholder="Escribe para buscar..."
+            emptyMessage="No hay opciones."
+            options={opciones}
+            value={displayValue}
+            onChange={(v) => onChange(row.id, col, v)}
+            disabled={locked}
+          />
+        </div>
       );
     }
 
@@ -189,7 +175,7 @@ export function SpreadsheetCell({
         ref={(el) => registerInputRef(rowIndex, colIndex, el)}
         type="text"
         value={displayValue}
-        disabled={isDisabled}
+        disabled={locked}
         placeholder={
           col.key === "titulo"
             ? "Título del documento..."
@@ -207,11 +193,11 @@ export function SpreadsheetCell({
   };
 
   return (
-    <td
+    <div
       data-cell={`${row.id}:${col.key}`}
       title={error}
       className={cn(
-        "relative border-r border-b border-border/70 p-0 align-middle transition-colors",
+        "relative",
         error && "bg-destructive/10 ring-1 ring-destructive/75 ring-inset",
         !error &&
           isActive &&
@@ -220,6 +206,6 @@ export function SpreadsheetCell({
       )}
     >
       {renderControl()}
-    </td>
+    </div>
   );
 }

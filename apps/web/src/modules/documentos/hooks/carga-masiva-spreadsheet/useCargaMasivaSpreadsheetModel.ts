@@ -96,37 +96,11 @@ export function useCargaMasivaSpreadsheetModel({
     },
     [onFillDown, selectedIds.size],
   );
-  const editableVisibleRows = rows.filter(
-    (r) => r.status !== "uploading" && r.status !== "success",
-  );
-  const allVisibleSelected =
-    editableVisibleRows.length > 0 &&
-    editableVisibleRows.every((r) => selectedIds.has(r.id));
-  const activeCol =
-    activeCell && columns[activeCell.colIndex]
-      ? columns[activeCell.colIndex]
-      : null;
-  const activeRow =
-    activeCell && rows[activeCell.rowIndex] ? rows[activeCell.rowIndex] : null;
-  const canFillFromActive = Boolean(
-    activeCell &&
-    activeCol &&
-    activeRow &&
-    !isUploading &&
-    activeRow.status !== "success" &&
-    activeRow.status !== "uploading" &&
-    isColumnApplicableToRow(activeCol, activeRow),
-  );
-
   return {
     activeCell,
     registerInputRef,
     handleNavigate,
     handleActivate,
     handleFillDownShortcut,
-    editableVisibleRows,
-    allVisibleSelected,
-    activeCol,
-    canFillFromActive,
   };
 }

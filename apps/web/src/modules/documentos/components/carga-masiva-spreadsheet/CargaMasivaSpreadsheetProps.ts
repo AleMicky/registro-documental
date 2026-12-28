@@ -12,8 +12,7 @@ export interface CargaMasivaSpreadsheetProps {
   selectedIds: Set<string>;
   tipos: CatTipoDocumental[];
   isUploading: boolean;
-  onToggleSelectRow: (rowId: string) => void;
-  onToggleSelectAllVisible: (checked: boolean) => void;
+  onSelectionChange: (ids: Set<string>) => void;
   onCellChange: (rowId: string, col: BulkColumnDef, value: unknown) => void;
   onRemoveRow: (rowId: string) => void;
   onRemoveSelected: () => void;

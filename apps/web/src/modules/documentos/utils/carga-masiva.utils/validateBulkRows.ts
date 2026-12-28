@@ -13,6 +13,16 @@ import {
   SIN_FECHA,
 } from "@/modules/documentos/utils/carga-masiva.utils/buildBulkColumns";
 
+/** Filas que se suben al iniciar la carga o al reintentar las fallidas. */
+export function filasARegistrar(
+  rows: BulkRowItem[],
+  errorsMap: BulkRowErrorsMap,
+  mode: "pending" | "retry_failed",
+): BulkRowItem[] {
+  const estado = mode === "retry_failed" ? "error" : "pending";
+  return rows.filter((row) => row.status === estado && !errorsMap[row.id]);
+}
+
 export function validateBulkRows({
   rows,
   niveles,

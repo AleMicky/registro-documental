@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/ui/checkbox";
 import { DynamicCampoControl } from "@/modules/catalogos";
 import type { BulkColumnDef, BulkRowItem } from "../../types";
 import { getCellDisplayValue, SIN_FECHA } from "../../utils/carga-masiva.utils";
@@ -40,10 +41,16 @@ export function SpreadsheetCampo({
       }
       onFocus={onFocus}
       onKeyDown={(e) => {
-        // Las listas desplegables usan Enter y flechas para sí mismas.
-        if (!e.defaultPrevented) onKeyDown(e);
+        const target = e.target as HTMLElement;
+        // El buscador vive en un portal: sus teclas son solo suyas.
+        if (!e.currentTarget.contains(target) || e.defaultPrevented) return;
+        // En un desplegable, Enter y las flechas lo abren.
+        const esBoton = target.tagName === "BUTTON";
+        if (!esBoton || e.key === "Tab" || e.ctrlKey || e.metaKey) onKeyDown(e);
       }}
-      onPaste={onPaste}
+      onPaste={(e) => {
+        if (e.currentTarget.contains(e.target as Node)) onPaste(e);
+      }}
     >
       <div className="w-full min-w-0">
         <DynamicCampoControl
@@ -64,12 +71,10 @@ export function SpreadsheetCampo({
       </div>
       {esFecha && (
         <label className="flex shrink-0 cursor-pointer items-center gap-1 text-[11px] text-muted-foreground">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={sinFecha}
             disabled={disabled}
-            onChange={(e) => onToggleSinFecha(String(e.target.checked))}
-            className="size-3.5 accent-primary"
+            onCheckedChange={(v) => onToggleSinFecha(String(v === true))}
           />
           No identificada
         </label>

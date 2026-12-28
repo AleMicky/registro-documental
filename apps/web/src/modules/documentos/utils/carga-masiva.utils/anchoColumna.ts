@@ -32,8 +32,8 @@ export function anchoColumna(
       : col.kind === "text"
         ? 24
         : col.kind === "select"
-          ? 40
-          : 56;
+          ? 72
+          : 80;
   const minimo = col.key === "fechaDocumento" ? 250 : 110;
 
   return Math.min(

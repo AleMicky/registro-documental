@@ -12,6 +12,7 @@ import { createDocumento } from "../../services";
 import type { BulkColumnDef, SelectedSpaceFolder } from "../../types";
 import {
   buildCreatePayloadFromRow,
+  filasARegistrar,
   type validateBulkRows,
 } from "../../utils/carga-masiva.utils";
 import { documentosKeys } from "../documentos.keys";
@@ -48,12 +49,7 @@ export function useBulkUpload({
     async (mode: "pending" | "retry_failed") => {
       if (isUploading || uploadDisabledReason) return;
 
-      const targets = rows.filter((row) => {
-        if (mode === "retry_failed") {
-          return row.status === "error" && !errorsMap[row.id];
-        }
-        return row.status === "pending" && !errorsMap[row.id];
-      });
+      const targets = filasARegistrar(rows, errorsMap, mode);
 
       if (targets.length === 0) {
         toast.warning(

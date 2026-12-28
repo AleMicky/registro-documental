@@ -18,6 +18,9 @@ import { CargaMasivaNavegacion } from "../components/carga-masiva/CargaMasivaNav
 import { CargaMasivaDestino } from "../components/carga-masiva/CargaMasivaDestino";
 import { CargaMasivaArchivos } from "../components/carga-masiva/CargaMasivaArchivos";
 import { CargaMasivaPendientes } from "../components/carga-masiva/CargaMasivaPendientes";
+import { CargaMasivaMismoValor } from "../components/carga-masiva/CargaMasivaMismoValor";
+import { CargaMasivaResumen } from "../components/carga-masiva/CargaMasivaResumen";
+import { filasARegistrar } from "../utils/carga-masiva.utils";
 import { useBulkDestino } from "../hooks/carga-masiva/useBulkDestino";
 import { useBulkSteps } from "../hooks/carga-masiva/useBulkSteps";
 import { useBulkMetadatos } from "../hooks/carga-masiva/useBulkMetadatos";
@@ -49,6 +52,10 @@ export function CargaMasivaPage() {
   const [confirmClearAll, setConfirmClearAll] = useState(false);
 
   const [isUploading, setIsUploading] = useState(false);
+  // Carga pedida que espera la confirmación del resumen.
+  const [porConfirmar, setPorConfirmar] = useState<
+    "pending" | "retry_failed" | null
+  >(null);
 
   const grid = useBulkGrid(isUploading);
   const { rows, setRows, selectedIds, setSelectedIds } = grid;
@@ -78,14 +85,12 @@ export function CargaMasivaPage() {
   const {
     handleFilesAdded,
     handleCellChange,
-    handleToggleSelectRow,
-    handleToggleSelectAllVisible,
+    handleApplyValue,
     handleRemoveRow,
     handleRemoveSelected,
     handleClearCompleted,
   } = useBulkRowActions({
     grid,
-    visibleRows,
     setBannerError,
   });
   const { handleFillDown, handlePasteGrid } = useBulkGridInput({
@@ -114,8 +119,13 @@ export function CargaMasivaPage() {
         : null;
 
   const startUpload = (mode: "pending" | "retry_failed") => {
+    setPorConfirmar(mode);
     setStep(4);
-    void runUploadQueue(mode);
+  };
+  const resumen = step === 4 ? porConfirmar : null;
+  const volverARevision = () => {
+    setPorConfirmar(null);
+    setStep(3);
   };
 
   return (
@@ -175,7 +185,22 @@ export function CargaMasivaPage() {
         </>
       )}
 
-      {step >= 3 && (
+      {resumen && (
+        <CargaMasivaResumen
+          rows={filasARegistrar(rows, errorsMap, resumen)}
+          columns={columns}
+          tipos={tipos}
+          destino={selectedFolder?.displayPath}
+          blockedReason={destinoReason}
+          onCorrect={volverARevision}
+          onConfirm={() => {
+            setPorConfirmar(null);
+            void runUploadQueue(resumen);
+          }}
+        />
+      )}
+
+      {step >= 3 && !resumen && (
         <>
           <CargaMasivaProgressBar
             totalCount={rows.length}
@@ -201,6 +226,15 @@ export function CargaMasivaPage() {
             onShowAll={() => setFilterMode("all")}
           />
 
+          <CargaMasivaMismoValor
+            columns={columns}
+            tipos={tipos}
+            selectedCount={selectedIds.size}
+            totalCount={rows.length - counts.success}
+            disabled={isUploading}
+            onApply={handleApplyValue}
+          />
+
           <CargaMasivaSpreadsheet
             rows={visibleRows}
             columns={columns}
@@ -208,8 +242,7 @@ export function CargaMasivaPage() {
             selectedIds={selectedIds}
             tipos={tipos}
             isUploading={isUploading}
-            onToggleSelectRow={handleToggleSelectRow}
-            onToggleSelectAllVisible={handleToggleSelectAllVisible}
+            onSelectionChange={setSelectedIds}
             onCellChange={handleCellChange}
             onRemoveRow={handleRemoveRow}
             onRemoveSelected={handleRemoveSelected}
@@ -219,16 +252,20 @@ export function CargaMasivaPage() {
         </>
       )}
 
-      <CargaMasivaNavegacion
-        disabled={isUploading}
-        blockedReason={blockedReason}
-        onBack={
-          step === 1
-            ? undefined
-            : () => setStep(step === 4 ? 3 : step === 3 ? 2 : 1)
-        }
-        onNext={step < 3 ? () => setStep(step === 1 ? 2 : 3) : undefined}
-      />
+      {!resumen && (
+        <CargaMasivaNavegacion
+          disabled={isUploading}
+          blockedReason={blockedReason}
+          onBack={
+            step === 1
+              ? undefined
+              : step === 4
+                ? volverARevision
+                : () => setStep(step === 3 ? 2 : 1)
+          }
+          onNext={step < 3 ? () => setStep(step === 1 ? 2 : 3) : undefined}
+        />
+      )}
 
       <ConfirmDialog
         open={confirmClearAll}
