@@ -8,6 +8,7 @@ import type { AuthenticatedUser } from '../../../auth';
 import type { CreateDocumentoDto } from '../../dto/create-documento.dto';
 import { Documento } from '../../entities/documento.entity';
 import { extractVersionLabel } from '../../utils/documentos.helpers';
+import { nombreArchivoDesdeTitulo } from '../../utils/nombre-archivo';
 import { asignarCodigo } from '../codigo-documento';
 import { DocumentosBase } from './documentos.base';
 
@@ -103,13 +104,7 @@ export class DocumentosCreacion extends DocumentosBase {
 
     const resolvedFileName =
       dto.nombreArchivo?.trim() ||
-      (codigoBase && this.codificacionService
-        ? this.codificacionService.normalizarNombreArchivo(
-            codigoBase,
-            revision,
-            file.originalname,
-          )
-        : file.originalname);
+      nombreArchivoDesdeTitulo(dto.titulo, file.originalname);
 
     const uploadedNode = await this.alfrescoService.uploadDocument({
       content: await openAsBlob(file.path, { type: file.mimetype }),

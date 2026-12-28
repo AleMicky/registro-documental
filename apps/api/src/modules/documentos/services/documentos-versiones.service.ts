@@ -30,6 +30,7 @@ import { CodificacionDinamicaService } from './codificacion-dinamica.service';
 import { EstadosDocumentalesService } from '../../catalogos/services/estados-documentales.service';
 import { CodificacionService } from './codificacion.service';
 import { DocumentosAccessService } from './documentos-access.service';
+import { nombreArchivoDesdeTitulo } from '../utils/nombre-archivo';
 
 @Injectable()
 export class DocumentosVersionesService {
@@ -129,14 +130,15 @@ export class DocumentosVersionesService {
         formato.digitos,
       );
 
+    // El archivo conserva su nombre; solo cambia si el formato es distinto.
+    const cambiaExtension =
+      Boolean(documento.nombreArchivo) &&
+      this.codificacionService.extractExtension(file.originalname) !==
+        this.codificacionService.extractExtension(documento.nombreArchivo);
     const nextName =
       dto.nombreArchivo?.trim() ||
-      (documento.codigoBase && this.codificacionService
-        ? this.codificacionService.normalizarNombreArchivo(
-            documento.codigoBase,
-            nextRev,
-            file.originalname,
-          )
+      (cambiaExtension
+        ? nombreArchivoDesdeTitulo(documento.titulo, file.originalname)
         : undefined);
 
     const estadoNuevo = await this.estadosService.resolverEstadoNuevo();
