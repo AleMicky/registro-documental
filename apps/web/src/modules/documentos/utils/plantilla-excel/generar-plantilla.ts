@@ -8,6 +8,7 @@ import {
 } from "./columnas-plantilla";
 import {
   escribirInstrucciones,
+  agregarObservaciones,
   formatearDatos,
   formatearOpciones,
 } from "./formato-plantilla";
@@ -28,6 +29,7 @@ function textoInicial(row: BulkRowItem, columna: ColumnaPlantilla) {
 export async function generarPlantilla(
   rows: BulkRowItem[],
   columnas: ColumnaPlantilla[],
+  observaciones: string[],
 ): Promise<Blob> {
   const { default: ExcelJS } = await import("exceljs");
   const libro = new ExcelJS.Workbook();
@@ -78,6 +80,7 @@ export async function generarPlantilla(
   });
   formatearDatos(datos, columnas);
   if (columnaLista > 0) formatearOpciones(listas);
+  agregarObservaciones(datos, columnas.length + 3, observaciones);
 
   return new Blob([await libro.xlsx.writeBuffer()], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

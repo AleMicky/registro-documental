@@ -118,7 +118,7 @@ export function CargaMasivaSpreadsheet(props: CargaMasivaSpreadsheetProps) {
               {rows.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={bulkColumns.length + 3}
+                    colSpan={bulkColumns.length + 4}
                     className="py-10 text-center text-muted-foreground"
                   >
                     No hay filas que coincidan con el filtro seleccionado.

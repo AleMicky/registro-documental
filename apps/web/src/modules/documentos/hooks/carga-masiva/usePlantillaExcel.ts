@@ -5,10 +5,11 @@ import { useCampoOpcionesQuery } from "@/modules/catalogos/hooks/useCampoOpcione
 import { toast } from "@/lib/toast";
 import { useCargaMasivaStore } from "@/store/carga-masiva.store";
 import type { BulkColumnDef } from "../../types";
+import { validateBulkRows } from "../../utils/carga-masiva.utils";
+import { observacionFila } from "../../utils/carga-masiva.utils/observacionFila";
 import { columnasPlantilla } from "../../utils/plantilla-excel/columnas-plantilla";
 import { generarPlantilla } from "../../utils/plantilla-excel/generar-plantilla";
 import { leerPlantilla } from "../../utils/plantilla-excel/leer-plantilla";
-import { pendientesPlantilla } from "../../utils/plantilla-excel/pendientes-plantilla";
 import { useNivelesDocumento } from "../useNivelesDocumento";
 
 /** Descarga de la plantilla e importación del Excel llenado. */
@@ -44,9 +45,12 @@ export function usePlantillaExcel(
 
   const descargar = () =>
     ejecutar(async () => {
+      const { rows } = useCargaMasivaStore.getState();
+      const errores = validateBulkRows({ rows, columns, niveles });
       const blob = await generarPlantilla(
-        useCargaMasivaStore.getState().rows,
+        rows,
         columnas(),
+        rows.map((r) => observacionFila(columns, errores[r.id])),
       );
       const url = URL.createObjectURL(blob);
       const enlace = document.createElement("a");
@@ -64,11 +68,7 @@ export function usePlantillaExcel(
         useCargaMasivaStore.getState().rows,
         columnas(),
       );
-      const avisos = [
-        ...resultado.avisos,
-        ...pendientesPlantilla(resultado.rows, columns, niveles),
-      ];
-      setAvisos(avisos);
+      setAvisos(resultado.avisos);
       if (resultado.filas === 0) {
         toast.warning("El Excel no tiene filas de esta carga");
         return;
@@ -76,7 +76,7 @@ export function usePlantillaExcel(
       useCargaMasivaStore.setState({ rows: resultado.rows });
       toast.success(`Se importaron ${resultado.filas} fila(s) del Excel.`);
       // Con avisos se queda aquí para que se lean antes de revisar.
-      if (avisos.length === 0) {
+      if (resultado.avisos.length === 0) {
         useCargaMasivaStore.setState({ modo: "pantalla" });
       }
     }, "No se pudo leer el Excel");

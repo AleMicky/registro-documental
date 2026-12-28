@@ -9,6 +9,7 @@ import type { BulkColumnDef, BulkRowItem } from "../../types";
 import { CeldaEditable } from "./CeldaEditable";
 import { ArchivoCelda } from "./ArchivoCelda";
 import { EstadoCelda } from "./EstadoCelda";
+import { ObservacionCelda } from "./ObservacionCelda";
 
 interface Meta {
   /** Clases compartidas por el encabezado y las celdas. */
@@ -70,6 +71,14 @@ export function createGridColumns(bulkColumns: BulkColumnDef[]) {
       meta: { className: "sticky left-[148px] max-w-[340px] border-r-2" },
       header: () => <span className="px-2">Archivo</span>,
       cell: ({ row }) => <ArchivoCelda row={row.original} />,
+    }),
+    helper.display({
+      id: "_observacion",
+      meta: { className: "w-[220px] min-w-[220px]" },
+      header: () => <span className="px-2">Observación</span>,
+      cell: ({ row }) => (
+        <ObservacionCelda row={row.original} columns={bulkColumns} />
+      ),
     }),
     ...bulkColumns.map((col, colIndex) =>
       helper.display({

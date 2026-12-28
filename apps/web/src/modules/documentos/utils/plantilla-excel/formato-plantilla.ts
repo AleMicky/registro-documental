@@ -66,6 +66,22 @@ export function formatearDatos(hoja: Worksheet, columnas: ColumnaPlantilla[]) {
   hoja.pageSetup = { orientation: "landscape", fitToPage: true, fitToHeight: 0 };
 }
 
+/** Columna informativa al final; la importación la ignora. */
+export function agregarObservaciones(
+  hoja: Worksheet,
+  columna: number,
+  textos: string[],
+) {
+  hoja.getColumn(columna).width = 60;
+  ["Observaciones", ...textos].forEach((texto, i) => {
+    const celda = hoja.getCell(i + 1, columna);
+    celda.value = texto;
+    celda.border = BORDES;
+    celda.font = { size: 9, bold: i === 0 };
+    celda.alignment = { vertical: "middle", wrapText: true };
+  });
+}
+
 export function formatearOpciones(hoja: Worksheet) {
   formatoCabecera(hoja, () => AZUL);
 }
