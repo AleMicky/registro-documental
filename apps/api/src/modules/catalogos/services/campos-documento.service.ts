@@ -275,7 +275,7 @@ export class CamposDocumentoService {
     );
     const namespaceUri = await this.getParam(
       'ALFRESCO_CMM_NAMESPACE_URI',
-      'http://www.endeandina.bo/model/dinamico/1.0',
+      'http://www.endecorani.bo/model/dinamico/1.0',
     );
     const prefix = await this.getParam('ALFRESCO_CMM_PREFIX', 'endedin');
     const aspectParamKey =

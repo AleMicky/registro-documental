@@ -89,7 +89,7 @@ export class AlfrescoPeopleApi extends AlfrescoApiBase {
     const firstName = user.firstName?.trim() || split.firstName;
     const lastName =
       user.lastName !== undefined ? user.lastName.trim() : split.lastName;
-    const email = user.email?.trim() || `${username}@endeandina.local`;
+    const email = user.email?.trim() || `${username}@endecorani.local`;
     const password =
       user.password?.trim() || randomBytes(24).toString('base64url');
 
@@ -144,7 +144,7 @@ export class AlfrescoPeopleApi extends AlfrescoApiBase {
       body.lastName = params.lastName.trim();
     }
     if (params.email !== undefined) {
-      body.email = params.email.trim() || `${cleanUsername}@endeandina.local`;
+      body.email = params.email.trim() || `${cleanUsername}@endecorani.local`;
     }
     if (params.enabled !== undefined) {
       body.enabled = params.enabled;

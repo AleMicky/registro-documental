@@ -517,7 +517,7 @@ Si quieres que Alfresco **entienda tus modelos de negocio** (por ejemplo, para b
   </imports>
 
   <namespaces>
-    <namespace uri="http://www.endeandina.bo/model/documental/1.0" prefix="ende" />
+    <namespace uri="http://www.endecorani.bo/model/documental/1.0" prefix="ende" />
   </namespaces>
 
   <constraints>

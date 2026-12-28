@@ -22,7 +22,7 @@ Esta guía documenta la configuración de **Keycloak** usando **formulario de lo
 
 ## 2. Configurar el cliente en Keycloak
 
-En la consola de administración de Keycloak, seleccione su realm (ej. `ende-andina-dev` o `ende-andina`) y vaya a **Clients -> Create client** (o edite el cliente existente).
+En la consola de administración de Keycloak, seleccione su realm (ej. `ende-corani-dev` o `ende-corani`) y vaya a **Clients -> Create client** (o edite el cliente existente).
 
 ### Paso 1: General Settings
 - **Client type**: `OpenID Connect`
@@ -86,7 +86,7 @@ El módulo **Seguridad** (`/api/v1/seguridad/*` y `/seguridad` en el frontend) u
 ---
 
 ### Paso 1: Crear el cliente administrativo (`KEYCLOAK_ADMIN_CLIENT_ID`)
-1. Ingrese a la consola de administración de Keycloak y seleccione su realm (ej. `ende-andina-dev` o `ende-andina`).
+1. Ingrese a la consola de administración de Keycloak y seleccione su realm (ej. `ende-corani-dev` o `ende-corani`).
 2. En el menú izquierdo vaya a **Clients** y haga clic en **Create client**.
 3. En **General Settings**, complete:
    - **Client type**: `OpenID Connect`
@@ -151,7 +151,7 @@ Puede validar que el Service Account obtiene token y tiene permisos de lectura a
 
 ```bash
 # 1. Obtener access token del Service Account
-TOKEN=$(curl -s -X POST "https://autenticacion.endeandina.bo/realms/ende-andina/protocol/openid-connect/token" \
+TOKEN=$(curl -s -X POST "https://autenticacion.endecorani.bo/realms/ende-corani/protocol/openid-connect/token" \
   -H "Content-Type: application/x-www-form-urlencoded" \
   -d "grant_type=client_credentials" \
   -d "client_id=registro-documental-admin" \
@@ -159,7 +159,7 @@ TOKEN=$(curl -s -X POST "https://autenticacion.endeandina.bo/realms/ende-andina/
 
 # 2. Probar acceso a Keycloak Admin REST API (debe devolver un número)
 curl -s -H "Authorization: Bearer $TOKEN" \
-  "https://autenticacion.endeandina.bo/admin/realms/ende-andina/users/count"
+  "https://autenticacion.endecorani.bo/admin/realms/ende-corani/users/count"
 ```
 
 Si el segundo comando devuelve un número (ej. `15`), la integración del Service Account está lista. Si devuelve `403`, revise el **Paso 4**.
@@ -171,8 +171,8 @@ Si el segundo comando devuelve un número (ej. `15`), la integración del Servic
 ### Backend y Frontend (`.env` centralizado en raíz)
 ```env
 WEB_ORIGIN=http://localhost:5173
-KEYCLOAK_URL=https://autenticacion.endeandina.bo
-KEYCLOAK_REALM=ende-andina
+KEYCLOAK_URL=https://autenticacion.endecorani.bo
+KEYCLOAK_REALM=ende-corani
 KEYCLOAK_CLIENT_ID=registro-documental-web
 # Solo si activó "Client authentication: On" en Keycloak:
 # KEYCLOAK_CLIENT_SECRET=tu-client-secret

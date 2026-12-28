@@ -18,7 +18,7 @@ export function buildKeycloakAdminConfig(
     .get<string>('KEYCLOAK_URL', 'http://localhost:8080')
     .replace(/\/+$/, '');
 
-  const realm = config.get<string>('KEYCLOAK_REALM', 'ende-andina').trim();
+  const realm = config.get<string>('KEYCLOAK_REALM', 'ende-corani').trim();
 
   const adminClientId = config
     .get<string>(

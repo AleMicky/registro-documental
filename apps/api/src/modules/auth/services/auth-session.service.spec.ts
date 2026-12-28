@@ -27,8 +27,8 @@ describe('AuthSessionService (2FA / TOTP con Keycloak)', () => {
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const configValues: Record<string, string> = {
-      KEYCLOAK_URL: 'https://autenticacion.endeandina.bo',
-      KEYCLOAK_REALM: 'ende-andina',
+      KEYCLOAK_URL: 'https://autenticacion.endecorani.bo',
+      KEYCLOAK_REALM: 'ende-corani',
       KEYCLOAK_CLIENT_ID: 'registro-documental-web',
     };
 
@@ -156,7 +156,7 @@ describe('AuthSessionService (2FA / TOTP con Keycloak)', () => {
       };
       expect(response.code).toBe('TOTP_SETUP_REQUIRED');
       expect(response.accountSetupUrl).toBe(
-        'https://autenticacion.endeandina.bo/realms/ende-andina/account',
+        'https://autenticacion.endecorani.bo/realms/ende-corani/account',
       );
     }
   });

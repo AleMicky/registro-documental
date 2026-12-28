@@ -7,7 +7,7 @@ import { SeguridadService } from './seguridad.service';
 const adminActor: AuthenticatedUser = {
   sub: 'admin-id-1',
   username: 'admin.ende',
-  email: 'admin@endeandina.bo',
+  email: 'admin@endecorani.bo',
   name: 'Admin ENDE',
   roles: ['registro_admin'],
 };
@@ -68,7 +68,7 @@ describe('SeguridadService', () => {
     keycloakAdmin = {
       getConfig: vi.fn(() => ({
         baseUrl: 'http://keycloak.local:8080',
-        realm: 'ende-andina',
+        realm: 'ende-corani',
         adminClientId: 'sa',
         adminClientSecret: 'secret',
         timeoutMs: 15000,
@@ -144,7 +144,7 @@ describe('SeguridadService', () => {
         username: 'maria.lopez',
         firstName: 'María Elena',
         lastName: 'López',
-        email: 'mlopez@endeandina.bo',
+        email: 'mlopez@endecorani.bo',
         enabled: false,
       };
       keycloakAdmin.updateUser.mockResolvedValueOnce(updatedKcUser);
@@ -164,7 +164,7 @@ describe('SeguridadService', () => {
         firstName: 'María Elena',
         lastName: 'López',
         name: 'María Elena López',
-        email: 'mlopez@endeandina.bo',
+        email: 'mlopez@endecorani.bo',
         enabled: false,
         createIfMissing: false,
       });

@@ -38,7 +38,7 @@ describe('AlfrescoCmmService', () => {
     const service = new AlfrescoCmmService(createConfigMock());
     const result = await service.ensurePropertyInCustomModel({
       modelName: 'endeDinamico',
-      namespaceUri: 'http://www.endeandina.bo/model/dinamico/1.0',
+      namespaceUri: 'http://www.endecorani.bo/model/dinamico/1.0',
       prefix: 'endedin',
       aspectName: 'endedin:metadatosExtraDocumento',
       propertyName: 'endedin:codigoContrato',
@@ -58,7 +58,7 @@ describe('AlfrescoCmmService', () => {
     const service = new AlfrescoCmmService(createConfigMock());
     const result = await service.ensurePropertyInCustomModel({
       modelName: 'endeDinamico',
-      namespaceUri: 'http://www.endeandina.bo/model/dinamico/1.0',
+      namespaceUri: 'http://www.endecorani.bo/model/dinamico/1.0',
       prefix: 'endedin',
       aspectName: 'endedin:metadatosExtraDocumento',
       propertyName: 'endedin:codigoContrato',

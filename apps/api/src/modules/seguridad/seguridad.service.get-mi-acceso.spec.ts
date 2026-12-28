@@ -7,7 +7,7 @@ import { SeguridadService } from './seguridad.service';
 const adminActor: AuthenticatedUser = {
   sub: 'admin-id-1',
   username: 'admin.ende',
-  email: 'admin@endeandina.bo',
+  email: 'admin@endecorani.bo',
   name: 'Admin ENDE',
   roles: ['registro_admin'],
 };
@@ -68,7 +68,7 @@ describe('SeguridadService', () => {
     keycloakAdmin = {
       getConfig: vi.fn(() => ({
         baseUrl: 'http://keycloak.local:8080',
-        realm: 'ende-andina',
+        realm: 'ende-corani',
         adminClientId: 'sa',
         adminClientSecret: 'secret',
         timeoutMs: 15000,
@@ -161,7 +161,7 @@ describe('SeguridadService', () => {
         username: 'carlos.ruiz',
         firstName: 'Carlos',
         lastName: 'Ruiz',
-        email: 'carlos.ruiz@endeandina.bo',
+        email: 'carlos.ruiz@endecorani.bo',
         enabled: true,
         emailVerified: true,
         createdTimestamp: 1734700000000,
@@ -205,7 +205,7 @@ describe('SeguridadService', () => {
         username: 'carlos.ruiz',
         firstName: 'Carlos',
         lastName: 'Ruiz',
-        email: 'carlos.ruiz@endeandina.bo',
+        email: 'carlos.ruiz@endecorani.bo',
         password: 'Password2026!',
         roles: ['registro_operador'],
         groupIds: ['g-1'],
@@ -221,7 +221,7 @@ describe('SeguridadService', () => {
         firstName: 'Carlos',
         lastName: 'Ruiz',
         name: 'Carlos Ruiz',
-        email: 'carlos.ruiz@endeandina.bo',
+        email: 'carlos.ruiz@endecorani.bo',
         enabled: true,
         password: 'Password2026!',
       });
@@ -241,7 +241,7 @@ describe('SeguridadService', () => {
         username: 'ana.gomez',
         firstName: 'Ana',
         lastName: 'Gómez',
-        email: 'ana@endeandina.bo',
+        email: 'ana@endecorani.bo',
         enabled: true,
       };
 
@@ -258,7 +258,7 @@ describe('SeguridadService', () => {
         username: 'ana.gomez',
         firstName: 'Ana',
         lastName: 'Gómez',
-        email: 'ana@endeandina.bo',
+        email: 'ana@endecorani.bo',
         password: 'Password2026!',
       });
 

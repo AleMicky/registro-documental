@@ -7,7 +7,7 @@ function createMockConfig(
 ): ConfigService {
   const values: Record<string, string> = {
     KEYCLOAK_URL: 'http://keycloak.local:8080',
-    KEYCLOAK_REALM: 'ende-andina',
+    KEYCLOAK_REALM: 'ende-corani',
     KEYCLOAK_ADMIN_CLIENT_ID: 'registro-admin-sa',
     KEYCLOAK_ADMIN_CLIENT_SECRET: 'super-secret',
     KEYCLOAK_ADMIN_TIMEOUT_MS: '5000',
@@ -80,9 +80,9 @@ describe('KeycloakAdminService', () => {
       expect(health).toEqual({
         status: 'up',
         url: 'http://keycloak.local:8080',
-        realm: 'ende-andina',
+        realm: 'ende-corani',
         message:
-          'Keycloak Admin API disponible (12 usuario(s) en el realm "ende-andina").',
+          'Keycloak Admin API disponible (12 usuario(s) en el realm "ende-corani").',
       });
     });
   });
@@ -110,7 +110,7 @@ describe('KeycloakAdminService', () => {
       expect(fetchMock).toHaveBeenCalledTimes(3);
       const [tokenUrl] = fetchMock.mock.calls[0] as [string];
       expect(tokenUrl).toBe(
-        'http://keycloak.local:8080/realms/ende-andina/protocol/openid-connect/token',
+        'http://keycloak.local:8080/realms/ende-corani/protocol/openid-connect/token',
       );
       const [, thirdInit] = fetchMock.mock.calls[2] as [string, RequestInit];
       expect(new Headers(thirdInit.headers).get('authorization')).toBe(
@@ -153,7 +153,7 @@ describe('KeycloakAdminService', () => {
         username: 'maria.lopez',
         firstName: 'María',
         lastName: 'López',
-        email: 'maria.lopez@endeandina.bo',
+        email: 'maria.lopez@endecorani.bo',
         enabled: true,
       };
 
@@ -164,7 +164,7 @@ describe('KeycloakAdminService', () => {
             status: 201,
             headers: {
               Location:
-                'http://keycloak.local:8080/admin/realms/ende-andina/users/user-uuid-99',
+                'http://keycloak.local:8080/admin/realms/ende-corani/users/user-uuid-99',
             },
           }),
         )
@@ -179,7 +179,7 @@ describe('KeycloakAdminService', () => {
         username: 'maria.lopez',
         firstName: 'María',
         lastName: 'López',
-        email: 'maria.lopez@endeandina.bo',
+        email: 'maria.lopez@endecorani.bo',
         enabled: true,
         password: 'Password2026!',
         temporaryPassword: false,
@@ -191,7 +191,7 @@ describe('KeycloakAdminService', () => {
         RequestInit,
       ];
       expect(postUrl).toBe(
-        'http://keycloak.local:8080/admin/realms/ende-andina/users',
+        'http://keycloak.local:8080/admin/realms/ende-corani/users',
       );
       expect(JSON.parse(postInit.body as string)).toMatchObject({
         username: 'maria.lopez',

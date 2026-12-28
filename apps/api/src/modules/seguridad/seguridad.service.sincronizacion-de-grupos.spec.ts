@@ -7,7 +7,7 @@ import { SeguridadService } from './seguridad.service';
 const adminActor: AuthenticatedUser = {
   sub: 'admin-id-1',
   username: 'admin.ende',
-  email: 'admin@endeandina.bo',
+  email: 'admin@endecorani.bo',
   name: 'Admin ENDE',
   roles: ['registro_admin'],
 };
@@ -68,7 +68,7 @@ describe('SeguridadService', () => {
     keycloakAdmin = {
       getConfig: vi.fn(() => ({
         baseUrl: 'http://keycloak.local:8080',
-        realm: 'ende-andina',
+        realm: 'ende-corani',
         adminClientId: 'sa',
         adminClientSecret: 'secret',
         timeoutMs: 15000,
@@ -206,7 +206,7 @@ describe('SeguridadService', () => {
         username: 'luis.vega',
         firstName: 'Luis',
         lastName: 'Vega',
-        email: 'luis@endeandina.bo',
+        email: 'luis@endecorani.bo',
         enabled: true,
       };
       const oldGroup = {

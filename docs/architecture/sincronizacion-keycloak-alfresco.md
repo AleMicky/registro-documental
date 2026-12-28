@@ -89,7 +89,7 @@ Ejemplo de respuesta:
       "firstName": "Juan",
       "lastName": "Pérez",
       "fullName": "Juan Pérez",
-      "email": "juan.perez@endeandina.bo",
+      "email": "juan.perez@endecorani.bo",
       "enabled": true,
       "existsInKeycloak": false,
       "keycloakUserId": null,
@@ -186,7 +186,7 @@ curl -s -X POST "$API_URL/seguridad/usuarios" \
     "username": "carlos.ruiz",
     "firstName": "Carlos",
     "lastName": "Ruiz",
-    "email": "carlos.ruiz@endeandina.bo",
+    "email": "carlos.ruiz@endecorani.bo",
     "password": "Password2026!",
     "temporaryPassword": false,
     "enabled": true,
@@ -202,7 +202,7 @@ Respuesta esperada (resumida):
   "id": "kc-user-uuid-1",
   "username": "carlos.ruiz",
   "fullName": "Carlos Ruiz",
-  "email": "carlos.ruiz@endeandina.bo",
+  "email": "carlos.ruiz@endecorani.bo",
   "enabled": true,
   "alfrescoSynced": true,
   "roles": [{ "id": "r-1", "name": "registro_operador" }],
@@ -225,7 +225,7 @@ curl -s -X PATCH "$API_URL/seguridad/usuarios/kc-user-uuid-1" \
   -H "Content-Type: application/json" \
   -d '{
     "firstName": "Carlos Alberto",
-    "email": "carlos.alberto.ruiz@endeandina.bo",
+    "email": "carlos.alberto.ruiz@endecorani.bo",
     "enabled": false
   }'
 ```
@@ -238,7 +238,7 @@ Respuesta:
   "firstName": "Carlos Alberto",
   "lastName": "Ruiz",
   "fullName": "Carlos Alberto Ruiz",
-  "email": "carlos.alberto.ruiz@endeandina.bo",
+  "email": "carlos.alberto.ruiz@endecorani.bo",
   "enabled": false,
   "alfrescoSynced": true
 }

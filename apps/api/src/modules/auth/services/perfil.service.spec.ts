@@ -17,8 +17,8 @@ describe('PerfilService (perfil y 2FA del usuario)', () => {
 
   beforeEach(() => {
     const configValues: Record<string, string> = {
-      KEYCLOAK_URL: 'https://autenticacion.endeandina.bo',
-      KEYCLOAK_REALM: 'ende-andina',
+      KEYCLOAK_URL: 'https://autenticacion.endecorani.bo',
+      KEYCLOAK_REALM: 'ende-corani',
     };
 
     const config = {

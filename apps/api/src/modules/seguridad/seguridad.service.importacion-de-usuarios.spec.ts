@@ -7,7 +7,7 @@ import { SeguridadService } from './seguridad.service';
 const adminActor: AuthenticatedUser = {
   sub: 'admin-id-1',
   username: 'admin.ende',
-  email: 'admin@endeandina.bo',
+  email: 'admin@endecorani.bo',
   name: 'Admin ENDE',
   roles: ['registro_admin'],
 };
@@ -68,7 +68,7 @@ describe('SeguridadService', () => {
     keycloakAdmin = {
       getConfig: vi.fn(() => ({
         baseUrl: 'http://keycloak.local:8080',
-        realm: 'ende-andina',
+        realm: 'ende-corani',
         adminClientId: 'sa',
         adminClientSecret: 'secret',
         timeoutMs: 15000,
@@ -146,14 +146,14 @@ describe('SeguridadService', () => {
           id: 'ana.silva',
           firstName: 'Ana',
           lastName: 'Silva',
-          email: 'ana@endeandina.bo',
+          email: 'ana@endecorani.bo',
           enabled: true,
         },
         {
           id: 'juan.perez',
           firstName: 'Juan',
           lastName: 'Pérez',
-          email: 'juan@endeandina.bo',
+          email: 'juan@endecorani.bo',
           enabled: true,
         },
       ]);
@@ -183,14 +183,14 @@ describe('SeguridadService', () => {
           id: 'ana.silva',
           firstName: 'Ana',
           lastName: 'Silva',
-          email: 'ana@endeandina.bo',
+          email: 'ana@endecorani.bo',
           enabled: true,
         },
         {
           id: 'juan.perez',
           firstName: 'Juan',
           lastName: 'Pérez',
-          email: 'juan@endeandina.bo',
+          email: 'juan@endecorani.bo',
           enabled: true,
         },
       ]);
@@ -203,7 +203,7 @@ describe('SeguridadService', () => {
         username: 'juan.perez',
         firstName: 'Juan',
         lastName: 'Pérez',
-        email: 'juan@endeandina.bo',
+        email: 'juan@endecorani.bo',
         enabled: true,
       });
       keycloakAdmin.addUserRealmRoles.mockResolvedValueOnce(undefined);
@@ -238,7 +238,7 @@ describe('SeguridadService', () => {
         username: 'juan.perez',
         firstName: 'Juan',
         lastName: 'Pérez',
-        email: 'juan@endeandina.bo',
+        email: 'juan@endecorani.bo',
         enabled: true,
         emailVerified: true,
         password: 'Temporal2026!',

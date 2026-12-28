@@ -59,7 +59,7 @@ describe('AlfrescoService', () => {
                       id: 'juan.perez',
                       firstName: 'Juan',
                       lastName: 'Pérez',
-                      email: 'juan@endeandina.bo',
+                      email: 'juan@endecorani.bo',
                       enabled: true,
                     },
                   },
@@ -85,7 +85,7 @@ describe('AlfrescoService', () => {
                       id: 'maria.lopez',
                       firstName: 'María',
                       lastName: 'López',
-                      email: 'maria@endeandina.bo',
+                      email: 'maria@endecorani.bo',
                       enabled: true,
                     },
                   },
@@ -109,7 +109,7 @@ describe('AlfrescoService', () => {
               id: 'juan.perez',
               firstName: 'Juan Carlos',
               lastName: 'Pérez',
-              email: 'jc@endeandina.bo',
+              email: 'jc@endecorani.bo',
               enabled: true,
             },
           }),
@@ -120,7 +120,7 @@ describe('AlfrescoService', () => {
       const result = await service.updateUser('juan.perez', {
         firstName: 'Juan Carlos',
         lastName: 'Pérez',
-        email: 'jc@endeandina.bo',
+        email: 'jc@endecorani.bo',
         enabled: true,
       });
 

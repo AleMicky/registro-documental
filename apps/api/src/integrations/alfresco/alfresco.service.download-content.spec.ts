@@ -227,7 +227,7 @@ describe('AlfrescoService', () => {
       const sites = await service.listUserSites({
         username: 'nuevo.usuario',
         name: 'Alejandro Mamani',
-        email: 'alejandro.mamani@endeandina.bo',
+        email: 'alejandro.mamani@endecorani.bo',
       });
 
       expect(sites).toEqual([]);
@@ -244,7 +244,7 @@ describe('AlfrescoService', () => {
       expect(body.id).toBe('nuevo.usuario');
       expect(body.firstName).toBe('Alejandro');
       expect(body.lastName).toBe('Mamani');
-      expect(body.email).toBe('alejandro.mamani@endeandina.bo');
+      expect(body.email).toBe('alejandro.mamani@endecorani.bo');
       expect(typeof body.password).toBe('string');
       expect((body.password as string).length).toBeGreaterThanOrEqual(20);
     });

@@ -104,7 +104,7 @@ export function CreateUsuarioDialog({
               <Input
                 id="sec-user-email"
                 type="email"
-                placeholder="juan.perez@endeandina.bo"
+                placeholder="juan.perez@endecorani.bo"
                 {...form.register("email")}
               />
             </FormField>

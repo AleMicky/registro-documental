@@ -12,7 +12,7 @@ function createMockConfig(
 ): ConfigService {
   const values: Record<string, string> = {
     KEYCLOAK_URL: 'http://keycloak.local:8080',
-    KEYCLOAK_REALM: 'ende-andina',
+    KEYCLOAK_REALM: 'ende-corani',
     KEYCLOAK_ADMIN_CLIENT_ID: 'registro-admin-sa',
     KEYCLOAK_ADMIN_CLIENT_SECRET: 'super-secret',
     KEYCLOAK_ADMIN_TIMEOUT_MS: '5000',

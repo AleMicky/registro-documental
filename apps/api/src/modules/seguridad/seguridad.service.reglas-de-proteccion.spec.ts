@@ -8,7 +8,7 @@ import { SeguridadService } from './seguridad.service';
 const adminActor: AuthenticatedUser = {
   sub: 'admin-id-1',
   username: 'admin.ende',
-  email: 'admin@endeandina.bo',
+  email: 'admin@endecorani.bo',
   name: 'Admin ENDE',
   roles: ['registro_admin'],
 };
@@ -69,7 +69,7 @@ describe('SeguridadService', () => {
     keycloakAdmin = {
       getConfig: vi.fn(() => ({
         baseUrl: 'http://keycloak.local:8080',
-        realm: 'ende-andina',
+        realm: 'ende-corani',
         adminClientId: 'sa',
         adminClientSecret: 'secret',
         timeoutMs: 15000,
@@ -161,7 +161,7 @@ describe('SeguridadService', () => {
         BadRequestException,
       );
       await expect(
-        service.deleteRol('default-roles-ende-andina'),
+        service.deleteRol('default-roles-ende-corani'),
       ).rejects.toThrow(BadRequestException);
       expect(keycloakAdmin.deleteRealmRole).not.toHaveBeenCalled();
     });
@@ -172,12 +172,12 @@ describe('SeguridadService', () => {
       keycloakAdmin.listRealmRoles.mockResolvedValueOnce([
         { id: 'r-1', name: 'registro_operador' },
         { id: 'r-2', name: 'registro_consulta' },
-        { id: 'r-sys', name: 'default-roles-ende-andina' },
+        { id: 'r-sys', name: 'default-roles-ende-corani' },
       ]);
       keycloakAdmin.getUserRealmRoles
         .mockResolvedValueOnce([
           { id: 'r-1', name: 'registro_operador' },
-          { id: 'r-sys', name: 'default-roles-ende-andina' },
+          { id: 'r-sys', name: 'default-roles-ende-corani' },
         ])
         .mockResolvedValueOnce([{ id: 'r-2', name: 'registro_consulta' }]);
       keycloakAdmin.getUserById.mockResolvedValueOnce({

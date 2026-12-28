@@ -44,7 +44,7 @@ export class CreateUsuarioDto {
   })
   username: string;
 
-  @ApiPropertyOptional({ example: 'juan.perez@endeandina.bo' })
+  @ApiPropertyOptional({ example: 'juan.perez@endecorani.bo' })
   @IsOptional()
   @IsEmail({}, { message: 'El correo electrónico no tiene un formato válido.' })
   @MaxLength(150)
@@ -115,7 +115,7 @@ export class CreateUsuarioDto {
 }
 
 export class UpdateUsuarioDto {
-  @ApiPropertyOptional({ example: 'juan.perez@endeandina.bo' })
+  @ApiPropertyOptional({ example: 'juan.perez@endecorani.bo' })
   @IsOptional()
   @IsEmail({}, { message: 'El correo electrónico no tiene un formato válido.' })
   @MaxLength(150)

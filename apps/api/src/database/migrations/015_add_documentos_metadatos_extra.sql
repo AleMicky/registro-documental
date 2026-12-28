@@ -39,7 +39,7 @@ WHERE clave IN (
 INSERT INTO cat_parametros_repositorio (clave, valor, categoria, descripcion, creado_por)
 VALUES
   ('ALFRESCO_CMM_MODEL_NAME', 'endeDinamico', 'ALFRESCO', 'Nombre del Custom Model en Alfresco CMM para campos dinámicos', 'system'),
-  ('ALFRESCO_CMM_NAMESPACE_URI', 'http://www.endeandina.bo/model/dinamico/1.0', 'ALFRESCO', 'Namespace URI del Custom Model dinámico en Alfresco', 'system'),
+  ('ALFRESCO_CMM_NAMESPACE_URI', 'http://www.endecorani.bo/model/dinamico/1.0', 'ALFRESCO', 'Namespace URI del Custom Model dinámico en Alfresco', 'system'),
   ('ALFRESCO_CMM_PREFIX', 'endedin', 'ALFRESCO', 'Prefijo de propiedades del Custom Model dinámico en Alfresco', 'system'),
   ('ALFRESCO_CMM_ASPECT_DOCUMENTO', 'endedin:metadatosExtraDocumento', 'ALFRESCO', 'Aspecto CMM en Alfresco para campos dinámicos de documentos', 'system'),
   ('ALFRESCO_CMM_ASPECT_CARPETA', 'endedin:metadatosExtraCarpeta', 'ALFRESCO', 'Aspecto CMM en Alfresco para campos dinámicos de carpetas', 'system')
