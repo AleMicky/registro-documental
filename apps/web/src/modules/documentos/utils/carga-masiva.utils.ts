@@ -1,6 +1,5 @@
 export {
   BULK_SOFT_WARNING_THRESHOLD,
-  SIN_FECHA,
   nextBulkRowId,
   deriveTitleFromFileName,
   buildBulkColumns,

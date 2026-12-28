@@ -8,10 +8,7 @@ import type {
   SelectedSpaceFolder,
 } from "@/modules/documentos/types";
 import { payloadDeCampos } from "@/modules/documentos/utils/campos-motor";
-import {
-  getCellDisplayValue,
-  SIN_FECHA,
-} from "@/modules/documentos/utils/carga-masiva.utils/buildBulkColumns";
+import { getCellDisplayValue } from "@/modules/documentos/utils/carga-masiva.utils/buildBulkColumns";
 
 /** Filas que se suben al iniciar la carga o al reintentar las fallidas. */
 export function filasARegistrar(
@@ -42,10 +39,8 @@ export function validateBulkRows({
 
     for (const col of columns) {
       const valor = getCellDisplayValue(row, col).trim();
-      const sinFecha =
-        col.key === "fechaDocumento" && row.metadatos[SIN_FECHA] === "true";
 
-      if (col.required && !valor && !sinFecha) {
+      if (col.required && !valor) {
         rowErrors[col.key] = `${col.label} es obligatorio.`;
       } else if (col.key === "titulo" && valor.length > 255) {
         rowErrors[col.key] = "Máximo 255 caracteres.";
@@ -82,7 +77,6 @@ export function buildCreatePayloadFromRow({
   const valores = Object.fromEntries(
     columns.map((col) => [col.key, getCellDisplayValue(row, col).trim()]),
   );
-  const sinFecha = row.metadatos[SIN_FECHA] === "true";
   const campos = columns.flatMap((col) => (col.campo ? [col.campo] : []));
 
   return {
@@ -96,9 +90,7 @@ export function buildCreatePayloadFromRow({
     ...payloadDeCampos(campos, {
       ...valores,
       proyectosRelacionados: valores.proyectosRelacionados?.toUpperCase(),
-      fechaDocumento: sinFecha ? "" : valores.fechaDocumento,
     }),
-    fechaNoIdentificada: sinFecha,
   };
 }
 

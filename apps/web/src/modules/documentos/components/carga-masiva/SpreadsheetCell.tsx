@@ -3,7 +3,7 @@ import type { CatTipoDocumental } from "@/modules/catalogos";
 import { cn } from "@/lib/utils";
 import { AuthorityAutocomplete } from "@/modules/repositorio/components/AuthorityAutocomplete";
 import type { BulkColumnDef, BulkRowItem } from "../../types";
-import { getCellDisplayValue, SIN_FECHA } from "../../utils/carga-masiva.utils";
+import { getCellDisplayValue } from "../../utils/carga-masiva.utils";
 import { SpreadsheetCampo } from "./SpreadsheetCampo";
 
 interface SpreadsheetCellProps {
@@ -117,9 +117,6 @@ export function SpreadsheetCell({
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           onChange={(value) => onChange(row.id, col, value)}
-          onToggleSinFecha={(value) =>
-            onChange(row.id, { ...col, key: SIN_FECHA }, value)
-          }
         />
       );
     }

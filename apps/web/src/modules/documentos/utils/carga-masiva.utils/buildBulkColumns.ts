@@ -9,8 +9,6 @@ import type { CarpetaMetadatosConfigItem } from "@/modules/repositorio";
 import type { BulkColumnDef, BulkRowItem } from "@/modules/documentos/types";
 
 export const BULK_SOFT_WARNING_THRESHOLD = 50;
-/** Marca de fila para "Fecha no identificada". */
-export const SIN_FECHA = "fechaNoIdentificada";
 
 export let rowCounter = 0;
 

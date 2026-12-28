@@ -1,6 +1,6 @@
 import type { CatTipoDocumental } from "@/modules/catalogos";
 import type { BulkColumnDef, BulkRowItem } from "@/modules/documentos/types";
-import { getCellDisplayValue, SIN_FECHA } from "./buildBulkColumns";
+import { getCellDisplayValue } from "./buildBulkColumns";
 
 /** El valor de una celda tal como lo lee una persona. */
 export function textoCelda(
@@ -9,9 +9,6 @@ export function textoCelda(
   tipos: CatTipoDocumental[],
   niveles: { value: string; label: string }[],
 ): string {
-  if (col.key === "fechaDocumento" && row.metadatos[SIN_FECHA] === "true") {
-    return "No identificada";
-  }
   const valor = getCellDisplayValue(row, col);
   if (col.key === "tipoDocumental") {
     const tipo = tipos.find((t) => t.codigo === valor);

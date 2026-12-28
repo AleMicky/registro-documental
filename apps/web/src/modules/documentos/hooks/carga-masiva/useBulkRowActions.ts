@@ -5,7 +5,6 @@ import {
   applyCellValueToRow,
   deriveTitleFromFileName,
   nextBulkRowId,
-  SIN_FECHA,
 } from "../../utils/carga-masiva.utils";
 import { leerDatosDeArchivo } from "../../utils/carga-masiva.utils/leerDatosDeArchivo";
 import type { BulkGrid } from "./useBulkGrid";
@@ -102,14 +101,7 @@ export function useBulkRowActions({ grid, setBannerError }: Params) {
         prev.map((row) => {
           const fuera = selectedIds.size > 0 && !selectedIds.has(row.id);
           if (fuera || row.status === "success") return row;
-          const next = applyCellValueToRow(row, col, value);
-          // Poner una fecha quita "No identificada".
-          return col.key === "fechaDocumento"
-            ? {
-                ...next,
-                metadatos: { ...next.metadatos, [SIN_FECHA]: "false" },
-              }
-            : next;
+          return applyCellValueToRow(row, col, value);
         }),
       );
       toast.success(`"${col.label}" aplicado.`);

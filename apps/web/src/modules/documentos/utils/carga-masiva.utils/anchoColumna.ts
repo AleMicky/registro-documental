@@ -28,13 +28,13 @@ export function anchoColumna(
   // Las listas y la fecha llevan controles además del texto.
   const extra =
     col.key === "fechaDocumento"
-      ? 150
+      ? 60
       : col.kind === "text"
         ? 24
         : col.kind === "select"
           ? 72
           : 80;
-  const minimo = col.key === "fechaDocumento" ? 250 : 110;
+  const minimo = col.key === "fechaDocumento" ? 160 : 110;
 
   return Math.min(
     ANCHO_MAXIMO,
