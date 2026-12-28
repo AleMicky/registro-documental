@@ -6,6 +6,7 @@ import {
   RotateCcw,
   Square,
   Trash2,
+  Undo2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,8 @@ interface CargaMasivaProgressBarProps {
   onStopUpload: () => void;
   onRetryFailed: () => void;
   onClearCompleted: () => void;
+  canUndo: boolean;
+  onUndo: () => void;
 }
 
 export function CargaMasivaProgressBar({
@@ -45,6 +48,8 @@ export function CargaMasivaProgressBar({
   onStopUpload,
   onRetryFailed,
   onClearCompleted,
+  canUndo,
+  onUndo,
 }: CargaMasivaProgressBarProps) {
   const completedCount = successCount + failedCount;
   const percent =
@@ -116,6 +121,19 @@ export function CargaMasivaProgressBar({
 
         {/* Acciones de ejecución */}
         <div className="flex flex-wrap items-center gap-1.5">
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            className="size-8"
+            disabled={!canUndo || isUploading}
+            title="Deshacer último cambio masivo (Ctrl+Z)"
+            aria-label="Deshacer"
+            onClick={onUndo}
+          >
+            <Undo2 className="size-3.5" />
+          </Button>
+
           {successCount > 0 && !isUploading && (
             <Button
               type="button"

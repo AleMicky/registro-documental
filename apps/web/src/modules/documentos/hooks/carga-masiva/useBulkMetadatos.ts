@@ -1,56 +1,29 @@
 import { useMemo } from "react";
-import {
-  CAMPO_FECHA,
-  fechaDeHoy,
-  useCamposDocumentoQuery,
-} from "@/modules/catalogos";
+import { useCamposDocumentoQuery } from "@/modules/catalogos";
 import { useCarpetaMetadatosEfectivaQuery } from "@/modules/repositorio";
-import type { BulkDefaults, SelectedSpaceFolder } from "../../types";
-import { camposDelMotor, payloadDeCampos } from "../../utils/campos-motor";
+import type { SelectedSpaceFolder } from "../../types";
+import { camposDelMotor } from "../../utils/campos-motor";
+import { buildBulkColumns } from "../../utils/carga-masiva.utils";
+import { useCatalogOptions } from "../useCatalogOptions";
 
-export function useBulkMetadatos(
-  defaults: BulkDefaults,
-  selectedFolder: SelectedSpaceFolder | null,
-) {
-  const folder = selectedFolder;
+/** Columnas de la grilla según los metadatos parametrizados de la carpeta. */
+export function useBulkMetadatos(selectedFolder: SelectedSpaceFolder | null) {
+  const siteId = selectedFolder?.siteId ?? undefined;
   const config = useCarpetaMetadatosEfectivaQuery(
-    folder?.folderId ?? null,
+    selectedFolder?.folderId ?? null,
   ).data;
-  const camposQuery = useCamposDocumentoQuery(
-    true,
-    true,
-    "DOCUMENTO",
-    folder?.siteId ?? undefined,
+  const camposQuery = useCamposDocumentoQuery(true, true, "DOCUMENTO", siteId);
+  const campos = useMemo(
+    () => camposDelMotor(camposQuery.data ?? [], config?.camposVisibles),
+    [camposQuery.data, config?.camposVisibles],
   );
-  const visibles = config?.camposVisibles;
-  const camposVisibles = useMemo(() => visibles ?? [], [visibles]);
-  const campos = camposDelMotor(camposQuery.data ?? [], camposVisibles);
+  const opciones = useCatalogOptions(
+    campos.some((c) => c.tipoControl === "SELECT_CATALOGO"),
+    siteId,
+  );
 
-  // Lo elegido para el lote tiene prioridad sobre el valor de la carpeta.
-  const valores: Record<string, string> = {};
-  for (const campo of campos) {
-    const carpeta = config?.valoresPorDefecto?.[campo.clave];
-    valores[campo.clave] =
-      defaults.metadatos[campo.clave] ??
-      ((typeof carpeta === "string" ? carpeta : "") ||
-        (campo.clave === CAMPO_FECHA ? fechaDeHoy() : ""));
-  }
-
-  const faltantes = campos
-    .filter(
-      (c) =>
-        config?.camposObligatorios.includes(c.clave) &&
-        !valores[c.clave]?.trim(),
-    )
-    .map((c) => c.etiqueta);
-
-  return {
-    campos,
-    camposVisibles,
-    valores,
-    obligatorios: config?.camposObligatorios ?? [],
-    siteId: folder?.siteId ?? undefined,
-    faltantes,
-    payload: payloadDeCampos(campos, valores),
-  };
+  return useMemo(
+    () => buildBulkColumns({ campos, config, opciones, siteId }),
+    [campos, config, opciones, siteId],
+  );
 }

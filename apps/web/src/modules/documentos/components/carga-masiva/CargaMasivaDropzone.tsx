@@ -50,11 +50,7 @@ export function CargaMasivaDropzone({
         <div className="flex items-center gap-2">
           <Upload className="size-3.5 shrink-0 text-primary" />
           <span>
-            Arrastra más archivos aquí para agregarlos a la grilla o usa{" "}
-            <kbd className="rounded border bg-background px-1 py-0.5 font-mono text-[11px] text-foreground">
-              Ctrl+V
-            </kbd>{" "}
-            en cualquier celda para pegar columnas desde Excel.
+            Arrastra más archivos aquí o usa el botón para agregarlos.
           </span>
         </div>
 
@@ -120,10 +116,8 @@ export function CargaMasivaDropzone({
           Arrastra múltiples archivos aquí o haz clic para seleccionarlos
         </p>
         <p className="max-w-lg text-xs text-muted-foreground">
-          Cada archivo creará una fila editable estilo Excel con título
-          autocompletado. Podrás editar la ficha documental, pegar directamente
-          desde Excel (<span className="font-mono">Ctrl+V</span>) o usar{" "}
-          <span className="font-mono">Ctrl+D</span> para rellenar hacia abajo.
+          Cada archivo será una fila de la grilla, con el título autocompletado.
+          En el paso de revisión completas sus datos.
         </p>
       </div>
 

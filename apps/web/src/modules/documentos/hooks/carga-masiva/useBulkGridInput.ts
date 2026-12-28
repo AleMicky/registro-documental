@@ -6,6 +6,7 @@ import type { BulkColumnDef, BulkRowItem } from "../../types";
 import {
   applyCellValueToRow,
   coercePastedCellValue,
+  getCellDisplayValue,
   isColumnApplicableToRow,
   parseClipboardGrid,
 } from "../../utils/carga-masiva.utils";
@@ -38,7 +39,7 @@ export function useBulkGridInput({
       const col = columns[colIndex];
       if (!sourceRow || !col) return;
 
-      const sourceValue = sourceRow[col.key];
+      const sourceValue = getCellDisplayValue(sourceRow, col);
 
       const targetRowIds = new Set<string>();
       if (targetScope === "selected" && selectedIds.size > 0) {
@@ -67,7 +68,7 @@ export function useBulkGridInput({
           }
           if (!isColumnApplicableToRow(col, row)) return row;
           filled += 1;
-          return applyCellValueToRow(row, col, sourceValue ?? "");
+          return applyCellValueToRow(row, col, sourceValue);
         });
 
         if (filled > 0) {

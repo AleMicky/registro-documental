@@ -1,17 +1,24 @@
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ConfirmDialog, ErrorAlert, PageContainer } from "@/components/common";
+import {
+  ConfirmDialog,
+  ErrorAlert,
+  PageContainer,
+  Stepper,
+} from "@/components/common";
 import { getApiErrorMessage } from "@/lib/api";
-import { useAlfrescoFolderPermissions } from "@/modules/alfresco";
 import { useTiposDocumentalesQuery } from "@/modules/catalogos";
 import {
   CargaMasivaDropzone,
   CargaMasivaProgressBar,
   CargaMasivaSpreadsheet,
-  CargaMasivaToolbar,
 } from "../components/carga-masiva";
 import { CargaMasivaHeader } from "../components/carga-masiva/CargaMasivaHeader";
-import { CargaMasivaMetadatos } from "../components/carga-masiva/CargaMasivaMetadatos";
+import { CargaMasivaNavegacion } from "../components/carga-masiva/CargaMasivaNavegacion";
+import { CargaMasivaDestino } from "../components/carga-masiva/CargaMasivaDestino";
+import { CargaMasivaArchivos } from "../components/carga-masiva/CargaMasivaArchivos";
+import { useBulkDestino } from "../hooks/carga-masiva/useBulkDestino";
+import { useBulkSteps } from "../hooks/carga-masiva/useBulkSteps";
 import { useBulkMetadatos } from "../hooks/carga-masiva/useBulkMetadatos";
 import { useBulkDerived } from "../hooks/carga-masiva/useBulkDerived";
 import { useBulkGridInput } from "../hooks/carga-masiva/useBulkGridInput";
@@ -19,7 +26,6 @@ import { useBulkHistory } from "../hooks/carga-masiva/useBulkHistory";
 import { useBulkRowActions } from "../hooks/carga-masiva/useBulkRowActions";
 import { useBulkUpload } from "../hooks/carga-masiva/useBulkUpload";
 import type {
-  BulkDefaults,
   BulkFilterMode,
   CargaMasivaLocationState,
   SelectedSpaceFolder,
@@ -36,13 +42,6 @@ export function CargaMasivaPage() {
     useState<SelectedSpaceFolder | null>(
       () => locationState?.targetFolder ?? null,
     );
-
-  const [defaults, setDefaults] = useState<BulkDefaults>({
-    tipoDocumental: "",
-    confidencialidad: "",
-    comment: "",
-    metadatos: {},
-  });
 
   const [filterMode, setFilterMode] = useState<BulkFilterMode>("all");
   const [bannerError, setBannerError] = useState<string | null>(null);
@@ -61,53 +60,31 @@ export function CargaMasivaPage() {
     handleUndo,
   } = grid;
 
-  const tiposQuery = useTiposDocumentalesQuery(true);
-
-  const folderPermissionsQuery = useAlfrescoFolderPermissions(
-    selectedFolder?.folderId ?? null,
-    selectedFolder?.siteId ?? null,
+  const tiposQuery = useTiposDocumentalesQuery(
+    true,
+    true,
+    selectedFolder?.siteId,
   );
 
   const tipos = useMemo(() => tiposQuery.data ?? [], [tiposQuery.data]);
 
-  const metadatos = useBulkMetadatos(defaults, selectedFolder);
-  const { camposVisibles } = metadatos;
-  const { columns, errorsMap, counts, visibleRows } = useBulkDerived({
+  const columns = useBulkMetadatos(selectedFolder);
+  const { errorsMap, counts, visibleRows } = useBulkDerived({
     rows,
-    camposVisibles,
+    columns,
     filterMode,
   });
-  const faltantes = metadatos.faltantes.join(", ");
 
-  const uploadDisabledReason = useMemo(() => {
-    if (!selectedFolder) return "Seleccione una carpeta destino en Alfresco";
-    if (folderPermissionsQuery.isFetching) {
-      return "Verificando permisos de carpeta...";
-    }
-    if (folderPermissionsQuery.isError) {
-      return "No se pudieron verificar los permisos de la carpeta";
-    }
-    if (!folderPermissionsQuery.data?.canUpload) {
-      return (
-        folderPermissionsQuery.data?.reason ||
-        "Sin permiso de carga en la carpeta seleccionada"
-      );
-    }
-    if (faltantes) return `Completa los metadatos del lote: ${faltantes}`;
-    return null;
-  }, [
-    faltantes,
-    folderPermissionsQuery.data?.canUpload,
-    folderPermissionsQuery.data?.reason,
-    folderPermissionsQuery.isError,
-    folderPermissionsQuery.isFetching,
-    selectedFolder,
-  ]);
+  const { step, steps, setStep } = useBulkSteps({
+    initialStep: locationState?.targetFolder ? 2 : 1,
+    hasRows: rows.length > 0,
+  });
 
+  const { folderPermissionsQuery, destinoReason } =
+    useBulkDestino(selectedFolder);
   const {
     handleFilesAdded,
     handleCellChange,
-    handleApplyDefaults,
     handleToggleSelectRow,
     handleToggleSelectAllVisible,
     handleRemoveRow,
@@ -116,7 +93,6 @@ export function CargaMasivaPage() {
   } = useBulkRowActions({
     grid,
     visibleRows,
-    defaults,
     setBannerError,
   });
   const { handleFillDown, handlePasteGrid } = useBulkGridInput({
@@ -128,15 +104,26 @@ export function CargaMasivaPage() {
   const { isStopping, runUploadQueue, stopUpload } = useBulkUpload({
     grid,
     errorsMap,
-    defaults,
-    metadatosPayload: metadatos.payload,
-    camposVisibles,
+    columns,
     selectedFolder,
-    uploadDisabledReason,
+    uploadDisabledReason: destinoReason,
     isUploading,
     setIsUploading,
     setBannerError,
   });
+
+  const blockedReason =
+    step === 1
+      ? destinoReason
+      : step === 2
+        ? (destinoReason ??
+          (rows.length === 0 ? "Agrega al menos un archivo" : null))
+        : null;
+
+  const startUpload = (mode: "pending" | "retry_failed") => {
+    setStep(4);
+    void runUploadQueue(mode);
+  };
 
   return (
     <PageContainer className="space-y-3 sm:space-y-3.5">
@@ -154,54 +141,49 @@ export function CargaMasivaPage() {
         />
       )}
 
-      {/* Configuración de destino, valores por defecto */}
-      <CargaMasivaToolbar
-        selectedFolder={selectedFolder}
-        folderPermissions={folderPermissionsQuery.data}
-        isCheckingPermissions={folderPermissionsQuery.isFetching}
-        permissionsError={
-          folderPermissionsQuery.isError
-            ? getApiErrorMessage(folderPermissionsQuery.error)
-            : null
-        }
-        defaults={defaults}
-        camposVisibles={camposVisibles}
-        tipos={tipos}
-        hasRows={rows.length > 0}
-        selectedCount={selectedIds.size}
-        canUndo={history.length > 0}
-        isUploading={isUploading}
-        onSelectFolder={setSelectedFolder}
-        onDefaultsChange={setDefaults}
-        onApplyDefaults={handleApplyDefaults}
-        onUndo={handleUndo}
-      />
+      <Stepper steps={steps} />
 
-      <CargaMasivaMetadatos
-        metadatos={metadatos}
-        tipoDocumental={defaults.tipoDocumental}
-        disabled={isUploading}
-        onChange={(clave, value) =>
-          setDefaults((prev) => ({
-            ...prev,
-            metadatos: { ...prev.metadatos, [clave]: value },
-          }))
-        }
-      />
-
-      {rows.length === 0 ? (
-        <CargaMasivaDropzone
-          disabled={isUploading}
-          onFilesAdded={handleFilesAdded}
+      {step === 1 && (
+        <CargaMasivaDestino
+          selectedFolder={selectedFolder}
+          folderPermissions={folderPermissionsQuery.data}
+          isCheckingPermissions={folderPermissionsQuery.isFetching}
+          permissionsError={
+            folderPermissionsQuery.isError
+              ? getApiErrorMessage(folderPermissionsQuery.error)
+              : null
+          }
+          onSelectFolder={setSelectedFolder}
         />
-      ) : (
+      )}
+
+      {(step === 2 || step === 3) && (
+        <p className="text-xs break-words text-muted-foreground">
+          Destino:{" "}
+          <span className="font-medium text-foreground">
+            {selectedFolder?.displayPath}
+          </span>
+        </p>
+      )}
+
+      {step === 2 && (
         <>
           <CargaMasivaDropzone
-            compact
+            compact={rows.length > 0}
             disabled={isUploading}
             onFilesAdded={handleFilesAdded}
           />
+          <CargaMasivaArchivos
+            rows={rows}
+            columns={columns}
+            disabled={isUploading}
+            onRemove={handleRemoveRow}
+          />
+        </>
+      )}
 
+      {step >= 3 && (
+        <>
           <CargaMasivaProgressBar
             totalCount={rows.length}
             pendingCount={counts.pending}
@@ -210,13 +192,15 @@ export function CargaMasivaPage() {
             failedCount={counts.failed}
             isUploading={isUploading}
             isStopping={isStopping}
-            uploadDisabledReason={uploadDisabledReason}
+            uploadDisabledReason={destinoReason}
             filterMode={filterMode}
             onFilterModeChange={setFilterMode}
-            onStartUpload={() => void runUploadQueue("pending")}
+            onStartUpload={() => startUpload("pending")}
             onStopUpload={stopUpload}
-            onRetryFailed={() => void runUploadQueue("retry_failed")}
+            onRetryFailed={() => startUpload("retry_failed")}
             onClearCompleted={handleClearCompleted}
+            canUndo={history.length > 0}
+            onUndo={handleUndo}
           />
 
           <CargaMasivaSpreadsheet
@@ -236,6 +220,17 @@ export function CargaMasivaPage() {
           />
         </>
       )}
+
+      <CargaMasivaNavegacion
+        disabled={isUploading}
+        blockedReason={blockedReason}
+        onBack={
+          step === 1
+            ? undefined
+            : () => setStep(step === 4 ? 3 : step === 3 ? 2 : 1)
+        }
+        onNext={step < 3 ? () => setStep(step === 1 ? 2 : 3) : undefined}
+      />
 
       <ConfirmDialog
         open={confirmClearAll}

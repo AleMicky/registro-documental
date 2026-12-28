@@ -1,25 +1,20 @@
 import { useNivelesDocumento } from "@/modules/documentos/hooks/useNivelesDocumento";
 import { useMemo } from "react";
-import type { BulkFilterMode, BulkRowItem } from "../../types";
-import {
-  buildBulkColumns,
-  validateBulkRows,
-} from "../../utils/carga-masiva.utils";
+import type { BulkColumnDef, BulkFilterMode, BulkRowItem } from "../../types";
+import { validateBulkRows } from "../../utils/carga-masiva.utils";
 
 interface Params {
   rows: BulkRowItem[];
-  camposVisibles: string[];
+  columns: BulkColumnDef[];
   filterMode: BulkFilterMode;
 }
 
-export function useBulkDerived({ rows, camposVisibles, filterMode }: Params) {
-  const columns = useMemo(
-    () => buildBulkColumns(camposVisibles),
-    [camposVisibles],
-  );
-
+export function useBulkDerived({ rows, columns, filterMode }: Params) {
   const { opciones: niveles } = useNivelesDocumento();
-  const errorsMap = useMemo(() => validateBulkRows({ rows, niveles }), [rows, niveles]);
+  const errorsMap = useMemo(
+    () => validateBulkRows({ rows, niveles, columns }),
+    [rows, niveles, columns],
+  );
 
   const counts = useMemo(() => {
     let pending = 0;
@@ -56,5 +51,5 @@ export function useBulkDerived({ rows, camposVisibles, filterMode }: Params) {
     return rows.filter((r) => r.status === "error" || Boolean(errorsMap[r.id]));
   }, [errorsMap, filterMode, rows]);
 
-  return { columns, errorsMap, counts, visibleRows };
+  return { errorsMap, counts, visibleRows };
 }

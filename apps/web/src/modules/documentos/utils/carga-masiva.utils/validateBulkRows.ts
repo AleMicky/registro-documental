@@ -7,13 +7,20 @@ import type {
   DocumentoConfidencialidad,
   SelectedSpaceFolder,
 } from "@/modules/documentos/types";
+import { payloadDeCampos } from "@/modules/documentos/utils/campos-motor";
+import {
+  getCellDisplayValue,
+  SIN_FECHA,
+} from "@/modules/documentos/utils/carga-masiva.utils/buildBulkColumns";
 
 export function validateBulkRows({
   rows,
   niveles,
+  columns,
 }: {
   rows: BulkRowItem[];
   niveles: { value: string }[];
+  columns: BulkColumnDef[];
 }): BulkRowErrorsMap {
   const errorsMap: BulkRowErrorsMap = {};
   const validConfids = new Set(niveles.map((n) => n.value));
@@ -23,21 +30,25 @@ export function validateBulkRows({
 
     const rowErrors: Record<string, string> = {};
 
-    const titulo = row.titulo.trim();
-    if (!titulo) {
-      rowErrors.titulo = "El título es obligatorio.";
-    } else if (titulo.length > 255) {
-      rowErrors.titulo = "Máximo 255 caracteres.";
-    }
+    for (const col of columns) {
+      const valor = getCellDisplayValue(row, col).trim();
+      const sinFecha =
+        col.key === "fechaDocumento" && row.metadatos[SIN_FECHA] === "true";
 
-    if (row.descripcion.trim().length > 2000) {
-      rowErrors.descripcion = "Máximo 2000 caracteres.";
-    }
-
-    if (validConfids.size > 0 &&
-      row.confidencialidad &&
-      !validConfids.has(row.confidencialidad)) {
-      rowErrors.confidencialidad = "Confidencialidad inválida.";
+      if (col.required && !valor && !sinFecha) {
+        rowErrors[col.key] = `${col.label} es obligatorio.`;
+      } else if (col.key === "titulo" && valor.length > 255) {
+        rowErrors[col.key] = "Máximo 255 caracteres.";
+      } else if (col.key === "descripcion" && valor.length > 2000) {
+        rowErrors[col.key] = "Máximo 2000 caracteres.";
+      } else if (
+        col.key === "confidencialidad" &&
+        valor &&
+        validConfids.size > 0 &&
+        !validConfids.has(valor)
+      ) {
+        rowErrors[col.key] = "Confidencialidad inválida.";
+      }
     }
 
     if (Object.keys(rowErrors).length > 0) {
@@ -50,33 +61,34 @@ export function validateBulkRows({
 
 export function buildCreatePayloadFromRow({
   row,
-  camposVisibles,
   selectedFolder,
-  defaultComment,
+  columns,
 }: {
   row: BulkRowItem;
-  camposVisibles: string[];
   selectedFolder: SelectedSpaceFolder | null;
-  defaultComment: string;
+  columns: BulkColumnDef[];
 }): CreateDocumentoPayload {
-  // Lo que el sitio no tiene en sus metadatos no se envía.
-  const pide = (clave: string) => camposVisibles.includes(clave);
+  // Solo se envía lo que la carpeta pide, es decir, lo que tiene columna.
+  const valores = Object.fromEntries(
+    columns.map((col) => [col.key, getCellDisplayValue(row, col).trim()]),
+  );
+  const sinFecha = row.metadatos[SIN_FECHA] === "true";
+  const campos = columns.flatMap((col) => (col.campo ? [col.campo] : []));
 
   return {
     file: row.file,
     titulo: row.titulo.trim(),
-    descripcion: pide("descripcion")
-      ? row.descripcion.trim() || undefined
-      : undefined,
-    tipoDocumental: pide("tipoDocumental")
-      ? row.tipoDocumental || undefined
-      : undefined,
-    confidencialidad: pide("confidencialidad")
-      ? ((row.confidencialidad || undefined) as
-          DocumentoConfidencialidad | undefined)
-      : undefined,
+    descripcion: valores.descripcion || undefined,
+    tipoDocumental: valores.tipoDocumental || undefined,
+    confidencialidad: (valores.confidencialidad || undefined) as
+      DocumentoConfidencialidad | undefined,
     parentFolderId: selectedFolder?.folderId,
-    comment: defaultComment.trim() || undefined,
+    ...payloadDeCampos(campos, {
+      ...valores,
+      proyectosRelacionados: valores.proyectosRelacionados?.toUpperCase(),
+      fechaDocumento: sinFecha ? "" : valores.fechaDocumento,
+    }),
+    fechaNoIdentificada: sinFecha,
   };
 }
 
@@ -112,13 +124,19 @@ export function coercePastedCellValue({
     return match ? match.codigo : trimmed.toUpperCase();
   }
 
+  // Excel en español copia las fechas como dd/mm/aaaa.
+  const fecha = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (col.campo?.tipoControl === "FECHA" && fecha) {
+    const [, dia, mes, anio] = fecha;
+    return `${anio}-${mes.padStart(2, "0")}-${dia.padStart(2, "0")}`;
+  }
+
   if (col.key === "confidencialidad") {
     if (!trimmed) return "";
     const norm = normalizeLookup(trimmed);
     const match = niveles.find(
       (n) =>
-        normalizeLookup(n.value) === norm ||
-        normalizeLookup(n.label) === norm,
+        normalizeLookup(n.value) === norm || normalizeLookup(n.label) === norm,
     );
     return match?.value ?? "";
   }

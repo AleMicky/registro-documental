@@ -1,24 +1,23 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react";
 import { toast } from "@/lib/toast";
-import type { BulkColumnDef, BulkDefaults, BulkRowItem } from "../../types";
+import type { BulkColumnDef, BulkRowItem } from "../../types";
 import {
   applyCellValueToRow,
   deriveTitleFromFileName,
   nextBulkRowId,
 } from "../../utils/carga-masiva.utils";
+import { leerDatosDeArchivo } from "../../utils/carga-masiva.utils/leerDatosDeArchivo";
 import type { BulkHistory } from "./useBulkHistory";
 
 interface Params {
   grid: BulkHistory;
   visibleRows: BulkRowItem[];
-  defaults: BulkDefaults;
   setBannerError: Dispatch<SetStateAction<string | null>>;
 }
 
 export function useBulkRowActions({
   grid,
   visibleRows,
-  defaults,
   setBannerError,
 }: Params) {
   const { setRows, selectedIds, setSelectedIds, pushUndoSnapshot } = grid;
@@ -44,9 +43,8 @@ export function useBulkRowActions({
             id: nextBulkRowId(),
             file,
             titulo: deriveTitleFromFileName(file.name),
-            tipoDocumental: defaults.tipoDocumental,
-            confidencialidad: defaults.confidencialidad,
-            descripcion: "",
+            metadatos: {},
+            delArchivo: {},
             status: "pending",
             errorMessage: null,
             createdDocumento: null,
@@ -64,14 +62,31 @@ export function useBulkRowActions({
         }
         return prev;
       });
+
+      // Igual que el formulario: completa la fila con las propiedades del archivo.
+      for (const file of incomingFiles) {
+        void leerDatosDeArchivo(file).then((datos) => {
+          if (!datos) return;
+          const { titulo, ...delArchivo } = datos;
+          setRows((prev) =>
+            prev.map((row) =>
+              row.file === file
+                ? {
+                    ...row,
+                    delArchivo,
+                    titulo:
+                      titulo &&
+                      row.titulo === deriveTitleFromFileName(file.name)
+                        ? titulo
+                        : row.titulo,
+                  }
+                : row,
+            ),
+          );
+        });
+      }
     },
-    [
-      defaults.confidencialidad,
-      defaults.tipoDocumental,
-      pushUndoSnapshot,
-      setBannerError,
-      setRows,
-    ],
+    [pushUndoSnapshot, setBannerError, setRows],
   );
 
   const handleCellChange = useCallback(
@@ -83,69 +98,6 @@ export function useBulkRowActions({
       );
     },
     [setRows],
-  );
-
-  const handleApplyDefaults = useCallback(
-    (scope: "empty" | "selected" | "all") => {
-      if (!defaults.tipoDocumental && !defaults.confidencialidad) return;
-      setRows((prev) => {
-        pushUndoSnapshot(prev);
-        let updated = 0;
-
-        const next = prev.map((row) => {
-          if (row.status === "success" || row.status === "uploading") {
-            return row;
-          }
-          if (scope === "selected" && !selectedIds.has(row.id)) {
-            return row;
-          }
-
-          let nextTipo = row.tipoDocumental;
-          let nextConfid = row.confidencialidad;
-
-          if (defaults.tipoDocumental) {
-            if (scope !== "empty" || !row.tipoDocumental) {
-              nextTipo = defaults.tipoDocumental;
-            }
-          }
-          if (defaults.confidencialidad) {
-            if (scope !== "empty" || !row.confidencialidad) {
-              nextConfid = defaults.confidencialidad;
-            }
-          }
-
-          if (
-            nextTipo !== row.tipoDocumental ||
-            nextConfid !== row.confidencialidad
-          ) {
-            updated += 1;
-            return {
-              ...row,
-              tipoDocumental: nextTipo,
-              confidencialidad: nextConfid,
-              status:
-                row.status === "error" ? ("pending" as const) : row.status,
-              errorMessage: row.status === "error" ? null : row.errorMessage,
-            };
-          }
-          return row;
-        });
-
-        toast.success(
-          updated > 0
-            ? `Valores aplicados a ${updated} fila(s).`
-            : "No había filas por actualizar.",
-        );
-        return next;
-      });
-    },
-    [
-      defaults.confidencialidad,
-      defaults.tipoDocumental,
-      pushUndoSnapshot,
-      selectedIds,
-      setRows,
-    ],
   );
 
   const handleToggleSelectRow = useCallback(
@@ -215,7 +167,6 @@ export function useBulkRowActions({
   return {
     handleFilesAdded,
     handleCellChange,
-    handleApplyDefaults,
     handleToggleSelectRow,
     handleToggleSelectAllVisible,
     handleRemoveRow,

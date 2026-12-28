@@ -2,7 +2,8 @@ import { useNivelesDocumento } from "@/modules/documentos/hooks/useNivelesDocume
 import type { CatTipoDocumental } from "@/modules/catalogos";
 import { cn } from "@/lib/utils";
 import type { BulkColumnDef, BulkRowItem } from "../../types";
-import { getCellDisplayValue } from "../../utils/carga-masiva.utils";
+import { getCellDisplayValue, SIN_FECHA } from "../../utils/carga-masiva.utils";
+import { SpreadsheetCampo } from "./SpreadsheetCampo";
 
 interface SpreadsheetCellProps {
   row: BulkRowItem;
@@ -120,11 +121,29 @@ export function SpreadsheetCell({
       );
     }
 
+    if (col.campo) {
+      return (
+        <SpreadsheetCampo
+          row={row}
+          col={col}
+          disabled={isDisabled}
+          registerRef={(el) => registerInputRef(rowIndex, colIndex, el)}
+          onFocus={() => onActivate(rowIndex, colIndex)}
+          onKeyDown={handleKeyDown}
+          onPaste={handlePaste}
+          onChange={(value) => onChange(row.id, col, value)}
+          onToggleSinFecha={(value) =>
+            onChange(row.id, { ...col, key: SIN_FECHA }, value)
+          }
+        />
+      );
+    }
+
     if (col.key === "tipoDocumental") {
       return (
         <select
           ref={(el) => registerInputRef(rowIndex, colIndex, el)}
-          value={row.tipoDocumental}
+          value={displayValue}
           disabled={isDisabled}
           onFocus={() => onActivate(rowIndex, colIndex)}
           onKeyDown={handleKeyDown}
@@ -146,7 +165,7 @@ export function SpreadsheetCell({
       return (
         <select
           ref={(el) => registerInputRef(rowIndex, colIndex, el)}
-          value={row.confidencialidad}
+          value={displayValue}
           disabled={isDisabled}
           onFocus={() => onActivate(rowIndex, colIndex)}
           onKeyDown={handleKeyDown}
@@ -164,7 +183,7 @@ export function SpreadsheetCell({
       );
     }
 
-    // Campos de texto estándar (titulo, descripcion)
+    // Campos de texto estándar (título, descripción)
     return (
       <input
         ref={(el) => registerInputRef(rowIndex, colIndex, el)}

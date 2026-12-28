@@ -9,11 +9,7 @@ import {
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { createDocumento } from "../../services";
-import type {
-  BulkDefaults,
-  CreateDocumentoPayload,
-  SelectedSpaceFolder,
-} from "../../types";
+import type { BulkColumnDef, SelectedSpaceFolder } from "../../types";
 import {
   buildCreatePayloadFromRow,
   type validateBulkRows,
@@ -24,9 +20,7 @@ import type { BulkHistory } from "./useBulkHistory";
 interface Params {
   grid: BulkHistory;
   errorsMap: ReturnType<typeof validateBulkRows>;
-  defaults: BulkDefaults;
-  metadatosPayload: Partial<CreateDocumentoPayload>;
-  camposVisibles: string[];
+  columns: BulkColumnDef[];
   selectedFolder: SelectedSpaceFolder | null;
   uploadDisabledReason: string | null;
   isUploading: boolean;
@@ -38,9 +32,7 @@ interface Params {
 export function useBulkUpload({
   grid,
   errorsMap,
-  defaults,
-  metadatosPayload,
-  camposVisibles,
+  columns,
   selectedFolder,
   uploadDisabledReason,
   isUploading,
@@ -95,14 +87,10 @@ export function useBulkUpload({
           try {
             const payload = buildCreatePayloadFromRow({
               row: targetRow,
-              camposVisibles,
               selectedFolder,
-              defaultComment: defaults.comment,
+              columns,
             });
-            const created = await createDocumento({
-              ...payload,
-              ...metadatosPayload,
-            });
+            const created = await createDocumento(payload);
             uploadedOk += 1;
             if (created.alfrescoSyncPendiente) sinSincronizar += 1;
 
@@ -173,11 +161,9 @@ export function useBulkUpload({
       }
     },
     [
-      defaults.comment,
-      camposVisibles,
+      columns,
       errorsMap,
       isUploading,
-      metadatosPayload,
       queryClient,
       rows,
       selectedFolder,
