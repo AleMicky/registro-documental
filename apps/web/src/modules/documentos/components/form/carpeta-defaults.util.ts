@@ -152,6 +152,8 @@ export function findMissingFolderRequiredFields(
   for (const fieldKey of camposObligatorios) {
     const isMissing = (() => {
       switch (fieldKey) {
+        case "titulo":
+          return !values.titulo?.trim();
         case "tipoDocumental":
           return !values.tipoDocumental || values.tipoDocumental === NONE_VALUE;
         case "especialidadCodigo":
