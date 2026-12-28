@@ -10,10 +10,10 @@ import {
   isColumnApplicableToRow,
   parseClipboardGrid,
 } from "../../utils/carga-masiva.utils";
-import type { BulkHistory } from "./useBulkHistory";
+import type { BulkGrid } from "./useBulkGrid";
 
 interface Params {
-  grid: BulkHistory;
+  grid: BulkGrid;
   visibleRows: BulkRowItem[];
   columns: BulkColumnDef[];
   tipos: CatTipoDocumental[];
@@ -26,7 +26,7 @@ export function useBulkGridInput({
   columns,
   tipos,
 }: Params) {
-  const { setRows, selectedIds, pushUndoSnapshot } = grid;
+  const { setRows, selectedIds } = grid;
 
   const { opciones: niveles } = useNivelesDocumento();
   const handleFillDown = useCallback(
@@ -58,7 +58,6 @@ export function useBulkGridInput({
       }
 
       setRows((prev) => {
-        pushUndoSnapshot(prev);
         let filled = 0;
 
         const next = prev.map((row) => {
@@ -79,7 +78,7 @@ export function useBulkGridInput({
         return next;
       });
     },
-    [columns, pushUndoSnapshot, selectedIds, setRows, visibleRows],
+    [columns, selectedIds, setRows, visibleRows],
   );
 
   const handlePasteGrid = useCallback(
@@ -129,7 +128,6 @@ export function useBulkGridInput({
       if (updatesByRowId.size === 0) return false;
 
       setRows((prev) => {
-        pushUndoSnapshot(prev);
         return prev.map((row) => {
           const rowUpdates = updatesByRowId.get(row.id);
           if (!rowUpdates) return row;
@@ -146,7 +144,7 @@ export function useBulkGridInput({
       toast.success(`Se pegaron ${cellsCount} celda(s) desde el portapapeles.`);
       return true;
     },
-    [columns, pushUndoSnapshot, setRows, tipos, niveles, visibleRows],
+    [columns, setRows, tipos, niveles, visibleRows],
   );
 
   return { handleFillDown, handlePasteGrid };

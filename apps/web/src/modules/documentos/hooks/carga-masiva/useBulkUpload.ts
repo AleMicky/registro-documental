@@ -15,10 +15,10 @@ import {
   type validateBulkRows,
 } from "../../utils/carga-masiva.utils";
 import { documentosKeys } from "../documentos.keys";
-import type { BulkHistory } from "./useBulkHistory";
+import type { BulkGrid } from "./useBulkGrid";
 
 interface Params {
-  grid: BulkHistory;
+  grid: BulkGrid;
   errorsMap: ReturnType<typeof validateBulkRows>;
   columns: BulkColumnDef[];
   selectedFolder: SelectedSpaceFolder | null;

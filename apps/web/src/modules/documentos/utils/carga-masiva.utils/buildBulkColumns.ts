@@ -70,19 +70,16 @@ export function buildBulkColumns({
     {
       key: "tipoDocumental",
       label: "Tipo documental",
-      widthClass: "min-w-[175px] w-[185px]",
       kind: "select",
     },
     {
       key: "confidencialidad",
       label: "Nivel de confidencialidad",
-      widthClass: "min-w-[180px] w-[190px]",
       kind: "select",
     },
     {
       key: "descripcion",
       label: "Descripción / Resumen",
-      widthClass: "min-w-[200px] w-[220px]",
       kind: "text",
     },
   ];
@@ -92,7 +89,6 @@ export function buildBulkColumns({
       key: "titulo",
       label: "Título documental",
       required: true,
-      widthClass: "min-w-[230px] w-[240px]",
       kind: "text",
     },
     ...ficha
@@ -109,10 +105,6 @@ export function buildBulkColumns({
         key: campo.clave,
         label: campo.etiqueta,
         required: obligatorios.has(campo.clave) || campo.obligatorioPorDefecto,
-        widthClass:
-          campo.clave === CAMPO_FECHA
-            ? "min-w-[250px] w-[260px]"
-            : "min-w-[180px] w-[190px]",
         kind: "campo",
         campo,
       })),

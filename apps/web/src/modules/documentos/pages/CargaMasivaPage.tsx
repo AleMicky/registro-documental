@@ -17,12 +17,13 @@ import { CargaMasivaHeader } from "../components/carga-masiva/CargaMasivaHeader"
 import { CargaMasivaNavegacion } from "../components/carga-masiva/CargaMasivaNavegacion";
 import { CargaMasivaDestino } from "../components/carga-masiva/CargaMasivaDestino";
 import { CargaMasivaArchivos } from "../components/carga-masiva/CargaMasivaArchivos";
+import { CargaMasivaPendientes } from "../components/carga-masiva/CargaMasivaPendientes";
 import { useBulkDestino } from "../hooks/carga-masiva/useBulkDestino";
 import { useBulkSteps } from "../hooks/carga-masiva/useBulkSteps";
 import { useBulkMetadatos } from "../hooks/carga-masiva/useBulkMetadatos";
 import { useBulkDerived } from "../hooks/carga-masiva/useBulkDerived";
 import { useBulkGridInput } from "../hooks/carga-masiva/useBulkGridInput";
-import { useBulkHistory } from "../hooks/carga-masiva/useBulkHistory";
+import { useBulkGrid } from "../hooks/carga-masiva/useBulkGrid";
 import { useBulkRowActions } from "../hooks/carga-masiva/useBulkRowActions";
 import { useBulkUpload } from "../hooks/carga-masiva/useBulkUpload";
 import type {
@@ -49,16 +50,8 @@ export function CargaMasivaPage() {
 
   const [isUploading, setIsUploading] = useState(false);
 
-  const grid = useBulkHistory(isUploading);
-  const {
-    rows,
-    setRows,
-    history,
-    selectedIds,
-    setSelectedIds,
-    pushUndoSnapshot,
-    handleUndo,
-  } = grid;
+  const grid = useBulkGrid(isUploading);
+  const { rows, setRows, selectedIds, setSelectedIds } = grid;
 
   const tiposQuery = useTiposDocumentalesQuery(
     true,
@@ -199,8 +192,13 @@ export function CargaMasivaPage() {
             onStopUpload={stopUpload}
             onRetryFailed={() => startUpload("retry_failed")}
             onClearCompleted={handleClearCompleted}
-            canUndo={history.length > 0}
-            onUndo={handleUndo}
+          />
+
+          <CargaMasivaPendientes
+            rows={rows}
+            columns={columns}
+            errorsMap={errorsMap}
+            onShowAll={() => setFilterMode("all")}
           />
 
           <CargaMasivaSpreadsheet
@@ -239,7 +237,6 @@ export function CargaMasivaPage() {
         confirmLabel="Vaciar"
         onCancel={() => setConfirmClearAll(false)}
         onConfirm={() => {
-          pushUndoSnapshot(rows);
           setRows([]);
           setSelectedIds(new Set());
           setBannerError(null);

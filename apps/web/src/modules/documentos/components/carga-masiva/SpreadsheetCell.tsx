@@ -105,7 +105,7 @@ export function SpreadsheetCell({
   };
 
   const baseInputClass =
-    "h-8 w-full bg-transparent px-2 text-xs text-foreground outline-none placeholder:text-muted-foreground/55 disabled:cursor-not-allowed disabled:text-muted-foreground";
+    "h-7 w-full bg-transparent px-2 text-xs text-foreground outline-none placeholder:text-muted-foreground/55 disabled:cursor-not-allowed disabled:text-muted-foreground";
 
   const renderControl = () => {
     if (!applicable) {
@@ -113,7 +113,7 @@ export function SpreadsheetCell({
         <div
           ref={(el) => registerInputRef(rowIndex, colIndex, el)}
           tabIndex={-1}
-          className="flex h-8 w-full items-center justify-center bg-muted/40 px-2 text-[11px] text-muted-foreground/50 select-none"
+          className="flex h-7 w-full items-center justify-center bg-muted/40 px-2 text-[11px] text-muted-foreground/50 select-none"
           title="No aplica para el tipo documental de esta fila"
         >
           —
@@ -208,10 +208,10 @@ export function SpreadsheetCell({
 
   return (
     <td
+      data-cell={`${row.id}:${col.key}`}
       title={error}
       className={cn(
         "relative border-r border-b border-border/70 p-0 align-middle transition-colors",
-        col.widthClass,
         error && "bg-destructive/10 ring-1 ring-destructive/75 ring-inset",
         !error &&
           isActive &&
@@ -220,21 +220,6 @@ export function SpreadsheetCell({
       )}
     >
       {renderControl()}
-
-      {/* Tirador estilo Excel (Fill Down) en la esquina inferior derecha de la celda activa */}
-      {isActive && !isDisabled && (
-        <button
-          type="button"
-          tabIndex={-1}
-          title="Rellenar hacia abajo (Ctrl+D)"
-          aria-label="Rellenar esta columna hacia abajo"
-          onMouseDown={(e) => {
-            e.preventDefault();
-            onFillDown(rowIndex, colIndex);
-          }}
-          className="absolute right-0 bottom-0 z-10 size-2.5 cursor-crosshair border border-background bg-primary transition-transform hover:scale-125"
-        />
-      )}
     </td>
   );
 }

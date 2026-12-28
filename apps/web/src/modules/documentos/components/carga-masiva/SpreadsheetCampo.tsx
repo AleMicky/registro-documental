@@ -32,7 +32,7 @@ export function SpreadsheetCampo({
 
   return (
     <div
-      className="flex min-h-8 items-center gap-2 px-1"
+      className="flex min-h-7 items-center [&_button]:h-6 [&_input:not([type=checkbox])]:h-6 gap-2 px-1"
       ref={(el) =>
         registerRef(
           el?.querySelector<HTMLElement>("input, textarea, button") ?? el,

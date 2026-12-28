@@ -2,10 +2,7 @@ import type {
   CatCampoDocumentoItem,
   DynamicCatalogOption,
 } from "@/modules/catalogos";
-import type {
-  Documento,
-  SelectedSpaceFolder,
-} from "./index";
+import type { Documento, SelectedSpaceFolder } from "./index";
 
 export type BulkRowStatus = "pending" | "uploading" | "success" | "error";
 
@@ -29,7 +26,6 @@ export interface BulkColumnDef {
   key: string;
   label: string;
   required?: boolean;
-  widthClass: string;
   kind: "text" | "select" | "campo";
   /** Solo en columnas de metadatos. */
   campo?: CatCampoDocumentoItem;

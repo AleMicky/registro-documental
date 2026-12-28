@@ -1,7 +1,7 @@
 import { ArrowDownToLine, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { anchoColumna } from "../../utils/carga-masiva.utils/anchoColumna";
 import { getFileTypeVisual } from "@/modules/documentos/utils/file.utils";
 import { type CargaMasivaSpreadsheetProps } from "@/modules/documentos/components/carga-masiva-spreadsheet/CargaMasivaSpreadsheetProps";
 import { useCargaMasivaSpreadsheetModel } from "@/modules/documentos/hooks/carga-masiva-spreadsheet/useCargaMasivaSpreadsheetModel";
@@ -60,7 +60,7 @@ export function CargaMasivaSpreadsheet({
                 variant="secondary"
                 className="h-4.5 px-1.5 font-mono text-[11px]"
               >
-                F{activeCell.rowIndex + 1} · {activeCol.label}
+                Fila {activeCell.rowIndex + 1} · {activeCol.label}
               </Badge>
             </span>
           ) : (
@@ -106,18 +106,18 @@ export function CargaMasivaSpreadsheet({
           )}
           <span className="hidden text-[11px] text-muted-foreground xl:inline">
             Tab / Enter: moverse · Ctrl+V: pegar bloque Excel · Ctrl+D: rellenar
-            abajo · Ctrl+Z: deshacer
+            abajo
           </span>
         </div>
       </div>
 
       {/* Grilla scrollable estilo Excel */}
-      <div className="max-h-[calc(100vh-370px)] min-h-[260px] overflow-auto">
+      <div className="max-h-[max(320px,calc(100vh-420px))] overflow-auto">
         <table className="w-max min-w-full border-separate border-spacing-0 text-left text-xs">
           <thead className="sticky top-0 z-20 bg-muted/95 backdrop-blur-xs">
             <tr>
               {/* Columna fija 1: Selección y # */}
-              <th className="sticky left-0 z-30 h-8 w-[64px] min-w-[64px] border-r border-b border-border/80 bg-muted px-2 text-center font-semibold text-muted-foreground">
+              <th className="sticky left-0 z-30 h-7 w-[56px] min-w-[56px] border-r border-b border-border/80 bg-muted px-2 text-center font-semibold text-muted-foreground">
                 <div className="flex items-center justify-center gap-1.5">
                   <input
                     type="checkbox"
@@ -132,12 +132,12 @@ export function CargaMasivaSpreadsheet({
               </th>
 
               {/* Columna fija 2: Estado */}
-              <th className="sticky left-[64px] z-30 h-8 w-[124px] min-w-[124px] border-r border-b border-border/80 bg-muted px-2 font-semibold text-muted-foreground">
+              <th className="sticky left-[56px] z-30 h-7 w-[92px] min-w-[92px] border-r border-b border-border/80 bg-muted px-2 font-semibold text-muted-foreground">
                 Estado
               </th>
 
               {/* Columna fija 3: Archivo */}
-              <th className="sticky left-[188px] z-30 h-8 w-[220px] min-w-[220px] border-r-2 border-b border-border/90 bg-muted px-2.5 font-semibold text-muted-foreground">
+              <th className="sticky left-[148px] z-30 h-7 border-r-2 border-b border-border/90 bg-muted px-2.5 font-semibold text-muted-foreground">
                 Archivo
               </th>
 
@@ -145,13 +145,11 @@ export function CargaMasivaSpreadsheet({
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={cn(
-                    "h-8 border-r border-b border-border/80 px-2 font-semibold text-foreground/90 select-none",
-                    col.widthClass,
-                  )}
+                  className="h-7 border-r border-b border-border/80 px-2 font-semibold whitespace-nowrap text-foreground/90 select-none"
+                  style={{ minWidth: anchoColumna(col, rows, tipos) }}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="truncate" title={col.label}>
+                    <span>
                       {col.label}
                       {col.required && (
                         <span className="ml-0.5 text-destructive">*</span>

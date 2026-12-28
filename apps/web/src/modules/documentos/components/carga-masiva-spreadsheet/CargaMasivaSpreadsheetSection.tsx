@@ -79,7 +79,7 @@ export function CargaMasivaSpreadsheetSection({
       )}
     >
       {/* Fija 1: Checkbox + Número */}
-      <td className="sticky left-0 z-10 h-8 w-[64px] min-w-[64px] border-r border-b border-border/70 bg-card px-2 text-center group-hover:bg-muted/30">
+      <td className="sticky left-0 z-[15] h-7 w-[56px] min-w-[56px] border-r border-b border-border/70 bg-card px-2 text-center group-hover:bg-muted">
         <div className="flex items-center justify-center gap-1.5">
           <input
             type="checkbox"
@@ -96,7 +96,7 @@ export function CargaMasivaSpreadsheetSection({
       </td>
 
       {/* Fija 2: Estado */}
-      <td className="sticky left-[64px] z-10 h-8 w-[124px] min-w-[124px] border-r border-b border-border/70 bg-card px-2 group-hover:bg-muted/30">
+      <td className="sticky left-[56px] z-[15] h-7 w-[92px] min-w-[92px] border-r border-b border-border/70 bg-card px-2 group-hover:bg-muted">
         {row.status === "uploading" ? (
           <Badge
             variant="secondary"
@@ -136,7 +136,7 @@ export function CargaMasivaSpreadsheetSection({
             className="h-5 gap-1 border-amber-500/40 bg-amber-500/10 px-1.5 text-[11px] font-medium text-amber-800 dark:text-amber-300"
           >
             <AlertCircle className="size-2.5 shrink-0" />
-            {errorCount} error{errorCount === 1 ? "" : "es"}
+            {errorCount === 1 ? "Falta 1" : `Faltan ${errorCount}`}
           </Badge>
         ) : (
           <Badge
@@ -150,7 +150,7 @@ export function CargaMasivaSpreadsheetSection({
       </td>
 
       {/* Fija 3: Archivo */}
-      <td className="sticky left-[188px] z-10 h-8 w-[220px] min-w-[220px] border-r-2 border-b border-border/80 bg-card px-2 group-hover:bg-muted/30">
+      <td className="sticky left-[148px] z-[15] h-7 max-w-[340px] border-r-2 border-b border-border/80 bg-card px-2 group-hover:bg-muted">
         <div className="flex items-center justify-between gap-1.5">
           <div className="flex min-w-0 items-center gap-1.5">
             <span
@@ -162,14 +162,14 @@ export function CargaMasivaSpreadsheetSection({
             >
               <FileIcon className="size-3" />
             </span>
-            <div className="min-w-0 leading-tight">
+            <div className="flex min-w-0 items-baseline gap-2 leading-tight">
               <p
-                className="truncate text-xs font-medium text-foreground"
+                className="min-w-0 text-xs font-medium break-all text-foreground"
                 title={row.file.name}
               >
                 {row.file.name}
               </p>
-              <p className="font-mono text-[11px] text-muted-foreground tabular-nums">
+              <p className="shrink-0 font-mono text-[11px] whitespace-nowrap text-muted-foreground tabular-nums">
                 {formatBytes(row.file.size)}
               </p>
             </div>

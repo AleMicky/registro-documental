@@ -7,10 +7,10 @@ import {
   nextBulkRowId,
 } from "../../utils/carga-masiva.utils";
 import { leerDatosDeArchivo } from "../../utils/carga-masiva.utils/leerDatosDeArchivo";
-import type { BulkHistory } from "./useBulkHistory";
+import type { BulkGrid } from "./useBulkGrid";
 
 interface Params {
-  grid: BulkHistory;
+  grid: BulkGrid;
   visibleRows: BulkRowItem[];
   setBannerError: Dispatch<SetStateAction<string | null>>;
 }
@@ -20,7 +20,7 @@ export function useBulkRowActions({
   visibleRows,
   setBannerError,
 }: Params) {
-  const { setRows, selectedIds, setSelectedIds, pushUndoSnapshot } = grid;
+  const { setRows, selectedIds, setSelectedIds } = grid;
 
   const handleFilesAdded = useCallback(
     (incomingFiles: File[]) => {
@@ -57,7 +57,6 @@ export function useBulkRowActions({
           );
         }
         if (added.length > 0) {
-          pushUndoSnapshot(prev);
           return [...prev, ...added];
         }
         return prev;
@@ -86,7 +85,7 @@ export function useBulkRowActions({
         });
       }
     },
-    [pushUndoSnapshot, setBannerError, setRows],
+    [setBannerError, setRows],
   );
 
   const handleCellChange = useCallback(
@@ -130,7 +129,6 @@ export function useBulkRowActions({
   const handleRemoveRow = useCallback(
     (rowId: string) => {
       setRows((prev) => {
-        pushUndoSnapshot(prev);
         return prev.filter((r) => r.id !== rowId);
       });
       setSelectedIds((prev) => {
@@ -140,13 +138,12 @@ export function useBulkRowActions({
         return next;
       });
     },
-    [pushUndoSnapshot, setRows, setSelectedIds],
+    [setRows, setSelectedIds],
   );
 
   const handleRemoveSelected = useCallback(() => {
     if (selectedIds.size === 0) return;
     setRows((prev) => {
-      pushUndoSnapshot(prev);
       return prev.filter(
         (r) =>
           !selectedIds.has(r.id) ||
@@ -155,14 +152,13 @@ export function useBulkRowActions({
       );
     });
     setSelectedIds(new Set());
-  }, [pushUndoSnapshot, selectedIds, setRows, setSelectedIds]);
+  }, [selectedIds, setRows, setSelectedIds]);
 
   const handleClearCompleted = useCallback(() => {
     setRows((prev) => {
-      pushUndoSnapshot(prev);
       return prev.filter((r) => r.status !== "success");
     });
-  }, [pushUndoSnapshot, setRows]);
+  }, [setRows]);
 
   return {
     handleFilesAdded,
