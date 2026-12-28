@@ -52,7 +52,10 @@ do_update() {
     run_step "Copiando la versión nueva" tar -xzf "${package}" --no-same-owner -C "${REPO_ROOT}"
   else
     [[ -d .git ]] || die "Para actualizar entregue el paquete:  sudo ./actualizar.sh /ruta/paquete.tar.gz"
-    run_step "Descargando la versión nueva" sudo -u "${SUDO_USER:-$(id -un)}" git pull --ff-only
+    # En primer plano: git puede pedir usuario y token
+    say "  Descargando la versión nueva..."
+    sudo -u "${SUDO_USER:-$(id -un)}" git pull --ff-only ||
+      die "No se pudo descargar. Revise internet, su usuario y su token de GitHub."
   fi
   # Continúa con los scripts recién actualizados
   exec bash "${REPO_ROOT}/instalar.sh" --aplicar
