@@ -27,7 +27,12 @@ describe('CamposDocumentoService', () => {
     expect(list).toHaveLength(1);
     expect(repo.find).toHaveBeenCalledWith({
       where: { activo: true, ambito: 'DOCUMENTO' },
-      order: { ambito: 'ASC', orden: 'ASC', etiqueta: 'ASC' },
+      order: {
+        ambito: 'ASC',
+        orden: 'ASC',
+        createdAt: 'ASC',
+        etiqueta: 'ASC',
+      },
     });
   });
 

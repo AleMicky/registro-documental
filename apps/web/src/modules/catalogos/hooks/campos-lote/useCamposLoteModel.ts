@@ -91,7 +91,7 @@ export function useCamposLoteModel({
     setFallos([]);
     const llenas = values.filas.filter((f) => f.etiqueta);
     createLote.mutate(
-      llenas.map((f, i) => {
+      llenas.map((f) => {
         const clave = claveDesdeEtiqueta(f.etiqueta);
         return {
           siteId,
@@ -104,8 +104,6 @@ export function useCamposLoteModel({
           opciones: admiteOpciones(f.tipoControl)
             ? parsearOpciones(f.opciones)
             : undefined,
-          // Van después de los campos existentes y en el orden escrito.
-          orden: 101 + i,
         };
       }),
       {

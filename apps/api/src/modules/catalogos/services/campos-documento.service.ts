@@ -58,7 +58,13 @@ export class CamposDocumentoService {
         : Object.keys(where).length > 0
           ? where
           : undefined,
-      order: { ambito: 'ASC', orden: 'ASC', etiqueta: 'ASC' },
+      // Con el mismo orden manda la creación: lo nuevo queda al final.
+      order: {
+        ambito: 'ASC',
+        orden: 'ASC',
+        createdAt: 'ASC',
+        etiqueta: 'ASC',
+      },
     });
   }
 
@@ -88,7 +94,7 @@ export class CamposDocumentoService {
         grupo: dto.grupo?.trim().toUpperCase() || 'METADATOS',
         visiblePorDefecto: dto.visiblePorDefecto ?? true,
         obligatorioPorDefecto: dto.obligatorioPorDefecto ?? false,
-        orden: dto.orden ?? 100,
+        orden: dto.orden ?? ((await this.repo.maximum('orden')) ?? 0) + 1,
         esSistema: false,
         activo: true,
         ...buildCreateAudit(user),

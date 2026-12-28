@@ -1,3 +1,5 @@
+import { CAMPO_CODIGO, CAMPO_FECHA } from "../../types/campos-base";
+
 /** Grupos con los que se ordenan los campos. `grupo` es texto libre en BD. */
 export const CAMPO_GRUPOS = [
   {
@@ -31,20 +33,37 @@ export function etiquetaSeccion(grupo: string): string {
   return base?.label ?? grupo.charAt(0) + grupo.slice(1).toLowerCase();
 }
 
-/** Agrupa por sección: primero los sin sección, luego las base y las propias. */
-export function agruparPorSeccion<T extends { grupo: string }>(campos: T[]) {
-  const orden = new Set<string>([
-    SIN_SECCION,
+/**
+ * Campos base arriba, luego las secciones base y las propias, y al final los
+ * que no tienen sección: así uno recién creado aparece abajo. Dentro de cada
+ * grupo se respeta el orden recibido.
+ */
+export function agruparPorSeccion<T extends { clave: string; grupo: string }>(
+  campos: T[],
+) {
+  const esBase = (c: T) => c.clave === CAMPO_CODIGO || c.clave === CAMPO_FECHA;
+  const resto = campos.filter((c) => !esBase(c));
+  const secciones = new Set<string>([
     ...CAMPO_GRUPOS.map((g) => g.value),
-    ...campos.map((c) => c.grupo),
+    ...resto.map((c) => c.grupo),
   ]);
-  return [...orden]
-    .map((value) => ({
+  secciones.delete(SIN_SECCION);
+  const grupos = [
+    { value: "BASE", titulo: null, items: campos.filter(esBase) },
+    ...[...secciones].map((value) => ({
       value,
-      titulo: value === SIN_SECCION ? null : etiquetaSeccion(value),
-      items: campos.filter((c) => c.grupo === value),
-    }))
-    .filter((grupo) => grupo.items.length > 0);
+      titulo: etiquetaSeccion(value),
+      items: resto.filter((c) => c.grupo === value),
+    })),
+  ];
+  const haySecciones = grupos.slice(1).some((g) => g.items.length > 0);
+  grupos.push({
+    value: SIN_SECCION,
+    // Sin secciones antes no hace falta separarlos con un encabezado.
+    titulo: haySecciones ? "Otros campos" : null,
+    items: resto.filter((c) => c.grupo === SIN_SECCION),
+  });
+  return grupos.filter((grupo) => grupo.items.length > 0);
 }
 
 /** "Número de contrato" -> "numeroDeContrato". */

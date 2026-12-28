@@ -20,9 +20,8 @@ import {
   useTiposDocumentalesQuery,
 } from "@/modules/catalogos";
 import {
+  agruparPorSeccion,
   CAMPO_GRUPOS,
-  etiquetaSeccion,
-  SIN_SECCION,
 } from "@/modules/catalogos/components/campo-metadato-form-dialog/campoDatosBase";
 import { normalizeText } from "@/modules/repositorio/components/authority-autocomplete/AuthorityAutocomplete.shared";
 import {
@@ -80,11 +79,9 @@ export function CarpetaCamposMatrixTable({
   const visibleSet = new Set(camposVisibles);
   const requiredSet = new Set(camposObligatorios);
   const term = normalizeText(search.trim());
-  // Los campos base van siempre, arriba y sin sección.
+  // Los campos base se muestran siempre.
   const base = [CAMPO_CODIGO, CAMPO_FECHA].flatMap((clave) =>
-    campos
-      .filter((c) => c.clave === clave)
-      .map((c) => ({ ...c, grupo: SIN_SECCION })),
+    campos.filter((c) => c.clave === clave),
   );
   const selected = [
     ...base,
@@ -95,20 +92,7 @@ export function CarpetaCamposMatrixTable({
   const filtered = selected.filter((c) =>
     normalizeText(`${c.etiqueta} ${c.alfrescoPropiedad}`).includes(term),
   );
-
-  // Los grupos conocidos van en orden fijo; cualquier otro, al final.
-  const known: string[] = CAMPO_GRUPOS.map((g) => g.value);
-  const extra = [...new Set(filtered.map((c) => c.grupo))].filter(
-    (g) => !known.includes(g),
-  );
-  // Los campos sin sección van primero y sin encabezado.
-  const groups = [...new Set([SIN_SECCION, ...known, ...extra])]
-    .map((value) => ({
-      value,
-      meta: CAMPO_GRUPOS.find((g) => g.value === value),
-      items: filtered.filter((c) => c.grupo === value),
-    }))
-    .filter((group) => group.items.length > 0);
+  const groups = agruparPorSeccion(filtered);
 
   return (
     <div className="space-y-2">
@@ -188,14 +172,17 @@ export function CarpetaCamposMatrixTable({
             )}
             {groups.map((group) => (
               <Fragment key={group.value}>
-                {group.value !== SIN_SECCION && (
+                {group.titulo && (
                   <TableRow className="bg-muted/30 hover:bg-muted/30">
                     <TableCell colSpan={4} className="py-1.5 whitespace-normal">
                       <span className="text-xs font-semibold text-foreground">
-                        {etiquetaSeccion(group.value)}
+                        {group.titulo}
                       </span>
                       <span className="ml-2 text-[11px] text-muted-foreground">
-                        {group.meta?.help}
+                        {
+                          CAMPO_GRUPOS.find((g) => g.value === group.value)
+                            ?.help
+                        }
                       </span>
                     </TableCell>
                   </TableRow>

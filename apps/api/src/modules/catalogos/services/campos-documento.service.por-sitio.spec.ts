@@ -7,10 +7,9 @@ import { CamposDocumentoService } from './campos-documento.service';
 function buildService(existentes: Partial<CatCampoDocumento>[]) {
   const repo = {
     findOne: vi.fn(({ where }: { where: { clave: string } }) =>
-      Promise.resolve(
-        existentes.find((c) => c.clave === where.clave) ?? null,
-      ),
+      Promise.resolve(existentes.find((c) => c.clave === where.clave) ?? null),
     ),
+    maximum: vi.fn().mockResolvedValue(120),
     create: vi.fn((data: Partial<CatCampoDocumento>) => data),
     save: vi.fn((data: Partial<CatCampoDocumento>) => Promise.resolve(data)),
   };
@@ -27,6 +26,12 @@ const dto = {
 const user = { sub: 'u1', username: 'admin' };
 
 describe('campos de metadatos por sitio', () => {
+  it('un campo nuevo queda después de los existentes', async () => {
+    const creado = await buildService([]).create(dto, user);
+
+    expect(creado.orden).toBe(121);
+  });
+
   it('permite el mismo nombre en otro sitio usando otra clave', async () => {
     const service = buildService([{ clave: 'prioridad', siteId: 'obras' }]);
 
