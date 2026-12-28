@@ -1,3 +1,4 @@
+import { cumpleCondiciones } from "@/modules/catalogos/components/campo-opciones/filtrar-opciones";
 import type { BulkRowItem } from "../../types";
 import {
   applyCellValueToRow,
@@ -56,6 +57,29 @@ function convertir(texto: string, columna: ColumnaPlantilla): string | null {
   return texto;
 }
 
+/** Como el formulario: no admite opciones que dependen de otro valor. */
+function sinCombinacionesInvalidas(
+  row: BulkRowItem,
+  previa: BulkRowItem,
+  columnas: ColumnaPlantilla[],
+  avisar: (mensaje: string) => void,
+): BulkRowItem {
+  return columnas.reduce((actual, { col, dependientes }) => {
+    const elegido = getCellDisplayValue(actual, col);
+    if (!elegido || elegido === getCellDisplayValue(previa, col)) return actual;
+    const valores = Object.fromEntries(
+      columnas.map((c) => [c.col.key, getCellDisplayValue(actual, c.col)]),
+    );
+    const invalido = elegido.split(",").some((codigo) => {
+      const opcion = dependientes.find((o) => o.codigo === codigo.trim());
+      return opcion && !cumpleCondiciones(opcion, valores);
+    });
+    if (!invalido) return actual;
+    avisar(`${col.label}: "${elegido}" no corresponde a los otros datos.`);
+    return applyCellValueToRow(actual, col, getCellDisplayValue(previa, col));
+  }, row);
+}
+
 /** Aplica el Excel llenado; las celdas vacías no borran lo que ya había. */
 export async function leerPlantilla(
   archivo: File,
@@ -96,6 +120,7 @@ export async function leerPlantilla(
     }
     if (row.status === "success" || row.status === "uploading") continue;
 
+    const previa = row;
     for (const columna of columnas) {
       const indice = posicion.get(columna.encabezado);
       if (!indice) continue;
@@ -111,6 +136,9 @@ export async function leerPlantilla(
         row = applyCellValueToRow(row, columna.col, valor);
       }
     }
+    row = sinCombinacionesInvalidas(row, previa, columnas, (mensaje) =>
+      avisos.push(`Fila ${n}, ${mensaje}`),
+    );
     nuevas.set(row.id, row);
     filas += 1;
   }

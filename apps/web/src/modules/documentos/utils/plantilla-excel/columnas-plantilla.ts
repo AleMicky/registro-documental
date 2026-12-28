@@ -18,6 +18,8 @@ export interface ColumnaPlantilla {
   /** Null si la columna admite texto libre. */
   opciones: { value: string; label: string }[] | null;
   multiple: boolean;
+  /** Opciones del campo, para respetar sus dependencias al importar. */
+  dependientes: CampoOpcionItem[];
 }
 
 function opcionesDe(col: BulkColumnDef, listas: ListasPlantilla) {
@@ -66,6 +68,9 @@ export function columnasPlantilla(
       encabezado,
       opciones: opcionesDe(col, listas),
       multiple: col.campo?.tipoControl === "SELECCION_MULTIPLE",
+      dependientes: listas.opcionesCampo.filter(
+        (o) => o.campoId === col.campo?.id,
+      ),
     };
   });
 }

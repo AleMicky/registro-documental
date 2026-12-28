@@ -6,6 +6,11 @@ import {
   type ColumnaPlantilla,
   HOJA_DATOS,
 } from "./columnas-plantilla";
+import {
+  escribirInstrucciones,
+  formatearDatos,
+  formatearOpciones,
+} from "./formato-plantilla";
 
 function textoInicial(row: BulkRowItem, columna: ColumnaPlantilla) {
   const { col, opciones, multiple } = columna;
@@ -30,18 +35,17 @@ export async function generarPlantilla(
     views: [{ state: "frozen", xSplit: 2, ySplit: 1 }],
   });
   const listas = libro.addWorksheet("Opciones");
+  escribirInstrucciones(libro.addWorksheet("Instrucciones"));
 
   datos.columns = [
     { header: COLUMNA_ID, width: 10, hidden: true },
-    { header: COLUMNA_ARCHIVO, width: 40 },
+    { header: COLUMNA_ARCHIVO },
     ...columnas.map((c) => ({
       header: c.encabezado,
-      width: Math.max(22, c.encabezado.length + 4),
       // Formato texto: Excel no convierte códigos ni fechas.
       style: { numFmt: "@" },
     })),
   ];
-  datos.getRow(1).font = { bold: true };
   for (const row of rows) {
     datos.addRow([
       row.id,
@@ -72,7 +76,8 @@ export async function generarPlantilla(
       };
     }
   });
-  listas.getRow(1).font = { bold: true };
+  formatearDatos(datos, columnas);
+  if (columnaLista > 0) formatearOpciones(listas);
 
   return new Blob([await libro.xlsx.writeBuffer()], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
