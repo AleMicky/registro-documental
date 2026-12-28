@@ -20,11 +20,9 @@ import {
 } from '../../auth';
 import { SeguridadAdminGuard } from '../../seguridad';
 import {
-  CreateCampoAtributoDto,
   ListCampoOpcionesQueryDto,
   SaveCampoOpcionDto,
 } from '../dto/campo-opciones.dto';
-import { CampoAtributosService } from '../services/campo-atributos.service';
 import { CampoOpcionesService } from '../services/campo-opciones.service';
 
 @ApiTags('Catálogos, Retención y Plantillas')
@@ -32,10 +30,7 @@ import { CampoOpcionesService } from '../services/campo-opciones.service';
 @UseGuards(KeycloakJwtGuard)
 @Controller('catalogos/campo-opciones')
 export class CampoOpcionesController {
-  constructor(
-    private readonly opciones: CampoOpcionesService,
-    private readonly atributos: CampoAtributosService,
-  ) {}
+  constructor(private readonly opciones: CampoOpcionesService) {}
 
   @Get()
   @ApiOperation({ summary: 'Opciones, atributos y condiciones de los campos' })
@@ -70,24 +65,5 @@ export class CampoOpcionesController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.opciones.remove(id, user);
-  }
-
-  @Post('atributos')
-  @UseGuards(SeguridadAdminGuard)
-  createAtributo(
-    @Body() dto: CreateCampoAtributoDto,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return this.atributos.create(dto, user);
-  }
-
-  @Delete('atributos/:id')
-  @UseGuards(SeguridadAdminGuard)
-  @HttpCode(HttpStatus.NO_CONTENT)
-  removeAtributo(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return this.atributos.remove(id, user);
   }
 }

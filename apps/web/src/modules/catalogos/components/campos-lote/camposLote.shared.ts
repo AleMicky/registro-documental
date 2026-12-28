@@ -37,7 +37,7 @@ export function nombresPegados(texto: string): string[] {
 
 export const admiteOpciones = (tipo: string) => tipo.startsWith("SELECCION");
 
-/** "EL=Eléctrica, Civil": sin "=", el nombre sirve también de código. */
+/** "EL=Eléctrica, Civil": sin "=", el nombre sirve de código. Va en mayúsculas. */
 export function parsearOpciones(texto: string) {
   return texto
     .split(/[,;|\n]/)
@@ -47,6 +47,9 @@ export function parsearOpciones(texto: string) {
       const igual = parte.indexOf("=");
       const codigo = igual > 0 ? parte.slice(0, igual).trim() : "";
       const valor = igual > 0 ? parte.slice(igual + 1).trim() : parte;
-      return { codigo: codigo || valor.slice(0, 60).trim(), valor };
+      return {
+        codigo: (codigo || valor.slice(0, 60).trim()).toUpperCase(),
+        valor,
+      };
     });
 }

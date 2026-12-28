@@ -32,7 +32,7 @@ export function CampoValoresDrawer({
       <SheetContent
         // Evita que sus formularios envíen el formulario que abre el drawer.
         onSubmit={(e) => e.stopPropagation()}
-        className="w-full gap-0 sm:w-fit sm:max-w-[96vw] sm:min-w-[40rem] [&_p]:max-w-xl [&_td]:break-words [&_td]:whitespace-normal [&_th]:whitespace-normal"
+        className="w-full gap-0 sm:w-fit sm:max-w-[96vw] sm:min-w-[32rem] [&_p]:max-w-xl [&_td]:break-words [&_td]:whitespace-normal [&_th]:whitespace-normal"
       >
         <SheetHeader className="gap-1 border-b border-border/70 px-5 py-4 pr-12">
           <SheetTitle className="text-base">
@@ -40,7 +40,7 @@ export function CampoValoresDrawer({
           </SheetTitle>
           <SheetDescription className="text-xs">
             {esSeleccion
-              ? "Opciones de este sitio, con sus atributos y condiciones."
+              ? "Los valores que se pueden elegir en este sitio."
               : "Administra los valores que se pueden elegir en este sitio."}
           </SheetDescription>
         </SheetHeader>

@@ -1,6 +1,5 @@
 import { api } from "@/lib/api";
 import type {
-  CampoAtributoItem,
   CampoOpcionesResponse,
   SaveCampoOpcionPayload,
 } from "../types/campo-opciones.types";
@@ -27,14 +26,4 @@ export async function saveCampoOpcion(
 
 export async function deleteCampoOpcion(id: string): Promise<void> {
   await api.delete(`${BASE}/${encodeURIComponent(id)}`);
-}
-
-export async function createCampoAtributo(
-  payload: Omit<CampoAtributoItem, "id">,
-): Promise<void> {
-  await api.post(`${BASE}/atributos`, payload);
-}
-
-export async function deleteCampoAtributo(id: string): Promise<void> {
-  await api.delete(`${BASE}/atributos/${encodeURIComponent(id)}`);
 }

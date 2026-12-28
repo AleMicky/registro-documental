@@ -1,4 +1,3 @@
-export { CampoAtributosService } from './campo-atributos.service';
 export { CampoOpcionesService } from './campo-opciones.service';
 export { CampoSinonimosService } from './campo-sinonimos.service';
 export { CamposDocumentoLoteService } from './campos-documento-lote.service';

@@ -31,7 +31,6 @@ import { CatPlantillaCarpeta } from './entities/cat-plantilla-carpeta.entity';
 import { CatSeccionCampo } from './entities/cat-seccion-campo.entity';
 import { CatTipoDocumental } from './entities/cat-tipo-documental.entity';
 import {
-  CampoAtributosService,
   CampoOpcionesService,
   CampoSinonimosService,
   CamposDocumentoService,
@@ -82,8 +81,7 @@ import {
   ],
   providers: [
     CampoSinonimosService,
-    CampoAtributosService,
-    CampoOpcionesService,
+      CampoOpcionesService,
     CamposDocumentoService,
     CamposDocumentoLoteService,
     SeccionesCampoService,

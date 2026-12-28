@@ -4,7 +4,6 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
-  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -82,20 +81,4 @@ export class ListCampoOpcionesQueryDto {
   @Transform(({ value }) => value === true || value === 'true')
   @IsBoolean()
   todos?: boolean;
-}
-
-export class CreateCampoAtributoDto {
-  @ApiProperty()
-  @IsUUID()
-  campoId: string;
-
-  @ApiProperty()
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(120)
-  etiqueta: string;
-
-  @ApiProperty({ enum: ['TEXTO', 'NUMERO'] })
-  @IsIn(['TEXTO', 'NUMERO'])
-  tipo: 'TEXTO' | 'NUMERO';
 }

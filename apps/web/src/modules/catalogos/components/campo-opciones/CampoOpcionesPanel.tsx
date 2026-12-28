@@ -4,17 +4,10 @@ import {
   ActionIconButton,
   ConfirmDialog,
   ErrorAlert,
+  SearchInput,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import {
@@ -23,7 +16,6 @@ import {
 } from "../../hooks/useCampoOpciones";
 import type { CatCampoDocumentoItem } from "../../services/campos-documento.service";
 import type { CampoOpcionItem } from "../../types/campo-opciones.types";
-import { CampoAtributosEditor } from "./CampoAtributosEditor";
 import { CampoOpcionForm } from "./CampoOpcionForm";
 
 interface CampoOpcionesPanelProps {
@@ -31,11 +23,12 @@ interface CampoOpcionesPanelProps {
   siteId: string;
 }
 
-/** Administra opciones, atributos y condiciones de un campo de selección. */
+/** Administra los valores de un campo de selección. */
 export function CampoOpcionesPanel({ campo, siteId }: CampoOpcionesPanelProps) {
   const query = useCampoOpcionesQuery(siteId);
   const { remove } = useCampoOpcionesMutations();
-  const [editing, setEditing] = useState<CampoOpcionItem | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const [deleting, setDeleting] = useState<CampoOpcionItem | null>(null);
 
   if (query.isLoading) return <Skeleton className="h-64 w-full rounded-lg" />;
@@ -48,89 +41,97 @@ export function CampoOpcionesPanel({ campo, siteId }: CampoOpcionesPanelProps) {
   const atributos = (query.data?.atributos ?? []).filter(
     (a) => a.campoId === campo.id,
   );
+  const term = search.trim().toLowerCase();
+  const visibles = opciones.filter((o) =>
+    `${o.codigo} ${o.valor}`.toLowerCase().includes(term),
+  );
 
   return (
     <div className="space-y-4">
-      <CampoAtributosEditor campoId={campo.id} atributos={atributos} />
       <CampoOpcionForm
-        key={editing?.id ?? "new"}
         campoId={campo.id}
         siteId={siteId}
-        opcion={editing}
         atributos={atributos}
-        todasOpciones={todas}
-        onDone={() => setEditing(null)}
       />
 
-      <div className="rounded-lg border border-border/70">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="h-8 text-xs">Código</TableHead>
-              <TableHead className="h-8 text-xs">Valor</TableHead>
-              {atributos.map((a) => (
-                <TableHead key={a.id} className="h-8 text-xs">
-                  {a.etiqueta}
-                </TableHead>
-              ))}
-              <TableHead className="h-8 text-xs">Condición</TableHead>
-              <TableHead className="h-8 text-right text-xs">Acciones</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {opciones.length === 0 && (
-              <TableRow>
-                <TableCell
-                  colSpan={atributos.length + 4}
-                  className="py-6 text-center text-xs text-muted-foreground"
-                >
-                  Todavía no hay opciones.
-                </TableCell>
-              </TableRow>
-            )}
-            {opciones.map((o) => (
-              <TableRow key={o.id}>
-                <TableCell className="font-mono text-xs">{o.codigo}</TableCell>
-                <TableCell className="text-xs">
-                  {o.valor}{" "}
-                  {!o.siteId && (
-                    <Badge variant="outline" className="text-[11px]">
-                      Global
-                    </Badge>
-                  )}
-                </TableCell>
-                {atributos.map((a) => (
-                  <TableCell key={a.id} className="text-xs">
-                    {o.atributos[a.id] ?? "—"}
-                  </TableCell>
-                ))}
-                <TableCell className="text-xs text-muted-foreground">
-                  {o.padres.map((p) => p.codigo).join(", ") || "Siempre"}
-                </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-1">
-                    <ActionIconButton
-                      label={`Editar opción ${o.codigo}`}
-                      icon={<Pencil className="size-3.5" />}
-                      onClick={() => setEditing(o)}
-                    />
-                    <ActionIconButton
-                      label={`Eliminar opción ${o.codigo}`}
-                      icon={<Trash2 className="size-3.5" />}
-                      destructive
-                      onClick={() => setDeleting(o)}
-                    />
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-medium text-muted-foreground tabular-nums">
+            {opciones.length} valor(es)
+          </p>
+          {opciones.length > 6 && (
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Buscar valor..."
+            />
+          )}
+        </div>
+
+        <ul className="divide-y divide-border/70 overflow-hidden rounded-lg border border-border/70">
+          {visibles.length === 0 && (
+            <li className="px-3 py-8 text-center text-xs text-muted-foreground">
+              {opciones.length === 0
+                ? "Todavía no hay valores. Escriba el primero arriba."
+                : "Ningún valor coincide."}
+            </li>
+          )}
+          {visibles.map((o) => (
+            <li key={o.id}>
+              {o.id === editingId ? (
+                <CampoOpcionForm
+                  campoId={campo.id}
+                  siteId={siteId}
+                  opcion={o}
+                  atributos={atributos}
+                  onDone={() => setEditingId(null)}
+                />
+              ) : (
+                <div className="flex items-center gap-2 px-3 py-2 hover:bg-muted/40">
+                  <span className="w-24 shrink-0 font-mono text-xs break-all text-muted-foreground">
+                    {o.codigo}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm break-words">
+                      {o.valor}
+                      {!o.siteId && (
+                        <Badge variant="outline" className="ml-2 text-[11px]">
+                          Global
+                        </Badge>
+                      )}
+                    </p>
+                    {atributos
+                      .filter((a) => o.atributos[a.id])
+                      .map((a) => (
+                        <p
+                          key={a.id}
+                          className="text-[11px] break-words text-muted-foreground"
+                        >
+                          {a.etiqueta}: {o.atributos[a.id]}
+                        </p>
+                      ))}
                   </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                  <ActionIconButton
+                    label={`Editar ${o.valor}`}
+                    icon={<Pencil className="size-3.5" />}
+                    onClick={() => setEditingId(o.id)}
+                  />
+                  <ActionIconButton
+                    label={`Eliminar ${o.valor}`}
+                    icon={<Trash2 className="size-3.5" />}
+                    destructive
+                    onClick={() => setDeleting(o)}
+                  />
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
       </div>
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="¿Eliminar opción?"
+        title="¿Eliminar valor?"
         description={`Se eliminará "${deleting?.valor ?? ""}"${deleting?.siteId ? "" : " en todos los sitios"}, junto con las condiciones que dependen de ella.`}
         confirmLabel="Eliminar"
         variant="destructive"
@@ -140,7 +141,6 @@ export function CampoOpcionesPanel({ campo, siteId }: CampoOpcionesPanelProps) {
           if (!deleting) return;
           remove.mutate(deleting.id, {
             onSuccess: () => {
-              if (editing?.id === deleting.id) setEditing(null);
               setDeleting(null);
             },
             onError: (err) => {

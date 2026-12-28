@@ -1,7 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  createCampoAtributo,
-  deleteCampoAtributo,
   deleteCampoOpcion,
   listCampoOpciones,
   saveCampoOpcion,
@@ -41,8 +39,6 @@ export function useCampoOpcionesMutations() {
       onSuccess,
     }),
     remove: useMutation({ mutationFn: deleteCampoOpcion, onSuccess }),
-    createAtributo: useMutation({ mutationFn: createCampoAtributo, onSuccess }),
-    removeAtributo: useMutation({ mutationFn: deleteCampoAtributo, onSuccess }),
   };
 }
 

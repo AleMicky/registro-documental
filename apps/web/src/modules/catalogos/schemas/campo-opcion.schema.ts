@@ -13,14 +13,6 @@ export const campoOpcionSchema = z.object({
     .min(1, "El valor es obligatorio")
     .max(160, "Máximo 160 caracteres"),
   atributos: z.record(z.string(), z.string().max(255)),
-  padres: z.array(z.string()),
 });
 
 export type CampoOpcionFormValues = z.infer<typeof campoOpcionSchema>;
-
-export const campoAtributoSchema = z.object({
-  etiqueta: z.string().trim().min(2, "Mínimo 2 caracteres").max(120),
-  tipo: z.enum(["TEXTO", "NUMERO"]),
-});
-
-export type CampoAtributoFormValues = z.infer<typeof campoAtributoSchema>;
