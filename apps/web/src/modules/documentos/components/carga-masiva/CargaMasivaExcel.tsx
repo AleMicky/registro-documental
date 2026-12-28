@@ -61,8 +61,8 @@ export function CargaMasivaExcel({
       </div>
       {avisos.length > 0 && (
         <ul className="max-h-40 list-disc overflow-auto pl-4 text-xs text-destructive">
-          {avisos.map((aviso) => (
-            <li key={aviso}>{aviso}</li>
+          {avisos.map((aviso, i) => (
+            <li key={`${i}-${aviso}`}>{aviso}</li>
           ))}
         </ul>
       )}

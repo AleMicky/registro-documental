@@ -58,10 +58,7 @@ export function buildBulkColumns({
   const visibles = new Set(config?.camposVisibles ?? []);
   const obligatorios = new Set(config?.camposObligatorios ?? []);
   const carpeta = valoresDeCarpeta(config);
-  const relleno = {
-    confidencialidad: "INTERNA",
-    [CAMPO_FECHA]: fechaDeHoy(),
-  };
+  const relleno = { [CAMPO_FECHA]: fechaDeHoy() };
   const comun = { carpeta, relleno, opciones, siteId };
 
   const ficha: BulkColumnDef[] = [

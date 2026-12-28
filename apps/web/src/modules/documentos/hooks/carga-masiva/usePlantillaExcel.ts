@@ -8,6 +8,7 @@ import type { BulkColumnDef } from "../../types";
 import { columnasPlantilla } from "../../utils/plantilla-excel/columnas-plantilla";
 import { generarPlantilla } from "../../utils/plantilla-excel/generar-plantilla";
 import { leerPlantilla } from "../../utils/plantilla-excel/leer-plantilla";
+import { pendientesPlantilla } from "../../utils/plantilla-excel/pendientes-plantilla";
 import { useNivelesDocumento } from "../useNivelesDocumento";
 
 /** Descarga de la plantilla e importación del Excel llenado. */
@@ -63,7 +64,11 @@ export function usePlantillaExcel(
         useCargaMasivaStore.getState().rows,
         columnas(),
       );
-      setAvisos(resultado.avisos);
+      const avisos = [
+        ...resultado.avisos,
+        ...pendientesPlantilla(resultado.rows, columns, niveles),
+      ];
+      setAvisos(avisos);
       if (resultado.filas === 0) {
         toast.warning("El Excel no tiene filas de esta carga");
         return;
@@ -71,7 +76,7 @@ export function usePlantillaExcel(
       useCargaMasivaStore.setState({ rows: resultado.rows });
       toast.success(`Se importaron ${resultado.filas} fila(s) del Excel.`);
       // Con avisos se queda aquí para que se lean antes de revisar.
-      if (resultado.avisos.length === 0) {
+      if (avisos.length === 0) {
         useCargaMasivaStore.setState({ modo: "pantalla" });
       }
     }, "No se pudo leer el Excel");

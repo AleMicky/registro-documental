@@ -102,7 +102,7 @@ export function useDocumentoFormWorkspaceState({
       tipoDocumental: documento?.tipoDocumental ?? NONE_VALUE,
       especialidadCodigo: documento?.especialidadCodigo ?? NONE_VALUE,
       etapaCodigo: documento?.etapaCodigo ?? NONE_VALUE,
-      confidencialidad: documento?.confidencialidad ?? "INTERNA",
+      confidencialidad: documento?.confidencialidad ?? NONE_VALUE,
       estado: documento?.estado ?? "",
       expedienteId: targetFolder
         ? NONE_VALUE
