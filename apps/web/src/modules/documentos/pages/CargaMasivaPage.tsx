@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ErrorAlert,
   PageContainer,
@@ -23,6 +23,7 @@ import { CargaMasivaResumen } from "../components/carga-masiva/CargaMasivaResume
 import { CargaMasivaModo } from "../components/carga-masiva/CargaMasivaModo";
 import { CargaMasivaVaciar } from "../components/carga-masiva/CargaMasivaVaciar";
 import { filasARegistrar } from "../utils/carga-masiva.utils";
+import { useBulkCarpetas } from "../hooks/carga-masiva/useBulkCarpetas";
 import { useBulkDestino } from "../hooks/carga-masiva/useBulkDestino";
 import { useBulkSteps } from "../hooks/carga-masiva/useBulkSteps";
 import { useBulkMetadatos } from "../hooks/carga-masiva/useBulkMetadatos";
@@ -31,7 +32,8 @@ import { useBulkGridInput } from "../hooks/carga-masiva/useBulkGridInput";
 import { useBulkGrid } from "../hooks/carga-masiva/useBulkGrid";
 import { useBulkRowActions } from "../hooks/carga-masiva/useBulkRowActions";
 import { useBulkUpload } from "../hooks/carga-masiva/useBulkUpload";
-import type { BulkFilterMode, CargaMasivaLocationState } from "../types";
+import { useCarpetaDeOrigen } from "../hooks/carga-masiva/useCarpetaDeOrigen";
+import type { BulkFilterMode } from "../types";
 
 export function CargaMasivaPage() {
   // Espera el preguardado para abrir en el paso que corresponde.
@@ -47,11 +49,6 @@ export function CargaMasivaPage() {
 
 function CargaMasivaContenido() {
   const navigate = useNavigate();
-  const location = useLocation();
-
-  const locationState = (location.state ??
-    null) as CargaMasivaLocationState | null;
-
   const {
     selectedFolder,
     setSelectedFolder,
@@ -60,14 +57,7 @@ function CargaMasivaContenido() {
     isUploading,
     modo,
   } = useCargaMasivaStore();
-  const targetFolder = locationState?.targetFolder;
-
-  // La carpeta de origen no reemplaza la de una carga en curso.
-  useEffect(() => {
-    if (targetFolder && !useCargaMasivaStore.getState().isUploading) {
-      setSelectedFolder(targetFolder);
-    }
-  }, [targetFolder, setSelectedFolder]);
+  const targetFolder = useCarpetaDeOrigen();
 
   const [filterMode, setFilterMode] = useState<BulkFilterMode>("all");
   const [confirmClearAll, setConfirmClearAll] = useState(false);
@@ -89,6 +79,12 @@ function CargaMasivaContenido() {
   const tipos = useMemo(() => tiposQuery.data ?? [], [tiposQuery.data]);
 
   const columns = useBulkMetadatos(selectedFolder);
+  useBulkCarpetas({
+    grid,
+    columns,
+    tipos,
+    siteId: selectedFolder?.siteId ?? undefined,
+  });
   const { errorsMap, counts, visibleRows } = useBulkDerived({
     rows,
     columns,
@@ -196,6 +192,7 @@ function CargaMasivaContenido() {
           <CargaMasivaArchivos
             rows={rows}
             columns={columns}
+            tipos={tipos}
             disabled={isUploading}
             onRemove={handleRemoveRow}
           />

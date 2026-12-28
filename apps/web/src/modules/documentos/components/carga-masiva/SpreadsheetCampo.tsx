@@ -60,6 +60,7 @@ export function SpreadsheetCampo({
             ...col.relleno,
             ...row.delArchivo,
             ...col.carpeta,
+            ...row.deCarpeta,
             ...row.metadatos,
           }}
         />

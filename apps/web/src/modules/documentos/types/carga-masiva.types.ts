@@ -16,6 +16,10 @@ export interface BulkRowItem {
   metadatos: Record<string, string>;
   /** Propiedades leídas del archivo; solo rellenan lo que nadie completó. */
   delArchivo: Record<string, string>;
+  /** Carpetas de origen, de la elegida hacia adentro. */
+  carpetas?: string[];
+  /** Valores deducidos del nombre de esas carpetas. */
+  deCarpeta?: Record<string, string>;
   status: BulkRowStatus;
   errorMessage: string | null;
   createdDocumento: Documento | null;

@@ -1,7 +1,17 @@
-import { FileSpreadsheet, FolderPlus, Upload } from "lucide-react";
+import {
+  FilePlus,
+  FileSpreadsheet,
+  FolderUp,
+  Upload,
+} from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  archivosArrastrados,
+  sinArchivosDeSistema,
+} from "../../utils/archivos-carpeta";
 
 interface CargaMasivaDropzoneProps {
   compact?: boolean;
@@ -15,11 +25,13 @@ export function CargaMasivaDropzone({
   onFilesAdded,
 }: CargaMasivaDropzoneProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const folderRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  const handleFiles = (fileList: FileList | null) => {
-    if (!fileList || fileList.length === 0 || disabled) return;
-    onFilesAdded(Array.from(fileList));
+  const addFiles = (files: File[]) => {
+    if (disabled) return;
+    if (files.length > 0) onFilesAdded(files);
+    else toast.info("No se encontraron archivos para agregar.");
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
@@ -27,8 +39,36 @@ export function CargaMasivaDropzone({
     e.stopPropagation();
     setIsDragging(false);
     if (disabled) return;
-    handleFiles(e.dataTransfer.files);
+    archivosArrastrados(e.dataTransfer).then(addFiles, () =>
+      toast.error("No se pudo leer la carpeta"),
+    );
   };
+
+  const inputs = (
+    // El clic de los inputs no debe llegar a la zona, que abre el selector.
+    <div className="hidden" onClick={(e) => e.stopPropagation()}>
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
+          e.target.value = "";
+          if (files.length > 0) addFiles(files);
+        }}
+      />
+      <input
+        ref={folderRef}
+        type="file"
+        webkitdirectory=""
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
+          e.target.value = "";
+          addFiles(sinArchivosDeSistema(files));
+        }}
+      />
+    </div>
+  );
 
   if (compact) {
     return (
@@ -50,32 +90,36 @@ export function CargaMasivaDropzone({
         <div className="flex items-center gap-2">
           <Upload className="size-3.5 shrink-0 text-primary" />
           <span>
-            Arrastra más archivos aquí o usa el botón para agregarlos.
+            Arrastra más archivos o carpetas aquí, o usa los botones.
           </span>
         </div>
 
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={disabled}
-          className="h-7 gap-1.5 px-2.5 text-xs"
-          onClick={() => inputRef.current?.click()}
-        >
-          <FolderPlus className="size-3.5" />
-          Agregar archivos
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={disabled}
+            className="h-7 gap-1.5 px-2.5 text-xs"
+            onClick={() => inputRef.current?.click()}
+          >
+            <FilePlus className="size-3.5" />
+            Agregar archivos
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={disabled}
+            className="h-7 gap-1.5 px-2.5 text-xs"
+            onClick={() => folderRef.current?.click()}
+          >
+            <FolderUp className="size-3.5" />
+            Agregar carpeta
+          </Button>
+        </div>
 
-        <input
-          ref={inputRef}
-          type="file"
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            handleFiles(e.target.files);
-            e.target.value = "";
-          }}
-        />
+        {inputs}
       </div>
     );
   }
@@ -113,38 +157,48 @@ export function CargaMasivaDropzone({
 
       <div className="space-y-1">
         <p className="text-sm font-semibold text-foreground">
-          Arrastra múltiples archivos aquí o haz clic para seleccionarlos
+          Arrastra archivos o una carpeta aquí, o haz clic para elegir archivos
         </p>
         <p className="max-w-lg text-xs text-muted-foreground">
-          Cada archivo será una fila de la grilla, con el título autocompletado.
-          En el paso de revisión completas sus datos.
+          Cada archivo será una fila de la grilla, incluidos los de las
+          subcarpetas. El título y los datos que traiga el archivo se completan
+          solos; el resto lo llenas en la revisión.
         </p>
       </div>
 
-      <Button
-        type="button"
-        size="sm"
-        className="mt-1 h-8 gap-1.5 px-3.5 text-xs"
-        disabled={disabled}
-        onClick={(e) => {
-          e.stopPropagation();
-          inputRef.current?.click();
-        }}
-      >
-        <Upload className="size-3.5" />
-        Seleccionar archivos
-      </Button>
+      <div className="mt-1 flex flex-wrap justify-center gap-2">
+        <Button
+          type="button"
+          size="sm"
+          className="h-8 gap-1.5 px-3.5 text-xs"
+          disabled={disabled}
+          onClick={(e) => {
+            e.stopPropagation();
+            inputRef.current?.click();
+          }}
+        >
+          <Upload className="size-3.5" />
+          Seleccionar archivos
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-8 gap-1.5 px-3.5 text-xs"
+          disabled={disabled}
+          onClick={(e) => {
+            e.stopPropagation();
+            folderRef.current?.click();
+          }}
+          // Enter sobre el botón no debe abrir además el selector de archivos.
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          <FolderUp className="size-3.5" />
+          Subir carpeta
+        </Button>
+      </div>
 
-      <input
-        ref={inputRef}
-        type="file"
-        multiple
-        className="hidden"
-        onChange={(e) => {
-          handleFiles(e.target.files);
-          e.target.value = "";
-        }}
-      />
+      {inputs}
     </div>
   );
 }

@@ -116,7 +116,10 @@ export function isColumnApplicableToRow(
   return true;
 }
 
-/** Prioridad: lo editado, la carpeta, el archivo y por último el relleno. */
+/**
+ * Prioridad: lo editado, la subcarpeta de origen, la carpeta destino, el
+ * archivo y por último el relleno.
+ */
 export function getCellDisplayValue(
   row: BulkRowItem,
   col: BulkColumnDef,
@@ -124,6 +127,7 @@ export function getCellDisplayValue(
   if (col.key === "titulo") return row.titulo;
   return (
     row.metadatos[col.key] ??
+    row.deCarpeta?.[col.key] ??
     col.carpeta?.[col.key] ??
     row.delArchivo[col.key] ??
     col.relleno?.[col.key] ??

@@ -6,6 +6,7 @@ import {
   deriveTitleFromFileName,
   nextBulkRowId,
 } from "../../utils/carga-masiva.utils";
+import { carpetasDe, rutaDe } from "../../utils/archivos-carpeta";
 import { leerDatosDeArchivo } from "../../utils/carga-masiva.utils/leerDatosDeArchivo";
 import type { BulkGrid } from "./useBulkGrid";
 
@@ -20,15 +21,22 @@ export function useBulkRowActions({ grid, setBannerError }: Params) {
   const handleFilesAdded = useCallback(
     (incomingFiles: File[]) => {
       setBannerError(null);
+      // Con carpetas, dos subcarpetas pueden repetir nombre y tamaño.
+      const claveDe = (f: File) =>
+        `${rutaDe(f)}::${f.size}::${f.lastModified}`;
+
       setRows((prev) => {
-        const existingKeys = new Set(
-          prev.map((r) => `${r.file.name}::${r.file.size}`),
-        );
+        const existingKeys = new Set(prev.map((r) =>
+            // El borrador guarda las carpetas aparte: el archivo las pierde.
+            r.carpetas?.length
+              ? `${[...r.carpetas, r.file.name].join("/")}::${r.file.size}::${r.file.lastModified}`
+              : claveDe(r.file),
+          ),);
         const added: BulkRowItem[] = [];
         let skipped = 0;
 
         for (const file of incomingFiles) {
-          const key = `${file.name}::${file.size}`;
+          const key = claveDe(file);
           if (existingKeys.has(key)) {
             skipped += 1;
             continue;
@@ -39,6 +47,7 @@ export function useBulkRowActions({ grid, setBannerError }: Params) {
             file,
             titulo: deriveTitleFromFileName(file.name),
             metadatos: {},
+            carpetas: carpetasDe(file),
             delArchivo: {},
             status: "pending",
             errorMessage: null,
