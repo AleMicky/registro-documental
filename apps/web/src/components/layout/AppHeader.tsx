@@ -19,6 +19,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { CargaMasivaIndicador } from "@/modules/documentos/components/carga-masiva/CargaMasivaIndicador";
 import { useUiStore } from "@/store";
 
 const routeLabels: Record<string, string> = {
@@ -158,6 +159,8 @@ export function AppHeader() {
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        <CargaMasivaIndicador />
+
         <Button
           variant="outline"
           size="sm"

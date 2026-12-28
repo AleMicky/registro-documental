@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   ConfirmDialog,
@@ -8,6 +8,7 @@ import {
 } from "@/components/common";
 import { getApiErrorMessage } from "@/lib/api";
 import { useTiposDocumentalesQuery } from "@/modules/catalogos";
+import { useCargaMasivaStore } from "@/store/carga-masiva.store";
 import {
   CargaMasivaDropzone,
   CargaMasivaProgressBar,
@@ -29,11 +30,7 @@ import { useBulkGridInput } from "../hooks/carga-masiva/useBulkGridInput";
 import { useBulkGrid } from "../hooks/carga-masiva/useBulkGrid";
 import { useBulkRowActions } from "../hooks/carga-masiva/useBulkRowActions";
 import { useBulkUpload } from "../hooks/carga-masiva/useBulkUpload";
-import type {
-  BulkFilterMode,
-  CargaMasivaLocationState,
-  SelectedSpaceFolder,
-} from "../types";
+import type { BulkFilterMode, CargaMasivaLocationState } from "../types";
 
 export function CargaMasivaPage() {
   const navigate = useNavigate();
@@ -42,22 +39,31 @@ export function CargaMasivaPage() {
   const locationState = (location.state ??
     null) as CargaMasivaLocationState | null;
 
-  const [selectedFolder, setSelectedFolder] =
-    useState<SelectedSpaceFolder | null>(
-      () => locationState?.targetFolder ?? null,
-    );
+  const {
+    selectedFolder,
+    setSelectedFolder,
+    bannerError,
+    setBannerError,
+    isUploading,
+  } = useCargaMasivaStore();
+  const targetFolder = locationState?.targetFolder;
+
+  // La carpeta de origen no reemplaza la de una carga en curso.
+  useEffect(() => {
+    if (targetFolder && !useCargaMasivaStore.getState().isUploading) {
+      setSelectedFolder(targetFolder);
+    }
+  }, [targetFolder, setSelectedFolder]);
 
   const [filterMode, setFilterMode] = useState<BulkFilterMode>("all");
-  const [bannerError, setBannerError] = useState<string | null>(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
 
-  const [isUploading, setIsUploading] = useState(false);
   // Carga pedida que espera la confirmación del resumen.
   const [porConfirmar, setPorConfirmar] = useState<
     "pending" | "retry_failed" | null
   >(null);
 
-  const grid = useBulkGrid(isUploading);
+  const grid = useBulkGrid();
   const { rows, setRows, selectedIds, setSelectedIds } = grid;
 
   const tiposQuery = useTiposDocumentalesQuery(
@@ -76,7 +82,8 @@ export function CargaMasivaPage() {
   });
 
   const { step, steps, setStep } = useBulkSteps({
-    initialStep: locationState?.targetFolder ? 2 : 1,
+    // Con un lote ya armado se vuelve a la revisión y su avance.
+    initialStep: rows.length > 0 ? 3 : targetFolder ? 2 : 1,
     hasRows: rows.length > 0,
   });
 
@@ -100,14 +107,10 @@ export function CargaMasivaPage() {
     tipos,
   });
   const { isStopping, runUploadQueue, stopUpload } = useBulkUpload({
-    grid,
+    rows,
     errorsMap,
     columns,
-    selectedFolder,
     uploadDisabledReason: destinoReason,
-    isUploading,
-    setIsUploading,
-    setBannerError,
   });
 
   const blockedReason =

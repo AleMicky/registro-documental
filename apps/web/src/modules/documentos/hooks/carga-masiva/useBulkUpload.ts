@@ -1,180 +1,53 @@
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  useCallback,
-  useRef,
-  useState,
-  type Dispatch,
-  type SetStateAction,
-} from "react";
-import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
-import { createDocumento } from "../../services";
-import type { BulkColumnDef, SelectedSpaceFolder } from "../../types";
+import { useCargaMasivaStore } from "@/store/carga-masiva.store";
+import { ejecutarColaDeCarga } from "../../services/carga-masiva-cola";
+import type { BulkColumnDef, BulkRowItem } from "../../types";
+import { pedirPermisoDeAvisos } from "../../utils/aviso-escritorio";
 import {
-  buildCreatePayloadFromRow,
   filasARegistrar,
   type validateBulkRows,
 } from "../../utils/carga-masiva.utils";
-import { documentosKeys } from "../documentos.keys";
-import type { BulkGrid } from "./useBulkGrid";
 
 interface Params {
-  grid: BulkGrid;
+  rows: BulkRowItem[];
   errorsMap: ReturnType<typeof validateBulkRows>;
   columns: BulkColumnDef[];
-  selectedFolder: SelectedSpaceFolder | null;
   uploadDisabledReason: string | null;
-  isUploading: boolean;
-  setIsUploading: Dispatch<SetStateAction<boolean>>;
-  setBannerError: Dispatch<SetStateAction<string | null>>;
 }
 
-/** Cola secuencial de registro del lote, con detención y reintento. */
+/** Arranque y detención de la cola de registro. */
 export function useBulkUpload({
-  grid,
+  rows,
   errorsMap,
   columns,
-  selectedFolder,
   uploadDisabledReason,
-  isUploading,
-  setIsUploading,
-  setBannerError,
 }: Params) {
   const queryClient = useQueryClient();
-  const { rows, setRows, setSelectedIds } = grid;
-  const [isStopping, setIsStopping] = useState(false);
-  const stopRequestedRef = useRef(false);
+  const isStopping = useCargaMasivaStore((s) => s.isStopping);
 
-  const runUploadQueue = useCallback(
-    async (mode: "pending" | "retry_failed") => {
-      if (isUploading || uploadDisabledReason) return;
+  const runUploadQueue = async (mode: "pending" | "retry_failed") => {
+    if (uploadDisabledReason) return;
 
-      const targets = filasARegistrar(rows, errorsMap, mode);
+    const targets = filasARegistrar(rows, errorsMap, mode);
+    if (targets.length === 0) {
+      toast.warning(
+        "Sin filas listas para subir",
+        "Corrige los errores de validación antes de continuar.",
+      );
+      return;
+    }
 
-      if (targets.length === 0) {
-        toast.warning(
-          "Sin filas listas para subir",
-          "Corrige los errores de validación antes de continuar.",
-        );
-        return;
-      }
-
-      setBannerError(null);
-      stopRequestedRef.current = false;
-      setIsStopping(false);
-      setIsUploading(true);
-
-      let uploadedOk = 0;
-      let uploadedFail = 0;
-      let sinSincronizar = 0;
-
-      try {
-        for (const targetRow of targets) {
-          if (stopRequestedRef.current) break;
-
-          setRows((prev) =>
-            prev.map((r) =>
-              r.id === targetRow.id
-                ? { ...r, status: "uploading", errorMessage: null }
-                : r,
-            ),
-          );
-
-          try {
-            const payload = buildCreatePayloadFromRow({
-              row: targetRow,
-              selectedFolder,
-              columns,
-            });
-            const created = await createDocumento(payload);
-            uploadedOk += 1;
-            if (created.alfrescoSyncPendiente) sinSincronizar += 1;
-
-            setRows((prev) =>
-              prev.map((r) =>
-                r.id === targetRow.id
-                  ? {
-                      ...r,
-                      status: "success",
-                      errorMessage: null,
-                      createdDocumento: created,
-                    }
-                  : r,
-              ),
-            );
-            setSelectedIds((prev) => {
-              if (!prev.has(targetRow.id)) return prev;
-              const next = new Set(prev);
-              next.delete(targetRow.id);
-              return next;
-            });
-          } catch (error) {
-            uploadedFail += 1;
-            const message = getApiErrorMessage(error);
-            setRows((prev) =>
-              prev.map((r) =>
-                r.id === targetRow.id
-                  ? { ...r, status: "error", errorMessage: message }
-                  : r,
-              ),
-            );
-          }
-        }
-      } finally {
-        setIsUploading(false);
-        setIsStopping(false);
-
-        if (uploadedOk > 0) {
-          await queryClient.invalidateQueries({ queryKey: documentosKeys.all });
-        }
-
-        if (sinSincronizar > 0) {
-          toast.warning(
-            "Alfresco no recibió algunos metadatos",
-            `${sinSincronizar} documento(s) se guardaron sin sincronizar. Reintente desde la lista.`,
-          );
-        }
-
-        if (stopRequestedRef.current) {
-          toast.warning(
-            "Carga detenida",
-            `Se registraron ${uploadedOk} documento(s) antes de detener.`,
-          );
-        } else if (uploadedFail === 0 && uploadedOk > 0) {
-          toast.success(
-            "Carga masiva completada",
-            `Se registraron ${uploadedOk} documento(s) correctamente.`,
-          );
-        } else if (uploadedOk > 0 && uploadedFail > 0) {
-          const msg = `Se registraron ${uploadedOk} documento(s) y fallaron ${uploadedFail}. Puedes editar las filas con error y reintentar.`;
-          setBannerError(msg);
-          toast.warning("Carga completada con errores", msg);
-        } else if (uploadedFail > 0) {
-          const msg = `No se pudieron registrar los ${uploadedFail} documento(s) del lote. Revisa el estado de cada fila.`;
-          setBannerError(msg);
-          toast.error("Error en la carga masiva", msg);
-        }
-      }
-    },
-    [
+    pedirPermisoDeAvisos();
+    await ejecutarColaDeCarga({
+      targets,
       columns,
-      errorsMap,
-      isUploading,
+      selectedFolder: useCargaMasivaStore.getState().selectedFolder,
       queryClient,
-      rows,
-      selectedFolder,
-      setBannerError,
-      setIsUploading,
-      setRows,
-      setSelectedIds,
-      uploadDisabledReason,
-    ],
-  );
+    });
+  };
 
-  const stopUpload = useCallback(() => {
-    stopRequestedRef.current = true;
-    setIsStopping(true);
-  }, []);
+  const stopUpload = () => useCargaMasivaStore.setState({ isStopping: true });
 
   return { isStopping, runUploadQueue, stopUpload };
 }

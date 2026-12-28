@@ -76,6 +76,9 @@ export async function createDocumento(
 
   const { data } = await api.post<Documento>("/documentos", formData, {
     headers: { "Content-Type": "multipart/form-data" },
+    // Los archivos pesados superan el límite general de 30 s; cortar antes
+    // de tiempo marca error en algo que el servidor sí registra.
+    timeout: 10 * 60_000,
   });
   return data;
 }

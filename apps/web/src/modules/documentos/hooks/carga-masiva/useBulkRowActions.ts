@@ -58,9 +58,11 @@ export function useBulkRowActions({ grid, setBannerError }: Params) {
       });
 
       // Igual que el formulario: completa la fila con las propiedades del archivo.
-      for (const file of incomingFiles) {
-        void leerDatosDeArchivo(file).then((datos) => {
-          if (!datos) return;
+      // De a uno: leer muchos archivos a la vez congela la pestaña.
+      void (async () => {
+        for (const file of incomingFiles) {
+          const datos = await leerDatosDeArchivo(file);
+          if (!datos) continue;
           const { titulo, ...delArchivo } = datos;
           setRows((prev) =>
             prev.map((row) =>
@@ -77,8 +79,9 @@ export function useBulkRowActions({ grid, setBannerError }: Params) {
                 : row,
             ),
           );
-        });
-      }
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+      })();
     },
     [setBannerError, setRows],
   );
