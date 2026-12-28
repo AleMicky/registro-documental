@@ -1,10 +1,12 @@
 import { ArrowLeft, Eye } from "lucide-react";
+import { Stepper, type StepperStep } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { FormPageMeta } from "./documento-form.constants";
 
 interface DocumentoFormHeaderProps {
   meta: FormPageMeta;
+  steps?: StepperStep[];
   isSubmitting: boolean;
   canPreview: boolean;
   onBack: () => void;
@@ -13,6 +15,7 @@ interface DocumentoFormHeaderProps {
 
 export function DocumentoFormHeader({
   meta,
+  steps,
   isSubmitting,
   canPreview,
   onBack,
@@ -52,18 +55,21 @@ export function DocumentoFormHeader({
         </div>
       </div>
 
-      {canPreview && (
-        <div className="flex shrink-0 items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 gap-1.5 px-2.5 text-xs"
-            onClick={onPreview}
-          >
-            <Eye className="size-3.5" />
-            Vista previa
-          </Button>
+      {(steps || canPreview) && (
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+          {steps && <Stepper steps={steps} />}
+          {canPreview && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 px-2.5 text-xs"
+              onClick={onPreview}
+            >
+              <Eye className="size-3.5" />
+              Vista previa
+            </Button>
+          )}
         </div>
       )}
     </div>

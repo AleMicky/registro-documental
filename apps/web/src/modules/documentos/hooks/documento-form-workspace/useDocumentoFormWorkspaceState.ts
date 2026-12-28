@@ -25,6 +25,8 @@ import {
   type DocumentoFichaFormValues,
   documentoFichaSchema,
 } from "@/modules/documentos/schemas";
+import type { Documento } from "@/modules/documentos/types";
+import { useAutocompletarDesdeArchivo } from "./useAutocompletarDesdeArchivo";
 import { type DocumentoFormWorkspaceProps } from "@/modules/documentos/components/documento-form-page/DocumentoFormWorkspaceProps";
 
 export function useDocumentoFormWorkspaceState({
@@ -47,6 +49,7 @@ export function useDocumentoFormWorkspaceState({
   }, []);
   const [fileError, setFileError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [resultado, setResultado] = useState<Documento | null>(null);
   const [previewTarget, setPreviewTarget] =
     useState<PreviewDocumentTarget | null>(null);
   const createMutation = useCreateDocumentoMutation();
@@ -227,6 +230,11 @@ export function useDocumentoFormWorkspaceState({
       });
     }
   };
+  const camposRellenados = useAutocompletarDesdeArchivo(
+    form,
+    isCreate ? selectedFile : null,
+    folderMetaQuery.data?.camposVisibles ?? [],
+  );
   const handleOpenPreview = () => {
     if (!linkedFile.nodeId) return;
     setPreviewTarget({
@@ -276,5 +284,8 @@ export function useDocumentoFormWorkspaceState({
     checklist,
     handleSelectFile,
     handleOpenPreview,
+    camposRellenados,
+    resultado,
+    setResultado,
   };
 }

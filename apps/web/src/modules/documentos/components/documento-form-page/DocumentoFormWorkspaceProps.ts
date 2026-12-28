@@ -16,4 +16,6 @@ export interface DocumentoFormWorkspaceProps {
   expedientes: Expediente[];
   onBack: () => void;
   onSuccess: () => void;
+  onEdit: (documento: Documento) => void;
+  onNew: () => void;
 }

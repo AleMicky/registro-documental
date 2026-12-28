@@ -29,6 +29,7 @@ export function useDocumentoFormWorkspaceActions(
     camposDocQuery,
     selectedExpediente,
     linkedFile,
+    setResultado,
   } = m0;
   const handleSubmitForm = (values: DocumentoFichaFormValues) => {
     setSubmitError(null);
@@ -125,7 +126,7 @@ export function useDocumentoFormWorkspaceActions(
             Object.keys(cleanExtra).length > 0 ? cleanExtra : undefined,
         },
         {
-          onSuccess,
+          onSuccess: setResultado,
           onError: (err) => setSubmitError(getApiErrorMessage(err)),
         },
       );
@@ -184,7 +185,7 @@ export function useDocumentoFormWorkspaceActions(
           expedienteId,
         },
         {
-          onSuccess,
+          onSuccess: setResultado,
           onError: (err) => setSubmitError(getApiErrorMessage(err)),
         },
       );

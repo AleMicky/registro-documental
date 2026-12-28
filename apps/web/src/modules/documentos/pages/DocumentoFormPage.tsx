@@ -1,5 +1,6 @@
 import type { DocumentoFormMode } from "@/modules/documentos/components/form/documento-form.constants";
 import { ArrowLeft } from "lucide-react";
+import { useState } from "react";
 import {
   useLocation,
   useNavigate,
@@ -25,6 +26,8 @@ export function DocumentoFormPage({ mode }: DocumentoFormPageProps) {
   const location = useLocation();
   const { id, nodeId } = useParams<{ id?: string; nodeId?: string }>();
   const [searchParams] = useSearchParams();
+  // Cambia al pulsar "Subir otro" para empezar con el formulario en blanco.
+  const [intento, setIntento] = useState(0);
 
   const locationState = (location.state ??
     null) as DocumentoFormLocationState | null;
@@ -89,7 +92,7 @@ export function DocumentoFormPage({ mode }: DocumentoFormPageProps) {
 
   return (
     <DocumentoFormWorkspace
-      key={workspaceKey}
+      key={`${workspaceKey}-${intento}`}
       mode={mode}
       documento={mode === "edit" ? (documentoQuery.data ?? null) : null}
       catalogItem={
@@ -105,6 +108,12 @@ export function DocumentoFormPage({ mode }: DocumentoFormPageProps) {
       expedientes={expedientes}
       onBack={handleReturn}
       onSuccess={handleReturn}
+      onEdit={(documento) =>
+        navigate(`/documentos/${documento.id}/editar`, {
+          state: { documento, returnTo, returnFolder },
+        })
+      }
+      onNew={() => setIntento((n) => n + 1)}
     />
   );
 }

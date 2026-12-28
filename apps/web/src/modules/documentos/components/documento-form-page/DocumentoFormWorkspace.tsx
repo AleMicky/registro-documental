@@ -1,6 +1,7 @@
 import { Tags } from "lucide-react";
 import { ErrorAlert, PageContainer } from "@/components/common";
 import { DocumentoCodigoPreviewCard } from "@/modules/documentos/components/form/DocumentoCodigoPreviewCard";
+import { DocumentoResultado } from "@/modules/documentos/components/form/DocumentoResultado";
 import { DocumentoMetadatosSection } from "@/modules/documentos/components/form/DocumentoMetadatosSection";
 import { DocumentoPreviewDialog } from "@/modules/documentos/components/DocumentoPreviewDialog";
 import {
@@ -25,6 +26,8 @@ export function DocumentoFormWorkspace({
   expedientes,
   onBack,
   onSuccess,
+  onEdit,
+  onNew,
 }: DocumentoFormWorkspaceProps) {
   const m0 = useDocumentoFormWorkspaceState({
     mode,
@@ -36,6 +39,8 @@ export function DocumentoFormWorkspace({
     expedientes,
     onBack,
     onSuccess,
+    onEdit,
+    onNew,
   });
   const m1 = useDocumentoFormWorkspaceActions(
     {
@@ -48,6 +53,8 @@ export function DocumentoFormWorkspace({
       expedientes,
       onBack,
       onSuccess,
+      onEdit,
+      onNew,
     },
     m0,
   );
@@ -83,13 +90,54 @@ export function DocumentoFormWorkspace({
     checklist,
     handleSelectFile,
     handleOpenPreview,
+    camposRellenados,
+    resultado,
   } = m0;
   const { handleSubmitForm } = m1;
+
+  if (resultado) {
+    return (
+      <>
+        <DocumentoResultado
+          documento={resultado}
+          catalogTipos={catalogTipos}
+          onPreview={() =>
+            setPreviewTarget({
+              nodeId: resultado.alfrescoNodeId,
+              fileName: resultado.nombreArchivo,
+              title: resultado.titulo,
+              mimeType: resultado.mimeType,
+              tipoDocumental: resultado.tipoDocumental ?? undefined,
+            })
+          }
+          onEdit={() => onEdit(resultado)}
+          onNew={isCreate ? onNew : undefined}
+          onBack={onBack}
+        />
+        <DocumentoPreviewDialog
+          target={previewTarget}
+          onClose={() => setPreviewTarget(null)}
+        />
+      </>
+    );
+  }
 
   return (
     <PageContainer className="space-y-3 sm:space-y-3.5">
       <DocumentoFormHeader
         meta={pageMeta}
+        steps={
+          isEdit
+            ? undefined
+            : [
+                {
+                  label: "Destino",
+                  status: targetFolder ? "done" : "pending",
+                },
+                { label: "Ficha", status: "current" },
+                { label: "Resultado", status: "pending" },
+              ]
+        }
         isSubmitting={isSubmitting}
         canPreview={Boolean(linkedFile.nodeId)}
         onBack={onBack}
@@ -144,6 +192,13 @@ export function DocumentoFormWorkspace({
             onSelectFile={handleSelectFile}
             onPreview={handleOpenPreview}
           />
+
+          {camposRellenados.length > 0 && (
+            <p role="status" className="text-xs text-muted-foreground">
+              Se completó desde el archivo: {camposRellenados.join(", ")}.
+              Revísalo antes de guardar.
+            </p>
+          )}
 
           <DocumentoClasificacionSection
             form={form}
