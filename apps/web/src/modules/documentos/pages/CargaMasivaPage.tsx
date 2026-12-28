@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  ConfirmDialog,
   ErrorAlert,
   PageContainer,
   Stepper,
@@ -21,6 +20,8 @@ import { CargaMasivaArchivos } from "../components/carga-masiva/CargaMasivaArchi
 import { CargaMasivaPendientes } from "../components/carga-masiva/CargaMasivaPendientes";
 import { CargaMasivaMismoValor } from "../components/carga-masiva/CargaMasivaMismoValor";
 import { CargaMasivaResumen } from "../components/carga-masiva/CargaMasivaResumen";
+import { CargaMasivaModo } from "../components/carga-masiva/CargaMasivaModo";
+import { CargaMasivaVaciar } from "../components/carga-masiva/CargaMasivaVaciar";
 import { filasARegistrar } from "../utils/carga-masiva.utils";
 import { useBulkDestino } from "../hooks/carga-masiva/useBulkDestino";
 import { useBulkSteps } from "../hooks/carga-masiva/useBulkSteps";
@@ -33,6 +34,18 @@ import { useBulkUpload } from "../hooks/carga-masiva/useBulkUpload";
 import type { BulkFilterMode, CargaMasivaLocationState } from "../types";
 
 export function CargaMasivaPage() {
+  // Espera el preguardado para abrir en el paso que corresponde.
+  const listo = useCargaMasivaStore((s) => s.listo);
+  return listo ? (
+    <CargaMasivaContenido />
+  ) : (
+    <PageContainer>
+      <p className="text-xs text-muted-foreground">Cargando…</p>
+    </PageContainer>
+  );
+}
+
+function CargaMasivaContenido() {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -45,6 +58,7 @@ export function CargaMasivaPage() {
     bannerError,
     setBannerError,
     isUploading,
+    modo,
   } = useCargaMasivaStore();
   const targetFolder = locationState?.targetFolder;
 
@@ -64,7 +78,7 @@ export function CargaMasivaPage() {
   >(null);
 
   const grid = useBulkGrid();
-  const { rows, setRows, selectedIds, setSelectedIds } = grid;
+  const { rows, selectedIds, setSelectedIds } = grid;
 
   const tiposQuery = useTiposDocumentalesQuery(
     true,
@@ -204,7 +218,12 @@ export function CargaMasivaPage() {
       )}
 
       {step >= 3 && !resumen && (
-        <>
+        <CargaMasivaModo
+          modo={step === 4 ? "pantalla" : modo}
+          puedeCambiar={step === 3 && !isUploading}
+          columns={columns}
+          tipos={tipos}
+        >
           <CargaMasivaProgressBar
             totalCount={rows.length}
             pendingCount={counts.pending}
@@ -252,7 +271,7 @@ export function CargaMasivaPage() {
             onFillDown={handleFillDown}
             onPasteGrid={handlePasteGrid}
           />
-        </>
+        </CargaMasivaModo>
       )}
 
       {!resumen && (
@@ -270,18 +289,9 @@ export function CargaMasivaPage() {
         />
       )}
 
-      <ConfirmDialog
+      <CargaMasivaVaciar
         open={confirmClearAll}
-        title="Vaciar toda la grilla"
-        description="Se quitarán todas las filas de la hoja de carga masiva. Los documentos ya registrados permanecerán guardados en el sistema."
-        confirmLabel="Vaciar"
-        onCancel={() => setConfirmClearAll(false)}
-        onConfirm={() => {
-          setRows([]);
-          setSelectedIds(new Set());
-          setBannerError(null);
-          setConfirmClearAll(false);
-        }}
+        onClose={() => setConfirmClearAll(false)}
       />
     </PageContainer>
   );

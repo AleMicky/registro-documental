@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useCargaMasivaStore } from "@/store/carga-masiva.store";
+import { useBorradorCarga } from "../../hooks/carga-masiva/useBorradorCarga";
 
 /** Estado de la carga en la cabecera y aviso al cerrar la pestaña. */
 export function CargaMasivaIndicador() {
@@ -14,6 +15,7 @@ export function CargaMasivaIndicador() {
     (s) => s.isUploading || s.rows.some((r) => r.status !== "success"),
   );
   const enLaPagina = pathname === "/carga-masiva";
+  useBorradorCarga();
 
   useEffect(() => {
     if (enLaPagina && resultadoSinVer) {
