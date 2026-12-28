@@ -11,7 +11,10 @@ import {
   buildResponse,
   evaluateInputs,
 } from '../utils/codificacion-segmentos';
-import { separarPorSitio } from '../utils/numeracion-por-sitio';
+import {
+  type NumeracionSitio,
+  siguienteDelSitio,
+} from '../utils/correlativo-por-sitio';
 import type { FormatoRevisionSitio } from '../utils/revision-siguiente';
 
 export interface CodificacionContextOptions {
@@ -94,12 +97,29 @@ export class CodificacionDinamicaService {
       return { esquema: null, siteId: resolvedSiteId };
     }
 
-    const { esquema, claveSitio } = separarPorSitio(
-      ajustarACamposDeCarpeta(baseEsquema, camposVisibles),
-      resolvedSiteId ? await this.esquemaService.list() : [],
-      resolvedSiteId,
-    );
-    return { esquema, claveSitio, siteId: resolvedSiteId };
+    return {
+      esquema: ajustarACamposDeCarpeta(baseEsquema, camposVisibles),
+      // Cada sitio lleva su propio contador; el código no cambia.
+      claveSitio: resolvedSiteId && `SITE:${resolvedSiteId.toUpperCase()}`,
+      siteId: resolvedSiteId,
+    };
+  }
+
+  private numeracion(
+    esquema: CatEsquemaCodificacion,
+    valores: Record<string, unknown>,
+    siteId: string,
+    clave: string,
+  ): NumeracionSitio {
+    const codigoCon = (n: number) =>
+      buildResponse(
+        esquema,
+        valores,
+        String(n).padStart(esquema.digitosCorrelativo, '0'),
+        clave,
+        [],
+      ).codigoBase;
+    return { siteId, esquemaId: esquema.id, clave, codigoCon };
   }
 
   async getEsquemaActivo(
@@ -154,15 +174,30 @@ export class CodificacionDinamicaService {
       lastNum = rows[0]?.ultimo_numero ?? 0;
     }
 
+    let siguiente = lastNum + 1;
+    const codigoValores = await valoresParaCodigo(
+      esquema,
+      valores,
+      this.dataSource,
+      siteId,
+    );
+    if (siteId && this.dataSource && faltantes.length === 0) {
+      siguiente = await siguienteDelSitio(
+        this.dataSource,
+        this.numeracion(esquema, codigoValores, siteId, claveCorrelativo),
+        lastNum,
+      );
+    }
+
     const correlativo =
       faltantes.length === 0
-        ? String(lastNum + 1).padStart(esquema.digitosCorrelativo, '0')
+        ? String(siguiente).padStart(esquema.digitosCorrelativo, '0')
         : 'N'.repeat(esquema.digitosCorrelativo);
 
     // La numeración se cuenta por código; el nombre solo cambia lo escrito.
     return buildResponse(
       esquema,
-      await valoresParaCodigo(esquema, valores, this.dataSource, siteId),
+      codigoValores,
       correlativo,
       claveCorrelativo,
       faltantes,
@@ -194,6 +229,12 @@ export class CodificacionDinamicaService {
       );
     }
 
+    const codigoValores = await valoresParaCodigo(
+      esquema,
+      valores,
+      this.dataSource,
+      siteId,
+    );
     let nextNum = 1;
     if (this.dataSource) {
       nextNum = await this.dataSource.transaction(async (manager) => {
@@ -203,6 +244,27 @@ export class CodificacionDinamicaService {
            ON CONFLICT (esquema_id, clave_compuesta) DO NOTHING`,
           [esquema.id, claveCorrelativo],
         );
+
+        if (siteId) {
+          // El bloqueo evita que dos registros tomen el mismo número.
+          const filas = await manager.query<Array<{ ultimo_numero: number }>>(
+            `SELECT ultimo_numero FROM correlativos_dinamicos
+             WHERE esquema_id = $1 AND clave_compuesta = $2 FOR UPDATE`,
+            [esquema.id, claveCorrelativo],
+          );
+          const numero = await siguienteDelSitio(
+            manager,
+            this.numeracion(esquema, codigoValores, siteId, claveCorrelativo),
+            filas?.[0]?.ultimo_numero ?? 0,
+          );
+          await manager.query(
+            `UPDATE correlativos_dinamicos
+             SET ultimo_numero = $3, updated_at = NOW()
+             WHERE esquema_id = $1 AND clave_compuesta = $2`,
+            [esquema.id, claveCorrelativo, numero],
+          );
+          return numero;
+        }
 
         // En UPDATE, TypeORM devuelve [filas, cantidadAfectada].
         const [rows] = await manager.query<
@@ -224,7 +286,7 @@ export class CodificacionDinamicaService {
     );
     return buildResponse(
       esquema,
-      await valoresParaCodigo(esquema, valores, this.dataSource, siteId),
+      codigoValores,
       correlativo,
       claveCorrelativo,
       [],
