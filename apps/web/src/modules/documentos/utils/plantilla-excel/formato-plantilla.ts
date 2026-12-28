@@ -5,6 +5,8 @@ const AZUL = "FF1F4E78";
 const NARANJA = "FFC55A11";
 const GRIS = "FFF2F2F2";
 const AMARILLO = "FFFFF2CC";
+const VERDE = "FF375623";
+const VERDE_CLARO = "FFE2EFDA";
 const BORDE = { style: "thin", color: { argb: "FFBFBFBF" } } as const;
 const BORDES = { top: BORDE, left: BORDE, bottom: BORDE, right: BORDE };
 
@@ -25,12 +27,17 @@ function formatoCabecera(hoja: Worksheet, color: (col: number) => string) {
   });
 }
 
-/** Naranja: obligatorio; gris: no se edita; amarillo: falta completar. */
+/**
+ * Verde: se elige de una lista. En las demás, naranja: obligatorio y amarillo:
+ * falta completar. Gris: no se edita.
+ */
 export function formatearDatos(hoja: Worksheet, columnas: ColumnaPlantilla[]) {
   // Las dos primeras son el ID oculto y el nombre del archivo.
-  formatoCabecera(hoja, (n) =>
-    columnas[n - 3]?.col.required ? NARANJA : AZUL,
-  );
+  formatoCabecera(hoja, (n) => {
+    const columna = columnas[n - 3];
+    if (columna?.opciones) return VERDE;
+    return columna?.col.required ? NARANJA : AZUL;
+  });
   columnas.forEach(({ col }, i) => {
     if (col.campo?.tipoControl !== "FECHA") return;
     hoja.getCell(1, i + 3).note = "Formato: dd/mm/aaaa";
@@ -44,6 +51,7 @@ export function formatearDatos(hoja: Worksheet, columnas: ColumnaPlantilla[]) {
       celda.font = { size: 9 };
       celda.alignment = { vertical: "middle" };
       if (c === 2) celda.fill = relleno(GRIS);
+      else if (columnas[c - 3].opciones) celda.fill = relleno(VERDE_CLARO);
       else if (columnas[c - 3].col.required && !celda.text) {
         celda.fill = relleno(AMARILLO);
       }
@@ -66,41 +74,6 @@ export function formatearDatos(hoja: Worksheet, columnas: ColumnaPlantilla[]) {
   hoja.pageSetup = { orientation: "landscape", fitToPage: true, fitToHeight: 0 };
 }
 
-/** Columna informativa al final; la importación la ignora. */
-export function agregarObservaciones(
-  hoja: Worksheet,
-  columna: number,
-  textos: string[],
-) {
-  hoja.getColumn(columna).width = 60;
-  ["Observaciones", ...textos].forEach((texto, i) => {
-    const celda = hoja.getCell(i + 1, columna);
-    celda.value = texto;
-    celda.border = BORDES;
-    celda.font = { size: 9, bold: i === 0 };
-    celda.alignment = { vertical: "middle", wrapText: true };
-  });
-}
-
 export function formatearOpciones(hoja: Worksheet) {
   formatoCabecera(hoja, () => AZUL);
-}
-
-export function escribirInstrucciones(hoja: Worksheet) {
-  hoja.getColumn(1).width = 90;
-  hoja.addRows(
-    [
-      "Cómo llenar la plantilla",
-      "1. Complete los datos en la hoja \"Datos\", una fila por archivo.",
-      "2. Las columnas naranjas (*) son obligatorias; en amarillo, lo que falta.",
-      "3. No cambie los nombres de archivo ni los títulos de las columnas.",
-      "4. Las fechas van como dd/mm/aaaa.",
-      "5. Para varias opciones, sepárelas con coma (vea la hoja \"Opciones\").",
-      "6. Guarde el archivo y súbalo en Carga masiva.",
-    ].map((texto) => [texto]),
-  );
-  hoja.getRow(1).font = { bold: true, size: 14, color: { argb: AZUL } };
-  hoja.eachRow((fila) => {
-    fila.alignment = { wrapText: true, vertical: "top" };
-  });
 }

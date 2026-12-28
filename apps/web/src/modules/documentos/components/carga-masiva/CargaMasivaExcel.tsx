@@ -21,8 +21,8 @@ export function CargaMasivaExcel({
   return (
     <div className="space-y-3 rounded-lg border border-border/80 bg-card p-4">
       <p className="text-xs text-muted-foreground">
-        1. Descarga la plantilla. 2. Llena los datos (* obligatorio) sin cambiar
-        los nombres de archivo. 3. Súbela aquí. Tu carga queda preguardada en
+        1. Descarga la plantilla. 2. Llena los datos (* obligatorio; en verde se
+        elige de una lista) sin cambiar los nombres de archivo. 3. Súbela aquí. Tu carga queda preguardada en
         este navegador: puedes salir y volver después.
       </p>
       <div className="flex flex-wrap gap-2">

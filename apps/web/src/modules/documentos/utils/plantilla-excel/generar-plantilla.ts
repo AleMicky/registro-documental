@@ -1,5 +1,4 @@
 import type { BulkRowItem } from "../../types";
-import { getCellDisplayValue } from "../carga-masiva.utils/buildBulkColumns";
 import {
   COLUMNA_ARCHIVO,
   COLUMNA_ID,
@@ -7,29 +6,14 @@ import {
   HOJA_DATOS,
 } from "./columnas-plantilla";
 import {
-  escribirInstrucciones,
-  agregarObservaciones,
   formatearDatos,
   formatearOpciones,
 } from "./formato-plantilla";
 
-function textoInicial(row: BulkRowItem, columna: ColumnaPlantilla) {
-  const { col, opciones, multiple } = columna;
-  const valor = getCellDisplayValue(row, col);
-  const etiqueta = (codigo: string) =>
-    opciones?.find((o) => o.value === codigo)?.label ?? codigo;
-  if (multiple) return valor.split(",").map((v) => etiqueta(v.trim())).join(", ");
-  if (col.campo?.tipoControl === "FECHA") {
-    return valor.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1");
-  }
-  return etiqueta(valor);
-}
-
-/** Libro con una fila por archivo, listas desplegables y los valores actuales. */
+/** Una fila por archivo, con su nombre, su título y los demás en blanco. */
 export async function generarPlantilla(
   rows: BulkRowItem[],
   columnas: ColumnaPlantilla[],
-  observaciones: string[],
 ): Promise<Blob> {
   const { default: ExcelJS } = await import("exceljs");
   const libro = new ExcelJS.Workbook();
@@ -37,7 +21,6 @@ export async function generarPlantilla(
     views: [{ state: "frozen", xSplit: 2, ySplit: 1 }],
   });
   const listas = libro.addWorksheet("Opciones");
-  escribirInstrucciones(libro.addWorksheet("Instrucciones"));
 
   datos.columns = [
     { header: COLUMNA_ID, width: 10, hidden: true },
@@ -52,7 +35,8 @@ export async function generarPlantilla(
     datos.addRow([
       row.id,
       row.file.name,
-      ...columnas.map((c) => textoInicial(row, c)),
+      // Solo el título viene puesto; los demás metadatos van en blanco.
+      ...columnas.map((c) => (c.col.key === "titulo" ? row.titulo : "")),
     ]);
   }
 
@@ -80,7 +64,8 @@ export async function generarPlantilla(
   });
   formatearDatos(datos, columnas);
   if (columnaLista > 0) formatearOpciones(listas);
-  agregarObservaciones(datos, columnas.length + 3, observaciones);
+  // Solo la selección múltiple obliga a ver las opciones para escribirlas.
+  if (!columnas.some((c) => c.multiple)) listas.state = "hidden";
 
   return new Blob([await libro.xlsx.writeBuffer()], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

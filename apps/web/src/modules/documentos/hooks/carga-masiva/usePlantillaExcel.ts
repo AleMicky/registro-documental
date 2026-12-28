@@ -5,8 +5,6 @@ import { useCampoOpcionesQuery } from "@/modules/catalogos/hooks/useCampoOpcione
 import { toast } from "@/lib/toast";
 import { useCargaMasivaStore } from "@/store/carga-masiva.store";
 import type { BulkColumnDef } from "../../types";
-import { validateBulkRows } from "../../utils/carga-masiva.utils";
-import { observacionFila } from "../../utils/carga-masiva.utils/observacionFila";
 import { columnasPlantilla } from "../../utils/plantilla-excel/columnas-plantilla";
 import { generarPlantilla } from "../../utils/plantilla-excel/generar-plantilla";
 import { leerPlantilla } from "../../utils/plantilla-excel/leer-plantilla";
@@ -45,12 +43,9 @@ export function usePlantillaExcel(
 
   const descargar = () =>
     ejecutar(async () => {
-      const { rows } = useCargaMasivaStore.getState();
-      const errores = validateBulkRows({ rows, columns, niveles });
       const blob = await generarPlantilla(
-        rows,
+        useCargaMasivaStore.getState().rows,
         columnas(),
-        rows.map((r) => observacionFila(columns, errores[r.id])),
       );
       const url = URL.createObjectURL(blob);
       const enlace = document.createElement("a");
