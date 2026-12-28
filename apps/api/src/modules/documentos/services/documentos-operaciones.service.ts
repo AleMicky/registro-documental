@@ -8,6 +8,8 @@ import { ExpedientesService } from '../../expedientes';
 import { Documento } from '../entities/documento.entity';
 import { AlfrescoMetadatosSyncService } from './alfresco-metadatos-sync.service';
 import { DocumentosAccessService } from './documentos-access.service';
+import { CodificacionDinamicaService } from './codificacion-dinamica.service';
+import { CodificacionService } from './codificacion.service';
 import { DocumentosListadoCarpeta } from './documentos-operaciones/documentos-listado-carpeta';
 import { DocumentosCatalogacion } from './documentos-operaciones/documentos-catalogacion';
 import { DocumentosTraslado } from './documentos-operaciones/documentos-traslado';
@@ -27,6 +29,8 @@ export class DocumentosOperacionesService {
     @Optional() auditoriaService?: AuditoriaService,
     @Optional() alfrescoSyncService?: AlfrescoMetadatosSyncService,
     @Optional() estadosService?: EstadosDocumentalesService,
+    @Optional() codificacionService?: CodificacionService,
+    @Optional() codificacionDinamicaService?: CodificacionDinamicaService,
   ) {
     const listado = new DocumentosListadoCarpeta(
       documentoRepo,
@@ -37,6 +41,7 @@ export class DocumentosOperacionesService {
       alfrescoSyncService,
     );
     const catalogo = new DocumentosCatalogacion(
+      { codificacionService, codificacionDinamicaService },
       documentoRepo,
       expedientesService,
       alfrescoService,

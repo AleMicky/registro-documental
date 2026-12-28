@@ -50,6 +50,9 @@ export function useDocumentoFormWorkspaceState({
   const [fileError, setFileError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [resultado, setResultado] = useState<Documento | null>(null);
+  const [revision, setRevision] = useState<DocumentoFichaFormValues | null>(
+    null,
+  );
   const [previewTarget, setPreviewTarget] =
     useState<PreviewDocumentTarget | null>(null);
   const createMutation = useCreateDocumentoMutation();
@@ -287,5 +290,7 @@ export function useDocumentoFormWorkspaceState({
     camposRellenados,
     resultado,
     setResultado,
+    revision,
+    setRevision,
   };
 }

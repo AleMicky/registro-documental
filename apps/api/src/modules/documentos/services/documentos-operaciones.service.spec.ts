@@ -186,9 +186,26 @@ describe('DocumentosOperacionesService', () => {
         titulo: 'Acta de Directorio 05/2026',
         codigo: 'ACT-2026-005',
         confidencialidad: DocumentoConfidencialidad.CONFIDENCIAL,
+        etapaCodigo: 'et04',
+        fechaDocumento: '2026-05-10',
+        elaboro: 'Juan Pérez',
+        reviso: ['María López'],
+        palabrasClave: ['acta'],
+        metadatosExtra: { gestion: '2026' },
       },
       mockUser,
     );
+
+    expect(created).toMatchObject({
+      etapaCodigo: 'ET04',
+      fechaDocumento: '2026-05-10',
+      elaboro: 'Juan Pérez',
+      reviso: ['María López'],
+      palabrasClave: ['acta'],
+      metadatosExtra: { gestion: '2026' },
+      responsable: mockUser.username,
+      formatoExtension: 'PDF',
+    });
 
     expect(created.alfrescoNodeId).toBe('alf-existing-1');
     expect(created.versionLabel).toBe('1.2');
@@ -196,6 +213,24 @@ describe('DocumentosOperacionesService', () => {
     expect(created.confidencialidad).toBe(
       DocumentoConfidencialidad.CONFIDENCIAL,
     );
+  });
+
+  it('no cataloga si no se puede asignar un código', async () => {
+    repo.findOne.mockResolvedValueOnce(null);
+    alfrescoService.getNode.mockResolvedValueOnce({
+      id: 'alf-sin-codigo',
+      name: 'sin-datos.pdf',
+      isFolder: false,
+      properties: {},
+    });
+
+    await expect(
+      service.catalogar(
+        { alfrescoNodeId: 'alf-sin-codigo', titulo: 'Sin datos' },
+        mockUser,
+      ),
+    ).rejects.toThrow('El código es obligatorio');
+    expect(repo.save).not.toHaveBeenCalled();
   });
 
   it('mueve un documento a otro expediente en Alfresco y actualiza su ficha', async () => {

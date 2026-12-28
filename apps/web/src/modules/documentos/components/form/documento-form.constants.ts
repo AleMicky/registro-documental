@@ -1,4 +1,4 @@
-import { FilePlus2, type LucideIcon, Save, Upload } from "lucide-react";
+import { ArrowRight, type LucideIcon, Save } from "lucide-react";
 import type {
   Documento,
   FolderDocumentItem,
@@ -50,8 +50,8 @@ export function getFormPageMeta(
       badge: "Nuevo registro",
       subtitle:
         "Adjunta el archivo para Alfresco y completa su ficha documental.",
-      submitLabel: "Subir y registrar",
-      submitIcon: Upload,
+      submitLabel: "Continuar",
+      submitIcon: ArrowRight,
     };
   }
   if (mode === "edit") {
@@ -69,8 +69,8 @@ export function getFormPageMeta(
     badge: "Catalogación",
     subtitle:
       "Crea la ficha documental en PostgreSQL sin volver a subir el archivo.",
-    submitLabel: "Crear ficha",
-    submitIcon: FilePlus2,
+    submitLabel: "Continuar",
+    submitIcon: ArrowRight,
   };
 }
 

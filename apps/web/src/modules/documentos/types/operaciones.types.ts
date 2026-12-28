@@ -1,5 +1,5 @@
 import type { AlfrescoSiteRole } from "@/modules/alfresco";
-import type { Documento, DocumentoConfidencialidad } from "./documento.types";
+import type { CreateDocumentoPayload, Documento } from "./documento.types";
 
 export interface FolderDocumentItem {
   alfrescoNodeId: string;
@@ -41,14 +41,14 @@ export interface SelectedSpaceFolder {
   ancestors?: SpaceFolderCrumb[];
 }
 
-export interface CatalogarDocumentoPayload {
+/** Mismos metadatos que al subir, referidos a un archivo que ya existe. */
+export interface CatalogarDocumentoPayload
+  extends Omit<
+    CreateDocumentoPayload,
+    "file" | "proyectoCodigo" | "parentFolderId"
+  > {
   alfrescoNodeId: string;
-  titulo: string;
   codigo?: string;
-  descripcion?: string;
-  tipoDocumental?: string;
-  confidencialidad?: DocumentoConfidencialidad;
-  expedienteId?: string;
 }
 
 export interface MoveDocumentoPayload {

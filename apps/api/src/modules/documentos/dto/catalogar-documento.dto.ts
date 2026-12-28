@@ -1,15 +1,20 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import {
-  IsEnum,
   IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
   MaxLength,
 } from 'class-validator';
-import { DocumentoConfidencialidad } from '../entities/documento.entity';
+import { CreateDocumentoDto } from './create-documento.dto';
 
-export class CatalogarDocumentoDto {
+/** Mismos metadatos que al subir, sin lo que solo aplica a un archivo nuevo. */
+export class CatalogarDocumentoDto extends OmitType(CreateDocumentoDto, [
+  'revision',
+  'nombreArchivo',
+  'parentFolderId',
+  'comment',
+] as const) {
   @ApiProperty({
     description: 'ID del nodo ya existente en Alfresco',
     example: '8f2105b4-daaf-4874-9e8a-2152569d109b',
@@ -18,39 +23,6 @@ export class CatalogarDocumentoDto {
   @IsNotEmpty({ message: 'El ID del nodo en Alfresco es obligatorio.' })
   @MaxLength(128)
   alfrescoNodeId: string;
-
-  @ApiPropertyOptional({ format: 'uuid' })
-  @IsOptional()
-  @IsUUID('4', { message: 'El ID de expediente debe ser un UUID válido.' })
-  expedienteId?: string;
-
-  @ApiPropertyOptional({ example: 'RES-2026-045' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(80)
-  codigo?: string;
-
-  @ApiProperty({ example: 'Resolución Administrativa N° 045/2026' })
-  @IsString()
-  @IsNotEmpty({ message: 'El título del documento es obligatorio.' })
-  @MaxLength(255)
-  titulo: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  descripcion?: string;
-
-  @ApiPropertyOptional({ example: 'RESOLUCION' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  tipoDocumental?: string;
-
-  @ApiPropertyOptional({ enum: DocumentoConfidencialidad })
-  @IsOptional()
-  @IsEnum(DocumentoConfidencialidad)
-  confidencialidad?: DocumentoConfidencialidad;
 }
 
 export class MoveDocumentoDto {

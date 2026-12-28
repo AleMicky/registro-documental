@@ -31,8 +31,8 @@ export function DocumentoFormHeader({
           className="mt-0.5 size-8 shrink-0 rounded-lg"
           onClick={onBack}
           disabled={isSubmitting}
-          aria-label="Volver a documentos"
-          title="Volver a documentos"
+          aria-label="Volver"
+          title="Volver"
         >
           <ArrowLeft className="size-4" />
         </Button>

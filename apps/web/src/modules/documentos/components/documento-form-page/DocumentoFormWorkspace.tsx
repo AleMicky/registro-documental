@@ -1,4 +1,8 @@
-import { Tags } from "lucide-react";
+import { Save } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { CarpetaMetadatosAviso } from "@/modules/documentos/components/form/CarpetaMetadatosAviso";
+import { DocumentoRevision } from "@/modules/documentos/components/form/DocumentoRevision";
+import { datosDeRevision } from "@/modules/documentos/utils/datos-revision";
 import { ErrorAlert, PageContainer } from "@/components/common";
 import { DocumentoCodigoPreviewCard } from "@/modules/documentos/components/form/DocumentoCodigoPreviewCard";
 import { DocumentoResultado } from "@/modules/documentos/components/form/DocumentoResultado";
@@ -92,6 +96,9 @@ export function DocumentoFormWorkspace({
     handleOpenPreview,
     camposRellenados,
     resultado,
+    revision,
+    setRevision,
+    setSubmitError,
   } = m0;
   const { handleSubmitForm } = m1;
 
@@ -122,6 +129,11 @@ export function DocumentoFormWorkspace({
     );
   }
 
+  const corregirFicha = () => {
+    setSubmitError(null);
+    setRevision(null);
+  };
+
   return (
     <PageContainer className="space-y-3 sm:space-y-3.5">
       <DocumentoFormHeader
@@ -134,13 +146,17 @@ export function DocumentoFormWorkspace({
                   label: "Destino",
                   status: targetFolder ? "done" : "pending",
                 },
-                { label: "Ficha", status: "current" },
-                { label: "Resultado", status: "pending" },
+                { label: "Ficha", status: revision ? "done" : "current" },
+                {
+                  label: "Resultado",
+                  status: revision ? "current" : "pending",
+                },
               ]
         }
         isSubmitting={isSubmitting}
         canPreview={Boolean(linkedFile.nodeId)}
-        onBack={onBack}
+        // Desde el resumen, la flecha regresa a la ficha y no a la lista.
+        onBack={revision ? corregirFicha : onBack}
         onPreview={handleOpenPreview}
       />
 
@@ -156,30 +172,39 @@ export function DocumentoFormWorkspace({
       )}
 
       {(isCreate || isCatalog) && folderMetaQuery.data && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-primary/25 bg-primary/5 px-3.5 py-2.5 text-xs text-foreground">
-          <Tags className="mt-0.5 size-4 shrink-0 text-primary" />
-          <div className="space-y-0.5">
-            <p className="font-medium">
-              Metadatos por carpeta activos
-              {folderMetaQuery.data.inheritedFromName
-                ? ` (heredados de "${folderMetaQuery.data.inheritedFromName}")`
-                : ""}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Se precargaron los valores por defecto configurados para esta
-              carpeta.
-              {folderMetaQuery.data.camposObligatorios.length > 0 &&
-                ` Campos obligatorios: ${folderMetaQuery.data.camposObligatorios.length}.`}
-            </p>
-          </div>
-        </div>
+        <CarpetaMetadatosAviso
+          heredadoDe={folderMetaQuery.data.inheritedFromName}
+          obligatorios={folderMetaQuery.data.camposObligatorios.length}
+        />
       )}
 
+      {revision && (
+        <DocumentoRevision
+          datos={datosDeRevision({
+            values: revision,
+            archivo: selectedFile?.name ?? linkedFile.fileName,
+            destino: targetFolder?.displayPath,
+            proyecto: selectedExpediente?.codigo,
+            tipo: selectedCatalogTipo?.nombre,
+            campos: camposDocQuery.data ?? [],
+          })}
+          confirmLabel={isCreate ? "Guardar y subir" : "Guardar"}
+          confirmIcon={Save}
+          isSubmitting={isSubmitting}
+          onConfirm={() => handleSubmitForm(revision, true)}
+          onCorrect={corregirFicha}
+        />
+      )}
+
+      {/* Oculto y no desmontado al revisar, para conservar lo escrito. */}
       <form
         id="documento-page-form"
-        onSubmit={form.handleSubmit(handleSubmitForm)}
+        onSubmit={form.handleSubmit((values) => handleSubmitForm(values))}
         noValidate
-        className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_330px]"
+        className={cn(
+          "grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_330px]",
+          revision && "hidden",
+        )}
       >
         <div className="min-w-0 space-y-3.5">
           <DocumentoFileSection

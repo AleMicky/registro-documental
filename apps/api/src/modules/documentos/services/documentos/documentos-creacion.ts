@@ -1,13 +1,14 @@
 import { openAsBlob } from 'node:fs';
 import { resolverDestinoCarga } from '../../utils/documentos-destino';
 import { resolverMetadatosCarga } from '../../utils/documentos-metadatos';
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 import { buildCreateAudit } from '../../../../common';
 import { type UploadedFilePayload } from '../../../../integrations/alfresco';
 import type { AuthenticatedUser } from '../../../auth';
 import type { CreateDocumentoDto } from '../../dto/create-documento.dto';
 import { Documento } from '../../entities/documento.entity';
 import { extractVersionLabel } from '../../utils/documentos.helpers';
+import { asignarCodigo } from '../codigo-documento';
 import { DocumentosBase } from './documentos.base';
 
 export class DocumentosCreacion extends DocumentosBase {
@@ -65,12 +66,16 @@ export class DocumentosCreacion extends DocumentosBase {
       folderMetaDefaults?.defaultEstado,
     );
 
-    if (this.codificacionDinamicaService) {
-      const codOptions = { folderId: targetParentId };
-      const esquemaActivo =
-        await this.codificacionDinamicaService.getEsquemaActivo(codOptions);
-      if (esquemaActivo) {
-        const valoresCodificacion: Record<string, unknown> = {
+    const asignado = await asignarCodigo(
+      {
+        codificacionService: this.codificacionService,
+        codificacionDinamicaService: this.codificacionDinamicaService,
+      },
+      {
+        codigo,
+        revision,
+        folderId: targetParentId,
+        valores: {
           ...resolvedMetadatosExtra,
           proyectoCodigo,
           etapaCodigo: resolvedEtapaCodigo,
@@ -85,47 +90,12 @@ export class DocumentosCreacion extends DocumentosBase {
           elaboro: dto.elaboro,
           aprobo: dto.aprobo,
           codigoOrigen: dto.codigoOrigen,
-        };
-        const previewCheck =
-          await this.codificacionDinamicaService.previewDinamico(
-            valoresCodificacion,
-            codOptions,
-          );
-        // Sin los datos del formato quedaría sin código: no se registra.
-        if (!previewCheck.listoParaGenerar && !codigo) {
-          throw new BadRequestException(
-            `Faltan datos para generar el código: ${previewCheck.faltantes.join(', ')}.`,
-          );
-        }
-        if (previewCheck.listoParaGenerar) {
-          const generated =
-            await this.codificacionDinamicaService.reservarDinamico(
-              valoresCodificacion,
-              codOptions,
-            );
-          codigoBase = generated.codigoBase;
-          revision = generated.revision;
-          codigo = generated.codigoCompleto;
-        }
-      }
-    } else if (
-      !codigo &&
-      this.codificacionService &&
-      proyectoCodigo &&
-      resolvedEtapaCodigo &&
-      resolvedEspecialidadCodigo &&
-      resolvedTipoDocumental
-    ) {
-      const generated = await this.codificacionService.reservarCodigo({
-        proyectoCodigo,
-        etapaCodigo: resolvedEtapaCodigo,
-        especialidadCodigo: resolvedEspecialidadCodigo,
-        tipoDocumentalCodigo: resolvedTipoDocumental,
-      });
-      codigoBase = generated.codigoBase;
-      revision = generated.revision;
-      codigo = generated.codigoCompleto;
-    }
+        },
+      },
+    );
+    codigo = asignado.codigo;
+    codigoBase = asignado.codigoBase;
+    revision = asignado.revision ?? revision;
 
     const formatoExtension = this.codificacionService
       ? this.codificacionService.extractExtension(file.originalname)

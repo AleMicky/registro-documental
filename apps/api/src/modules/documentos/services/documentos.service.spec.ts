@@ -176,7 +176,11 @@ describe('DocumentosService', () => {
     alfrescoService.deleteNode.mockResolvedValueOnce(undefined);
 
     await expect(
-      service.create(mockFile, { titulo: 'Documento con error' }, mockUser),
+      service.create(
+        mockFile,
+        { titulo: 'Documento con error', codigo: 'ERR-001' },
+        mockUser,
+      ),
     ).rejects.toThrow('DB failure');
 
     expect(alfrescoService.deleteNode).toHaveBeenCalledWith(

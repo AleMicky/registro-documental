@@ -1,4 +1,5 @@
 import { getApiErrorMessage } from "@/lib/api";
+import { previewCodigoDinamico } from "@/modules/documentos/services/codificacion.service";
 import { findMissingFolderRequiredFields } from "@/modules/documentos/components/form/carpeta-defaults.util";
 import {
   focusElementById,
@@ -30,8 +31,12 @@ export function useDocumentoFormWorkspaceActions(
     selectedExpediente,
     linkedFile,
     setResultado,
+    setRevision,
   } = m0;
-  const handleSubmitForm = (values: DocumentoFichaFormValues) => {
+  const handleSubmitForm = async (
+    values: DocumentoFichaFormValues,
+    confirmado = false,
+  ) => {
     setSubmitError(null);
 
     if (isCreate && !selectedFile) {
@@ -93,37 +98,72 @@ export function useDocumentoFormWorkspaceActions(
       if (trimmed) cleanExtra[k] = trimmed;
     }
 
-    if (isCreate && selectedFile) {
-      createMutation.mutate(
+    if (!isEdit && !confirmado) {
+      // Sin código no se registra: se avisa antes de pasar al resumen.
+      const previo = await previewCodigoDinamico(
         {
-          file: selectedFile,
-          titulo: values.titulo,
-          codigoOrigen: values.codigoOrigen?.trim() || undefined,
-          tipoDocumental,
-          especialidadCodigo,
+          ...cleanExtra,
+          proyectoCodigo: selectedExpediente?.codigo,
           etapaCodigo,
+          especialidadCodigo,
+          tipoDocumental,
           confidencialidad,
-          expedienteId,
-          proyectoCodigo: targetFolder ? selectedExpediente?.codigo : undefined,
-          parentFolderId: targetFolder?.folderId,
-          descripcion: values.descripcion.trim() || undefined,
+          responsable: values.responsable?.trim() || undefined,
           fechaDocumento: values.fechaNoIdentificada
             ? undefined
             : values.fechaDocumento || undefined,
-          fechaNoIdentificada: values.fechaNoIdentificada ?? false,
-          responsable: values.responsable?.trim() || undefined,
-          elaboro: values.elaboro?.trim() || undefined,
-          reviso: reviso.length ? reviso : undefined,
-          aprobo: values.aprobo?.trim() || undefined,
-          evidenciaAprobacion: values.evidenciaAprobacion?.trim() || undefined,
-          palabrasClave: values.palabrasClave?.length
-            ? values.palabrasClave
-            : undefined,
-          proyectosRelacionados: proyectosRelacionados.length
-            ? proyectosRelacionados
-            : undefined,
-          metadatosExtra:
-            Object.keys(cleanExtra).length > 0 ? cleanExtra : undefined,
+        },
+        { folderId: targetFolder?.folderId },
+      ).catch(() => null); // Si no responde, la API lo valida al guardar.
+
+      if (previo && !previo.listoParaGenerar) {
+        setSubmitError(
+          `El código es obligatorio. Para generarlo faltan: ${previo.faltantes.join(", ")}.`,
+        );
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      // Primero se muestra el resumen; se guarda al confirmarlo.
+      setRevision(values);
+      return;
+    }
+
+    // Metadatos comunes a subir un archivo y a catalogar uno existente.
+    const ficha = {
+      titulo: values.titulo,
+      codigoOrigen: values.codigoOrigen?.trim() || undefined,
+      tipoDocumental,
+      especialidadCodigo,
+      etapaCodigo,
+      confidencialidad,
+      expedienteId,
+      descripcion: values.descripcion.trim() || undefined,
+      fechaDocumento: values.fechaNoIdentificada
+        ? undefined
+        : values.fechaDocumento || undefined,
+      fechaNoIdentificada: values.fechaNoIdentificada ?? false,
+      responsable: values.responsable?.trim() || undefined,
+      elaboro: values.elaboro?.trim() || undefined,
+      reviso: reviso.length ? reviso : undefined,
+      aprobo: values.aprobo?.trim() || undefined,
+      evidenciaAprobacion: values.evidenciaAprobacion?.trim() || undefined,
+      palabrasClave: values.palabrasClave?.length
+        ? values.palabrasClave
+        : undefined,
+      proyectosRelacionados: proyectosRelacionados.length
+        ? proyectosRelacionados
+        : undefined,
+      metadatosExtra:
+        Object.keys(cleanExtra).length > 0 ? cleanExtra : undefined,
+    };
+
+    if (isCreate && selectedFile) {
+      createMutation.mutate(
+        {
+          ...ficha,
+          file: selectedFile,
+          proyectoCodigo: targetFolder ? selectedExpediente?.codigo : undefined,
+          parentFolderId: targetFolder?.folderId,
         },
         {
           onSuccess: setResultado,
@@ -176,13 +216,9 @@ export function useDocumentoFormWorkspaceActions(
       }
       catalogarMutation.mutate(
         {
+          ...ficha,
           alfrescoNodeId: linkedFile.nodeId,
-          titulo: values.titulo,
           codigo: values.codigo.trim() || undefined,
-          descripcion: values.descripcion.trim() || undefined,
-          tipoDocumental,
-          confidencialidad,
-          expedienteId,
         },
         {
           onSuccess: setResultado,

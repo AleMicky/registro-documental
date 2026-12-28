@@ -9,9 +9,18 @@ import { ExpedienteEstado } from '../../../expedientes';
 import type { CatalogarDocumentoDto } from '../../dto/catalogar-documento.dto';
 import { Documento } from '../../entities/documento.entity';
 import { extractVersionLabel } from '../../utils/documentos.helpers';
+import { resolverMetadatosCarga } from '../../utils/documentos-metadatos';
+import { asignarCodigo, type ServiciosCodigo } from '../codigo-documento';
 import { DocumentosOperacionesBase } from './documentos-operaciones.base';
 
 export class DocumentosCatalogacion extends DocumentosOperacionesBase {
+  constructor(
+    private readonly codigos: ServiciosCodigo,
+    ...base: ConstructorParameters<typeof DocumentosOperacionesBase>
+  ) {
+    super(...base);
+  }
+
   async catalogar(
     dto: CatalogarDocumentoDto,
     user: AuthenticatedUser,
@@ -86,20 +95,65 @@ export class DocumentosCatalogacion extends DocumentosOperacionesBase {
       ? `${node.path.name}/${node.name}`
       : node.name;
 
+    const metadatos = resolverMetadatosCarga(dto, user, null);
+
+    const estado = await this.estadosService!.resolverEstadoNuevo();
+    const asignado = await asignarCodigo(this.codigos, {
+      codigo,
+      revision: await this.codigos.codificacionService?.getRevisionInicial(),
+      folderId: node.parentId,
+      valores: {
+        ...metadatos.resolvedMetadatosExtra,
+        proyectoCodigo:
+          proyecto?.codigo ?? dto.proyectoCodigo?.trim().toUpperCase(),
+        etapaCodigo: metadatos.resolvedEtapaCodigo,
+        especialidadCodigo: metadatos.resolvedEspecialidadCodigo,
+        tipoDocumental: metadatos.resolvedTipoDocumental,
+        confidencialidad: metadatos.resolvedConfidencialidad,
+        estado,
+        responsable: metadatos.resolvedResponsable,
+        fechaDocumento: dto.fechaNoIdentificada
+          ? undefined
+          : dto.fechaDocumento,
+        elaboro: dto.elaboro,
+        aprobo: dto.aprobo,
+        codigoOrigen: dto.codigoOrigen,
+      },
+    });
+
     const entity = this.documentoRepo.create({
       expedienteId: dto.expedienteId ?? null,
-      codigo,
+      codigo: asignado.codigo,
+      codigoBase: asignado.codigoBase,
+      revision: asignado.revision,
       titulo: dto.titulo.trim(),
       descripcion: dto.descripcion?.trim() ?? null,
-      tipoDocumental: dto.tipoDocumental?.trim() ?? null,
-      confidencialidad: dto.confidencialidad ?? null,
+      codigoOrigen: dto.codigoOrigen?.trim() || null,
+      tipoDocumental: metadatos.resolvedTipoDocumental,
+      especialidadCodigo: metadatos.resolvedEspecialidadCodigo,
+      etapaCodigo: metadatos.resolvedEtapaCodigo,
+      confidencialidad: metadatos.resolvedConfidencialidad,
+      fechaDocumento: dto.fechaNoIdentificada
+        ? null
+        : (dto.fechaDocumento ?? null),
+      fechaNoIdentificada: dto.fechaNoIdentificada ?? false,
+      responsable: metadatos.resolvedResponsable,
+      elaboro: dto.elaboro?.trim() || null,
+      reviso: dto.reviso ?? [],
+      aprobo: dto.aprobo?.trim() || null,
+      evidenciaAprobacion: dto.evidenciaAprobacion?.trim() || null,
+      palabrasClave: metadatos.resolvedPalabrasClave,
+      proyectosRelacionados: dto.proyectosRelacionados ?? [],
+      metadatosExtra: metadatos.resolvedMetadatosExtra,
+      formatoExtension:
+        node.name.split('.').pop()?.toUpperCase().slice(0, 20) || null,
       nombreArchivo: node.name,
       mimeType: node.content?.mimeType || 'application/octet-stream',
       tamanoBytes: node.content?.sizeInBytes ?? 0,
       alfrescoNodeId: node.id,
       alfrescoPath,
       versionLabel: extractVersionLabel(node.properties),
-      estado: await this.estadosService!.resolverEstadoNuevo(),
+      estado,
       ...buildCreateAudit(user),
     });
 
