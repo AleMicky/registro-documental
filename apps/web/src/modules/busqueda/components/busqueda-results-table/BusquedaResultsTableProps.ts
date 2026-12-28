@@ -5,6 +5,10 @@ export interface BusquedaResultsTableProps {
   /** Sin definir hasta que llega la primera respuesta. */
   pagination?: ServerPaginationConfig;
   items: SearchDocumentItem[];
+  /** Nombres de los tipos documentales, por código. */
+  tipos: { value: string; label: string }[];
+  /** A dónde vuelve la ficha al cerrarse. */
+  returnTo: string;
   isLoading: boolean;
   isFetching: boolean;
   errorMessage: string | null;

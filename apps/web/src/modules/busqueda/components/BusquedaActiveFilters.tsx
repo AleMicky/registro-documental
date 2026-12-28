@@ -1,17 +1,15 @@
 import { X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { ActiveFilterChip } from "../constants/busqueda.constants";
+import type { ActiveFilterChip } from "../constants/busqueda-chips";
 
 interface BusquedaActiveFiltersProps {
   chips: ActiveFilterChip[];
   onRemoveChip: (chip: ActiveFilterChip) => void;
-  onClearAll: () => void;
 }
 
 export function BusquedaActiveFilters({
   chips,
   onRemoveChip,
-  onClearAll,
 }: BusquedaActiveFiltersProps) {
   if (chips.length === 0) return null;
 
@@ -22,9 +20,10 @@ export function BusquedaActiveFilters({
       </span>
       {chips.map((chip) => (
         <Badge
-          key={chip.id}
+          key={chip.key}
           variant="secondary"
-          className="h-5 max-w-[220px] gap-1 pr-1 pl-2 text-[11px] font-normal"
+          className="h-5 max-w-[260px] gap-1 pr-1 pl-2 text-[11px] font-normal"
+          title={`${chip.label}: ${chip.value}`}
         >
           <span className="shrink-0 text-muted-foreground">{chip.label}:</span>
           <span className="truncate font-medium text-foreground">
@@ -40,13 +39,6 @@ export function BusquedaActiveFilters({
           </button>
         </Badge>
       ))}
-      <button
-        type="button"
-        onClick={onClearAll}
-        className="ml-1 text-[11px] font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-      >
-        Limpiar todo
-      </button>
     </div>
   );
 }

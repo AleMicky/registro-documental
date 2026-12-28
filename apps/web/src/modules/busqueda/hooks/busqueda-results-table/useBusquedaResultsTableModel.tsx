@@ -4,25 +4,29 @@ import {
   Download,
   ExternalLink,
   Eye,
+  FilePen,
   FileText,
   Folder,
   Loader2,
   Sparkles,
 } from "lucide-react";
 import { useMemo } from "react";
+import { Link } from "react-router-dom";
 import {
   DataTableColumnHeader,
   type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatBytes } from "@/lib/format";
+import { formatBytes, formatDate } from "@/lib/format";
 import {
   type SearchDocumentItem,
 } from "@/modules/documentos";
 import { type BusquedaResultsTableProps } from "@/modules/busqueda/components/busqueda-results-table/BusquedaResultsTableProps";
 
 export function useBusquedaResultsTableModel({
+  tipos,
+  returnTo,
   downloadingId,
   onPreview,
   onDownload,
@@ -71,6 +75,17 @@ export function useBusquedaResultsTableModel({
                   >
                     v{item.versionLabel}
                   </Badge>
+                  {item.source === "fulltext" && (
+                    <span
+                      className="shrink-0 text-sky-700 dark:text-sky-300"
+                      title="Coincidencia de texto completo"
+                    >
+                      <Sparkles className="size-3" />
+                      <span className="sr-only">
+                        Coincidencia de texto completo
+                      </span>
+                    </span>
+                  )}
                 </div>
 
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-muted-foreground">
@@ -90,6 +105,11 @@ export function useBusquedaResultsTableModel({
                   <span className="tabular-nums">
                     {formatBytes(item.tamanoBytes)}
                   </span>
+                  {item.modifiedAt && (
+                    <span className="tabular-nums" title="Última modificación">
+                      {formatDate(item.modifiedAt)}
+                    </span>
+                  )}
                   {item.alfrescoPath && (
                     <span
                       className="inline-flex max-w-[180px] items-center gap-0.5 truncate font-mono text-[11px] text-muted-foreground/80"
@@ -129,7 +149,8 @@ export function useBusquedaResultsTableModel({
                   variant="outline"
                   className="h-5 px-1.5 text-[11px] font-normal"
                 >
-                  {doc.tipoDocumental}
+                  {tipos.find((t) => t.value === doc.tipoDocumental)?.label ??
+                    doc.tipoDocumental}
                 </Badge>
               )}
               {doc.confidencialidad && (
@@ -142,33 +163,6 @@ export function useBusquedaResultsTableModel({
             </span>
           );
         },
-      },
-      {
-        accessorKey: "source",
-        meta: {
-          label: "Origen",
-          className: "w-[124px]",
-        },
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Origen" />
-        ),
-        cell: ({ row }) =>
-          row.original.source === "fulltext" ? (
-            <Badge
-              variant="outline"
-              className="h-5 gap-1 border-sky-500/25 bg-sky-500/10 px-1.5 text-[11px] font-medium text-sky-700 dark:border-sky-400/25 dark:bg-sky-400/10 dark:text-sky-300"
-            >
-              <Sparkles className="size-2.5" />
-              Full-Text / OCR
-            </Badge>
-          ) : (
-            <Badge
-              variant="outline"
-              className="h-5 px-1.5 text-[11px] font-normal text-muted-foreground"
-            >
-              Metadatos
-            </Badge>
-          ),
       },
       {
         id: "estado",
@@ -197,7 +191,7 @@ export function useBusquedaResultsTableModel({
         enableHiding: false,
         meta: {
           label: "Acciones",
-          className: "w-[104px] text-right",
+          className: "w-[132px] text-right",
         },
         header: () => <span className="sr-only">Acciones</span>,
         cell: ({ row }) => {
@@ -241,6 +235,24 @@ export function useBusquedaResultsTableModel({
                 </Button>
               )}
 
+              {doc && (
+                <Button
+                  asChild
+                  size="icon"
+                  variant="ghost"
+                  className="size-7 text-muted-foreground hover:text-foreground"
+                  title="Abrir ficha"
+                >
+                  <Link
+                    to={`/documentos/${doc.id}/editar`}
+                    state={{ returnTo, documento: doc }}
+                    aria-label="Abrir ficha"
+                  >
+                    <FilePen className="size-3.5" />
+                  </Link>
+                </Button>
+              )}
+
               <Button
                 asChild
                 size="icon"
@@ -262,7 +274,7 @@ export function useBusquedaResultsTableModel({
         },
       },
     ],
-    [downloadingId, onDownload, onPreview],
+    [downloadingId, onDownload, onPreview, returnTo, tipos],
   );
 
   return { columns };

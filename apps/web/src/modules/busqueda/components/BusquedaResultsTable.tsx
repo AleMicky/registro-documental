@@ -9,34 +9,22 @@ import { DataTable, EmptyState } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { type Documento } from "@/modules/documentos";
 import { type BusquedaResultsTableProps } from "@/modules/busqueda/components/busqueda-results-table/BusquedaResultsTableProps";
+import { PAGE_SIZE_OPTIONS } from "@/modules/busqueda/constants/busqueda-url";
 import { useBusquedaResultsTableModel } from "@/modules/busqueda/hooks/busqueda-results-table/useBusquedaResultsTableModel";
 
-export function BusquedaResultsTable({
-  items,
-  pagination,
-  isLoading,
-  isFetching,
-  errorMessage,
-  usedFullText,
-  downloadingId,
-  onPreview,
-  onDownload,
-  onBatchDownload,
-  onResetFilters,
-}: BusquedaResultsTableProps) {
-  const m0 = useBusquedaResultsTableModel({
+export function BusquedaResultsTable(props: BusquedaResultsTableProps) {
+  const { columns } = useBusquedaResultsTableModel(props);
+  const {
     items,
+    pagination,
     isLoading,
     isFetching,
     errorMessage,
     usedFullText,
-    downloadingId,
     onPreview,
-    onDownload,
     onBatchDownload,
     onResetFilters,
-  });
-  const { columns } = m0;
+  } = props;
 
   return (
     <DataTable
@@ -46,12 +34,10 @@ export function BusquedaResultsTable({
       isLoading={isLoading}
       skeletonRows={7}
       errorMessage={errorMessage}
-      searchable
-      searchPlaceholder="Refinar en esta página..."
-      searchClassName="sm:w-56 [&_input]:h-8 [&_input]:text-xs [&_svg]:top-2"
+      enableSorting={false}
       enableRowSelection
       serverPagination={pagination}
-      pageSizeOptions={[10, 15, 25, 50]}
+      pageSizeOptions={PAGE_SIZE_OPTIONS}
       tableClassName="[&_th]:h-8 [&_th]:px-2.5 [&_td]:px-2.5 [&_td]:py-1.5"
       onRowClick={onPreview}
       toolbarLeft={

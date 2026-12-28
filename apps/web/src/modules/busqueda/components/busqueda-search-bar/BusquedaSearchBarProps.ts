@@ -1,14 +1,13 @@
 import { type UseFormReturn } from "react-hook-form";
-import type { CatTipoDocumental } from "@/modules/catalogos";
 import { type BuscarDocumentosFormValues } from "@/modules/documentos";
-import type { Expediente } from "@/modules/expedientes";
+import type { BusquedaOpciones } from "../../hooks/useBusquedaOpciones";
 
 export interface BusquedaSearchBarProps {
   form: UseFormReturn<BuscarDocumentosFormValues>;
-  catalogTipos: CatTipoDocumental[];
-  expedientes: Expediente[];
+  opciones: BusquedaOpciones;
+  filtrosActivos: number;
   isFetching: boolean;
-  hasAnyInput: boolean;
+  hasSearched: boolean;
   onSubmit: (values: BuscarDocumentosFormValues) => void;
   onReset: () => void;
 }
