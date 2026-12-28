@@ -2,12 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   type CampoAmbito,
   createCampoDocumento,
+  createCamposDocumentoLote,
   type CreateCampoDocumentoPayload,
   deleteCampoDocumento,
   listCamposDocumento,
   updateCampoDocumento,
   type UpdateCampoDocumentoPayload,
 } from "../services/campos-documento.service";
+import { campoOpcionesKeys } from "./useCampoOpciones";
 
 export const camposDocumentoKeys = {
   all: ["catalogos", "campos-documento"] as const,
@@ -44,6 +46,14 @@ export function useCamposDocumentoMutations() {
       mutationFn: (payload: CreateCampoDocumentoPayload) =>
         createCampoDocumento(payload),
       onSuccess: () => void invalidate(),
+    }),
+    createLote: useMutation({
+      mutationFn: createCamposDocumentoLote,
+      // También si falla: parte del lote pudo quedar creada.
+      onSettled: () => {
+        void invalidate();
+        void qc.invalidateQueries({ queryKey: campoOpcionesKeys.all });
+      },
     }),
     update: useMutation({
       mutationFn: ({

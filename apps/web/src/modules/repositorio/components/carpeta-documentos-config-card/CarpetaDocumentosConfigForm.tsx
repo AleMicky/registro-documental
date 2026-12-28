@@ -4,7 +4,7 @@ import { ConfirmDialog, ErrorAlert } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { CampoMetadatoFormDialog } from "@/modules/catalogos";
+import { CampoMetadatoFormDialog, CamposLoteDialog } from "@/modules/catalogos";
 import { CarpetaCamposMatrixTable } from "@/modules/repositorio/components/CarpetaCamposMatrixTable";
 import { type CarpetaDocumentosConfigFormProps } from "@/modules/repositorio/components/carpeta-documentos-config-card/CarpetaDocumentosConfigCard.shared";
 import { useCarpetaDocumentosConfigFormModel } from "@/modules/repositorio/hooks/carpeta-documentos-config-form/useCarpetaDocumentosConfigFormModel";
@@ -44,12 +44,14 @@ export function CarpetaDocumentosConfigForm({
     handleToggleVisible,
     handleToggleRequired,
     handleChangeDefault,
+    handleAddCampos,
     onSubmit,
     handleConfirmDelete,
   } = m0;
   const [newFieldOpen, setNewFieldOpen] = useState(false);
+  const [loteOpen, setLoteOpen] = useState(false);
 
-  // El diálogo va fuera del <form>: su submit burbujearía hasta este.
+  // Los diálogos van fuera del <form>: su submit burbujearía hasta este.
   return (
     <>
     <form
@@ -105,6 +107,7 @@ export function CarpetaDocumentosConfigForm({
         onValoresCampo={onValoresCampo}
         siteId={siteId}
         onCrearCampo={() => setNewFieldOpen(true)}
+        onCrearVarios={() => setLoteOpen(true)}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -158,6 +161,13 @@ export function CarpetaDocumentosConfigForm({
         onCreated={(campo) => handleToggleVisible(campo.clave, true)}
         onClose={() => setNewFieldOpen(false)}
       />
+      {loteOpen && (
+        <CamposLoteDialog
+          siteId={siteId}
+          onCreated={handleAddCampos}
+          onClose={() => setLoteOpen(false)}
+        />
+      )}
     </>
   );
 }

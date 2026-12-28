@@ -24,15 +24,21 @@ import {
   ListCamposDocumentoQueryDto,
   UpdateCampoDocumentoDto,
 } from '../dto/campos-documento.dto';
+import { CreateCamposDocumentoLoteDto } from '../dto/campos-documento-lote.dto';
 import type { CatCampoDocumento } from '../entities/cat-campo-documento.entity';
+import { CamposDocumentoLoteService } from '../services/campos-documento-lote.service';
 import { CamposDocumentoService } from '../services/campos-documento.service';
+import type { CamposLoteResult } from '../types/campos-documento-lote.types';
 
 @ApiTags('Catálogos, Retención y Plantillas')
 @ApiBearerAuth()
 @UseGuards(KeycloakJwtGuard)
 @Controller('catalogos/campos-documento')
 export class CamposDocumentoController {
-  constructor(private readonly service: CamposDocumentoService) {}
+  constructor(
+    private readonly service: CamposDocumentoService,
+    private readonly loteService: CamposDocumentoLoteService,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -61,9 +67,23 @@ export class CamposDocumentoController {
     return this.service.create(dto, user);
   }
 
+  @Post('lote')
+  @UseGuards(SeguridadAdminGuard)
+  @ApiOperation({
+    summary: 'Crear varios campos de metadatos, con resultado por cada uno',
+  })
+  createLote(
+    @Body() dto: CreateCamposDocumentoLoteDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CamposLoteResult> {
+    return this.loteService.createMany(dto.campos, user);
+  }
+
   @Patch(':id')
   @UseGuards(SeguridadAdminGuard)
-  @ApiOperation({ summary: 'Actualizar configuración de un campo de metadatos' })
+  @ApiOperation({
+    summary: 'Actualizar configuración de un campo de metadatos',
+  })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateCampoDocumentoDto,

@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { ListPlus, Plus } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 import { SearchInput } from "@/components/common";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,7 @@ interface CarpetaCamposMatrixTableProps extends CampoRowActions {
   valoresPorDefecto: Record<string, string>;
   disabled: boolean;
   onCrearCampo: () => void;
+  onCrearVarios: () => void;
 }
 
 export function CarpetaCamposMatrixTable({
@@ -48,6 +49,7 @@ export function CarpetaCamposMatrixTable({
   disabled,
   siteId,
   onCrearCampo,
+  onCrearVarios,
   ...actions
 }: CarpetaCamposMatrixTableProps) {
   const [search, setSearch] = useState("");
@@ -141,6 +143,17 @@ export function CarpetaCamposMatrixTable({
           >
             <Plus className="size-3.5" />
             Agregar campo
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-8 gap-1.5 text-xs"
+            disabled={disabled}
+            onClick={onCrearVarios}
+          >
+            <ListPlus className="size-3.5" />
+            Agregar varios
           </Button>
         </div>
       </div>

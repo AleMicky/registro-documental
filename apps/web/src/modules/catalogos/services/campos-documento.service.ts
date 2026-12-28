@@ -87,6 +87,29 @@ export async function createCampoDocumento(
   return data;
 }
 
+export interface CamposLoteResult {
+  creados: Array<
+    CampoDocumentoWithSync & { indice: number; opcionesConError: string[] }
+  >;
+  errores: Array<{ indice: number; etiqueta: string; mensaje: string }>;
+}
+
+export async function createCamposDocumentoLote(
+  campos: Array<
+    CreateCampoDocumentoPayload & {
+      opciones?: Array<{ codigo: string; valor: string }>;
+    }
+  >,
+): Promise<CamposLoteResult> {
+  const { data } = await api.post<CamposLoteResult>(
+    "/catalogos/campos-documento/lote",
+    { campos },
+    // Cada campo se sincroniza con Alfresco: tarda más que una petición normal.
+    { timeout: 300_000 },
+  );
+  return data;
+}
+
 export async function updateCampoDocumento(
   id: string,
   payload: UpdateCampoDocumentoPayload,

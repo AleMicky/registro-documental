@@ -1,6 +1,7 @@
 export { CampoAtributosService } from './campo-atributos.service';
 export { CampoOpcionesService } from './campo-opciones.service';
 export { CampoSinonimosService } from './campo-sinonimos.service';
+export { CamposDocumentoLoteService } from './campos-documento-lote.service';
 export { CamposDocumentoService } from './campos-documento.service';
 export { EsquemaCodificacionService } from './esquema-codificacion.service';
 export { EstadosDocumentalesService } from './estados-documentales.service';

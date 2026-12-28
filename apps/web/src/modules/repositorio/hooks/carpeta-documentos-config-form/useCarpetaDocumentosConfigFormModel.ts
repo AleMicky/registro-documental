@@ -99,6 +99,19 @@ export function useCarpetaDocumentosConfigFormModel({
       shouldDirty: true,
     });
   };
+  // En una sola escritura: llamar al toggle en bucle pisaría los anteriores.
+  const handleAddCampos = (claves: string[], obligatorias: string[]) => {
+    form.setValue(
+      "camposVisibles",
+      [...new Set([...camposVisibles, ...claves])],
+      { shouldDirty: true },
+    );
+    form.setValue(
+      "camposObligatorios",
+      [...new Set([...camposObligatorios, ...obligatorias])],
+      { shouldDirty: true },
+    );
+  };
   const handleChangeDefault = (clave: string, value: string) => {
     form.setValue(
       "valoresPorDefecto",
@@ -187,6 +200,7 @@ export function useCarpetaDocumentosConfigFormModel({
     handleToggleVisible,
     handleToggleRequired,
     handleChangeDefault,
+    handleAddCampos,
     onSubmit,
     handleConfirmDelete,
   };
