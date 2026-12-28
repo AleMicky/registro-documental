@@ -1,0 +1,26 @@
+# Alfresco vuelve a arrancar solo después de reiniciar el equipo.
+services:
+  alfresco:
+    restart: unless-stopped
+  transform-core-aio:
+    restart: unless-stopped
+  share:
+    restart: unless-stopped
+  postgres:
+    restart: unless-stopped
+  opensearch:
+    restart: unless-stopped
+  batch-indexer:
+    restart: unless-stopped
+  opensearch-dashboards:
+    restart: unless-stopped
+  activemq:
+    restart: unless-stopped
+  content-app:
+    restart: unless-stopped
+  control-center:
+    restart: unless-stopped
+  proxy:
+    restart: unless-stopped
+  transform-ocr:
+    restart: unless-stopped

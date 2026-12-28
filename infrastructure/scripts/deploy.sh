@@ -57,8 +57,16 @@ for var in WEB_ORIGIN ALFRESCO_URL ALFRESCO_SHARE_URL; do
   fi
 done
 
-app() { docker compose --env-file .env -f docker-compose.prod.yml "$@"; }
-alfresco() { docker compose --env-file .env -f infrastructure/alfresco/docker-compose.yml "$@"; }
+# Ajustes propios de este servidor (base externa, HTTPS), escritos por el instalador
+app_files=(-f docker-compose.prod.yml)
+for extra in $(sed -n "s/^APP_COMPOSE_OVERRIDES=//p" .env | tr -d "'\""); do
+  app_files+=(-f "${extra}")
+done
+app() { docker compose --env-file .env "${app_files[@]}" "$@"; }
+alfresco() {
+  docker compose --env-file .env -f infrastructure/alfresco/docker-compose.yml \
+    -f infrastructure/installer/compose/alfresco.yml "$@"
+}
 
 app config --quiet || fail "docker-compose.prod.yml o .env no son válidos."
 

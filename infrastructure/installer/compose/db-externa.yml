@@ -1,0 +1,5 @@
+# La base de datos está en otro servidor: no se levanta el PostgreSQL propio.
+services:
+  postgres: !reset null
+  api:
+    depends_on: !reset []

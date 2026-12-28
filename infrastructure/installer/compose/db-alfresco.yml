@@ -1,0 +1,13 @@
+# La API usa el PostgreSQL del stack de Alfresco a través de su red.
+services:
+  postgres: !reset null
+  api:
+    depends_on: !reset []
+    networks:
+      - registro_net
+      - alfresco_net
+
+networks:
+  alfresco_net:
+    name: alfresco_default
+    external: true

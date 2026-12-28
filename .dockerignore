@@ -15,6 +15,7 @@ packages/*/dist
 # Secrets & local env
 .env
 .env.*
+.installer
 !.env.example
 
 # Logs, tests & docs

@@ -47,6 +47,10 @@ async function run() {
     user: process.env.DATABASE_USER ?? 'registro_app',
     password: process.env.DATABASE_PASSWORD ?? 'registro_dev_2026',
     database: process.env.DATABASE_NAME ?? 'registro_documental',
+    ssl:
+      process.env.DATABASE_SSL === 'no-verify'
+        ? { rejectUnauthorized: false }
+        : process.env.DATABASE_SSL === 'true',
   };
 
   const dbDir = join(apiRoot, 'src', 'database');

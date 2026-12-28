@@ -41,8 +41,8 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
-      DATABASE_HOST: postgres
-      DATABASE_PORT: 5432
+      DATABASE_HOST: ${DATABASE_HOST_PROD:-postgres}
+      DATABASE_PORT: ${DATABASE_PORT_PROD:-5432}
       RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
     extra_hosts:
       - "host.docker.internal:host-gateway"

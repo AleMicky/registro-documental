@@ -36,3 +36,6 @@ Thumbs.db
 *.sw?
 # Certificados TLS de Nginx
 infrastructure/nginx/certs/
+# Generado por el instalador
+infrastructure/nginx/generated/
+.installer/
