@@ -62,11 +62,15 @@ export function useSitioEsquemaEditorCardModel({
   );
   const pedidos = pedidosQuery.data?.camposVisibles;
   const campos = camposQuery.data ?? [];
+  // Un campo con varios valores no puede formar parte del código.
+  const esMultiple = (tipo?: string) =>
+    tipo === "SELECCION_MULTIPLE" || tipo === "LISTA";
   const metadataFieldOptions = campos
     .filter(
       (c) =>
-        c.siteId === siteId ||
-        (pedidos?.length ? pedidos.includes(c.clave) : c.visiblePorDefecto),
+        !esMultiple(c.tipoControl) &&
+        (c.siteId === siteId ||
+          (pedidos?.length ? pedidos.includes(c.clave) : c.visiblePorDefecto)),
     )
     .map((c) => ({ value: c.clave, label: `${c.etiqueta} (${c.clave})` }));
   const clavesConOpciones = new Set(
@@ -78,10 +82,13 @@ export function useSitioEsquemaEditorCardModel({
   );
   for (const { campoClave: clave } of watched.segmentos ?? []) {
     if (!clave || metadataFieldOptions.some((o) => o.value === clave)) continue;
-    const etiqueta = campos.find((c) => c.clave === clave)?.etiqueta ?? clave;
+    const campo = campos.find((c) => c.clave === clave);
+    const motivo = esMultiple(campo?.tipoControl)
+      ? "admite varios valores: cámbielo"
+      : "no se pide en este sitio";
     metadataFieldOptions.push({
       value: clave,
-      label: `${etiqueta} (no se pide en este sitio)`,
+      label: `${campo?.etiqueta ?? clave} (${motivo})`,
     });
   }
   const previewCode = useMemo(() => {

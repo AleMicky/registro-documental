@@ -74,7 +74,7 @@ export function CampoMetadatoFormDialog({
           </DialogTitle>
           <DialogDescription>
             {isEdit
-              ? `Los cambios se aplican en ${sitio ? "las carpetas de este sitio" : "todos los sitios y carpetas"} que usan este campo. El tipo de dato no se puede cambiar.`
+              ? `Los cambios se aplican en ${sitio ? "las carpetas de este sitio" : "todos los sitios y carpetas"} que usan este campo. El tipo de dato solo se cambia a los que no dañan lo ya registrado.`
               : siteId
                 ? "El campo será solo de este sitio. Escribe el nombre y elige el tipo de dato."
                 : "Escribe el nombre y elige qué tipo de dato guarda. Lo demás se completa solo."}
@@ -110,7 +110,8 @@ export function CampoMetadatoFormDialog({
 
           <TipoDatoPicker
             field={form.register("tipoControl")}
-            disabled={mutation.isPending || isEdit}
+            disabled={mutation.isPending || Boolean(campo?.esSistema)}
+            actual={campo?.tipoControl}
           />
 
           {tipoControl === "SELECT_CATALOGO" && (

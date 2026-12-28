@@ -159,7 +159,11 @@ export function DocumentoClasificacionSection({
         </div>
 
         {visible.has("confidencialidad") && (
-          <FormField compact label="Nivel de confidencialidad">
+          <FormField
+            compact
+            label="Nivel de confidencialidad"
+            htmlFor="doc-confidencialidad"
+          >
             <Controller
               control={form.control}
               name="confidencialidad"

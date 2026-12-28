@@ -6,7 +6,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 import {
   buildCreateAudit,
   buildUpdateAudit,
@@ -19,11 +19,13 @@ import type {
   SegmentoCodificacionDto,
   UpdateEsquemaCodificacionDto,
 } from '../dto/esquema-codificacion.dto';
+import { CatCampoDocumento } from '../entities/cat-campo-documento.entity';
 import {
   CatEsquemaCodificacion,
   type SegmentoCodificacion,
 } from '../entities/cat-esquema-codificacion.entity';
 import { prefijoInicial } from '../utils/prefijo-inicial';
+import { TIPOS_MULTIPLES } from '../utils/tipo-control-compatible';
 import { ParametrosRepositorioService } from './parametros-repositorio.service';
 
 function normalizeSegmentos(
@@ -85,6 +87,21 @@ export class EsquemaCodificacionService {
     @Optional()
     private readonly parametrosService?: ParametrosRepositorioService,
   ) {}
+
+  private async assertSinMultiples(
+    segmentos: SegmentoCodificacion[],
+  ): Promise<void> {
+    const claves = segmentos.flatMap((s) => (s.campoClave ? [s.campoClave] : []));
+    if (claves.length === 0) return;
+    const multiple = await this.repo.manager?.findOne(CatCampoDocumento, {
+      where: { clave: In(claves), tipoControl: In(TIPOS_MULTIPLES) },
+    });
+    if (multiple) {
+      throw new BadRequestException(
+        `"${multiple.etiqueta}" admite varios valores y no puede formar parte del código.`,
+      );
+    }
+  }
 
   private async getPrefijoRevision(): Promise<string> {
     if (!this.parametrosService) {
@@ -155,6 +172,7 @@ export class EsquemaCodificacionService {
     const segmentos = normalizeSegmentos(dto.segmentos);
     // La copia de un formato compartido conserva su prefijo institucional.
     if (!copia) {
+      await this.assertSinMultiples(segmentos);
       await this.assertPrefijoLibre(
         prefijoInicial(segmentos),
         dto.siteId?.trim() || null,
@@ -230,6 +248,7 @@ export class EsquemaCodificacionService {
     }
     if (dto.segmentos !== undefined) {
       const segmentos = normalizeSegmentos(dto.segmentos);
+      await this.assertSinMultiples(segmentos);
       const prefijo = prefijoInicial(segmentos);
       // Solo al cambiarlo: no bloquea formatos que ya comparten prefijo.
       if (prefijo !== prefijoInicial(existing.segmentos)) {

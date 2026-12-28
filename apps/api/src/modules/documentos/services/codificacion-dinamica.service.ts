@@ -11,6 +11,7 @@ import {
   buildResponse,
   evaluateInputs,
 } from '../utils/codificacion-segmentos';
+import { separarPorSitio } from '../utils/numeracion-por-sitio';
 import type { FormatoRevisionSitio } from '../utils/revision-siguiente';
 
 export interface CodificacionContextOptions {
@@ -43,6 +44,7 @@ export class CodificacionDinamicaService {
   ): Promise<{
     esquema: CatEsquemaCodificacion | null;
     siteId?: string;
+    claveSitio?: string;
   }> {
     if (!this.esquemaService) {
       return { esquema: null, siteId: options.siteId };
@@ -92,10 +94,12 @@ export class CodificacionDinamicaService {
       return { esquema: null, siteId: resolvedSiteId };
     }
 
-    return {
-      esquema: ajustarACamposDeCarpeta(baseEsquema, camposVisibles),
-      siteId: resolvedSiteId,
-    };
+    const { esquema, claveSitio } = separarPorSitio(
+      ajustarACamposDeCarpeta(baseEsquema, camposVisibles),
+      resolvedSiteId ? await this.esquemaService.list() : [],
+      resolvedSiteId,
+    );
+    return { esquema, claveSitio, siteId: resolvedSiteId };
   }
 
   async getEsquemaActivo(
@@ -122,7 +126,8 @@ export class CodificacionDinamicaService {
     valores: Record<string, unknown> = {},
     options: CodificacionContextOptions = {},
   ): Promise<PreviewCodigoDinamicoResponse> {
-    const { esquema, siteId } = await this.resolveContext(options);
+    const { esquema, siteId, claveSitio } =
+      await this.resolveContext(options);
     if (!esquema) {
       throw new BadRequestException(
         'No existe un esquema de codificación activo configurado en Catálogos.',
@@ -133,6 +138,7 @@ export class CodificacionDinamicaService {
       esquema,
       valores,
       options.folderId,
+      claveSitio,
     );
 
     let lastNum = 0;
@@ -167,7 +173,8 @@ export class CodificacionDinamicaService {
     valores: Record<string, unknown> = {},
     options: CodificacionContextOptions = {},
   ): Promise<PreviewCodigoDinamicoResponse> {
-    const { esquema, siteId } = await this.resolveContext(options);
+    const { esquema, siteId, claveSitio } =
+      await this.resolveContext(options);
     if (!esquema) {
       throw new BadRequestException(
         'No existe un esquema de codificación activo configurado en Catálogos.',
@@ -178,6 +185,7 @@ export class CodificacionDinamicaService {
       esquema,
       valores,
       options.folderId,
+      claveSitio,
     );
 
     if (faltantes.length > 0) {

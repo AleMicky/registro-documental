@@ -1,9 +1,9 @@
 import { useEffect } from "react";
-import { Checkbox } from "@/components/ui/checkbox";
 import { AuthorityAutocomplete } from "@/modules/repositorio/components/AuthorityAutocomplete";
 import { useCampoOpcionesQuery } from "../hooks/useCampoOpciones";
 import type { CatCampoDocumentoItem } from "../services/campos-documento.service";
 import { cumpleCondiciones } from "./campo-opciones/filtrar-opciones";
+import { DynamicOpcionesMultiple } from "./DynamicOpcionesMultiple";
 
 interface DynamicOpcionesControlProps {
   id?: string;
@@ -71,34 +71,15 @@ export function DynamicOpcionesControl({
     );
   }
 
-  const toggle = (codigo: string, checked: boolean) => {
-    const next = new Set(elegidos);
-    if (checked) next.add(codigo);
-    else next.delete(codigo);
-    onChange(Array.from(next).join(", "));
-  };
-
   return (
-    <div className="flex flex-wrap gap-1.5 rounded-md border border-input bg-background p-1.5">
-      {options.length === 0 ? (
-        <span className="text-[11px] text-muted-foreground">
-          Sin opciones disponibles
-        </span>
-      ) : (
-        options.map((opt) => (
-          <label
-            key={opt.value}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-border/60 bg-muted/30 px-2 py-0.5 text-[11px] hover:bg-muted/60"
-          >
-            <Checkbox
-              checked={elegidos.includes(opt.value)}
-              onCheckedChange={(v) => toggle(opt.value, v === true)}
-              disabled={disabled}
-            />
-            <span>{opt.label}</span>
-          </label>
-        ))
-      )}
-    </div>
+    <DynamicOpcionesMultiple
+      id={id}
+      className={className}
+      options={options}
+      elegidos={elegidos}
+      onChange={onChange}
+      disabled={disabled}
+      placeholder={campo.placeholder ?? undefined}
+    />
   );
 }

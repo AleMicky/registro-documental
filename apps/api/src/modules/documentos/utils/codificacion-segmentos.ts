@@ -7,7 +7,7 @@ import type {
   SegmentoResueltoItem,
 } from '../dto/codificacion.dto';
 
-function normalizeCodeToken(raw: unknown): string {
+export function normalizeCodeToken(raw: unknown): string {
   if (raw === undefined || raw === null) return '';
   return String(raw)
     .trim()
@@ -66,10 +66,13 @@ export function evaluateInputs(
   esquema: CatEsquemaCodificacion,
   valores: Record<string, unknown>,
   folderId?: string,
+  claveSitio?: string,
 ): { claveCorrelativo: string; faltantes: string[] } {
   const sorted = [...esquema.segmentos].sort((a, b) => a.orden - b.orden);
   const keyParts: string[] = [];
   const faltantes: string[] = [];
+
+  if (claveSitio) keyParts.push(claveSitio);
 
   if (esquema.correlativoPorCarpeta && folderId) {
     keyParts.push(`FOLDER:${folderId.trim()}`);

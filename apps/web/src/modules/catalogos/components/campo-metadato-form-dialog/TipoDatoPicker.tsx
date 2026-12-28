@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 import { TIPOS_CONTROL_OPTIONS } from "@/modules/catalogos/schemas/campos-documento.schema";
+import { tipoControlCompatible } from "./tipoControlCompatible";
 
 type TipoControl = (typeof TIPOS_CONTROL_OPTIONS)[number]["value"];
 
@@ -29,9 +30,15 @@ const ICONOS: Record<TipoControl, typeof Type> = {
 interface TipoDatoPickerProps {
   field: UseFormRegisterReturn;
   disabled: boolean;
+  /** Al editar, el tipo guardado: solo se ofrecen los compatibles. */
+  actual?: string;
 }
 
-export function TipoDatoPicker({ field, disabled }: TipoDatoPickerProps) {
+export function TipoDatoPicker({
+  field,
+  disabled,
+  actual,
+}: TipoDatoPickerProps) {
   return (
     <fieldset className="min-w-0" disabled={disabled}>
       <legend className="mb-1.5 text-sm font-medium">
@@ -46,6 +53,10 @@ export function TipoDatoPicker({ field, disabled }: TipoDatoPickerProps) {
                 type="radio"
                 value={opt.value}
                 className="peer sr-only"
+                disabled={
+                  actual !== undefined &&
+                  !tipoControlCompatible(actual, opt.value)
+                }
                 {...field}
               />
               <span className="flex h-full cursor-pointer items-center gap-2 rounded-md border border-border/80 px-2.5 py-2 text-xs leading-tight transition-colors hover:bg-muted/60 peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:font-medium peer-checked:text-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-60">

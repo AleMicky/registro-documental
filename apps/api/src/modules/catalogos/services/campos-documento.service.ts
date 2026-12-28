@@ -22,7 +22,13 @@ import type {
   UpdateCampoDocumentoDto,
 } from '../dto/campos-documento.dto';
 import { CatCampoDocumento } from '../entities/cat-campo-documento.entity';
+import { CatEsquemaCodificacion } from '../entities/cat-esquema-codificacion.entity';
 import { ParametrosRepositorioService } from './parametros-repositorio.service';
+import {
+  esMultiple,
+  propiedadTrasCambio,
+  tipoControlCompatible,
+} from '../utils/tipo-control-compatible';
 
 export interface CampoDocumentoWithSync extends CatCampoDocumento {
   alfrescoSync?: CmmSyncResult;
@@ -157,7 +163,34 @@ export class CamposDocumentoService {
       existing.alfrescoPropiedad = dto.alfrescoPropiedad.trim();
     }
     if (dto.ambito !== undefined) existing.ambito = dto.ambito;
-    if (dto.tipoControl !== undefined) existing.tipoControl = dto.tipoControl;
+    if (dto.tipoControl && dto.tipoControl !== existing.tipoControl) {
+      if (
+        existing.esSistema ||
+        !tipoControlCompatible(existing.tipoControl, dto.tipoControl)
+      ) {
+        throw new ConflictException(
+          `No se puede cambiar "${existing.etiqueta}" de ${existing.tipoControl} a ${dto.tipoControl}: afectaría los datos ya registrados.`,
+        );
+      }
+      if (!esMultiple(existing.tipoControl) && esMultiple(dto.tipoControl)) {
+        await this.assertFueraDelCodigo(existing);
+      }
+      const propiedad = propiedadTrasCambio(
+        existing.alfrescoPropiedad,
+        existing.tipoControl,
+        dto.tipoControl,
+      );
+      existing.tipoControl = dto.tipoControl;
+      if (dto.tipoControl !== 'SELECT_CATALOGO') existing.catalogoFuente = null;
+      if (propiedad !== existing.alfrescoPropiedad) {
+        existing.alfrescoPropiedad = propiedad;
+        // Sin la propiedad en Alfresco los documentos no podrían guardarse.
+        const sync = await this.syncEntityWithAlfresco(existing);
+        if (this.alfrescoCmmService && !sync.synced) {
+          throw new ConflictException(sync.message);
+        }
+      }
+    }
     if (dto.catalogoFuente !== undefined) {
       existing.catalogoFuente = dto.catalogoFuente?.trim() || null;
     }
@@ -189,6 +222,20 @@ export class CamposDocumentoService {
       recursoNombre: `${saved.clave} (${saved.alfrescoPropiedad})`,
     });
     return saved;
+  }
+
+  private async assertFueraDelCodigo(campo: CatCampoDocumento): Promise<void> {
+    const formatos = await this.repo.manager.find(CatEsquemaCodificacion, {
+      where: { activo: true },
+    });
+    const usado = formatos.find((f) =>
+      f.segmentos.some((s) => s.campoClave === campo.clave),
+    );
+    if (usado) {
+      throw new ConflictException(
+        `"${campo.etiqueta}" es parte del código en "${usado.nombre}": quítelo de ese formato antes de hacerlo múltiple.`,
+      );
+    }
   }
 
   async remove(id: string, user: AuditActor): Promise<void> {
