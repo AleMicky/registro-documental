@@ -46,15 +46,18 @@ import {
   getRepoDownloadZipStatus,
 } from "../services/nodos-acciones.service";
 import type { RepoNodeItem } from "../types/nodos.types";
+import type { RepositorioSitio } from "../types/sitios.types";
 import { NodoMoverCopiarDialog } from "./NodoMoverCopiarDialog";
 import { NodoVersionesDialog } from "./NodoVersionesDialog";
 
 interface NodoContenidoListProps {
+  sitio: RepositorioSitio;
   folderId: string;
   folderName: string;
 }
 
 export function NodoContenidoList({
+  sitio,
   folderId,
   folderName,
 }: NodoContenidoListProps) {
@@ -262,14 +265,15 @@ export function NodoContenidoList({
         </CardContent>
       </Card>
 
-      <NodoMoverCopiarDialog
-        open={Boolean(moveCopyTarget)}
-        mode={moveCopyTarget?.mode ?? "move"}
-        node={moveCopyTarget?.node ?? null}
-        onOpenChange={(open) => {
-          if (!open) setMoveCopyTarget(null);
-        }}
-      />
+      {moveCopyTarget && (
+        <NodoMoverCopiarDialog
+          mode={moveCopyTarget.mode}
+          node={moveCopyTarget.node}
+          sitio={sitio}
+          carpetaActualId={folderId}
+          onClose={() => setMoveCopyTarget(null)}
+        />
+      )}
 
       <NodoVersionesDialog
         open={Boolean(versionsNode)}

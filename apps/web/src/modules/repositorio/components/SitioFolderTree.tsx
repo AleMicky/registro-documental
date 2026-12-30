@@ -45,6 +45,8 @@ interface FolderNodeRowProps {
   isCustomAccess?: boolean;
   ancestors: string[];
   selectedNodeId: string;
+  /** Carpeta que no se muestra, ni lo que contiene. */
+  ocultarId?: string;
   onSelect: (folder: SelectedSiteFolder) => void;
   onAction?: (folder: SelectedSiteFolder, accion: CarpetaAccion) => void;
 }
@@ -62,13 +64,16 @@ function FolderNodeRow({
   isCustomAccess = false,
   ancestors,
   selectedNodeId,
+  ocultarId,
   onSelect,
   onAction,
 }: FolderNodeRowProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const childrenQuery = useRepoChildrenQuery(nodeId, expanded, true);
   const isSelected = selectedNodeId === nodeId;
-  const subFolders = childrenQuery.data?.items ?? [];
+  const subFolders = (childrenQuery.data?.items ?? []).filter(
+    (item) => item.id !== ocultarId,
+  );
   const folder: SelectedSiteFolder = {
     nodeId,
     name,
@@ -188,6 +193,7 @@ function FolderNodeRow({
               isCustomAccess={child.accesoPersonalizado}
               ancestors={[...ancestors, label]}
               selectedNodeId={selectedNodeId}
+              ocultarId={ocultarId}
               onSelect={onSelect}
               onAction={onAction}
             />
@@ -202,6 +208,8 @@ interface SitioFolderTreeProps {
   documentLibraryId: string;
   siteTitle: string;
   selectedNodeId: string;
+  /** Carpeta que no se muestra, ni lo que contiene. */
+  ocultarId?: string;
   onSelect: (folder: SelectedSiteFolder) => void;
   onAction?: (folder: SelectedSiteFolder, accion: CarpetaAccion) => void;
 }
@@ -210,6 +218,7 @@ export function SitioFolderTree({
   documentLibraryId,
   siteTitle,
   selectedNodeId,
+  ocultarId,
   onSelect,
   onAction,
 }: SitioFolderTreeProps) {
@@ -237,6 +246,7 @@ export function SitioFolderTree({
           defaultExpanded
           isCustomAccess={isRootCustom}
           selectedNodeId={selectedNodeId}
+          ocultarId={ocultarId}
           onSelect={onSelect}
           onAction={onAction}
         />

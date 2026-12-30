@@ -10,8 +10,8 @@ import type { Documento } from "../../types/documento.types";
 
 interface DocumentoDestinoFieldProps {
   documentoId: string;
-  value: string;
-  onChange: (destinoId: string) => void;
+  elegido: Documento | null;
+  onChange: (destino: Documento | null) => void;
 }
 
 const etiqueta = (doc: Documento) =>
@@ -19,15 +19,14 @@ const etiqueta = (doc: Documento) =>
 
 export function DocumentoDestinoField({
   documentoId,
-  value,
+  elegido,
   onChange,
 }: DocumentoDestinoFieldProps) {
   const [texto, setTexto] = useState("");
-  const [elegido, setElegido] = useState<Documento | null>(null);
   const q = useDebouncedValue(texto.trim(), 300);
   const busqueda = useBuscarDocumentosQuery({ q, limit: 8 }, q.length >= 2);
 
-  if (value && elegido?.id === value) {
+  if (elegido) {
     return (
       <div className="flex h-8 min-w-0 items-center justify-between gap-2 rounded-md border px-2.5 text-xs">
         <span className="truncate" title={etiqueta(elegido)}>
@@ -39,7 +38,7 @@ export function DocumentoDestinoField({
           size="icon"
           className="size-6 shrink-0"
           aria-label="Cambiar documento"
-          onClick={() => onChange("")}
+          onClick={() => onChange(null)}
         >
           <X className="size-3.5" />
         </Button>
@@ -70,10 +69,7 @@ export function DocumentoDestinoField({
               <button
                 type="button"
                 className="w-full px-2.5 py-1.5 text-left text-xs whitespace-normal hover:bg-muted"
-                onClick={() => {
-                  setElegido(doc);
-                  onChange(doc.id);
-                }}
+                onClick={() => onChange(doc)}
               >
                 {etiqueta(doc)}
               </button>

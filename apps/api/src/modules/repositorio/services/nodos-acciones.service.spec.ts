@@ -50,6 +50,25 @@ describe('NodosAccionesService', () => {
     );
   });
 
+  it('no mueve ni copia hacia un nombre con formato no permitido', async () => {
+    const { alfrescoService, nodesExtended } = createDeps();
+    alfrescoService.getNode.mockResolvedValue({ name: 'a.pdf' });
+    const assertRenameAllowed = vi.fn().mockRejectedValue(new Error('formato'));
+    const service = new NodosAccionesService(
+      alfrescoService as never,
+      nodesExtended as never,
+      undefined,
+      { assertRenameAllowed } as never,
+    );
+    const dto = { targetParentId: 'f2', name: 'a.exe' };
+
+    await expect(service.moveNode('n1', dto, 'u')).rejects.toThrow('formato');
+    await expect(service.copyNode('n1', dto, 'u')).rejects.toThrow('formato');
+    expect(assertRenameAllowed).toHaveBeenCalledWith('a.pdf', 'a.exe');
+    expect(alfrescoService.moveNode).not.toHaveBeenCalled();
+    expect(nodesExtended.copyNode).not.toHaveBeenCalled();
+  });
+
   it('copia, bloquea y desbloquea nodos registrando auditoría', async () => {
     const { service, nodesExtended, auditoriaService } = createDeps();
     nodesExtended.copyNode.mockResolvedValue({ id: 'n2', name: 'copia.pdf' });

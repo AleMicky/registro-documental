@@ -1,8 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Copy, FolderInput, Loader2 } from "lucide-react";
-import { useEffect } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { FormField } from "@/components/common";
+import { ErrorAlert, FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,99 +24,118 @@ import {
   moveOrCopyNodeSchema,
 } from "../schemas/nodos-acciones.schema";
 import type { RepoNodeItem } from "../types/nodos.types";
+import type { RepositorioSitio } from "../types/sitios.types";
+import { SelectorCarpetaSitio } from "./SelectorCarpetaSitio";
+import type { SelectedSiteFolder } from "./SitioFolderTree";
 
 interface NodoMoverCopiarDialogProps {
-  open: boolean;
   mode: "move" | "copy";
-  node: RepoNodeItem | null;
-  onOpenChange: (open: boolean) => void;
+  node: RepoNodeItem;
+  /** Sitio y carpeta donde está el nodo ahora. */
+  sitio: RepositorioSitio;
+  carpetaActualId: string;
+  onClose: () => void;
 }
 
 export function NodoMoverCopiarDialog({
-  open,
   mode,
   node,
-  onOpenChange,
+  sitio,
+  carpetaActualId,
+  onClose,
 }: NodoMoverCopiarDialogProps) {
   const moveMutation = useMoveRepoNodeMutation();
   const copyMutation = useCopyRepoNodeMutation();
-  const isSubmitting = moveMutation.isPending || copyMutation.isPending;
+  const mutation = mode === "move" ? moveMutation : copyMutation;
+  const [destino, setDestino] = useState<SelectedSiteFolder | null>(null);
+  const Icono = mode === "move" ? FolderInput : Copy;
+  const verbo = mode === "move" ? "Mover" : "Copiar";
 
   const form = useForm<MoveOrCopyNodeFormValues>({
     resolver: zodResolver(moveOrCopyNodeSchema),
-    defaultValues: { targetParentId: "", name: "" },
+    defaultValues: {
+      targetParentId: "",
+      name: mode === "copy" ? `Copia de ${node.name}` : node.name,
+    },
   });
+  const mismaCarpeta = mode === "move" && destino?.nodeId === carpetaActualId;
 
-  useEffect(() => {
-    if (open && node) {
-      form.reset({
-        targetParentId: "",
-        name: mode === "copy" ? `Copia de ${node.name}` : node.name,
-      });
-    }
-  }, [open, node, mode, form]);
-
-  const onSubmit = async (values: MoveOrCopyNodeFormValues) => {
-    if (!node) return;
-    const payload = {
-      nodeId: node.id,
-      targetParentId: values.targetParentId.trim(),
-      name: values.name?.trim() || undefined,
-    };
-    try {
-      if (mode === "move") {
-        await moveMutation.mutateAsync(payload);
-        toast.success(`"${node.name}" movido correctamente.`);
-      } else {
-        await copyMutation.mutateAsync(payload);
-        toast.success(`"${node.name}" copiado correctamente.`);
-      }
-      onOpenChange(false);
-    } catch (error) {
-      toast.error(getApiErrorMessage(error));
-    }
+  const onSubmit = (values: MoveOrCopyNodeFormValues) => {
+    mutation.mutate(
+      {
+        nodeId: node.id,
+        targetParentId: values.targetParentId,
+        name: values.name || undefined,
+      },
+      {
+        onSuccess: () => {
+          toast.success(
+            `"${node.name}" ${mode === "move" ? "movido" : "copiado"} a "${destino?.label}".`,
+          );
+          onClose();
+        },
+      },
+    );
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+    <Dialog
+      open
+      onOpenChange={(open) => !open && !mutation.isPending && onClose()}
+    >
+      <DialogContent className="max-h-[90vh] w-[95vw] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
-            {mode === "move" ? (
-              <FolderInput className="size-4 text-primary" />
-            ) : (
-              <Copy className="size-4 text-primary" />
-            )}
-            {mode === "move" ? "Mover nodo" : "Copiar nodo"}
+            <Icono className="size-4 text-primary" />
+            {verbo} {node.isFolder ? "carpeta" : "archivo"}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Indica el identificador UUID de la carpeta destino en Alfresco para{" "}
-            <span className="font-medium text-foreground">{node?.name}</span>.
+            Elige la carpeta destino de{" "}
+            <span className="font-medium text-foreground">{node.name}</span>.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="min-w-0 space-y-3"
+          noValidate
+        >
+          {mutation.isError && (
+            <ErrorAlert message={getApiErrorMessage(mutation.error)} />
+          )}
+
           <FormField
-            label="ID de carpeta destino"
+            label="Carpeta destino"
             required
-            error={form.formState.errors.targetParentId?.message}
-            hint="Puedes copiar el ID de cualquier carpeta desde su cabecera en el explorador."
+            error={
+              mismaCarpeta
+                ? "Ya está en esta carpeta. Elige otra."
+                : form.formState.errors.targetParentId?.message
+            }
           >
-            <Input
-              {...form.register("targetParentId")}
-              placeholder="Ej. 3b8e4f92-1234-4abc-9def-0123456789ab"
-              className="h-8 font-mono text-xs"
+            <SelectorCarpetaSitio
+              sitioInicial={sitio}
+              ocultarId={node.id}
+              destino={destino}
+              onChange={(carpeta) => {
+                setDestino(carpeta);
+                form.setValue("targetParentId", carpeta?.nodeId ?? "", {
+                  shouldValidate: carpeta !== null,
+                });
+              }}
             />
           </FormField>
 
           <FormField
-            label="Nombre en destino (opcional)"
+            label="Nombre en destino"
+            htmlFor="nodo-destino-nombre"
             error={form.formState.errors.name?.message}
           >
             <Input
+              id="nodo-destino-nombre"
               {...form.register("name")}
-              placeholder="Dejar igual para conservar el nombre actual"
               className="h-8 text-xs"
+              disabled={mutation.isPending}
             />
           </FormField>
 
@@ -125,14 +144,20 @@ export function NodoMoverCopiarDialog({
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => onOpenChange(false)}
-              disabled={isSubmitting}
+              onClick={onClose}
+              disabled={mutation.isPending}
             >
               Cancelar
             </Button>
-            <Button type="submit" size="sm" disabled={isSubmitting}>
-              {isSubmitting && <Loader2 className="size-3.5 animate-spin" />}
-              {mode === "move" ? "Mover" : "Copiar"}
+            <Button
+              type="submit"
+              size="sm"
+              disabled={mutation.isPending || mismaCarpeta}
+            >
+              {mutation.isPending && (
+                <Loader2 className="size-3.5 animate-spin" />
+              )}
+              {verbo}
             </Button>
           </DialogFooter>
         </form>

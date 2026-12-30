@@ -3,6 +3,7 @@ import {
   AlfrescoNodesExtendedService,
   AlfrescoService,
   carpetaContenedora,
+  NodeAccessPolicyRegistry,
   type AlfrescoDownloadStatus,
   type AlfrescoNode,
   type AlfrescoRendition,
@@ -25,7 +26,16 @@ export class NodosAccionesService {
     private readonly alfrescoService: AlfrescoService,
     private readonly nodesExtended: AlfrescoNodesExtendedService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
+    @Optional() private readonly nodeAccess?: NodeAccessPolicyRegistry,
   ) {}
+
+  private async validarNombre(nodeId: string, nombre?: string): Promise<void> {
+    if (!nombre?.trim() || !this.nodeAccess) return;
+    const nodo = await this.alfrescoService.getNode(nodeId);
+    if (!nodo.isFolder) {
+      await this.nodeAccess.assertRenameAllowed(nodo.name, nombre);
+    }
+  }
 
   getNodeDetail(nodeId: string): Promise<AlfrescoNode> {
     return this.alfrescoService.getNode(nodeId);
@@ -36,6 +46,7 @@ export class NodosAccionesService {
     dto: MoveOrCopyNodeDto,
     actor: string,
   ): Promise<AlfrescoNode> {
+    await this.validarNombre(nodeId, dto.name);
     const origen = await carpetaContenedora(this.alfrescoService, nodeId);
     const moved = await this.alfrescoService.moveNode(
       nodeId,
@@ -59,6 +70,7 @@ export class NodosAccionesService {
     dto: MoveOrCopyNodeDto,
     actor: string,
   ): Promise<AlfrescoNode> {
+    await this.validarNombre(nodeId, dto.name);
     const copied = await this.nodesExtended.copyNode(
       nodeId,
       dto.targetParentId,

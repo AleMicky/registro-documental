@@ -16,7 +16,12 @@ import {
 } from "../../hooks/useDocumentoRelaciones";
 import type { DocumentoRelacion } from "../../types/relaciones.types";
 
-export function RelacionesList({ documentoId }: { documentoId: string }) {
+interface RelacionesListProps {
+  documentoId: string;
+  onVer: (documento: DocumentoRelacion["documento"]) => void;
+}
+
+export function RelacionesList({ documentoId, onVer }: RelacionesListProps) {
   const query = useRelacionesQuery(documentoId);
   const eliminar = useEliminarRelacionMutation(documentoId);
   const sincronizar = useSincronizarRelacionMutation(documentoId);
@@ -34,8 +39,8 @@ export function RelacionesList({ documentoId }: { documentoId: string }) {
       {query.data?.length === 0 && (
         <EmptyState
           icon={<Link2 className="size-8" />}
-          title="Sin documentos relacionados"
-          description="Las relaciones registradas aparecerán aquí."
+          title="Todavía no hay documentos relacionados"
+          description="Agrega el primero con el formulario de abajo."
         />
       )}
 
@@ -48,15 +53,20 @@ export function RelacionesList({ documentoId }: { documentoId: string }) {
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge variant="outline">{relacion.etiqueta}</Badge>
               <span className="font-mono text-muted-foreground">
-                {relacion.documento.codigo} {relacion.documento.revision}
+                {relacion.documento.codigo ?? relacion.documento.revision}
               </span>
               {relacion.syncPendiente && (
                 <Badge variant="secondary">Pendiente en Alfresco</Badge>
               )}
             </div>
-            <p className="font-medium whitespace-normal">
+            <button
+              type="button"
+              title="Ver documento"
+              className="text-left font-medium break-words whitespace-normal text-primary hover:underline"
+              onClick={() => onVer(relacion.documento)}
+            >
               {relacion.documento.titulo}
-            </p>
+            </button>
             {relacion.observacion && (
               <p className="whitespace-normal text-muted-foreground">
                 {relacion.observacion}

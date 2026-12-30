@@ -102,6 +102,7 @@ export function SitioCarpetasTab({
         />
 
         <NodoContenidoList
+          sitio={sitio}
           folderId={selectedFolder.nodeId}
           folderName={selectedFolder.label}
         />

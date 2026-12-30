@@ -260,6 +260,9 @@ export class DocumentosRelacionesService {
         codigo: otro.codigo,
         revision: otro.revision,
         estado: otro.estado,
+        alfrescoNodeId: otro.alfrescoNodeId,
+        nombreArchivo: otro.nombreArchivo,
+        mimeType: otro.mimeType,
       },
     };
   }

@@ -55,6 +55,7 @@ export function useMoveRepoNodeMutation() {
     }) => moveRepoNode(nodeId, { targetParentId, name }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: repositorioKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ["alfresco"] });
     },
   });
 }
@@ -73,6 +74,7 @@ export function useCopyRepoNodeMutation() {
     }) => copyRepoNode(nodeId, { targetParentId, name }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: repositorioKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ["alfresco"] });
     },
   });
 }

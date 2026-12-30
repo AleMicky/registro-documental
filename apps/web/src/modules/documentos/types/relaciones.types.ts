@@ -19,6 +19,9 @@ export interface DocumentoRelacion {
     codigo: string | null;
     revision: string;
     estado: string;
+    alfrescoNodeId: string;
+    nombreArchivo: string;
+    mimeType: string;
   };
 }
 

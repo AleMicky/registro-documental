@@ -4,7 +4,7 @@ export const moveOrCopyNodeSchema = z.object({
   targetParentId: z
     .string()
     .trim()
-    .min(1, "Debe indicar el ID de la carpeta destino."),
+    .min(1, "Seleccione la carpeta destino."),
   name: z
     .string()
     .trim()
