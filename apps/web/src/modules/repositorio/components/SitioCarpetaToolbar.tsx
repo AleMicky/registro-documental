@@ -18,6 +18,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ModificadoPor } from "@/modules/alfresco";
 import type { CarpetaAccion } from "./SitioFolderContextMenu";
 import type { SelectedSiteFolder } from "./SitioFolderTree";
 
@@ -51,6 +52,15 @@ export function SitioCarpetaToolbar({
           <p className="truncate text-sm font-semibold text-foreground">
             {folder.label}
           </p>
+          {folder.canRenameOrDelete && (
+            <p className="text-xs break-words whitespace-normal text-muted-foreground">
+              {folder.description || "Sin descripción"}
+            </p>
+          )}
+          <ModificadoPor
+            fecha={folder.modifiedAt}
+            usuario={folder.modifiedBy}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -102,7 +112,7 @@ export function SitioCarpetaToolbar({
                   onSelect={() => onAction("renombrar")}
                 >
                   <Pencil className="size-3.5" />
-                  Renombrar
+                  Editar carpeta
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem

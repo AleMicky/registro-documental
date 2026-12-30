@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 import { useCrearCarpetasLoteMutation } from "../hooks/useCarpetasLote";
 import {
   type CarpetaLoteNodo,
@@ -37,6 +38,14 @@ function VistaPrevia({ nodos }: { nodos: CarpetaLoteNodo[] }) {
             <Folder className="size-3.5 shrink-0 text-amber-500" />
             <span className="truncate">{nodo.name}</span>
           </div>
+          <p
+            className={cn(
+              "ml-5 text-xs break-words",
+              nodo.description ? "text-muted-foreground" : "text-destructive",
+            )}
+          >
+            {nodo.description || "Falta la descripción"}
+          </p>
           {nodo.children.length > 0 && (
             <div className="mt-1 ml-1.5 border-l border-border/70 pl-3">
               <VistaPrevia nodos={nodo.children} />
@@ -113,7 +122,7 @@ export function CrearCarpetasLoteDialog({
 
           <div className="grid min-w-0 gap-3 sm:grid-cols-2">
             <FormField
-              label="Una carpeta por línea (Tab = subcarpeta)"
+              label="Nombre | Descripción, una por línea (Tab = subcarpeta)"
               htmlFor="carpetas-lote"
               required
               error={form.formState.errors.lista?.message}
@@ -123,7 +132,9 @@ export function CrearCarpetasLoteDialog({
                 rows={11}
                 spellCheck={false}
                 disabled={mutation.isPending}
-                placeholder={"Contratos\n  2025\n  2026\nInformes"}
+                placeholder={
+                  "Contratos | Contratos firmados\n  2026 | Gestión 2026\nInformes | Informes técnicos"
+                }
                 className="w-full resize-none rounded-md border border-input bg-transparent px-3 py-2 font-mono text-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
                 {...form.register("lista")}
                 onKeyDown={handleKeyDown}

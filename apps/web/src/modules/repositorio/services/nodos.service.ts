@@ -53,7 +53,7 @@ export async function createRepoFolder(payload: {
   parentId: string;
   name: string;
   title?: string;
-  description?: string;
+  description: string;
 }): Promise<RepoNodeItem> {
   const { data } = await api.post<RepoNodeItem>(
     "/repositorio/carpetas",

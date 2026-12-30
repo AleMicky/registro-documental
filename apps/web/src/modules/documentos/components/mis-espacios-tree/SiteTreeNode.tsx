@@ -2,7 +2,7 @@ import { Building2, ChevronDown, ChevronRight, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useNodeExpansion } from "@/modules/documentos/components/mis-espacios-tree/useNodeExpansion";
-import { useAlfrescoSubfolders } from "@/modules/alfresco";
+import { textoDeNodo, useAlfrescoSubfolders } from "@/modules/alfresco";
 import { DOCUMENT_LIBRARY_LABEL } from "@/modules/documentos/utils/folder-navigation.utils";
 import { formatAlfrescoSiteRole } from "@/modules/documentos/constants";
 import { getRoleBadgeClass } from "@/modules/documentos/components/mis-espacios-tree/MisEspaciosTree.shared";
@@ -121,6 +121,7 @@ export function SiteTreeNode({
               key={child.id}
               folderId={child.id}
               folderName={child.name}
+              description={textoDeNodo(child, "cm:description")}
               site={site}
               parentPath={site.title}
               rootFolderId={site.documentLibraryId ?? undefined}

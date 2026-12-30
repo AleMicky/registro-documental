@@ -28,6 +28,8 @@ export interface AlfrescoNode {
   isFolder: boolean;
   isFile: boolean;
   parentId?: string;
+  modifiedAt?: string;
+  modifiedByUser?: { id: string; displayName: string };
   path?: {
     name?: string;
     /** Carpetas desde la raíz del repositorio hasta la que lo contiene. */
@@ -50,6 +52,9 @@ export interface AlfrescoNodeList {
 export interface AlfrescoFolderPermissions {
   folderId: string;
   folderName: string;
+  folderDescription?: string | null;
+  folderModifiedAt?: string | null;
+  folderModifiedBy?: string | null;
   folderPath: string | null;
   siteId: string | null;
   siteRole: AlfrescoSiteRole | null;

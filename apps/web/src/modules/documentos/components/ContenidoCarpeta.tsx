@@ -4,15 +4,15 @@ import { ArchivosGrid } from "@/modules/documentos/components/ArchivosGrid";
 import { FolderDocumentosTable } from "@/modules/documentos/components/FolderDocumentosTable";
 import { VistaToggle } from "@/modules/documentos/components/VistaToggle";
 import { SubcarpetasList } from "@/modules/documentos/components/SubcarpetasList";
-import type { SpaceFolderCrumb } from "@/modules/documentos/types";
+import type { SubcarpetaItem } from "@/modules/documentos/types";
 import { useDocumentosNavStore } from "@/store";
 
 interface ContenidoCarpetaProps extends ComponentProps<
   typeof FolderDocumentosTable
 > {
-  subfolders: SpaceFolderCrumb[];
+  subfolders: SubcarpetaItem[];
   subfoldersError: string | null;
-  onOpenFolder: (folder: SpaceFolderCrumb) => void;
+  onOpenFolder: (folder: SubcarpetaItem) => void;
 }
 
 export function ContenidoCarpeta({
@@ -27,7 +27,12 @@ export function ContenidoCarpeta({
   const layout = useDocumentosNavStore((state) => state.layout);
 
   const folders = useMemo(
-    () => subfolders.filter((f) => f.folderName.toLowerCase().includes(q)),
+    () =>
+      subfolders.filter((f) =>
+        [f.folderName, f.description].some((v) =>
+          v?.toLowerCase().includes(q),
+        ),
+      ),
     [subfolders, q],
   );
   const files = useMemo(

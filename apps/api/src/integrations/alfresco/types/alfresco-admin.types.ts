@@ -190,6 +190,9 @@ export interface AlfrescoUserSite {
 export interface AlfrescoFolderPermissions {
   folderId: string;
   folderName: string;
+  folderDescription: string | null;
+  folderModifiedAt: string | null;
+  folderModifiedBy: string | null;
   folderPath: string | null;
   siteId: string | null;
   siteRole: AlfrescoSiteRole | null;

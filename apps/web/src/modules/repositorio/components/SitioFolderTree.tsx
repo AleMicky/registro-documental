@@ -10,6 +10,7 @@ import {
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { textoDeNodo } from "@/modules/alfresco";
 import {
   useNodePermissionsQuery,
   useRepoChildrenQuery,
@@ -23,6 +24,10 @@ export interface SelectedSiteFolder {
   nodeId: string;
   name: string;
   label: string;
+  title?: string;
+  description?: string;
+  modifiedAt?: string;
+  modifiedBy?: string;
   canRenameOrDelete: boolean;
   /** Nombres de las carpetas que la contienen, desde la raíz. */
   ancestors: string[];
@@ -32,6 +37,10 @@ interface FolderNodeRowProps {
   nodeId: string;
   name: string;
   label: string;
+  title?: string;
+  description?: string;
+  modifiedAt?: string;
+  modifiedBy?: string;
   depth: number;
   canRenameOrDelete: boolean;
   defaultExpanded?: boolean;
@@ -46,6 +55,10 @@ function FolderNodeRow({
   nodeId,
   name,
   label,
+  title,
+  description,
+  modifiedAt,
+  modifiedBy,
   depth,
   canRenameOrDelete,
   defaultExpanded = false,
@@ -59,7 +72,17 @@ function FolderNodeRow({
   const childrenQuery = useRepoChildrenQuery(nodeId, expanded, true);
   const isSelected = selectedNodeId === nodeId;
   const subFolders = childrenQuery.data?.items ?? [];
-  const folder = { nodeId, name, label, canRenameOrDelete, ancestors };
+  const folder: SelectedSiteFolder = {
+    nodeId,
+    name,
+    label,
+    title,
+    description,
+    modifiedAt,
+    modifiedBy,
+    canRenameOrDelete,
+    ancestors,
+  };
 
   const row = (
     <div
@@ -93,7 +116,7 @@ function FolderNodeRow({
           onSelect(folder);
         }}
         aria-current={isSelected ? "true" : undefined}
-        title={label}
+        title={description ? `${label}: ${description}` : label}
         className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-left"
       >
         {expanded ? (
@@ -161,6 +184,10 @@ function FolderNodeRow({
               nodeId={child.id}
               name={child.name}
               label={child.name}
+              title={textoDeNodo(child, "cm:title")}
+              description={textoDeNodo(child, "cm:description")}
+              modifiedAt={child.modifiedAt}
+              modifiedBy={child.modifiedByUser?.displayName}
               depth={depth + 1}
               canRenameOrDelete
               isCustomAccess={child.accesoPersonalizado}

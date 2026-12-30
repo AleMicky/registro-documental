@@ -12,7 +12,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import type { AlfrescoFolderPermissions } from "@/modules/alfresco";
+import {
+  type AlfrescoFolderPermissions,
+  ModificadoPor,
+} from "@/modules/alfresco";
 import type { SelectedSpaceFolder } from "../types";
 import {
   toAncestorFolder,
@@ -78,6 +81,11 @@ export function CarpetaSeleccionadaCard({
 
   const canUpload = !isCheckingPermissions && Boolean(permissions?.canUpload);
   const root = toRootFolder(selectedFolder);
+  // La biblioteca trae una descripción propia de Alfresco que no aporta.
+  const description =
+    selectedFolder.folderId !== selectedFolder.rootFolderId
+      ? permissions?.folderDescription
+      : null;
   const parents = [
     { label: selectedFolder.siteTitle, target: root },
     ...(selectedFolder.ancestors ?? []).map((crumb, index) => ({
@@ -132,6 +140,19 @@ export function CarpetaSeleccionadaCard({
               Solo lectura
             </Badge>
           ) : null}
+          {description && (
+            <p className="w-full px-1 text-xs break-words whitespace-normal text-muted-foreground">
+              {description}
+            </p>
+          )}
+          {permissions?.folderModifiedAt && (
+            <div className="w-full px-1">
+              <ModificadoPor
+                fecha={permissions.folderModifiedAt}
+                usuario={permissions.folderModifiedBy}
+              />
+            </div>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">

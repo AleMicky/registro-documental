@@ -24,3 +24,5 @@ export type {
   AlfrescoVersion,
   AlfrescoVersionList,
 } from "./types/alfresco.types";
+export { textoDeNodo } from "./utils/texto-de-nodo";
+export { ModificadoPor } from "./components/ModificadoPor";

@@ -16,3 +16,23 @@ export function formatDate(value: string): string {
 export function formatDateTime(value: string): string {
   return new Date(value).toLocaleString("es-BO");
 }
+
+const UNIDADES_RELATIVAS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["year", 31_536_000],
+  ["month", 2_592_000],
+  ["day", 86_400],
+  ["hour", 3_600],
+  ["minute", 60],
+];
+const relativo = new Intl.RelativeTimeFormat("es", { numeric: "always" });
+
+/** "hace 13 horas", "hace 1 día"... */
+export function formatRelativeTime(value: string, now = Date.now()): string {
+  const segundos = Math.max(0, (now - new Date(value).getTime()) / 1000);
+  for (const [unidad, tamano] of UNIDADES_RELATIVAS) {
+    if (segundos >= tamano) {
+      return relativo.format(-Math.floor(segundos / tamano), unidad);
+    }
+  }
+  return "hace un momento";
+}

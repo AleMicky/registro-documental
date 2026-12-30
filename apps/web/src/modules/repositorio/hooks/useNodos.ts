@@ -37,7 +37,7 @@ export function useCreateRepoFolderMutation() {
       parentId: string;
       name: string;
       title?: string;
-      description?: string;
+      description: string;
     }) => createRepoFolder(payload),
     onSuccess: (_data, vars) => {
       void queryClient.invalidateQueries({

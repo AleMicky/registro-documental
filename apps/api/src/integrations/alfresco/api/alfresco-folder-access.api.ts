@@ -42,6 +42,13 @@ export class AlfrescoFolderAccessApi extends AlfrescoApiBase {
     const folderPath = node.path?.name
       ? `${node.path.name}/${node.name}`
       : node.name;
+    const descripcion = node.properties?.['cm:description'];
+    const detalle = {
+      folderDescription:
+        typeof descripcion === 'string' ? descripcion.trim() || null : null,
+      folderModifiedAt: node.modifiedAt ?? null,
+      folderModifiedBy: node.modifiedByUser?.displayName ?? null,
+    };
     const resolvedSiteId =
       siteId?.trim() || this.extractSiteIdFromPath(folderPath);
 
@@ -49,6 +56,7 @@ export class AlfrescoFolderAccessApi extends AlfrescoApiBase {
       return {
         folderId: node.id,
         folderName: node.name,
+        ...detalle,
         folderPath,
         siteId: resolvedSiteId,
         siteRole: null,
@@ -62,6 +70,7 @@ export class AlfrescoFolderAccessApi extends AlfrescoApiBase {
       return {
         folderId: node.id,
         folderName: node.name,
+        ...detalle,
         folderPath,
         siteId: resolvedSiteId,
         siteRole: null,
@@ -88,6 +97,7 @@ export class AlfrescoFolderAccessApi extends AlfrescoApiBase {
       return {
         folderId: node.id,
         folderName: node.name,
+        ...detalle,
         folderPath,
         siteId: resolvedSiteId,
         siteRole,
@@ -115,6 +125,7 @@ export class AlfrescoFolderAccessApi extends AlfrescoApiBase {
       return {
         folderId: node.id,
         folderName: node.name,
+        ...detalle,
         folderPath,
         siteId: resolvedSiteId,
         siteRole,
@@ -132,6 +143,7 @@ export class AlfrescoFolderAccessApi extends AlfrescoApiBase {
       return {
         folderId: node.id,
         folderName: node.name,
+        ...detalle,
         folderPath,
         siteId: resolvedSiteId,
         siteRole,
@@ -148,6 +160,7 @@ export class AlfrescoFolderAccessApi extends AlfrescoApiBase {
       return {
         folderId: node.id,
         folderName: node.name,
+        ...detalle,
         folderPath,
         siteId: resolvedSiteId,
         siteRole,
@@ -162,6 +175,7 @@ export class AlfrescoFolderAccessApi extends AlfrescoApiBase {
     return {
       folderId: node.id,
       folderName: node.name,
+      ...detalle,
       folderPath,
       siteId: resolvedSiteId,
       siteRole: inheritanceEnabled ? siteRole : null,

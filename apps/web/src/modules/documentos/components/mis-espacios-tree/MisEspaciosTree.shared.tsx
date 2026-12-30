@@ -24,6 +24,7 @@ export function getRoleBadgeClass(role: string): string {
 export interface FolderNodeProps {
   folderId: string;
   folderName: string;
+  description?: string;
   site: AlfrescoUserSite;
   parentPath: string;
   ancestors: SpaceFolderCrumb[];

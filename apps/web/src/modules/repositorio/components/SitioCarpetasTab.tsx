@@ -128,6 +128,10 @@ export function SitioCarpetasTab({
         mode={folderDialogMode ?? "create"}
         parentLabel={selectedFolder.label}
         initialName={folderDialogMode === "edit" ? selectedFolder.name : ""}
+        initialTitle={folderDialogMode === "edit" ? selectedFolder.title : ""}
+        initialDescription={
+          folderDialogMode === "edit" ? selectedFolder.description : ""
+        }
         isSubmitting={
           createFolderMutation.isPending || updateFolderMutation.isPending
         }
@@ -164,6 +168,10 @@ export function SitioCarpetasTab({
                     ...prev,
                     name: updated.name,
                     label: updated.name,
+                    title: values.title,
+                    description: values.description,
+                    modifiedAt: updated.modifiedAt,
+                    modifiedBy: updated.modifiedByUser?.displayName,
                   }));
                   toast.success("Carpeta actualizada", updated.name);
                 },

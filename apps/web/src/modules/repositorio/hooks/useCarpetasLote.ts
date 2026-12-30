@@ -34,7 +34,12 @@ async function crearNivel(
       if (id) {
         resultado.existentes += 1;
       } else {
-        id = (await createRepoFolder({ parentId, name: nodo.name })).id;
+        const creada = await createRepoFolder({
+          parentId,
+          name: nodo.name,
+          description: nodo.description,
+        });
+        id = creada.id;
         resultado.creadas += 1;
       }
       if (nodo.children.length) {

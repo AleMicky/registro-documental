@@ -28,9 +28,13 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/api";
-import { formatBytes, formatDateTime } from "@/lib/format";
+import { formatBytes } from "@/lib/format";
 import { toast } from "@/lib/toast";
-import { openAlfrescoNodeInViewer } from "@/modules/alfresco";
+import {
+  ModificadoPor,
+  openAlfrescoNodeInViewer,
+  textoDeNodo,
+} from "@/modules/alfresco";
 import { useRepoChildrenQuery } from "../hooks/useNodos";
 import {
   useLockRepoNodeMutation,
@@ -193,12 +197,20 @@ export function NodoContenidoList({
                           </Badge>
                         )}
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        {node.isFile && node.content
-                          ? `${formatBytes(node.content.sizeInBytes)} · `
-                          : ""}
-                        {node.modifiedAt ? formatDateTime(node.modifiedAt) : "—"}
-                      </p>
+                      {node.isFolder && textoDeNodo(node, "cm:description") && (
+                        <p className="break-words text-foreground/80">
+                          {textoDeNodo(node, "cm:description")}
+                        </p>
+                      )}
+                      {node.isFile && node.content && (
+                        <p className="text-xs text-muted-foreground">
+                          {formatBytes(node.content.sizeInBytes)}
+                        </p>
+                      )}
+                      <ModificadoPor
+                        fecha={node.modifiedAt}
+                        usuario={node.modifiedByUser?.displayName}
+                      />
                     </div>
                   </div>
 

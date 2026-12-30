@@ -21,7 +21,11 @@ export const repoFolderSchema = z.object({
       'El nombre no puede contener caracteres inválidos (\\ / : * ? " < > |).',
     ),
   title: z.string().trim().max(255, "Máximo 255 caracteres."),
-  description: z.string().trim().max(500, "Máximo 500 caracteres."),
+  description: z
+    .string()
+    .trim()
+    .min(1, "La descripción de la carpeta es obligatoria.")
+    .max(500, "Máximo 500 caracteres."),
 });
 
 export type RepoFolderFormValues = z.infer<typeof repoFolderSchema>;

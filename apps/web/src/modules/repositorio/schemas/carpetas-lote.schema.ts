@@ -5,6 +5,7 @@ export const MAX_CARPETAS_LOTE = 100;
 
 export interface CarpetaLoteNodo {
   name: string;
+  description: string;
   children: CarpetaLoteNodo[];
 }
 
@@ -16,7 +17,8 @@ export interface CarpetasLoteParseado {
 
 /**
  * Convierte una lista (una carpeta por línea) en un árbol. La sangría indica
- * que la carpeta va dentro de la línea anterior con menos sangría.
+ * que la carpeta va dentro de la línea anterior con menos sangría. Tras «|» va
+ * la descripción (ese carácter no se admite en los nombres).
  */
 export function parseCarpetasLote(texto: string): CarpetasLoteParseado {
   const nodos: CarpetaLoteNodo[] = [];
@@ -31,18 +33,22 @@ export function parseCarpetasLote(texto: string): CarpetasLoteParseado {
     while (pila.length && pila[pila.length - 1].sangria >= sangria) pila.pop();
     const hermanos = pila.length ? pila[pila.length - 1].nodo.children : nodos;
 
-    const validacion = repoFolderSchema.shape.name.safeParse(linea);
+    const corte = linea.indexOf("|");
+    const name = (corte < 0 ? linea : linea.slice(0, corte)).trim();
+    const description = corte < 0 ? "" : linea.slice(corte + 1).trim();
+    const validacion = repoFolderSchema
+      .pick({ name: true, description: true })
+      .safeParse({ name, description });
     if (!validacion.success) {
       errores.push(
         `Línea ${indice + 1}: ${validacion.error.issues[0].message}`,
       );
     }
 
-    const name = linea.trim();
     // Alfresco no distingue mayúsculas en nombres: las repetidas se unen.
     let nodo = hermanos.find((h) => h.name.toLowerCase() === name.toLowerCase());
     if (!nodo) {
-      nodo = { name, children: [] };
+      nodo = { name, description, children: [] };
       hermanos.push(nodo);
       total += 1;
     }

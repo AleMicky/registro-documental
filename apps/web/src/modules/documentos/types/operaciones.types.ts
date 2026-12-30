@@ -28,6 +28,12 @@ export interface SpaceFolderCrumb {
   folderName: string;
 }
 
+export interface SubcarpetaItem extends SpaceFolderCrumb {
+  description?: string;
+  modifiedAt?: string;
+  modifiedBy?: string;
+}
+
 export interface SelectedSpaceFolder {
   folderId: string;
   folderName: string;

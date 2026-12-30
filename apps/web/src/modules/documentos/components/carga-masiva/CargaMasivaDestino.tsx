@@ -9,7 +9,10 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import type { AlfrescoFolderPermissions } from "@/modules/alfresco";
+import {
+  type AlfrescoFolderPermissions,
+  ModificadoPor,
+} from "@/modules/alfresco";
 import { formatAlfrescoSiteRole } from "../../constants";
 import type { SelectedSpaceFolder } from "../../types";
 import { getRoleBadgeClass } from "../mis-espacios-tree/MisEspaciosTree.shared";
@@ -32,6 +35,11 @@ export function CargaMasivaDestino({
   onSelectFolder,
 }: Props) {
   const canUpload = !permissionsError && Boolean(folderPermissions?.canUpload);
+  // La biblioteca trae una descripción propia de Alfresco que no aporta.
+  const description =
+    selectedFolder && selectedFolder.folderId !== selectedFolder.rootFolderId
+      ? folderPermissions?.folderDescription
+      : null;
   const segments = selectedFolder?.displayPath.split(" / ") ?? [];
 
   return (
@@ -77,6 +85,15 @@ export function CargaMasivaDestino({
               <h2 className="text-base font-semibold break-words">
                 {selectedFolder.folderName}
               </h2>
+              {description && (
+                <p className="mx-auto max-w-md text-sm break-words text-foreground/80">
+                  {description}
+                </p>
+              )}
+              <ModificadoPor
+                fecha={folderPermissions?.folderModifiedAt}
+                usuario={folderPermissions?.folderModifiedBy}
+              />
               <ol className="flex flex-wrap items-center justify-center gap-1 text-xs text-muted-foreground">
                 {segments.map((segment, index) => (
                   <li

@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { getApiErrorMessage } from "@/lib/api";
-import { useAlfrescoSubfolders } from "@/modules/alfresco";
+import { useAlfrescoSubfolders, textoDeNodo } from "@/modules/alfresco";
 import { ContenidoCarpeta } from "@/modules/documentos/components/ContenidoCarpeta";
 import { FolderDropZone } from "@/modules/documentos/components/FolderDropZone";
 import { useDocumentosNavStore } from "@/store";
@@ -127,6 +127,9 @@ export function DocumentosSection({
   const subfolders = (subfoldersQuery.data?.items ?? []).map((folder) => ({
     folderId: folder.id,
     folderName: folder.name,
+    description: textoDeNodo(folder, "cm:description"),
+    modifiedAt: folder.modifiedAt,
+    modifiedBy: folder.modifiedByUser?.displayName,
   }));
   const openFolder = (folder: SelectedSpaceFolder) => {
     setActionError(null);
@@ -197,7 +200,12 @@ export function DocumentosSection({
                       : null
                   }
                   onOpenFolder={(child) =>
-                    openFolder(toChildFolder(selectedFolder, child))
+                    openFolder(
+                      toChildFolder(selectedFolder, {
+                        folderId: child.folderId,
+                        folderName: child.folderName,
+                      }),
+                    )
                   }
                   items={folderDocsQuery.data?.items ?? []}
                   isLoading={folderDocsQuery.isLoading}

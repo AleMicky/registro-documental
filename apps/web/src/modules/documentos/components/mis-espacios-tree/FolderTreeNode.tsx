@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { useNodeExpansion } from "@/modules/documentos/components/mis-espacios-tree/useNodeExpansion";
 import {
   type AlfrescoUserSite,
+  textoDeNodo,
   useAlfrescoSubfolders,
 } from "@/modules/alfresco";
 import type { SelectedSpaceFolder } from "@/modules/documentos/types";
@@ -17,6 +18,7 @@ import { type FolderNodeProps } from "@/modules/documentos/components/mis-espaci
 export function FolderTreeNode({
   folderId,
   folderName,
+  description,
   site,
   parentPath,
   ancestors,
@@ -88,8 +90,13 @@ export function FolderTreeNode({
           ) : (
             <Folder className="size-4 shrink-0 text-amber-500/80" />
           )}
-          <span className="truncate" title={folderName}>
-            {folderName}
+          <span className="min-w-0" title={description ?? folderName}>
+            <span className="block truncate">{folderName}</span>
+            {description && (
+              <span className="block truncate text-xs font-normal text-muted-foreground">
+                {description}
+              </span>
+            )}
           </span>
         </button>
       </div>
@@ -119,6 +126,7 @@ export function FolderTreeNode({
               key={child.id}
               folderId={child.id}
               folderName={child.name}
+              description={textoDeNodo(child, "cm:description")}
               site={site}
               parentPath={displayPath}
               rootFolderId={rootFolderId}

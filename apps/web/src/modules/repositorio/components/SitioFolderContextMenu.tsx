@@ -79,7 +79,7 @@ export function SitioFolderContextMenu({
         <ContextMenuSeparator />
         {item("acl", "Gestionar accesos", FolderLock)}
         <ContextMenuSeparator />
-        {canRenameOrDelete && item("renombrar", "Renombrar", Pencil)}
+        {canRenameOrDelete && item("renombrar", "Editar carpeta", Pencil)}
         {item("copiar-id", "Copiar nodeId", Copy)}
         {canRenameOrDelete && (
           <>

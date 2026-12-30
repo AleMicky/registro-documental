@@ -30,7 +30,7 @@ interface FolderFormDialogProps {
   onSubmit: (values: {
     name: string;
     title?: string;
-    description?: string;
+    description: string;
   }) => void;
 }
 
@@ -45,7 +45,7 @@ interface FolderFormBodyProps {
   onSubmit: (values: {
     name: string;
     title?: string;
-    description?: string;
+    description: string;
   }) => void;
 }
 
@@ -71,8 +71,9 @@ function FolderFormBody({
   const handleSubmit = (values: RepoFolderFormValues) => {
     onSubmit({
       name: values.name,
-      title: values.title || undefined,
-      description: values.description || undefined,
+      // Al editar, vacío significa quitar el título.
+      title: mode === "edit" ? values.title : values.title || undefined,
+      description: values.description,
     });
   };
 
@@ -114,13 +115,14 @@ function FolderFormBody({
       </FormField>
 
       <FormField
-        label="Descripción (opcional)"
+        label="Descripción"
         htmlFor="repo-folder-desc"
+        required
         error={form.formState.errors.description?.message}
       >
         <Input
           id="repo-folder-desc"
-          placeholder="Notas sobre el uso de esta carpeta"
+          placeholder="Ej. Contratos firmados durante la gestión 2026"
           maxLength={500}
           disabled={isSubmitting}
           {...form.register("description")}
@@ -167,12 +169,12 @@ export function FolderFormDialog({
       <DialogContent className="w-[95vw] sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
-            {mode === "create" ? "Nueva subcarpeta" : "Renombrar carpeta"}
+            {mode === "create" ? "Nueva subcarpeta" : "Editar carpeta"}
           </DialogTitle>
           <DialogDescription>
             {mode === "create"
               ? `Crear carpeta dentro de: ${parentLabel ?? "carpeta seleccionada"}`
-              : "Actualiza el nombre y metadatos de la carpeta en Alfresco."}
+              : "Actualiza el nombre y la descripción de la carpeta."}
           </DialogDescription>
         </DialogHeader>
 

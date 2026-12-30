@@ -9,6 +9,7 @@ import {
   IsOptional,
   IsString,
   Max,
+  Matches,
   MaxLength,
   Min,
   ValidateNested,
@@ -58,6 +59,7 @@ export class CreateRepoFolderDto {
   @ApiProperty({ example: 'Contratos 2026' })
   @IsString()
   @IsNotEmpty()
+  @Matches(/\S/, { message: 'El nombre de la carpeta es obligatorio.' })
   @MaxLength(200)
   name: string;
 
@@ -67,11 +69,11 @@ export class CreateRepoFolderDto {
   @MaxLength(255)
   title?: string;
 
-  @ApiPropertyOptional()
-  @IsOptional()
+  @ApiProperty({ example: 'Contratos firmados durante la gestión 2026' })
   @IsString()
+  @Matches(/\S/, { message: 'La descripción de la carpeta es obligatoria.' })
   @MaxLength(500)
-  description?: string;
+  description: string;
 }
 
 export class UpdateRepoFolderDto {
@@ -79,6 +81,7 @@ export class UpdateRepoFolderDto {
   @IsOptional()
   @IsString()
   @IsNotEmpty()
+  @Matches(/\S/, { message: 'El nombre de la carpeta es obligatorio.' })
   @MaxLength(200)
   name?: string;
 
@@ -91,6 +94,7 @@ export class UpdateRepoFolderDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @Matches(/\S/, { message: 'La descripción de la carpeta es obligatoria.' })
   @MaxLength(500)
   description?: string;
 }
