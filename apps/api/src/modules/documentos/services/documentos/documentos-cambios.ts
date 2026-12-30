@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { buildUpdateAudit } from '../../../../common';
+import { carpetaContenedora } from '../../../../integrations/alfresco';
 import type { AuthenticatedUser } from '../../../auth';
 import type { UpdateDocumentoDto } from '../../dto/update-documento.dto';
 import { Documento } from '../../entities/documento.entity';
@@ -141,6 +142,7 @@ export class DocumentosCambios extends DocumentosBase {
         estado: saved.estado,
         confidencialidad: saved.confidencialidad,
       },
+      nodosModificados: [saved.alfrescoNodeId],
     });
     return saved;
   }
@@ -190,6 +192,10 @@ export class DocumentosCambios extends DocumentosBase {
       }
     }
 
+    const carpeta = await carpetaContenedora(
+      this.alfrescoService,
+      documento.alfrescoNodeId,
+    );
     try {
       await this.alfrescoService.deleteNode(
         documento.alfrescoNodeId,
@@ -213,6 +219,7 @@ export class DocumentosCambios extends DocumentosBase {
         recursoId: documento.id,
         recursoNombre: documento.titulo,
         detalle: { alfrescoNodeId: documento.alfrescoNodeId, permanent },
+        nodosModificados: [carpeta],
       });
     }
   }

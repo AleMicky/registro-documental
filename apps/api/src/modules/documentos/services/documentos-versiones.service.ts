@@ -217,6 +217,7 @@ export class DocumentosVersionesService {
         revision: nextRev,
         comment: dto.comment,
       },
+      nodosModificados: [saved.alfrescoNodeId],
     });
     return saved;
   }

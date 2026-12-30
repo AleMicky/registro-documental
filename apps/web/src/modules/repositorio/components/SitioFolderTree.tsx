@@ -24,7 +24,6 @@ export interface SelectedSiteFolder {
   nodeId: string;
   name: string;
   label: string;
-  title?: string;
   description?: string;
   modifiedAt?: string;
   modifiedBy?: string;
@@ -37,7 +36,6 @@ interface FolderNodeRowProps {
   nodeId: string;
   name: string;
   label: string;
-  title?: string;
   description?: string;
   modifiedAt?: string;
   modifiedBy?: string;
@@ -55,7 +53,6 @@ function FolderNodeRow({
   nodeId,
   name,
   label,
-  title,
   description,
   modifiedAt,
   modifiedBy,
@@ -76,8 +73,7 @@ function FolderNodeRow({
     nodeId,
     name,
     label,
-    title,
-    description,
+      description,
     modifiedAt,
     modifiedBy,
     canRenameOrDelete,
@@ -184,7 +180,6 @@ function FolderNodeRow({
               nodeId={child.id}
               name={child.name}
               label={child.name}
-              title={textoDeNodo(child, "cm:title")}
               description={textoDeNodo(child, "cm:description")}
               modifiedAt={child.modifiedAt}
               modifiedBy={child.modifiedByUser?.displayName}

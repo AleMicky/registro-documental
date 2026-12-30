@@ -164,6 +164,7 @@ export class DocumentosCatalogacion extends DocumentosOperacionesBase {
       recursoId: saved.id,
       recursoNombre: saved.titulo,
       detalle: { alfrescoNodeId: saved.alfrescoNodeId },
+      nodosModificados: [saved.alfrescoNodeId],
     });
     return saved;
   }

@@ -1,5 +1,11 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import type { AuthenticatedUser } from '../../modules/auth';
+import type { AlfrescoNode } from './types/alfresco.types';
+
+export type NodoConAutor = Pick<
+  AlfrescoNode,
+  'id' | 'modifiedAt' | 'modifiedByUser'
+>;
 
 /** `thumbnail` aplica las reglas de acceso sin auditarse como visualización. */
 export type NodeAccessAction =
@@ -22,6 +28,9 @@ export interface NodeAccessPolicy {
 
   /** Rechaza un cambio de nombre hacia un formato no permitido. */
   assertRenameAllowed(current: string, next: string): Promise<void>;
+
+  /** Sustituye la cuenta técnica por la persona que hizo el último cambio. */
+  withRealAuthor<T extends NodoConAutor>(nodes: T[]): Promise<T[]>;
 }
 
 /**
@@ -56,6 +65,10 @@ export class NodeAccessPolicyRegistry {
 
   assertRenameAllowed(current: string, next: string): Promise<void> {
     return this.getPolicy().assertRenameAllowed(current, next);
+  }
+
+  withRealAuthor<T extends NodoConAutor>(nodes: T[]): Promise<T[]> {
+    return this.getPolicy().withRealAuthor(nodes);
   }
 
   async filterVisible<T extends { id: string }>(

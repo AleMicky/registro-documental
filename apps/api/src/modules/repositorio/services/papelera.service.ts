@@ -59,6 +59,7 @@ export class PapeleraService {
       recursoId: restored.id,
       recursoNombre: restored.name,
       detalle: targetParentId ? { targetParentId } : undefined,
+      nodosModificados: [restored.parentId ?? targetParentId],
     });
     return restored;
   }

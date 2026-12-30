@@ -20,7 +20,6 @@ export const repoFolderSchema = z.object({
       (val) => !/[\\/:*?"<>|]/.test(val),
       'El nombre no puede contener caracteres inválidos (\\ / : * ? " < > |).',
     ),
-  title: z.string().trim().max(255, "Máximo 255 caracteres."),
   description: z
     .string()
     .trim()

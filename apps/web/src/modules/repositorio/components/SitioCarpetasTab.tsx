@@ -128,7 +128,6 @@ export function SitioCarpetasTab({
         mode={folderDialogMode ?? "create"}
         parentLabel={selectedFolder.label}
         initialName={folderDialogMode === "edit" ? selectedFolder.name : ""}
-        initialTitle={folderDialogMode === "edit" ? selectedFolder.title : ""}
         initialDescription={
           folderDialogMode === "edit" ? selectedFolder.description : ""
         }
@@ -144,7 +143,6 @@ export function SitioCarpetasTab({
               {
                 parentId: selectedFolder.nodeId,
                 name: values.name,
-                title: values.title,
                 description: values.description,
               },
               {
@@ -168,7 +166,6 @@ export function SitioCarpetasTab({
                     ...prev,
                     name: updated.name,
                     label: updated.name,
-                    title: values.title,
                     description: values.description,
                     modifiedAt: updated.modifiedAt,
                     modifiedBy: updated.modifiedByUser?.displayName,

@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { buildUpdateAudit } from '../../../../common';
+import { carpetaContenedora } from '../../../../integrations/alfresco';
 import type { AuthenticatedUser } from '../../../auth';
 import { ExpedienteEstado } from '../../../expedientes';
 import type { MoveDocumentoDto } from '../../dto/catalogar-documento.dto';
@@ -70,6 +71,10 @@ export class DocumentosTraslado extends DocumentosOperacionesBase {
       'create',
     );
 
+    const origen = await carpetaContenedora(
+      this.alfrescoService,
+      documento.alfrescoNodeId,
+    );
     const movedNode = await this.alfrescoService.moveNode(
       documento.alfrescoNodeId,
       targetFolderId,
@@ -94,6 +99,7 @@ export class DocumentosTraslado extends DocumentosOperacionesBase {
         expedienteId: saved.expedienteId,
         alfrescoPath: saved.alfrescoPath,
       },
+      nodosModificados: [saved.alfrescoNodeId, origen, targetFolderId],
     });
     return saved;
   }

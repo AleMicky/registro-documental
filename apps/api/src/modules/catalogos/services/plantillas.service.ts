@@ -156,10 +156,12 @@ export class PlantillasService {
       folders: [],
     };
 
+    const nodosModificados = new Set<string>();
     await this.applyNodesRecursive(
       dto.targetFolderId.trim(),
       plantilla.estructura ?? [],
       result,
+      nodosModificados,
     );
 
     await this.auditoriaService?.registrar({
@@ -174,6 +176,7 @@ export class PlantillasService {
         skippedExistingCount: result.skippedExistingCount,
         aclAppliedCount: result.aclAppliedCount,
       },
+      nodosModificados: [...nodosModificados],
     });
 
     return result;
@@ -183,6 +186,7 @@ export class PlantillasService {
     parentId: string,
     nodes: PlantillaCarpetaNodo[],
     result: ApplyPlantillaResult,
+    nodosModificados: Set<string>,
   ): Promise<void> {
     if (nodes.length === 0) return;
 
@@ -219,6 +223,7 @@ export class PlantillasService {
             autoRename: false,
           });
           folderId = created.id;
+          nodosModificados.add(created.id).add(parentId);
           result.createdCount += 1;
           result.folders.push({
             name: cleanName,
@@ -258,7 +263,12 @@ export class PlantillasService {
       }
 
       if (nodeDef.children && nodeDef.children.length > 0) {
-        await this.applyNodesRecursive(folderId, nodeDef.children, result);
+        await this.applyNodesRecursive(
+          folderId,
+          nodeDef.children,
+          result,
+          nodosModificados,
+        );
       }
     }
   }

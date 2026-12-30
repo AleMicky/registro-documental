@@ -13,9 +13,11 @@ export { AlfrescoModule } from './alfresco.module';
 export { AlfrescoService } from './alfresco.service';
 export {
   NodeAccessPolicyRegistry,
+  type NodoConAutor,
   type NodeAccessAction,
   type NodeAccessPolicy,
 } from './node-access-policy.registry';
 export * from './dto/alfresco.dto';
 export * from './types/alfresco-extended.types';
 export * from './types/alfresco.types';
+export { carpetaContenedora } from './utils/carpeta-contenedora.util';

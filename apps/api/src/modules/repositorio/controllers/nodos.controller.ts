@@ -53,8 +53,11 @@ export class NodosController {
 
   @Post('carpetas')
   @ApiOperation({ summary: 'Crear una nueva carpeta en el repositorio' })
-  createFolder(@Body() dto: CreateRepoFolderDto): Promise<AlfrescoNode> {
-    return this.nodosService.createFolder(dto);
+  createFolder(
+    @Body() dto: CreateRepoFolderDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<AlfrescoNode> {
+    return this.nodosService.createFolder(dto, user.username);
   }
 
   @Patch('carpetas/:folderId')
@@ -62,8 +65,9 @@ export class NodosController {
   updateFolder(
     @Param('folderId') folderId: string,
     @Body() dto: UpdateRepoFolderDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<AlfrescoNode> {
-    return this.nodosService.updateFolder(folderId, dto);
+    return this.nodosService.updateFolder(folderId, dto, user.username);
   }
 
   @Delete('carpetas/:folderId')
@@ -72,8 +76,13 @@ export class NodosController {
   deleteFolder(
     @Param('folderId') folderId: string,
     @Query() query: DeletePermanentQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<void> {
-    return this.nodosService.deleteFolder(folderId, query.permanent ?? false);
+    return this.nodosService.deleteFolder(
+      folderId,
+      query.permanent ?? false,
+      user.username,
+    );
   }
 
   @Get('nodos/:nodeId/permisos')

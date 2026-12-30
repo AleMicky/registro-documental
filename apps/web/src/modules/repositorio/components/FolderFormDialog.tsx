@@ -22,14 +22,12 @@ interface FolderFormDialogProps {
   mode: "create" | "edit";
   parentLabel?: string;
   initialName?: string;
-  initialTitle?: string;
   initialDescription?: string;
   isSubmitting: boolean;
   errorMessage: string | null;
   onClose: () => void;
   onSubmit: (values: {
     name: string;
-    title?: string;
     description: string;
   }) => void;
 }
@@ -37,14 +35,12 @@ interface FolderFormDialogProps {
 interface FolderFormBodyProps {
   mode: "create" | "edit";
   initialName: string;
-  initialTitle: string;
   initialDescription: string;
   isSubmitting: boolean;
   errorMessage: string | null;
   onClose: () => void;
   onSubmit: (values: {
     name: string;
-    title?: string;
     description: string;
   }) => void;
 }
@@ -52,7 +48,6 @@ interface FolderFormBodyProps {
 function FolderFormBody({
   mode,
   initialName,
-  initialTitle,
   initialDescription,
   isSubmitting,
   errorMessage,
@@ -63,23 +58,13 @@ function FolderFormBody({
     resolver: zodResolver(repoFolderSchema),
     defaultValues: {
       name: initialName,
-      title: initialTitle,
       description: initialDescription,
     },
   });
 
-  const handleSubmit = (values: RepoFolderFormValues) => {
-    onSubmit({
-      name: values.name,
-      // Al editar, vacío significa quitar el título.
-      title: mode === "edit" ? values.title : values.title || undefined,
-      description: values.description,
-    });
-  };
-
   return (
     <form
-      onSubmit={form.handleSubmit(handleSubmit)}
+      onSubmit={form.handleSubmit(onSubmit)}
       className="space-y-4"
       noValidate
     >
@@ -97,20 +82,6 @@ function FolderFormBody({
           maxLength={200}
           disabled={isSubmitting}
           {...form.register("name")}
-        />
-      </FormField>
-
-      <FormField
-        label="Título (opcional)"
-        htmlFor="repo-folder-title"
-        error={form.formState.errors.title?.message}
-      >
-        <Input
-          id="repo-folder-title"
-          placeholder="Título descriptivo en Alfresco"
-          maxLength={255}
-          disabled={isSubmitting}
-          {...form.register("title")}
         />
       </FormField>
 
@@ -152,7 +123,6 @@ export function FolderFormDialog({
   mode,
   parentLabel,
   initialName = "",
-  initialTitle = "",
   initialDescription = "",
   isSubmitting,
   errorMessage,
@@ -183,7 +153,6 @@ export function FolderFormDialog({
             key={`${mode}-${initialName}`}
             mode={mode}
             initialName={initialName}
-            initialTitle={initialTitle}
             initialDescription={initialDescription}
             isSubmitting={isSubmitting}
             errorMessage={errorMessage}

@@ -12,6 +12,8 @@ export interface RegistrarAuditoriaInput {
   recursoId?: string | null;
   recursoNombre?: string | null;
   detalle?: Record<string, unknown> | null;
+  /** Nodos de Alfresco cuya fecha de modificación cambió con la acción. */
+  nodosModificados?: (string | null | undefined)[];
   ip?: string | null;
 }
 
@@ -25,6 +27,7 @@ export class AuditoriaService {
   ) {}
 
   async registrar(input: RegistrarAuditoriaInput): Promise<void> {
+    const nodos = [...new Set(input.nodosModificados?.filter(Boolean))];
     try {
       const entity = this.auditoriaRepo.create({
         usuario: input.usuario?.trim() || 'sistema',
@@ -32,7 +35,9 @@ export class AuditoriaService {
         recursoTipo: input.recursoTipo.trim(),
         recursoId: input.recursoId ?? null,
         recursoNombre: input.recursoNombre ?? null,
-        detalle: input.detalle ?? null,
+        detalle: nodos.length
+          ? { ...input.detalle, nodosModificados: nodos }
+          : (input.detalle ?? null),
         ip: input.ip ?? null,
       });
       await this.auditoriaRepo.save(entity);

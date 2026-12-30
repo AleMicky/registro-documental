@@ -5,7 +5,7 @@ import {
   type AlfrescoNodeList,
   type AlfrescoNodePermissionsDetail,
 } from '../../../integrations/alfresco';
-import { AuditoriaService } from '../../auditoria';
+import { AuditoriaService, AutoriaNodosService } from '../../auditoria';
 import type {
   CreateRepoFolderDto,
   ListRepoChildrenQueryDto,
@@ -18,6 +18,7 @@ export class NodosService {
   constructor(
     private readonly alfrescoService: AlfrescoService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
+    @Optional() private readonly autoria?: AutoriaNodosService,
   ) {}
 
   async listNodeChildren(
@@ -30,12 +31,13 @@ export class NodosService {
       where: query.onlyFolders ? '(isFolder=true)' : undefined,
       includePermissions: query.onlyFolders,
     });
-    if (!query.onlyFolders) return result;
+    const items = await this.conPersonaReal(result.items);
+    if (!query.onlyFolders) return { ...result, items };
 
     // Solo sale el indicador: las reglas ACL no se exponen en el listado.
     return {
       ...result,
-      items: result.items.map(({ permissions, ...node }) => ({
+      items: items.map(({ permissions, ...node }) => ({
         ...node,
         accesoPersonalizado:
           permissions?.isInheritanceEnabled === false ||
@@ -44,29 +46,71 @@ export class NodosService {
     };
   }
 
-  async createFolder(dto: CreateRepoFolderDto): Promise<AlfrescoNode> {
-    return this.alfrescoService.createFolder({
+  async createFolder(
+    dto: CreateRepoFolderDto,
+    actor: string,
+  ): Promise<AlfrescoNode> {
+    const creada = await this.alfrescoService.createFolder({
       parentId: dto.parentId,
       name: dto.name,
       title: dto.title,
       description: dto.description,
       autoRename: false,
     });
+    await this.auditoriaService?.registrar({
+      usuario: actor,
+      accion: 'CARPETA_CREADA',
+      recursoTipo: 'REPOSITORIO',
+      recursoId: creada.id,
+      recursoNombre: creada.name,
+      detalle: { descripcion: dto.description },
+      nodosModificados: [creada.id, creada.parentId ?? dto.parentId],
+    });
+    return (await this.conPersonaReal([creada]))[0];
   }
 
   async updateFolder(
     folderId: string,
     dto: UpdateRepoFolderDto,
+    actor: string,
   ): Promise<AlfrescoNode> {
-    return this.alfrescoService.updateNode(folderId, {
+    const actualizada = await this.alfrescoService.updateNode(folderId, {
       name: dto.name,
       title: dto.title,
       description: dto.description,
     });
+    await this.auditoriaService?.registrar({
+      usuario: actor,
+      accion: 'CARPETA_ACTUALIZADA',
+      recursoTipo: 'REPOSITORIO',
+      recursoId: actualizada.id,
+      recursoNombre: actualizada.name,
+      detalle: { ...dto },
+      nodosModificados: [actualizada.id],
+    });
+    return (await this.conPersonaReal([actualizada]))[0];
   }
 
-  async deleteFolder(folderId: string, permanent = false): Promise<void> {
+  async deleteFolder(
+    folderId: string,
+    permanent: boolean,
+    actor: string,
+  ): Promise<void> {
+    const carpeta = await this.alfrescoService.getNode(folderId);
     await this.alfrescoService.deleteNode(folderId, permanent);
+    await this.auditoriaService?.registrar({
+      usuario: actor,
+      accion: 'CARPETA_ELIMINADA',
+      recursoTipo: 'REPOSITORIO',
+      recursoId: carpeta.id,
+      recursoNombre: carpeta.name,
+      detalle: { permanent },
+      nodosModificados: [carpeta.parentId],
+    });
+  }
+
+  private async conPersonaReal(nodos: AlfrescoNode[]): Promise<AlfrescoNode[]> {
+    return this.autoria ? this.autoria.conPersonaReal(nodos) : nodos;
   }
 
   async getNodePermissions(

@@ -183,6 +183,7 @@ export class DocumentosCreacion extends DocumentosBase {
           proyectoNombre,
           confidencialidad: saved.confidencialidad,
         },
+        nodosModificados: [saved.alfrescoNodeId, uploadedNode.parentId],
       });
       return saved;
     } catch (error) {

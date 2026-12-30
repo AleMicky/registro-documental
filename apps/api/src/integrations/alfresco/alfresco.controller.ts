@@ -14,7 +14,10 @@ import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { DeletePermanentQueryDto, Protected } from '../../common';
 import { CurrentUser, type AuthenticatedUser } from '../../modules/auth';
 import { AlfrescoService } from './alfresco.service';
-import { NodeAccessPolicyRegistry } from './node-access-policy.registry';
+import {
+  NodeAccessPolicyRegistry,
+  type NodoConAutor,
+} from './node-access-policy.registry';
 import {
   CheckFolderPermissionsQueryDto,
   CreateFolderDto,
@@ -71,17 +74,29 @@ export class AlfrescoController {
     summary:
       'Verificar en Alfresco si la cuenta actual puede cargar documentos en la carpeta',
   })
-  checkFolderPermissions(
+  async checkFolderPermissions(
     @Param('folderId') folderId: string,
     @Query() query: CheckFolderPermissionsQueryDto,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<AlfrescoFolderPermissions> {
-    return this.alfrescoService.checkUserFolderPermissions(
+    const permisos = await this.alfrescoService.checkUserFolderPermissions(
       folderId,
       user.username,
       query.siteId,
       user.roles,
     );
+    const [carpeta] = await this.nodeAccess.withRealAuthor([
+      {
+        id: permisos.folderId,
+        modifiedAt: permisos.folderModifiedAt ?? undefined,
+        modifiedByUser: undefined,
+      } as NodoConAutor,
+    ]);
+    return {
+      ...permisos,
+      folderModifiedBy:
+        carpeta.modifiedByUser?.displayName ?? permisos.folderModifiedBy,
+    };
   }
 
   @Get('search')
@@ -162,7 +177,9 @@ export class AlfrescoController {
     });
     return {
       ...result,
-      items: await this.nodeAccess.filterVisible(result.items, user),
+      items: await this.nodeAccess.withRealAuthor(
+        await this.nodeAccess.filterVisible(result.items, user),
+      ),
     };
   }
 

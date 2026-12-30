@@ -5,7 +5,10 @@ import {
 } from '@nestjs/common';
 import { DataSource, Repository } from 'typeorm';
 import { buildCreateAudit, buildUpdateAudit } from '../../../common';
-import { AlfrescoService } from '../../../integrations/alfresco';
+import {
+  AlfrescoService,
+  carpetaContenedora,
+} from '../../../integrations/alfresco';
 import { AuditoriaService } from '../../auditoria';
 import type { AuthenticatedUser } from '../../auth';
 import { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
@@ -130,6 +133,7 @@ export class ExpedientesCambios extends ExpedientesBase {
           responsableUnidad: saved.responsableUnidad,
           plantillaCarpetaId: saved.plantillaCarpetaId,
         },
+        nodosModificados: [folder.id, folder.parentId],
       });
       return saved;
     } catch (error) {
@@ -182,10 +186,9 @@ export class ExpedientesCambios extends ExpedientesBase {
 
     Object.assign(expediente, buildUpdateAudit(user));
 
-    if (
-      expediente.alfrescoFolderId &&
-      (dto.titulo !== undefined || dto.descripcion !== undefined)
-    ) {
+    const cambiaCarpeta =
+      dto.titulo !== undefined || dto.descripcion !== undefined;
+    if (expediente.alfrescoFolderId && cambiaCarpeta) {
       await this.alfrescoService.updateNode(expediente.alfrescoFolderId, {
         title: dto.titulo?.trim(),
         description: dto.descripcion?.trim(),
@@ -217,6 +220,7 @@ export class ExpedientesCambios extends ExpedientesBase {
       recursoId: saved.id,
       recursoNombre: `${saved.codigo} - ${saved.titulo}`,
       detalle: { estado: saved.estado },
+      nodosModificados: cambiaCarpeta ? [saved.alfrescoFolderId] : [],
     });
     return saved;
   }
@@ -238,7 +242,12 @@ export class ExpedientesCambios extends ExpedientesBase {
       );
     }
 
+    let carpetaPadre: string | undefined;
     if (expediente.alfrescoFolderId) {
+      carpetaPadre = await carpetaContenedora(
+        this.alfrescoService,
+        expediente.alfrescoFolderId,
+      );
       if (user) {
         try {
           await this.alfrescoService.assertUserNodePermission(
@@ -281,6 +290,7 @@ export class ExpedientesCambios extends ExpedientesBase {
         recursoId: expediente.id,
         recursoNombre: `${expediente.codigo} - ${expediente.titulo}`,
         detalle: { permanent },
+        nodosModificados: [carpetaPadre],
       });
     }
   }

@@ -10,8 +10,9 @@ import {
   NodeAccessPolicyRegistry,
   type NodeAccessAction,
   type NodeAccessPolicy,
+  type NodoConAutor,
 } from '../../../integrations/alfresco';
-import { AuditoriaService } from '../../auditoria';
+import { AuditoriaService, AutoriaNodosService } from '../../auditoria';
 import { FormatosArchivoService } from '../../catalogos/services/formatos-archivo.service';
 import { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
 import type { AuthenticatedUser } from '../../auth';
@@ -31,6 +32,7 @@ export class DocumentoNodeAccessPolicy
     @Optional() private readonly auditoriaService?: AuditoriaService,
     @Optional() private readonly parametros?: ParametrosRepositorioService,
     @Optional() private readonly formatos?: FormatosArchivoService,
+    @Optional() private readonly autoria?: AutoriaNodosService,
   ) {}
 
   onModuleInit(): void {
@@ -89,6 +91,10 @@ export class DocumentoNodeAccessPolicy
       recursoNombre: documento.titulo,
       detalle: { alfrescoNodeId: documento.alfrescoNodeId },
     });
+  }
+
+  async withRealAuthor<T extends NodoConAutor>(nodes: T[]): Promise<T[]> {
+    return this.autoria ? this.autoria.conPersonaReal(nodes) : nodes;
   }
 
   private getFormatos(): FormatosArchivoService {

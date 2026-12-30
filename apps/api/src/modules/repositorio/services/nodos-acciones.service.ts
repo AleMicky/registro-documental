@@ -2,6 +2,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import {
   AlfrescoNodesExtendedService,
   AlfrescoService,
+  carpetaContenedora,
   type AlfrescoDownloadStatus,
   type AlfrescoNode,
   type AlfrescoRendition,
@@ -35,6 +36,7 @@ export class NodosAccionesService {
     dto: MoveOrCopyNodeDto,
     actor: string,
   ): Promise<AlfrescoNode> {
+    const origen = await carpetaContenedora(this.alfrescoService, nodeId);
     const moved = await this.alfrescoService.moveNode(
       nodeId,
       dto.targetParentId,
@@ -47,6 +49,7 @@ export class NodosAccionesService {
       recursoId: moved.id,
       recursoNombre: moved.name,
       detalle: { targetParentId: dto.targetParentId },
+      nodosModificados: [origen, dto.targetParentId],
     });
     return moved;
   }
@@ -68,6 +71,7 @@ export class NodosAccionesService {
       recursoId: copied.id,
       recursoNombre: copied.name,
       detalle: { sourceNodeId: nodeId, targetParentId: dto.targetParentId },
+      nodosModificados: [copied.id, dto.targetParentId],
     });
     return copied;
   }

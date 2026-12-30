@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AlfrescoService } from '../../../integrations/alfresco';
+import type { AuditoriaService } from '../../auditoria';
 import { NodosService } from './nodos.service';
 
 describe('NodosService', () => {
@@ -91,5 +92,39 @@ describe('NodosService', () => {
         ],
       },
     );
+  });
+
+  it('audita quién crea, edita y elimina una carpeta', async () => {
+    const carpeta = { id: 'c1', name: '2026', parentId: 'p1' };
+    const alfresco = {
+      createFolder: () => Promise.resolve(carpeta),
+      updateNode: () => Promise.resolve(carpeta),
+      getNode: () => Promise.resolve(carpeta),
+      deleteNode: vi.fn(),
+    };
+    const registrar = vi.fn();
+    const conAuditoria = new NodosService(
+      alfresco as unknown as AlfrescoService,
+      { registrar } as unknown as AuditoriaService,
+    );
+
+    await conAuditoria.createFolder(
+      { parentId: 'p1', name: '2026', description: 'D' },
+      'ana',
+    );
+    await conAuditoria.updateFolder('c1', { description: 'E' }, 'ana');
+    await conAuditoria.deleteFolder('c1', false, 'ana');
+
+    expect(
+      registrar.mock.calls.map(([e]) => [
+        e.usuario,
+        e.accion,
+        e.nodosModificados,
+      ]),
+    ).toEqual([
+      ['ana', 'CARPETA_CREADA', ['c1', 'p1']],
+      ['ana', 'CARPETA_ACTUALIZADA', ['c1']],
+      ['ana', 'CARPETA_ELIMINADA', ['p1']],
+    ]);
   });
 });

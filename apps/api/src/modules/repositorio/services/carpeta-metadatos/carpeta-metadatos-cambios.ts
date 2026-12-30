@@ -67,6 +67,7 @@ export class CarpetaMetadatosCambios extends CarpetaMetadatosBase {
         updatedProperties: Object.keys(sanitizedProps),
         aspectNames: dto.aspectNames ?? null,
       },
+      nodosModificados: [updated.id],
     });
 
     return toAlfrescoMetadatos(updated, await this.getAspectoExpediente());
