@@ -60,7 +60,10 @@ export function useFiltrosMetadatos(camposFormulario: string[]): FiltroMetadato[
       case "SELECT_CATALOGO":
         return (catalogos[campo.catalogoFuente ?? ""] ?? []).map((o) => ({
           ...o,
-          nombres: nombresDe(o.label.replace(`${o.value} — `, "")),
+          nombres: [
+            ...nombresDe(o.label.replace(`${o.value} — `, "")),
+            ...(o.keywords ?? "").split(","),
+          ],
         }));
       case "LISTA":
         return (enUso[campo.clave] ?? []).map((v) => ({ value: v, label: v }));

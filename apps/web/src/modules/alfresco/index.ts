@@ -9,6 +9,7 @@ export {
 export {
   checkAlfrescoFolderPermissions,
   checkAlfrescoHealth,
+  getAlfrescoNode,
   listAlfrescoSubfolders,
   listMyAlfrescoSpaces,
   openAlfrescoNodeInViewer,

@@ -21,6 +21,7 @@ export const tipoDocumentalFormSchema = z.object({
     .max(20, "Máximo 20 caracteres.")
     .regex(/^[a-zA-Z0-9_-]*$/, "Solo letras, números o guiones."),
   descripcion: z.string().trim().max(500, "Máximo 500 caracteres."),
+  sinonimos: z.string().trim().max(500, "Máximo 500 caracteres."),
   plazoRetencionAnios: z
     .string()
     .trim()

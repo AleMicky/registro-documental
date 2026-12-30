@@ -82,6 +82,8 @@ export class AlfrescoDocumentsController {
       'create',
     );
 
+    await this.nodeAccess.assertFileAllowed(file.originalname, dto.name);
+
     return this.alfrescoService.uploadDocument({
       content: await openAsBlob(file.path, { type: file.mimetype }),
       originalName: file.originalname,
@@ -168,6 +170,8 @@ export class AlfrescoDocumentsController {
 
     await this.alfrescoService.assertUserNodePermission(nodeId, user, 'edit');
     await this.nodeAccess.assert(nodeId, user, 'edit');
+
+    await this.nodeAccess.assertFileAllowed(file.originalname, query.name);
 
     const content = await openAsBlob(file.path, { type: file.mimetype });
     return this.alfrescoService.updateContent(nodeId, content, {

@@ -7,6 +7,8 @@ export interface CatTipoDocumental {
   nombre: string;
   prefijoCodigo: string | null;
   descripcion: string | null;
+  /** Otros nombres, separados por comas. */
+  sinonimos: string | null;
   plazoRetencionAnios: number | null;
   disposicionFinal: DisposicionFinal | null;
   activo: boolean;
@@ -20,6 +22,7 @@ export interface CreateTipoDocumentalPayload {
   nombre: string;
   prefijoCodigo?: string;
   descripcion?: string;
+  sinonimos?: string;
   plazoRetencionAnios?: number | null;
   disposicionFinal?: DisposicionFinal | null;
   activo?: boolean;
@@ -29,6 +32,7 @@ export interface UpdateTipoDocumentalPayload {
   nombre?: string;
   prefijoCodigo?: string;
   descripcion?: string;
+  sinonimos?: string;
   plazoRetencionAnios?: number | null;
   disposicionFinal?: DisposicionFinal | null;
   activo?: boolean;

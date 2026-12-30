@@ -16,6 +16,9 @@ export interface NodeAccessPolicy {
 
   /** Si la clasificación del nodo admite una miniatura legible. */
   allowsLargeThumbnail(nodeId: string): Promise<boolean>;
+
+  /** Rechaza un archivo cuyo formato no está permitido. */
+  assertFileAllowed(fileName: string): Promise<void>;
 }
 
 /**
@@ -40,6 +43,12 @@ export class NodeAccessPolicyRegistry {
 
   allowsLargeThumbnail(nodeId: string): Promise<boolean> {
     return this.getPolicy().allowsLargeThumbnail(nodeId);
+  }
+
+  async assertFileAllowed(...fileNames: (string | undefined)[]): Promise<void> {
+    for (const name of fileNames) {
+      if (name?.trim()) await this.getPolicy().assertFileAllowed(name);
+    }
   }
 
   async filterVisible<T extends { id: string }>(

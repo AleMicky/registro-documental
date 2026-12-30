@@ -45,6 +45,7 @@ export function TipoConfigSheet({ tipo, onClose }: TipoConfigSheetProps) {
             ? values.prefijoCodigo.toUpperCase()
             : "",
           descripcion: values.descripcion,
+          sinonimos: values.sinonimos,
           plazoRetencionAnios: plazo,
           disposicionFinal: disposicion,
           activo: values.activo,

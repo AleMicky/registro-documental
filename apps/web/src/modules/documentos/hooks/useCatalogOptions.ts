@@ -20,6 +20,7 @@ export function useCatalogOptions(
       "tipos-documentales": (tipos ?? []).map((t) => ({
         value: t.codigo,
         label: `${t.codigo} — ${t.nombre}`,
+        keywords: t.sinonimos ?? undefined,
       })),
       "niveles-confidencialidad": (niveles ?? []).map((n) => ({
         value: n.codigo,

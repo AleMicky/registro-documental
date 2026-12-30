@@ -23,6 +23,18 @@ import type {
 
 import { EstadosDocumentalesService } from './estados-documentales.service';
 
+/** " minuta,, Minuta , acta de reunión" → "minuta, acta de reunión". */
+function limpiarSinonimos(sinonimos?: string): string | null {
+  const unicos = new Map(
+    (sinonimos ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((s) => [s.toLowerCase(), s]),
+  );
+  return [...unicos.values()].join(', ') || null;
+}
+
 @Injectable()
 export class TiposDocumentalesService {
   constructor(
@@ -80,6 +92,7 @@ export class TiposDocumentalesService {
       nombre,
       prefijoCodigo: dto.prefijoCodigo?.trim().toUpperCase() || null,
       descripcion: dto.descripcion?.trim() || null,
+      sinonimos: limpiarSinonimos(dto.sinonimos),
       plazoRetencionAnios: dto.plazoRetencionAnios ?? null,
       disposicionFinal: dto.disposicionFinal ?? null,
       activo: dto.activo ?? true,
@@ -132,6 +145,9 @@ export class TiposDocumentalesService {
     }
     if (dto.descripcion !== undefined) {
       tipo.descripcion = dto.descripcion.trim() || null;
+    }
+    if (dto.sinonimos !== undefined) {
+      tipo.sinonimos = limpiarSinonimos(dto.sinonimos);
     }
     if (dto.plazoRetencionAnios !== undefined) {
       tipo.plazoRetencionAnios = dto.plazoRetencionAnios;

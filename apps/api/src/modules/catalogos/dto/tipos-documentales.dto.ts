@@ -46,6 +46,15 @@ export class CreateTipoDocumentalDto {
   @MaxLength(500)
   descripcion?: string;
 
+  @ApiPropertyOptional({
+    description: 'Otros nombres, separados por comas',
+    example: 'minuta, acta de reunión',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  sinonimos?: string;
+
   @ApiPropertyOptional({ example: 10 })
   @IsOptional()
   @Type(() => Number)
@@ -93,6 +102,15 @@ export class UpdateTipoDocumentalDto {
   @IsString()
   @MaxLength(500)
   descripcion?: string;
+
+  @ApiPropertyOptional({
+    description: 'Otros nombres, separados por comas',
+    example: 'minuta, acta de reunión',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  sinonimos?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

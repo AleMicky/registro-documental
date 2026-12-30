@@ -30,6 +30,8 @@ export interface AlfrescoNode {
   parentId?: string;
   path?: {
     name?: string;
+    /** Carpetas desde la raíz del repositorio hasta la que lo contiene. */
+    elements?: { id: string; name: string; nodeType?: string }[];
   };
   properties?: Record<string, unknown>;
 }

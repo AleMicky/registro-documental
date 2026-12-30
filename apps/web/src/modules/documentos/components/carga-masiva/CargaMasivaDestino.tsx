@@ -90,15 +90,17 @@ export function CargaMasivaDestino({
                   </li>
                 ))}
               </ol>
-              <Badge
-                variant="outline"
-                className={cn(
-                  "h-5 px-2 text-[11px] font-medium",
-                  getRoleBadgeClass(selectedFolder.siteRole),
-                )}
-              >
-                Tu rol: {formatAlfrescoSiteRole(selectedFolder.siteRole)}
-              </Badge>
+              {selectedFolder.siteRole && (
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    "h-5 px-2 text-[11px] font-medium",
+                    getRoleBadgeClass(selectedFolder.siteRole),
+                  )}
+                >
+                  Tu rol: {formatAlfrescoSiteRole(selectedFolder.siteRole)}
+                </Badge>
+              )}
             </div>
 
             <div

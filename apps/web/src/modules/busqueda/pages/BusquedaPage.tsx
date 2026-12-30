@@ -10,6 +10,7 @@ import { BusquedaActiveFilters } from "../components/BusquedaActiveFilters";
 import { BusquedaEntendida } from "../components/BusquedaEntendida";
 import { BusquedaResultsTable } from "../components/BusquedaResultsTable";
 import { BusquedaSearchBar } from "../components/BusquedaSearchBar";
+import { useAbrirCarpeta } from "../hooks/useAbrirCarpeta";
 import { useBusquedaAcciones } from "../hooks/useBusquedaAcciones";
 import { useBusquedaState } from "../hooks/useBusquedaState";
 
@@ -23,6 +24,7 @@ function copiarEnlace() {
 export function BusquedaPage() {
   const busqueda = useBusquedaState();
   const acciones = useBusquedaAcciones();
+  const { abrirCarpeta, abriendoId } = useAbrirCarpeta();
   const { searchQuery, hasSearched } = busqueda;
   const data = searchQuery.data;
 
@@ -135,6 +137,8 @@ export function BusquedaPage() {
               }
               usedFullText={Boolean(data?.usedFullText)}
               downloadingId={acciones.downloadingId}
+              abriendoId={abriendoId}
+              onAbrirCarpeta={abrirCarpeta}
               onPreview={acciones.preview}
               onDownload={acciones.download}
               onBatchDownload={acciones.batchDownload}

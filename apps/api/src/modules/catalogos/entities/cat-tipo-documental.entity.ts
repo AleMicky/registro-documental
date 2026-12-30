@@ -32,6 +32,10 @@ export class CatTipoDocumental {
   @Column({ type: 'text', nullable: true })
   descripcion: string | null;
 
+  /** Otros nombres separados por comas; el buscador los reconoce. */
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  sinonimos: string | null;
+
   @Column({ name: 'plazo_retencion_anios', type: 'int', nullable: true })
   plazoRetencionAnios: number | null;
 

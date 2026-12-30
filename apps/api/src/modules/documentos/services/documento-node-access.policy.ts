@@ -1,4 +1,9 @@
-import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
+import {
+  Injectable,
+  OnModuleInit,
+  Optional,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
@@ -7,6 +12,7 @@ import {
   type NodeAccessPolicy,
 } from '../../../integrations/alfresco';
 import { AuditoriaService } from '../../auditoria';
+import { FormatosArchivoService } from '../../catalogos/services/formatos-archivo.service';
 import { ParametrosRepositorioService } from '../../catalogos/services/parametros-repositorio.service';
 import type { AuthenticatedUser } from '../../auth';
 import { Documento } from '../entities/documento.entity';
@@ -24,6 +30,7 @@ export class DocumentoNodeAccessPolicy
     private readonly accessService: DocumentosAccessService,
     @Optional() private readonly auditoriaService?: AuditoriaService,
     @Optional() private readonly parametros?: ParametrosRepositorioService,
+    @Optional() private readonly formatos?: FormatosArchivoService,
   ) {}
 
   onModuleInit(): void {
@@ -32,6 +39,15 @@ export class DocumentoNodeAccessPolicy
 
   getHidden(nodeIds: string[], user: AuthenticatedUser): Promise<Set<string>> {
     return this.accessService.getNodosOcultos(nodeIds, user);
+  }
+
+  async assertFileAllowed(fileName: string): Promise<void> {
+    if (!this.formatos) {
+      throw new ServiceUnavailableException(
+        'El catálogo de formatos no está disponible.',
+      );
+    }
+    await this.formatos.validarArchivo(fileName);
   }
 
   /** Sin ficha, sin parámetro o con nivel restringido: miniatura pequeña. */

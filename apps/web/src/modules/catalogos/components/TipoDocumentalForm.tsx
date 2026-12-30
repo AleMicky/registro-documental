@@ -51,6 +51,7 @@ export function TipoDocumentalForm({
       nombre: tipo?.nombre ?? "",
       prefijoCodigo: tipo?.prefijoCodigo ?? "",
       descripcion: tipo?.descripcion ?? "",
+      sinonimos: tipo?.sinonimos ?? "",
       plazoRetencionAnios:
         tipo?.plazoRetencionAnios !== null &&
         tipo?.plazoRetencionAnios !== undefined
@@ -167,6 +168,23 @@ export function TipoDocumentalForm({
                 className="h-9"
                 disabled={isSubmitting}
                 {...form.register("descripcion")}
+              />
+            </FormField>
+          </div>
+
+          <div className="sm:col-span-2">
+            <FormField
+              label="Sinónimos"
+              htmlFor="tipo-sinonimos"
+              hint="Otros nombres separados por comas. El buscador los reconoce."
+              error={form.formState.errors.sinonimos?.message}
+            >
+              <Input
+                id="tipo-sinonimos"
+                placeholder="Ej. convenio, acuerdo"
+                className="h-9"
+                disabled={isSubmitting}
+                {...form.register("sinonimos")}
               />
             </FormField>
           </div>

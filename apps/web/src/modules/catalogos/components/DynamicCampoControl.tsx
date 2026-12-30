@@ -7,6 +7,8 @@ import type { CatCampoDocumentoItem } from "../services/campos-documento.service
 export interface DynamicCatalogOption {
   value: string;
   label: string;
+  /** Sinónimos, separados por comas. */
+  keywords?: string;
 }
 
 interface DynamicCampoControlProps {

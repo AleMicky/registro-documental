@@ -47,6 +47,17 @@ describe('TiposDocumentalesService', () => {
     );
   });
 
+  it('guarda los sinónimos sin vacíos ni repetidos, y los borra', async () => {
+    tipoRepo.findOne.mockResolvedValue({ id: 't1', nombre: 'Acta' });
+    const guardar = async (sinonimos: string) =>
+      (await service.updateTipoDocumental('t1', { sinonimos }, 'u')).sinonimos;
+
+    expect(await guardar(' minuta,, acta de reunión , minuta')).toBe(
+      'minuta, acta de reunión',
+    );
+    expect(await guardar(' , ')).toBeNull();
+  });
+
   it('sugiere el siguiente correlativo incremental según el prefijo del tipo documental', async () => {
     const year = new Date().getFullYear();
     tipoRepo.findOne.mockResolvedValue({

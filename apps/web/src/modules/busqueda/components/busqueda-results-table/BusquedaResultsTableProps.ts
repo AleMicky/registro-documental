@@ -17,6 +17,9 @@ export interface BusquedaResultsTableProps {
   errorMessage: string | null;
   usedFullText: boolean;
   downloadingId: string | null;
+  /** Archivo cuya carpeta se está abriendo. */
+  abriendoId: string | null;
+  onAbrirCarpeta: (nodeId: string) => void;
   onPreview: (item: SearchDocumentItem) => void;
   onDownload: (doc: Documento) => void;
   onBatchDownload: (docs: Documento[]) => void;

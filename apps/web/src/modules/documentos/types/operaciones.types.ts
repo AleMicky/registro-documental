@@ -33,7 +33,8 @@ export interface SelectedSpaceFolder {
   folderName: string;
   siteId: string;
   siteTitle: string;
-  siteRole: AlfrescoSiteRole;
+  /** Sin definir si el usuario no es miembro (p. ej. un administrador). */
+  siteRole?: AlfrescoSiteRole;
   displayPath: string;
   /** Nodo de la biblioteca de documentos del sitio. */
   rootFolderId?: string;

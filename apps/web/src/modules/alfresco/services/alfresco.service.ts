@@ -2,6 +2,7 @@ import { api } from "@/lib/api";
 import type {
   AlfrescoFolderPermissions,
   AlfrescoHealthStatus,
+  AlfrescoNode,
   AlfrescoNodeList,
   AlfrescoUserSite,
 } from "../types/alfresco.types";
@@ -13,6 +14,13 @@ export async function checkAlfrescoHealth(): Promise<AlfrescoHealthStatus> {
 
 export async function listMyAlfrescoSpaces(): Promise<AlfrescoUserSite[]> {
   const { data } = await api.get<AlfrescoUserSite[]>("/alfresco/my-spaces");
+  return data;
+}
+
+export async function getAlfrescoNode(nodeId: string): Promise<AlfrescoNode> {
+  const { data } = await api.get<AlfrescoNode>(
+    `/alfresco/nodes/${encodeURIComponent(nodeId)}`,
+  );
   return data;
 }
 

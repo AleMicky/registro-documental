@@ -27,6 +27,8 @@ export function useBusquedaResultsTableModel({
   sitios,
   returnTo,
   downloadingId,
+  abriendoId,
+  onAbrirCarpeta,
   onPreview,
   onDownload,
 }: BusquedaResultsTableProps) {
@@ -114,7 +116,12 @@ export function useBusquedaResultsTableModel({
           <DataTableColumnHeader column={column} title="Carpeta" />
         ),
         cell: ({ row }) => (
-          <CarpetaCell ruta={row.original.alfrescoPath} sitios={sitios} />
+          <CarpetaCell
+            item={row.original}
+            sitios={sitios}
+            abriendo={abriendoId === row.original.alfrescoNodeId}
+            onAbrir={onAbrirCarpeta}
+          />
         ),
       },
       {
@@ -249,7 +256,16 @@ export function useBusquedaResultsTableModel({
         },
       },
     ],
-    [downloadingId, onDownload, onPreview, returnTo, sitios, tipos],
+    [
+      abriendoId,
+      downloadingId,
+      onAbrirCarpeta,
+      onDownload,
+      onPreview,
+      returnTo,
+      sitios,
+      tipos,
+    ],
   );
 
   return { columns };

@@ -65,7 +65,8 @@ export function useTiposDocumentalesTabState({ siteId }: { siteId?: string }) {
         tipo.nombre.toLowerCase().includes(q) ||
         tipo.codigo.toLowerCase().includes(q) ||
         (tipo.prefijoCodigo ?? "").toLowerCase().includes(q) ||
-        (tipo.descripcion ?? "").toLowerCase().includes(q)
+        (tipo.descripcion ?? "").toLowerCase().includes(q) ||
+        (tipo.sinonimos ?? "").toLowerCase().includes(q)
       );
     });
   }, [items, search, statusFilter, retentionFilter]);
@@ -115,6 +116,7 @@ export function useTiposDocumentalesTabState({ siteId }: { siteId?: string }) {
           ? values.prefijoCodigo.toUpperCase()
           : undefined,
         descripcion: values.descripcion || undefined,
+        sinonimos: values.sinonimos,
         plazoRetencionAnios: plazo,
         disposicionFinal: disposicion,
         activo: values.activo,
