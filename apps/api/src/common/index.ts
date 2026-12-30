@@ -25,3 +25,4 @@ export {
   type PaginatedResponse,
   type PaginationMeta,
 } from './utils/pagination.util';
+export { extensionDeArchivo } from './utils/extension-archivo.util';

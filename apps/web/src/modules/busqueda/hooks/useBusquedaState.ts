@@ -36,7 +36,7 @@ export function useBusquedaState() {
   const hasSearched = search.has("page");
   const applied = useMemo(() => readBusquedaValues(search), [search]);
   const paginacion = readPaginacion(search);
-  const opciones = useBusquedaOpciones();
+  const opciones = useBusquedaOpciones(applied);
 
   const form = useForm<BuscarDocumentosFormValues>({
     resolver: zodResolver(buscarDocumentosSchema),
@@ -63,7 +63,7 @@ export function useBusquedaState() {
             .join(" ")
         : (filtro?.options?.find((o) => o.value === valor)?.label ?? valor),
     };
-  });
+  }, (id) => opciones.sitios.find((s) => s.value === id)?.label ?? id);
 
   const apply = (values: BuscarDocumentosFormValues) => {
     const next = writeBusquedaSearch(values, { ...paginacion, page: 1 });

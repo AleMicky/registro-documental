@@ -145,8 +145,6 @@ export class DocumentosCatalogacion extends DocumentosOperacionesBase {
       palabrasClave: metadatos.resolvedPalabrasClave,
       proyectosRelacionados: dto.proyectosRelacionados ?? [],
       metadatosExtra: metadatos.resolvedMetadatosExtra,
-      formatoExtension:
-        node.name.split('.').pop()?.toUpperCase().slice(0, 20) || null,
       nombreArchivo: node.name,
       mimeType: node.content?.mimeType || 'application/octet-stream',
       tamanoBytes: node.content?.sizeInBytes ?? 0,

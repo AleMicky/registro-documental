@@ -105,6 +105,7 @@ export function BusquedaPage() {
             <BusquedaResultsTable
               items={data?.items ?? []}
               tipos={busqueda.opciones.tipos}
+              sitios={busqueda.opciones.sitios}
               returnTo={busqueda.returnTo}
               pagination={
                 data && {

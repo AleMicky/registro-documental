@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useFormatosPermitidos } from "@/modules/catalogos/hooks/useFormatosPermitidos";
 import type { SelectedSpaceFolder } from "../../types";
 import { getFileTypeVisual } from "../../utils/file.utils";
 import type { LinkedFileInfo } from "./documento-form.constants";
@@ -32,6 +33,7 @@ export function DocumentoFileSection({
 }: DocumentoFileSectionProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const { accept } = useFormatosPermitidos();
 
   const selectedFileVisual = selectedFile
     ? getFileTypeVisual(selectedFile.name, selectedFile.type)
@@ -81,6 +83,7 @@ export function DocumentoFileSection({
               ref={fileInputRef}
               id="doc-file"
               type="file"
+              accept={accept}
               className="sr-only"
               disabled={isSubmitting}
               onChange={(e) => {
@@ -128,7 +131,7 @@ export function DocumentoFileSection({
                     </span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    PDF, Office, imágenes u otros formatos · Se sugerirá el
+                    Formatos habilitados en el catálogo · Se sugerirá el
                     título automáticamente.
                   </p>
                 </div>

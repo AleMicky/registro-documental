@@ -6,6 +6,7 @@ import {
   useTiposDocumentalesQuery,
   fechaDeHoy,
 } from "@/modules/catalogos";
+import { useFormatosPermitidos } from "@/modules/catalogos/hooks/useFormatosPermitidos";
 import { useDocumentosNavStore } from "@/store";
 import { useCarpetaMetadatosEfectivaQuery } from "@/modules/repositorio";
 import { applyFolderDefaultsToForm } from "@/modules/documentos/components/form/carpeta-defaults.util";
@@ -224,10 +225,12 @@ export function useDocumentoFormWorkspaceState({
     });
     return items;
   }, [isCreate, selectedFile, watchedTitulo]);
+  const { motivoRechazo } = useFormatosPermitidos();
   const handleSelectFile = (file: File | null) => {
-    setSelectedFile(file);
-    setFileError(null);
-    if (file && !form.getValues("titulo").trim()) {
+    const motivo = file && motivoRechazo(file.name);
+    setSelectedFile(motivo ? null : file);
+    setFileError(motivo);
+    if (file && !motivo && !form.getValues("titulo").trim()) {
       form.setValue("titulo", file.name.replace(/\.[^.]+$/, ""), {
         shouldValidate: true,
       });

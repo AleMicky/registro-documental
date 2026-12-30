@@ -50,6 +50,7 @@ export function readBusquedaValues(
 ): BuscarDocumentosFormValues {
   return {
     q: search.get("q") ?? "",
+    sitio: search.get("sitio") ?? "",
     extension: search.get("extension") ?? "",
     metadatos: {
       ...leerParametrosAnteriores(search),

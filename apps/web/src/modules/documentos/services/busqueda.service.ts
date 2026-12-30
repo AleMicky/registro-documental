@@ -1,7 +1,9 @@
 import { api } from "@/lib/api";
 import type {
   BuscarDocumentosParams,
+  ConteosBusqueda,
   SearchDocumentosResponse,
+  SitioBusqueda,
 } from "../types/busqueda.types";
 
 export async function buscarDocumentos(
@@ -22,8 +24,18 @@ export async function listValoresMetadato(clave: string): Promise<string[]> {
   return data;
 }
 
-/** Claves de los metadatos que pide el formulario en los sitios del usuario. */
-export async function listCamposDeFormulario(): Promise<string[]> {
-  const { data } = await api.get<string[]>("/documentos/buscar/campos");
+/** Sitios del usuario con los metadatos que pide su formulario. */
+export async function listSitiosBusqueda(): Promise<SitioBusqueda[]> {
+  const { data } = await api.get<SitioBusqueda[]>("/documentos/buscar/sitios");
+  return data;
+}
+
+export async function contarBusqueda(
+  params: BuscarDocumentosParams,
+): Promise<ConteosBusqueda> {
+  const { data } = await api.get<ConteosBusqueda>(
+    "/documentos/buscar/conteos",
+    { params },
+  );
   return data;
 }

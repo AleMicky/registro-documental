@@ -18,6 +18,8 @@ export function aplicarTexto(
   texto: string,
   campos: Pick<CatCampoDocumento, 'clave' | 'tipoControl' | 'esSistema'>[],
   columnas: string[],
+  /** Fichas que ya coinciden por el contenido del archivo. */
+  nodosCoincidentes: string[] = [],
 ): void {
   if (!texto) return;
   const metadatos = campos
@@ -35,5 +37,11 @@ export function aplicarTexto(
     // Solo los valores: buscar "proyecto" no debe coincidir con la clave.
     'EXISTS (SELECT 1 FROM jsonb_each_text( documento.metadatosExtra ) extra WHERE extra.value ILIKE :term)',
   ];
-  qb.andWhere(`(${clausulas.join(' OR ')})`, { term: patronContiene(texto) });
+  if (nodosCoincidentes.length) {
+    clausulas.push('documento.alfrescoNodeId IN (:...nodosCoincidentes)');
+  }
+  qb.andWhere(`(${clausulas.join(' OR ')})`, {
+    term: patronContiene(texto),
+    ...(nodosCoincidentes.length ? { nodosCoincidentes } : {}),
+  });
 }

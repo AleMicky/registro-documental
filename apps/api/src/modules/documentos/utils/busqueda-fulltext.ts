@@ -1,8 +1,5 @@
 import type { Logger } from '@nestjs/common';
-import type {
-  AlfrescoService,
-  AlfrescoUserSite,
-} from '../../../integrations/alfresco';
+import type { AlfrescoService } from '../../../integrations/alfresco';
 import { extractVersionLabel } from './documentos.helpers';
 
 export interface CoincidenciaAlfresco {
@@ -20,7 +17,7 @@ export async function buscarTextoCompleto(
   deps: { alfrescoService: AlfrescoService; logger: Logger },
   cleanQuery: string,
   isAdmin: boolean,
-  userSites: AlfrescoUserSite[],
+  sitios: { documentLibraryId?: string | null }[],
   /** Con punto y en minúsculas; vacía = cualquiera. */
   extension = '',
 ) {
@@ -32,7 +29,7 @@ export async function buscarTextoCompleto(
   if (cleanQuery) {
     const escaped = cleanQuery.replace(/['\\]/g, ' ').trim();
     if (escaped) {
-      const docLibIds = userSites
+      const docLibIds = sitios
         .map((s) => s.documentLibraryId)
         .filter((id): id is string => Boolean(id));
 

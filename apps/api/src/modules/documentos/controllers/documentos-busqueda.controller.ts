@@ -4,8 +4,13 @@ import { Protected } from '../../../common';
 import { CurrentUser, type AuthenticatedUser } from '../../auth';
 import { BuscarDocumentosQueryDto } from '../dto/buscar-documentos.dto';
 import { DocumentosBusquedaService } from '../services/documentos-busqueda.service';
+import { DocumentosConteosService } from '../services/documentos-conteos.service';
 import { DocumentosValoresService } from '../services/documentos-valores.service';
-import type { SearchDocumentosResponse } from '../types/documentos.types';
+import type {
+  ConteosBusqueda,
+  SearchDocumentosResponse,
+  SitioBusqueda,
+} from '../types/documentos.types';
 
 @ApiTags('Documentos')
 @Protected()
@@ -13,16 +18,28 @@ import type { SearchDocumentosResponse } from '../types/documentos.types';
 export class DocumentosBusquedaController {
   constructor(
     private readonly busquedaService: DocumentosBusquedaService,
+    private readonly conteosService: DocumentosConteosService,
     private readonly valoresService: DocumentosValoresService,
   ) {}
 
-  @Get('buscar/campos')
+  @Get('buscar/sitios')
   @ApiOperation({
     summary:
-      'Claves de los metadatos que pide el formulario en los sitios del usuario',
+      'Sitios del usuario con los metadatos que pide su formulario (para filtrar)',
   })
-  listarCampos(@CurrentUser() user: AuthenticatedUser): Promise<string[]> {
-    return this.valoresService.listarCampos(user);
+  listarSitios(@CurrentUser() user: AuthenticatedUser): Promise<SitioBusqueda[]> {
+    return this.valoresService.listarSitios(user);
+  }
+
+  @Get('buscar/conteos')
+  @ApiOperation({
+    summary: 'Documentos por cada opción de los filtros, con la búsqueda actual',
+  })
+  contar(
+    @Query() query: BuscarDocumentosQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ConteosBusqueda> {
+    return this.conteosService.contar(query, user);
   }
 
   @Get('buscar/valores/:clave')

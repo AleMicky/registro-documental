@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useFormatosPermitidos } from "@/modules/catalogos/hooks/useFormatosPermitidos";
 import {
   type UploadVersionFormValues,
   uploadVersionSchema,
@@ -42,6 +43,7 @@ function UploadVersionFormBody({
 }) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const { accept, motivoRechazo } = useFormatosPermitidos();
 
   const form = useForm<UploadVersionFormValues>({
     resolver: zodResolver(uploadVersionSchema),
@@ -82,10 +84,13 @@ function UploadVersionFormBody({
         <Input
           id="ver-file"
           type="file"
+          accept={accept}
           disabled={isSubmitting}
           onChange={(e) => {
-            setSelectedFile(e.target.files?.[0] ?? null);
-            setFileError(null);
+            const file = e.target.files?.[0] ?? null;
+            const motivo = file && motivoRechazo(file.name);
+            setSelectedFile(motivo ? null : file);
+            setFileError(motivo);
           }}
         />
       </FormField>

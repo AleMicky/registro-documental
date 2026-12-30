@@ -100,6 +100,14 @@ export class BuscarDocumentosQueryDto {
   proyectoRelacionado?: string;
 
   @ApiPropertyOptional({
+    description: 'Identificador del sitio de Alfresco',
+    example: 'prueba-integral',
+  })
+  @IsOptional()
+  @Matches(/^[\w.-]{1,120}$/, { message: 'El sitio no es válido.' })
+  sitio?: string;
+
+  @ApiPropertyOptional({
     description: 'Extensión del archivo, con o sin punto',
     example: 'PDF',
   })

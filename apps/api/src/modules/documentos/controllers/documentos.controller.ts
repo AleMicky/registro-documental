@@ -21,6 +21,7 @@ import {
 } from '../../../common';
 import type { UploadedFilePayload } from '../../../integrations/alfresco';
 import { CurrentUser, type AuthenticatedUser } from '../../auth';
+import { FormatosArchivoService } from '../../catalogos/services/formatos-archivo.service';
 import { CreateDocumentoDto } from '../dto/create-documento.dto';
 import { ListDocumentosQueryDto } from '../dto/list-documentos.dto';
 import { UpdateDocumentoDto } from '../dto/update-documento.dto';
@@ -32,7 +33,10 @@ import { ArchivoSubido } from '../../../common/uploads/archivo-subido';
 @Protected()
 @Controller('documentos')
 export class DocumentosController {
-  constructor(private readonly documentosService: DocumentosService) {}
+  constructor(
+    private readonly documentosService: DocumentosService,
+    private readonly formatosService: FormatosArchivoService,
+  ) {}
 
   @Post()
   @ArchivoSubido()
@@ -59,7 +63,7 @@ export class DocumentosController {
     summary:
       'Registrar un documento en PostgreSQL y almacenar el archivo en Alfresco',
   })
-  create(
+  async create(
     @UploadedFile() file: UploadedFilePayload | undefined,
     @Body() dto: CreateDocumentoDto,
     @CurrentUser() user: AuthenticatedUser,
@@ -70,6 +74,10 @@ export class DocumentosController {
       );
     }
 
+    await this.formatosService.validarArchivo(file.originalname);
+    if (dto.nombreArchivo?.trim()) {
+      await this.formatosService.validarArchivo(dto.nombreArchivo);
+    }
     return this.documentosService.create(file, dto, user);
   }
 

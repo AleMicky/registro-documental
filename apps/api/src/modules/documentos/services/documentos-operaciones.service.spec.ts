@@ -204,7 +204,6 @@ describe('DocumentosOperacionesService', () => {
       palabrasClave: ['acta'],
       metadatosExtra: { gestion: '2026' },
       responsable: mockUser.username,
-      formatoExtension: 'PDF',
     });
 
     expect(created.alfrescoNodeId).toBe('alf-existing-1');

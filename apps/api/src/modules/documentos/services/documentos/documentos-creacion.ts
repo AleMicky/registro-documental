@@ -99,10 +99,6 @@ export class DocumentosCreacion extends DocumentosBase {
     codigoBase = asignado.codigoBase;
     revision = asignado.revision ?? revision;
 
-    const formatoExtension = this.codificacionService
-      ? this.codificacionService.extractExtension(file.originalname)
-      : file.originalname.split('.').pop()?.toUpperCase().slice(0, 20) || 'BIN';
-
     const resolvedFileName =
       dto.nombreArchivo?.trim() ||
       nombreArchivoDesdeTitulo(dto.titulo, file.originalname);
@@ -150,7 +146,6 @@ export class DocumentosCreacion extends DocumentosBase {
       reviso: dto.reviso ?? [],
       aprobo: dto.aprobo?.trim() || null,
       evidenciaAprobacion: dto.evidenciaAprobacion?.trim() || null,
-      formatoExtension,
       palabrasClave: resolvedPalabrasClave,
       proyectosRelacionados: dto.proyectosRelacionados ?? [],
       metadatosExtra: resolvedMetadatosExtra,

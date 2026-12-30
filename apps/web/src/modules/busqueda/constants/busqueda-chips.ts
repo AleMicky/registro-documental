@@ -17,6 +17,7 @@ export type EtiquetaMetadato = (
 export function buildActiveFilterChips(
   values: BuscarDocumentosFormValues,
   etiquetaMetadato: EtiquetaMetadato,
+  nombreSitio: (id: string) => string,
 ): ActiveFilterChip[] {
   const chips: ActiveFilterChip[] = [];
   if (values.q) {
@@ -25,6 +26,14 @@ export function buildActiveFilterChips(
       label: "Texto",
       value: values.q,
       sinFiltro: { ...values, q: "" },
+    });
+  }
+  if (values.sitio) {
+    chips.push({
+      key: "sitio",
+      label: "Sitio",
+      value: nombreSitio(values.sitio),
+      sinFiltro: { ...values, sitio: "" },
     });
   }
   if (values.extension) {

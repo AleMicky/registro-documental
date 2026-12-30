@@ -2,13 +2,10 @@ import { ConfidencialidadBadge } from "@/modules/documentos/components/Confidenc
 import { EstadoDocumentoBadge } from "@/modules/documentos/components/EstadoDocumentoBadge";
 import {
   Download,
-  ExternalLink,
   Eye,
   FilePen,
   FileText,
-  Folder,
   Loader2,
-  Sparkles,
 } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
@@ -22,10 +19,12 @@ import { formatBytes, formatDate } from "@/lib/format";
 import {
   type SearchDocumentItem,
 } from "@/modules/documentos";
+import { CarpetaCell } from "@/modules/busqueda/components/busqueda-results-table/CarpetaCell";
 import { type BusquedaResultsTableProps } from "@/modules/busqueda/components/busqueda-results-table/BusquedaResultsTableProps";
 
 export function useBusquedaResultsTableModel({
   tipos,
+  sitios,
   returnTo,
   downloadingId,
   onPreview,
@@ -40,7 +39,6 @@ export function useBusquedaResultsTableModel({
             item.documento?.titulo,
             item.documento?.codigo,
             item.nombreArchivo,
-            item.alfrescoPath,
           ]
             .filter(Boolean)
             .join(" "),
@@ -75,17 +73,6 @@ export function useBusquedaResultsTableModel({
                   >
                     v{item.versionLabel}
                   </Badge>
-                  {item.source === "fulltext" && (
-                    <span
-                      className="shrink-0 text-sky-700 dark:text-sky-300"
-                      title="Coincidencia de texto completo"
-                    >
-                      <Sparkles className="size-3" />
-                      <span className="sr-only">
-                        Coincidencia de texto completo
-                      </span>
-                    </span>
-                  )}
                 </div>
 
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-muted-foreground">
@@ -110,20 +97,25 @@ export function useBusquedaResultsTableModel({
                       {formatDate(item.modifiedAt)}
                     </span>
                   )}
-                  {item.alfrescoPath && (
-                    <span
-                      className="inline-flex max-w-[180px] items-center gap-0.5 truncate font-mono text-[11px] text-muted-foreground/80"
-                      title={item.alfrescoPath}
-                    >
-                      <Folder className="size-2.5 shrink-0" />
-                      <span className="truncate">{item.alfrescoPath}</span>
-                    </span>
-                  )}
                 </div>
               </div>
             </div>
           );
         },
+      },
+      {
+        id: "carpeta",
+        accessorFn: (item) => item.alfrescoPath ?? "",
+        meta: {
+          label: "Carpeta",
+          cellClassName: "max-w-[240px] whitespace-normal",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Carpeta" />
+        ),
+        cell: ({ row }) => (
+          <CarpetaCell ruta={row.original.alfrescoPath} sitios={sitios} />
+        ),
       },
       {
         id: "ficha",
@@ -191,7 +183,7 @@ export function useBusquedaResultsTableModel({
         enableHiding: false,
         meta: {
           label: "Acciones",
-          className: "w-[132px] text-right",
+          className: "w-[104px] text-right",
         },
         header: () => <span className="sr-only">Acciones</span>,
         cell: ({ row }) => {
@@ -252,29 +244,12 @@ export function useBusquedaResultsTableModel({
                   </Link>
                 </Button>
               )}
-
-              <Button
-                asChild
-                size="icon"
-                variant="ghost"
-                className="size-7 text-muted-foreground hover:text-foreground"
-                title="Abrir en Share"
-              >
-                <a
-                  href={item.shareUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Abrir en Share"
-                >
-                  <ExternalLink className="size-3.5" />
-                </a>
-              </Button>
             </div>
           );
         },
       },
     ],
-    [downloadingId, onDownload, onPreview, returnTo, tipos],
+    [downloadingId, onDownload, onPreview, returnTo, sitios, tipos],
   );
 
   return { columns };

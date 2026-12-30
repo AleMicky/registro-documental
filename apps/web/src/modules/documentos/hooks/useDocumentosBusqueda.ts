@@ -1,7 +1,8 @@
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import {
   buscarDocumentos,
-  listCamposDeFormulario,
+  contarBusqueda,
+  listSitiosBusqueda,
   listValoresMetadato,
 } from "../services/busqueda.service";
 import type { BuscarDocumentosParams } from "../types/busqueda.types";
@@ -33,11 +34,20 @@ export function useValoresMetadatosQueries(
   return Object.fromEntries(claves.map((c, i) => [c, queries[i].data ?? []]));
 }
 
-/** Metadatos del formulario; se vuelve a pedir por si cambió el sitio. */
-export function useCamposDeFormularioQuery() {
+/** Se vuelve a pedir al entrar por si cambió la configuración del sitio. */
+export function useSitiosBusquedaQuery() {
   return useQuery({
-    queryKey: documentosKeys.camposFormulario,
-    queryFn: listCamposDeFormulario,
+    queryKey: documentosKeys.sitiosBusqueda,
+    queryFn: listSitiosBusqueda,
     staleTime: 0,
+  });
+}
+
+/** Cuántos documentos hay por opción de filtro con la búsqueda actual. */
+export function useConteosBusquedaQuery(params: BuscarDocumentosParams) {
+  return useQuery({
+    queryKey: documentosKeys.conteos(params),
+    queryFn: () => contarBusqueda(params),
+    placeholderData: keepPreviousData,
   });
 }

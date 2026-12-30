@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -9,6 +10,7 @@ import { Repository } from 'typeorm';
 import {
   buildCreateAudit,
   buildUpdateAudit,
+  extensionDeArchivo,
   resolveActor,
   type AuditActor,
 } from '../../../common';
@@ -32,6 +34,21 @@ export class FormatosArchivoService {
       where: soloActivos ? { activo: true } : undefined,
       order: { categoria: 'ASC', extension: 'ASC' },
     });
+  }
+
+  /** Solo se aceptan archivos con un formato activo del catálogo. */
+  async validarArchivo(nombre: string): Promise<void> {
+    const extension = extensionDeArchivo(nombre);
+    const permitido =
+      extension &&
+      (await this.repo.existsBy({ extension, activo: true }));
+    if (!permitido) {
+      throw new BadRequestException(
+        extension
+          ? `El formato "${extension}" no está habilitado en el catálogo de formatos.`
+          : `El archivo "${nombre}" no tiene extensión.`,
+      );
+    }
   }
 
   async create(

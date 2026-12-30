@@ -21,6 +21,7 @@ import type {
   UploadedFilePayload,
 } from '../../../integrations/alfresco';
 import { CurrentUser, type AuthenticatedUser } from '../../auth';
+import { FormatosArchivoService } from '../../catalogos/services/formatos-archivo.service';
 import { UploadNewVersionDto } from '../dto/version-documento.dto';
 import type { Documento } from '../entities/documento.entity';
 import { DocumentosVersionesService } from '../services/documentos-versiones.service';
@@ -30,7 +31,10 @@ import { ArchivoSubido } from '../../../common/uploads/archivo-subido';
 @Protected()
 @Controller('documentos')
 export class DocumentosVersionesController {
-  constructor(private readonly versionesService: DocumentosVersionesService) {}
+  constructor(
+    private readonly versionesService: DocumentosVersionesService,
+    private readonly formatosService: FormatosArchivoService,
+  ) {}
 
   @Get(':id/download')
   @ApiOperation({ summary: 'Descargar o visualizar el archivo desde Alfresco' })
@@ -67,7 +71,7 @@ export class DocumentosVersionesController {
     summary:
       'Subir una nueva versión del archivo en Alfresco y actualizar metadatos',
   })
-  uploadNewVersion(
+  async uploadNewVersion(
     @Param('id', ParseUUIDPipe) id: string,
     @UploadedFile() file: UploadedFilePayload | undefined,
     @Body() dto: UploadNewVersionDto,
@@ -79,6 +83,10 @@ export class DocumentosVersionesController {
       );
     }
 
+    await this.formatosService.validarArchivo(file.originalname);
+    if (dto.nombreArchivo?.trim()) {
+      await this.formatosService.validarArchivo(dto.nombreArchivo);
+    }
     return this.versionesService.uploadNewVersion(id, file, dto, user);
   }
 

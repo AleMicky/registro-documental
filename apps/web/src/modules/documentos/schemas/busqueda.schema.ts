@@ -3,6 +3,7 @@ import { leerRangoFechas } from "../utils/rango-fechas";
 
 export const buscarDocumentosSchema = z.object({
   q: z.string().trim().max(200, "Máximo 200 caracteres."),
+  sitio: z.string(),
   extension: z.string(),
   /**
    * Filtros por clave del catálogo de metadatos. Los que no se rellenan llegan

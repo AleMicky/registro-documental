@@ -3,7 +3,6 @@ import {
   FileSearch,
   Loader2,
   RotateCcw,
-  Sparkles,
 } from "lucide-react";
 import { DataTable, EmptyState } from "@/components/common";
 import { Button } from "@/components/ui/button";
@@ -55,7 +54,7 @@ export function BusquedaResultsTable(props: BusquedaResultsTableProps) {
               resultado(s)
               {usedFullText && (
                 <span className="ml-1.5 inline-flex items-center gap-1 text-sky-700 dark:text-sky-300">
-                  · <Sparkles className="size-3" /> Full-Text / OCR
+                  · Incluye contenido (OCR)
                 </span>
               )}
             </span>

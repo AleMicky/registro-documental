@@ -119,11 +119,15 @@ export function aplicarFiltros(
       { proyecto: query.proyectoRelacionado.trim().toUpperCase() },
     );
   }
+  if (query.sitio) {
+    qb.andWhere('documento.alfrescoPath LIKE :rutaSitio', {
+      rutaSitio: `%/Sites/${query.sitio.replace(/_/g, '\\_')}/%`,
+    });
+  }
   const extension = normalizarExtension(query.extension);
   if (extension) {
-    // `formatoExtension` no cambia al subir una versión en otro formato.
-    qb.andWhere('documento.nombreArchivo ILIKE :extension', {
-      extension: `%${extension}`,
+    qb.andWhere('documento.formatoExtension = :extension', {
+      extension: extension.slice(1).toUpperCase(),
     });
   }
 }

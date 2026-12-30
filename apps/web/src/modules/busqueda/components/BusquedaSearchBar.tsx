@@ -97,7 +97,13 @@ export function BusquedaSearchBar({
           )}
         </div>
 
-        {abierto && <BusquedaFiltros form={form} opciones={opciones} />}
+        {abierto && (
+          <BusquedaFiltros
+            form={form}
+            opciones={opciones}
+            onElegir={() => void form.handleSubmit(onSubmit)()}
+          />
+        )}
       </form>
     </div>
   );

@@ -66,13 +66,13 @@ describe('filtros por metadatos', () => {
     expect(tieneFiltrosDeMetadatos({ metadatos: { a: '1' } })).toBe(true);
   });
 
-  it('filtra la extensión por el nombre del archivo, con o sin punto', () => {
+  it('filtra por el metadato de extensión, con o sin punto', () => {
     expect(normalizarExtension('.PDF')).toBe('.pdf');
     const { qb, andWhere } = crearQb();
     aplicarFiltros(qb, { extension: 'PDF' });
     expect(andWhere).toHaveBeenCalledWith(
-      'documento.nombreArchivo ILIKE :extension',
-      { extension: '%.pdf' },
+      'documento.formatoExtension = :extension',
+      { extension: 'PDF' },
     );
   });
 

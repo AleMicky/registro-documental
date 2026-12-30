@@ -9,6 +9,8 @@ interface FiltroRangoFechasProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  /** Cuando la fecha está completa o se borró. */
+  onCompletar: () => void;
 }
 
 export function FiltroRangoFechas({
@@ -16,8 +18,15 @@ export function FiltroRangoFechas({
   label,
   value,
   onChange,
+  onCompletar,
 }: FiltroRangoFechasProps) {
   const { desde, hasta } = leerRangoFechas(value) ?? { desde: "", hasta: "" };
+  const cambiar = (nuevoDesde: string, nuevoHasta: string) => {
+    onChange(escribirRangoFechas(nuevoDesde, nuevoHasta));
+    // Al teclear el año, el navegador emite antes 0002, 0020, 0202…
+    const completas = [nuevoDesde, nuevoHasta].every((f) => !f || f >= "1000");
+    if (completas) onCompletar();
+  };
   const clase = "h-9 min-w-0 bg-background px-2 text-xs md:text-xs";
 
   return (
@@ -29,7 +38,7 @@ export function FiltroRangoFechas({
         title="Desde"
         className={clase}
         value={desde}
-        onChange={(e) => onChange(escribirRangoFechas(e.target.value, hasta))}
+        onChange={(e) => cambiar(e.target.value, hasta)}
       />
       <Input
         type="date"
@@ -37,7 +46,7 @@ export function FiltroRangoFechas({
         title="Hasta"
         className={clase}
         value={hasta}
-        onChange={(e) => onChange(escribirRangoFechas(desde, e.target.value))}
+        onChange={(e) => cambiar(desde, e.target.value)}
       />
     </div>
   );

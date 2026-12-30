@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { useFormatosPermitidos } from "@/modules/catalogos/hooks/useFormatosPermitidos";
 import {
   archivosArrastrados,
   sinArchivosDeSistema,
@@ -27,11 +28,19 @@ export function CargaMasivaDropzone({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const folderRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const { accept, motivoRechazo } = useFormatosPermitidos();
 
   const addFiles = (files: File[]) => {
     if (disabled) return;
-    if (files.length > 0) onFilesAdded(files);
-    else toast.info("No se encontraron archivos para agregar.");
+    const admitidos = files.filter((f) => !motivoRechazo(f.name));
+    const omitidos = files.length - admitidos.length;
+    if (omitidos > 0) {
+      toast.error(
+        `Se omitieron ${omitidos} archivo(s) con un formato no habilitado en el catálogo.`,
+      );
+    }
+    if (admitidos.length > 0) onFilesAdded(admitidos);
+    else if (omitidos === 0) toast.info("No se encontraron archivos para agregar.");
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
@@ -51,6 +60,7 @@ export function CargaMasivaDropzone({
         ref={inputRef}
         type="file"
         multiple
+        accept={accept}
         onChange={(e) => {
           const files = Array.from(e.target.files ?? []);
           e.target.value = "";

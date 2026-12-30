@@ -4,7 +4,6 @@ import {
 } from "@/modules/catalogos";
 import { useTodasLasOpcionesQuery } from "@/modules/catalogos/hooks/useCampoOpciones";
 import {
-  useCamposDeFormularioQuery,
   useValoresMetadatosQueries,
 } from "@/modules/documentos";
 import { useCatalogOptions } from "@/modules/documentos/hooks/useCatalogOptions";
@@ -36,9 +35,9 @@ export interface FiltroMetadato {
  * Metadatos del catálogo, marcando los que usa el formulario del documento. El
  * resto solo sirve para nombrar filtros que llegan en un enlace.
  */
-export function useFiltrosMetadatos(): FiltroMetadato[] {
+export function useFiltrosMetadatos(camposFormulario: string[]): FiltroMetadato[] {
   const campos = useCamposDocumentoQuery(true, true, "DOCUMENTO").data ?? [];
-  const enFormulario = new Set(useCamposDeFormularioQuery().data ?? []);
+  const enFormulario = new Set(camposFormulario);
   const opciones = useTodasLasOpcionesQuery().data?.opciones ?? [];
   const catalogos = useCatalogOptions(true);
   const enUso = useValoresMetadatosQueries(

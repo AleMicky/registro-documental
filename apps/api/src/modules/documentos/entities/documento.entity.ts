@@ -1,5 +1,16 @@
-import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
-import { AuditableEntity, bigintToNumberTransformer } from '../../../common';
+import {
+  BeforeInsert,
+  BeforeUpdate,
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+} from 'typeorm';
+import {
+  AuditableEntity,
+  bigintToNumberTransformer,
+  extensionDeArchivo,
+} from '../../../common';
 import { Expediente } from '../../expedientes/entities/expediente.entity';
 
 export enum DocumentoConfidencialidad {
@@ -124,6 +135,15 @@ export class Documento extends AuditableEntity {
     nullable: true,
   })
   formatoExtension: string | null;
+
+  /** Metadato automático: sigue al archivo al subir, versionar o renombrar. */
+  @BeforeInsert()
+  @BeforeUpdate()
+  actualizarFormato(): void {
+    if (this.nombreArchivo) {
+      this.formatoExtension = extensionDeArchivo(this.nombreArchivo);
+    }
+  }
 
   @Column({ name: 'palabras_clave', type: 'jsonb', default: () => "'[]'::jsonb" })
   palabrasClave: string[];

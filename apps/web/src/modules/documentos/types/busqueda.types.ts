@@ -2,12 +2,28 @@ import type { Documento } from "./documento.types";
 
 export interface BuscarDocumentosParams {
   q?: string;
+  /** Identificador del sitio de Alfresco. */
+  sitio?: string;
   /** Con o sin punto: "PDF" o ".pdf". */
   extension?: string;
   /** JSON con filtros por clave del catálogo de metadatos. */
   metadatos?: string;
   page?: number;
   limit?: number;
+}
+
+/** Documentos con ficha por valor; los valores van en mayúsculas. */
+export interface ConteosBusqueda {
+  sitio: Record<string, number>;
+  extension: Record<string, number>;
+  metadatos: Record<string, Record<string, number>>;
+}
+
+export interface SitioBusqueda {
+  id: string;
+  titulo: string;
+  /** Metadatos que pide el formulario en ese sitio. */
+  campos: string[];
 }
 
 export interface SearchDocumentItem {

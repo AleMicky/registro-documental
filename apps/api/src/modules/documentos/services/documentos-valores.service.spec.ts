@@ -13,7 +13,13 @@ const usuario = { username: 'u', roles: [] } as never;
 function crear(isAdmin: boolean) {
   const alfresco = {
     isAppAdmin: () => isAdmin,
-    listUserSites: vi.fn().mockResolvedValue([{ id: 'obra' }]),
+    listUserSites: vi.fn().mockResolvedValue([{ id: 'obra', title: 'Obra' }]),
+    listSites: vi.fn().mockResolvedValue({
+      items: [
+        { id: 'obra', title: 'Obra' },
+        { id: 'obra-2', title: '' },
+      ],
+    }),
   } as unknown as AlfrescoService;
   const configs = [
     {
@@ -40,21 +46,25 @@ function crear(isAdmin: boolean) {
   );
 }
 
-describe('DocumentosValoresService.listarCampos', () => {
-  it('devuelve solo los campos del formulario de los sitios del usuario', async () => {
-    expect(await crear(false).listarCampos(usuario)).toEqual([
-      'titulo',
-      'tipoDocumental',
-      'fechaDocumento',
-    ]);
+describe('DocumentosValoresService.listarSitios', () => {
+  const obra = {
+    id: 'obra',
+    titulo: 'Obra',
+    campos: ['titulo', 'tipoDocumental', 'fechaDocumento'],
+  };
+
+  it('devuelve solo los sitios del usuario con los campos de su formulario', async () => {
+    expect(await crear(false).listarSitios(usuario)).toEqual([obra]);
   });
 
-  it('une los campos de todos los sitios para el administrador', async () => {
-    expect(await crear(true).listarCampos(usuario)).toEqual([
-      'titulo',
-      'tipoDocumental',
-      'estado',
-      'fechaDocumento',
+  it('devuelve todos los sitios al administrador, cada uno con los suyos', async () => {
+    expect(await crear(true).listarSitios(usuario)).toEqual([
+      obra,
+      {
+        id: 'obra-2',
+        titulo: 'obra-2',
+        campos: ['titulo', 'estado', 'fechaDocumento'],
+      },
     ]);
   });
 });

@@ -5,6 +5,7 @@ import {
 
 export const DEFAULT_BUSQUEDA_FORM_VALUES: BuscarDocumentosFormValues = {
   q: "",
+  sitio: "",
   extension: "",
   metadatos: {},
 };
@@ -18,6 +19,7 @@ export function buildBusquedaParams(
 
   return {
     q: values.q.trim() || undefined,
+    sitio: values.sitio || undefined,
     extension: values.extension || undefined,
     metadatos: metadatos.length
       ? JSON.stringify(Object.fromEntries(metadatos))

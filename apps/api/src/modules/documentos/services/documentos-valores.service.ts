@@ -7,7 +7,9 @@ import { CamposDocumentoService } from '../../catalogos/services/campos-document
 import { CarpetaMetadatosService } from '../../repositorio/services/carpeta-metadatos.service';
 import { Documento } from '../entities/documento.entity';
 import { resolverAlcance } from '../utils/busqueda-alcance';
+import type { SitioBusqueda } from '../types/documentos.types';
 import { aplicarAlcance } from '../utils/busqueda-filtros';
+import { listarSitiosVisibles } from '../utils/busqueda-sitios';
 import { parseStringArrayInput } from '../utils/metadatos-transform.util';
 import { DocumentosAccessService } from './documentos-access.service';
 
@@ -26,25 +28,33 @@ export class DocumentosValoresService {
   ) {}
 
   /**
-   * Metadatos que pide el formulario del documento en los sitios del usuario:
-   * los configurados en cada sitio más los que la ficha pide siempre.
+   * Sitios donde busca el usuario, con los metadatos que pide su formulario:
+   * los configurados en el sitio más los que la ficha pide siempre.
    */
-  async listarCampos(user: AuthenticatedUser): Promise<string[]> {
-    const { isAdmin, userSites } = await resolverAlcance(
+  async listarSitios(user: AuthenticatedUser): Promise<SitioBusqueda[]> {
+    const alcance = await resolverAlcance(
       {
         alfrescoService: this.alfrescoService,
         accessService: this.accessService,
       },
       user,
     );
-    const [visibles, campos] = await Promise.all([
-      this.carpetaMetadatos.listCamposVisibles(
-        isAdmin ? null : userSites.map((s) => s.id),
-      ),
+    const [sitios, visibles, campos] = await Promise.all([
+      listarSitiosVisibles(this.alfrescoService, alcance),
+      this.carpetaMetadatos.listCamposVisiblesPorSitio(),
       this.camposService.list(true, 'DOCUMENTO'),
     ]);
-    const pedidos = new Set([...CAMPOS_SIEMPRE_PEDIDOS, ...visibles]);
-    return campos.map((c) => c.clave).filter((clave) => pedidos.has(clave));
+    return sitios.map(({ id, title }) => {
+      const pedidos = new Set([
+        ...CAMPOS_SIEMPRE_PEDIDOS,
+        ...(visibles[id] ?? []),
+      ]);
+      return {
+        id,
+        titulo: title || id,
+        campos: campos.map((c) => c.clave).filter((c) => pedidos.has(c)),
+      };
+    });
   }
 
   /**

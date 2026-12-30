@@ -26,6 +26,20 @@ export interface SearchDocumentosResponse {
   fullTextTruncado: boolean;
 }
 
+/** Fichas por valor; los valores van en mayúsculas. */
+export interface ConteosBusqueda {
+  sitio: Record<string, number>;
+  extension: Record<string, number>;
+  metadatos: Record<string, Record<string, number>>;
+}
+
+export interface SitioBusqueda {
+  id: string;
+  titulo: string;
+  /** Metadatos que pide el formulario en ese sitio. */
+  campos: string[];
+}
+
 export interface FolderDocumentItem {
   alfrescoNodeId: string;
   nombreArchivo: string;

@@ -4,17 +4,23 @@ import { Input } from "@/components/ui/input";
 import type { BuscarDocumentosFormValues } from "@/modules/documentos";
 import { AuthorityAutocomplete } from "@/modules/repositorio/components/AuthorityAutocomplete";
 import type { FiltroMetadato } from "../hooks/useFiltrosMetadatos";
+import { opcionesConConteo } from "../utils/opciones-con-conteo";
 import { FiltroRangoFechas } from "./FiltroRangoFechas";
 
 interface FiltroMetadatoFieldProps {
   control: Control<BuscarDocumentosFormValues>;
   filtro: FiltroMetadato;
+  conteo?: Record<string, number>;
+  /** Al elegir un valor; lo que se escribe espera a Enter o "Buscar". */
+  onElegir: () => void;
 }
 
 /** Filtro de un campo del catálogo de metadatos, según su tipo de control. */
 export function FiltroMetadatoField({
   control,
   filtro,
+  conteo,
+  onElegir,
 }: FiltroMetadatoFieldProps) {
   const id = `filtro-meta-${filtro.clave}`;
 
@@ -35,11 +41,18 @@ export function FiltroMetadatoField({
                 kind="option"
                 id={id}
                 className="h-9 text-xs"
-                options={filtro.options}
+                options={opcionesConConteo(
+                  filtro.options,
+                  conteo,
+                  field.value ?? "",
+                )}
                 value={field.value ?? ""}
-                onChange={field.onChange}
+                onChange={(value) => {
+                  field.onChange(value);
+                  onElegir();
+                }}
                 placeholder="Todos"
-                emptyMessage="Este metadato aún no tiene valores."
+                emptyMessage="Ningún documento de esta búsqueda tiene este dato."
               />
             ) : filtro.tipoControl === "FECHA" ? (
               <FiltroRangoFechas
@@ -47,6 +60,7 @@ export function FiltroMetadatoField({
                 label={filtro.label}
                 value={field.value ?? ""}
                 onChange={field.onChange}
+                onCompletar={onElegir}
               />
             ) : (
               <Input

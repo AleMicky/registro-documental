@@ -1,13 +1,5 @@
-import { resolverAlcance } from '../utils/busqueda-alcance';
-import { buscarTextoCompleto } from '../utils/busqueda-fulltext';
-import {
-  aplicarAlcance,
-  aplicarFiltros,
-  aplicarPalabrasClave,
-  normalizarExtension,
-  tieneFiltrosDeMetadatos,
-} from '../utils/busqueda-filtros';
-import { aplicarMetadatos, limpiarMetadatos } from '../utils/busqueda-metadatos';
+import { prepararConsulta } from '../utils/busqueda-consulta';
+import { tieneFiltrosDeMetadatos } from '../utils/busqueda-filtros';
 import { aplicarTexto } from '../utils/busqueda-texto';
 import { combinarResultados } from '../utils/busqueda-resultados';
 import { Injectable, Logger, Optional } from '@nestjs/common';
@@ -73,65 +65,29 @@ export class DocumentosBusquedaService {
     query: BuscarDocumentosQueryDto,
     user: AuthenticatedUser,
   ): Promise<SearchDocumentosResponse> {
-    const cleanQuery = query.q?.trim() ?? '';
-    const alcance = await resolverAlcance(
+    const {
+      texto: cleanQuery,
+      restringidos,
+      usedFullText,
+      fullTextTruncado,
+      coincidencias: visibles,
+      campos,
+      columnas,
+      construir: consultaBase,
+    } = await prepararConsulta(
       {
+        documentoRepo: this.documentoRepo,
         alfrescoService: this.alfrescoService,
         accessService: this.accessService,
+        estadosService: this.estadosService,
+        camposService: this.camposService,
+        expandirPalabraClave: (termino) => this.expandKeywordTerms(termino),
+        logger: this.logger,
       },
+      query,
       user,
     );
-    const { isAdmin, restringidos, userSites } = alcance;
-
-    const { usedFullText, fullTextTruncado, alfrescoMatches } =
-      await buscarTextoCompleto(
-        { alfrescoService: this.alfrescoService, logger: this.logger },
-        cleanQuery,
-        isAdmin,
-        userSites,
-        normalizarExtension(query.extension),
-      );
-
-    // Misma regla de visibilidad para ambas fuentes. Sin esto, un documento
-    // reservado se listaría como "archivo sin ficha" al no salir en el SQL.
-    const ocultos = await this.accessService.getNodosOcultos(
-      alfrescoMatches.map((m) => m.id),
-      user,
-    );
-    const visibles = alfrescoMatches.filter((m) => !ocultos.has(m.id));
     const matchedNodeIds = visibles.map((m) => m.id);
-
-    const terminos = query.palabraClave?.trim()
-      ? await this.expandKeywordTerms(query.palabraClave)
-      : [];
-    const vigentes = query.soloVigentes
-      ? ((await this.estadosService?.codigosVigentes()) ?? [])
-      : [];
-    const metadatos = limpiarMetadatos(query.metadatos);
-    const campos =
-      metadatos.length || cleanQuery
-      ? ((await this.camposService?.list(false, 'DOCUMENTO')) ?? [])
-      : [];
-    const columnas = campos.length
-      ? this.documentoRepo.metadata.columns.map((c) => c.propertyName)
-      : [];
-    const consultaBase = () => {
-      const qb = this.documentoRepo
-        .createQueryBuilder('documento')
-        .leftJoinAndSelect('documento.expediente', 'expediente');
-      aplicarAlcance(qb, alcance);
-      aplicarFiltros(qb, query, vigentes);
-      aplicarPalabrasClave(qb, terminos);
-      if (metadatos.length) {
-        aplicarMetadatos(qb, metadatos, campos, columnas);
-      }
-      if (query.expedienteId) {
-        qb.andWhere('documento.expedienteId = :expedienteId', {
-          expedienteId: query.expedienteId,
-        });
-      }
-      return qb;
-    };
 
     // Primero las coincidencias de texto completo (por relevancia) y después
     // el resto de fichas; la paginación recorre ambas como una sola lista.

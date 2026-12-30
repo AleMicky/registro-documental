@@ -21,7 +21,6 @@ export function useBusquedaAcciones() {
       fileName: item.nombreArchivo,
       title: doc?.titulo ?? item.nombreArchivo,
       mimeType: item.mimeType,
-      shareUrl: item.shareUrl,
       tipoDocumental: doc?.tipoDocumental,
     });
   }, []);

@@ -1,3 +1,4 @@
+import { extensionDeArchivo } from '../../../common/utils/extension-archivo.util';
 import {
   BadRequestException,
   Injectable,
@@ -87,12 +88,7 @@ export class CodificacionService {
   }
 
   extractExtension(fileName: string): string {
-    const trimmed = fileName.trim();
-    const dotIndex = trimmed.lastIndexOf('.');
-    if (dotIndex <= 0 || dotIndex === trimmed.length - 1) {
-      return 'BIN';
-    }
-    return trimmed.slice(dotIndex + 1).toUpperCase().slice(0, 20);
+    return extensionDeArchivo(fileName) ?? 'BIN';
   }
 
   normalizarNombreArchivo(
