@@ -25,6 +25,7 @@ export function useAutocompletarDesdeArchivo(
     campos: string[];
   } | null>(null);
   const puestos = useRef<Partial<Record<Campo, string>>>({});
+  const ultimo = useRef<{ file: File; nombre: string } | null>(null);
   const clavesVisibles = camposVisibles.join("|");
 
   useEffect(() => {
@@ -32,6 +33,18 @@ export function useAutocompletarDesdeArchivo(
     let cancelado = false;
     const visibles = new Set(clavesVisibles.split("|"));
     const nombre = file.name.replace(/\.[^.]+$/, "");
+
+    // Al cambiar de archivo, el título automático del anterior deja de valer.
+    if (ultimo.current?.file !== file) {
+      const automaticos = [ultimo.current?.nombre, puestos.current.titulo];
+      if (automaticos.includes(form.getValues("titulo"))) {
+        form.setValue("titulo", nombre, {
+          shouldDirty: true,
+          shouldValidate: true,
+        });
+      }
+      ultimo.current = { file, nombre };
+    }
 
     void leerMetadatosArchivo(file)
       .catch(() => null)
