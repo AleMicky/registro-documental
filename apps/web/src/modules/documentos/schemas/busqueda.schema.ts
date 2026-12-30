@@ -1,24 +1,28 @@
 import { z } from "zod";
+import { leerRangoFechas } from "../utils/rango-fechas";
 
-export const buscarDocumentosSchema = z
-  .object({
-    q: z.string().trim().max(200, "Máximo 200 caracteres."),
-    tipoDocumental: z.string(),
-    especialidadCodigo: z.string(),
-    etapaCodigo: z.string(),
-    confidencialidad: z.string(),
-    estado: z.string(),
-    expedienteId: z.string(),
-    palabraClave: z.string().trim().max(120),
-    soloVigentes: z.boolean(),
-    revision: z.string().trim().max(10, "Máximo 10 caracteres."),
-    fechaDesde: z.string(),
-    fechaHasta: z.string(),
-  })
-  // Las fechas llegan como AAAA-MM-DD: se comparan como texto.
-  .refine((v) => !v.fechaDesde || !v.fechaHasta || v.fechaDesde <= v.fechaHasta, {
-    message: "Debe ser igual o posterior a la fecha inicial.",
-    path: ["fechaHasta"],
-  });
+export const buscarDocumentosSchema = z.object({
+  q: z.string().trim().max(200, "Máximo 200 caracteres."),
+  extension: z.string(),
+  /**
+   * Filtros por clave del catálogo de metadatos. Los que no se rellenan llegan
+   * como undefined: no deben bloquear el envío.
+   */
+  metadatos: z
+    .record(z.string(), z.string().optional())
+    .superRefine((metadatos, ctx) => {
+      for (const [clave, valor] of Object.entries(metadatos)) {
+        const rango = leerRangoFechas(valor);
+        // AAAA-MM-DD: se comparan como texto.
+        if (rango?.desde && rango.hasta && rango.desde > rango.hasta) {
+          ctx.addIssue({
+            code: "custom",
+            path: [clave],
+            message: "La fecha final debe ser igual o posterior a la inicial.",
+          });
+        }
+      }
+    }),
+});
 
 export type BuscarDocumentosFormValues = z.infer<typeof buscarDocumentosSchema>;

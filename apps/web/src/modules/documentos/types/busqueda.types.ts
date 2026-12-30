@@ -2,18 +2,10 @@ import type { Documento } from "./documento.types";
 
 export interface BuscarDocumentosParams {
   q?: string;
-  tipoDocumental?: string;
-  especialidadCodigo?: string;
-  etapaCodigo?: string;
-  confidencialidad?: string;
-  estado?: string;
-  revision?: string;
-  soloVigentes?: boolean;
-  fechaDesde?: string;
-  fechaHasta?: string;
-  palabraClave?: string;
-  proyectoRelacionado?: string;
-  expedienteId?: string;
+  /** Con o sin punto: "PDF" o ".pdf". */
+  extension?: string;
+  /** JSON con filtros por clave del catálogo de metadatos. */
+  metadatos?: string;
   page?: number;
   limit?: number;
 }

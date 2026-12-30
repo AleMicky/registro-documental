@@ -1,34 +1,22 @@
 import { useTiposDocumentalesQuery } from "@/modules/catalogos";
-import { useOpcionesDeTodosLosSitios } from "@/modules/catalogos/hooks/useCampoOpciones";
-import { useEstadosDocumento } from "@/modules/documentos/hooks/useEstadosDocumento";
-import { useNivelesDocumento } from "@/modules/documentos/hooks/useNivelesDocumento";
-import { useExpedientesSelectorQuery } from "@/modules/expedientes";
+import { useFormatosQuery } from "@/modules/catalogos/hooks/useFormatosArchivo";
+import { useFiltrosMetadatos } from "./useFiltrosMetadatos";
 
-/** Opciones de los filtros, todas desde catálogos. */
+/** Filtros y opciones de la búsqueda, todos desde catálogos. */
 export function useBusquedaOpciones() {
   const tipos = useTiposDocumentalesQuery(true).data ?? [];
-  const expedientes = useExpedientesSelectorQuery().data?.data ?? [];
-  const especialidades = useOpcionesDeTodosLosSitios("especialidadCodigo");
-  const etapas = useOpcionesDeTodosLosSitios("etapaCodigo");
-  const { opciones: estados } = useEstadosDocumento();
-  const { opciones: niveles } = useNivelesDocumento();
+  const formatos = useFormatosQuery(true).data ?? [];
+  const metadatos = useFiltrosMetadatos();
 
   return {
+    /** Nombres para la tabla de resultados. */
     tipos: tipos.map((t) => ({ value: t.codigo, label: t.nombre })),
-    expedientes: expedientes.map((e) => ({
-      value: e.id,
-      label: `${e.codigo} — ${e.titulo}`,
+    extensiones: formatos.map((f) => ({
+      value: f.extension,
+      label: f.extension,
+      subtitle: f.categoria,
     })),
-    especialidades: especialidades.map((o) => ({
-      value: o.codigo,
-      label: `${o.codigo} — ${o.valor}`,
-    })),
-    etapas: etapas.map((o) => ({
-      value: o.codigo,
-      label: `${o.codigo} — ${o.valor}`,
-    })),
-    estados,
-    niveles,
+    metadatos,
   };
 }
 

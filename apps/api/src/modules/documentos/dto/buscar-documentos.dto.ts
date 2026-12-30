@@ -4,14 +4,19 @@ import {
   IsBoolean,
   IsDateString,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
 } from 'class-validator';
-import { parseBooleanInput } from '../utils/metadatos-transform.util';
+import {
+  parseBooleanInput,
+  parseJsonObjectInput,
+} from '../utils/metadatos-transform.util';
 
 export class BuscarDocumentosQueryDto {
   @ApiPropertyOptional({
@@ -93,6 +98,27 @@ export class BuscarDocumentosQueryDto {
   @IsString()
   @MaxLength(40)
   proyectoRelacionado?: string;
+
+  @ApiPropertyOptional({
+    description: 'Extensión del archivo, con o sin punto',
+    example: 'PDF',
+  })
+  @IsOptional()
+  @Matches(/^\.?[A-Za-z0-9]{1,20}$/, {
+    message: 'La extensión solo admite letras y números.',
+  })
+  extension?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'JSON con filtros por clave del catálogo de metadatos (campos de sistema o propios de un sitio)',
+    example: '{"codigoOrigen":"INF-12"}',
+  })
+  @IsOptional()
+  // Un JSON inválido queda como texto para que la validación lo rechace.
+  @Transform(({ value }) => parseJsonObjectInput(value) ?? value)
+  @IsObject({ message: 'Los metadatos deben ser un objeto JSON.' })
+  metadatos?: Record<string, unknown>;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()

@@ -34,6 +34,17 @@ export class CarpetaMetadatosConsultas extends CarpetaMetadatosBase {
     };
   }
 
+  /** Claves que piden los formularios de esos sitios; null = todos. */
+  async listCamposVisibles(siteIds: string[] | null): Promise<string[]> {
+    const configs = await this.configRepo.find();
+    const deSusSitios = configs.filter(
+      ({ alfrescoPath }) =>
+        !siteIds ||
+        siteIds.some((id) => `${alfrescoPath}/`.includes(`/Sites/${id}/`)),
+    );
+    return [...new Set(deSusSitios.flatMap((c) => c.camposVisibles ?? []))];
+  }
+
   async getEffectiveConfig(
     nodeId: string,
   ): Promise<CarpetaMetadatosConfigItem | null> {

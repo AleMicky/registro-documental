@@ -99,7 +99,7 @@ export function BusquedaPage() {
             <EmptyState
               icon={<FileSearch className="size-9" />}
               title="Inicia una búsqueda global"
-              description="Escribe una palabra (también se busca dentro de PDFs escaneados) o abre Filtros para acotar por tipo, proyecto, estado o fecha."
+              description="Escribe una palabra (también se busca dentro de PDFs escaneados) o abre Filtros para acotar por metadatos o extensión."
             />
           ) : (
             <BusquedaResultsTable

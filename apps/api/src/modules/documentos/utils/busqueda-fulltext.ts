@@ -21,6 +21,8 @@ export async function buscarTextoCompleto(
   cleanQuery: string,
   isAdmin: boolean,
   userSites: AlfrescoUserSite[],
+  /** Con punto y en minúsculas; vacía = cualquiera. */
+  extension = '',
 ) {
   let usedFullText = false;
   // Alfresco solo aporta las primeras coincidencias; se avisa si hay más.
@@ -36,6 +38,7 @@ export async function buscarTextoCompleto(
 
       if (isAdmin || docLibIds.length > 0) {
         let afts = `TYPE:'cm:content' AND (TEXT:'${escaped}' OR @cm\\:name:'*${escaped}*' OR @cm\\:title:'*${escaped}*')`;
+        if (extension) afts = `(${afts}) AND @cm\\:name:'*${extension}'`;
         if (!isAdmin && docLibIds.length > 0) {
           const scopeClause = docLibIds
             .map((id) => `ANCESTOR:'workspace://SpacesStore/${id}'`)
@@ -51,7 +54,10 @@ export async function buscarTextoCompleto(
           usedFullText = true;
           fullTextTruncado = Boolean(searchRes.pagination?.hasMoreItems);
           alfrescoMatches = searchRes.items
-            .filter((node) => node.isFile)
+            .filter(
+              (node) =>
+                node.isFile && node.name.toLowerCase().endsWith(extension),
+            )
             .map((node) => {
               const fullPath = node.path?.name
                 ? `${node.path.name}/${node.name}`

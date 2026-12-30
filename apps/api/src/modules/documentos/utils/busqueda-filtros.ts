@@ -3,6 +3,7 @@ import type { AlfrescoUserSite } from '../../../integrations/alfresco';
 import type { AuthenticatedUser } from '../../auth';
 import type { BuscarDocumentosQueryDto } from '../dto/buscar-documentos.dto';
 import type { Documento } from '../entities/documento.entity';
+import { limpiarMetadatos } from './busqueda-metadatos';
 
 export function aplicarAlcance(
   qb: SelectQueryBuilder<Documento>,
@@ -51,33 +52,39 @@ export function aplicarAlcance(
   }
 }
 
+/** "PDF" o ".pdf" → ".pdf". */
+export function normalizarExtension(extension?: string): string {
+  const limpia = extension?.trim().replace(/^\./, '').toLowerCase();
+  return limpia ? `.${limpia}` : '';
+}
+
 export function aplicarFiltros(
   qb: SelectQueryBuilder<Documento>,
   query: BuscarDocumentosQueryDto,
   estadosVigentes: string[] = [],
 ): void {
   if (query.tipoDocumental?.trim()) {
-    qb.andWhere('documento.tipoDocumental = :tipoDocumental', {
+    qb.andWhere('UPPER(documento.tipoDocumental) = :tipoDocumental', {
       tipoDocumental: query.tipoDocumental.trim().toUpperCase(),
     });
   }
   if (query.especialidadCodigo?.trim()) {
-    qb.andWhere('documento.especialidadCodigo = :especialidadCodigo', {
+    qb.andWhere('UPPER(documento.especialidadCodigo) = :especialidadCodigo', {
       especialidadCodigo: query.especialidadCodigo.trim().toUpperCase(),
     });
   }
   if (query.etapaCodigo?.trim()) {
-    qb.andWhere('documento.etapaCodigo = :etapaCodigo', {
+    qb.andWhere('UPPER(documento.etapaCodigo) = :etapaCodigo', {
       etapaCodigo: query.etapaCodigo.trim().toUpperCase(),
     });
   }
   if (query.confidencialidad?.trim()) {
-    qb.andWhere('documento.confidencialidad = :confidencialidad', {
+    qb.andWhere('UPPER(documento.confidencialidad) = :confidencialidad', {
       confidencialidad: query.confidencialidad.trim().toUpperCase(),
     });
   }
   if (query.estado?.trim()) {
-    qb.andWhere('documento.estado = :estado', {
+    qb.andWhere('UPPER(documento.estado) = :estado', {
       estado: query.estado.trim().toUpperCase(),
     });
   }
@@ -91,7 +98,7 @@ export function aplicarFiltros(
     }
   }
   if (query.revision?.trim()) {
-    qb.andWhere('documento.revision = :revision', {
+    qb.andWhere('UPPER(documento.revision) = :revision', {
       revision: query.revision.trim().toUpperCase(),
     });
   }
@@ -106,8 +113,17 @@ export function aplicarFiltros(
     });
   }
   if (query.proyectoRelacionado?.trim()) {
-    qb.andWhere('documento.proyectosRelacionados @> :pryRel::jsonb', {
-      pryRel: JSON.stringify([query.proyectoRelacionado.trim().toUpperCase()]),
+    // Hay proyectos guardados en minúsculas: se compara sin distinguirlas.
+    qb.andWhere(
+      'EXISTS (SELECT 1 FROM jsonb_array_elements_text( documento.proyectosRelacionados ) proyecto WHERE UPPER(TRIM(proyecto)) = :proyecto)',
+      { proyecto: query.proyectoRelacionado.trim().toUpperCase() },
+    );
+  }
+  const extension = normalizarExtension(query.extension);
+  if (extension) {
+    // `formatoExtension` no cambia al subir una versión en otro formato.
+    qb.andWhere('documento.nombreArchivo ILIKE :extension', {
+      extension: `%${extension}`,
     });
   }
 }
@@ -118,7 +134,8 @@ export function aplicarPalabrasClave(
 ): void {
   if (terminos.length === 0) return;
   const clausulas = terminos.map(
-    (_, idx) => `documento.palabrasClave::text ILIKE :kwTerm${idx}`,
+    // Con `::text` TypeORM no traduce la propiedad a su columna.
+    (_, idx) => `CAST(documento.palabrasClave AS text) ILIKE :kwTerm${idx}`,
   );
   qb.andWhere(
     `(${clausulas.join(' OR ')})`,
@@ -143,6 +160,7 @@ export function tieneFiltrosDeMetadatos(
     query.fechaHasta ||
     query.palabraClave?.trim() ||
     query.proyectoRelacionado?.trim() ||
-    query.expedienteId,
+    query.expedienteId ||
+    limpiarMetadatos(query.metadatos).length,
   );
 }

@@ -4,7 +4,6 @@ import {
   listCampoOpciones,
   saveCampoOpcion,
 } from "../services/campo-opciones.service";
-import { useCamposDocumentoQuery } from "./useCamposDocumento";
 import type { SaveCampoOpcionPayload } from "../types/campo-opciones.types";
 
 export const campoOpcionesKeys = {
@@ -42,18 +41,11 @@ export function useCampoOpcionesMutations() {
   };
 }
 
-/** Opciones de un campo en todos los sitios, sin códigos repetidos. */
-export function useOpcionesDeTodosLosSitios(campoClave: string) {
-  const campo = useCamposDocumentoQuery(true, true, "DOCUMENTO").data?.find(
-    (c) => c.clave === campoClave,
-  );
-  const query = useQuery({
+/** Opciones de todos los campos en todos los sitios. */
+export function useTodasLasOpcionesQuery() {
+  return useQuery({
     queryKey: [...campoOpcionesKeys.all, "todos"],
     queryFn: () => listCampoOpciones(undefined, true),
     staleTime: 60_000,
   });
-  const propias = (query.data?.opciones ?? []).filter(
-    (o) => o.campoId === campo?.id,
-  );
-  return Array.from(new Map(propias.map((o) => [o.codigo, o])).values());
 }

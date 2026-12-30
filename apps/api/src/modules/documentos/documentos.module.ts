@@ -32,6 +32,7 @@ import {
   DocumentosBusquedaService,
   DocumentosFlujoService,
   DocumentosOperacionesService,
+  DocumentosValoresService,
   DocumentosRelacionesService,
   DocumentosService,
   DocumentosVersionesService,
@@ -80,6 +81,7 @@ import { DocumentoNodeAccessPolicy } from './services/documento-node-access.poli
     DocumentosRelacionesService,
     DocumentosVersionesService,
     DocumentosBusquedaService,
+    DocumentosValoresService,
   ],
   exports: [
     AlfrescoMetadatosSyncService,

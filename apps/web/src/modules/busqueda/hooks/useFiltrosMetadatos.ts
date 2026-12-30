@@ -1,0 +1,91 @@
+import {
+  type CatCampoDocumentoItem,
+  useCamposDocumentoQuery,
+} from "@/modules/catalogos";
+import { useTodasLasOpcionesQuery } from "@/modules/catalogos/hooks/useCampoOpciones";
+import {
+  useCamposDeFormularioQuery,
+  useValoresMetadatosQueries,
+} from "@/modules/documentos";
+import { useCatalogOptions } from "@/modules/documentos/hooks/useCatalogOptions";
+
+const OPCIONES_BOOLEANO = [
+  { value: "true", label: "Sí" },
+  { value: "false", label: "No" },
+];
+
+export interface OpcionFiltro {
+  value: string;
+  label: string;
+  /** Texto adicional por el que también se encuentra (p. ej. sinónimos). */
+  keywords?: string;
+}
+
+export interface FiltroMetadato {
+  clave: string;
+  label: string;
+  grupo: string;
+  tipoControl: string;
+  /** El formulario del documento lo pide: se ofrece como filtro. */
+  enFormulario: boolean;
+  /** null = el valor se escribe; con lista, se elige. */
+  options: OpcionFiltro[] | null;
+}
+
+/**
+ * Metadatos del catálogo, marcando los que usa el formulario del documento. El
+ * resto solo sirve para nombrar filtros que llegan en un enlace.
+ */
+export function useFiltrosMetadatos(): FiltroMetadato[] {
+  const campos = useCamposDocumentoQuery(true, true, "DOCUMENTO").data ?? [];
+  const enFormulario = new Set(useCamposDeFormularioQuery().data ?? []);
+  const opciones = useTodasLasOpcionesQuery().data?.opciones ?? [];
+  const catalogos = useCatalogOptions(true);
+  const enUso = useValoresMetadatosQueries(
+    campos
+      .filter((c) => c.tipoControl === "LISTA" && enFormulario.has(c.clave))
+      .map((c) => c.clave),
+  );
+
+  const opcionesDe = (campo: CatCampoDocumentoItem): OpcionFiltro[] | null => {
+    switch (campo.tipoControl) {
+      case "BOOLEANO":
+        return OPCIONES_BOOLEANO;
+      case "SELECT_CATALOGO":
+        return catalogos[campo.catalogoFuente ?? ""] ?? [];
+      case "LISTA":
+        return (enUso[campo.clave] ?? []).map((v) => ({ value: v, label: v }));
+      case "SELECCION":
+      case "SELECCION_MULTIPLE": {
+        const propias = opciones.filter((o) => o.campoId === campo.id);
+        // Varios sitios pueden definir el mismo código.
+        const unicas = new Map(propias.map((o) => [o.codigo, o]));
+        return [...unicas.values()].map((o) => ({
+          value: o.codigo,
+          label: o.codigo === o.valor ? o.valor : `${o.codigo} — ${o.valor}`,
+          keywords: Object.values(o.atributos).join(" "),
+        }));
+      }
+      default:
+        return null;
+    }
+  };
+
+  const repetida = (campo: CatCampoDocumentoItem) =>
+    campos.some(
+      (c) =>
+        c.id !== campo.id &&
+        c.etiqueta === campo.etiqueta &&
+        enFormulario.has(c.clave),
+    );
+
+  return campos.map((c) => ({
+    clave: c.clave,
+    // Dos sitios pueden llamar igual a campos distintos.
+    label: c.siteId && repetida(c) ? `${c.etiqueta} (${c.siteId})` : c.etiqueta,
+    grupo: c.grupo,
+    enFormulario: enFormulario.has(c.clave),
+    tipoControl: c.tipoControl,
+    options: opcionesDe(c),
+  }));
+}

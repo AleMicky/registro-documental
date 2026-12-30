@@ -19,6 +19,9 @@ export const documentosKeys = {
   // Fuera de `all`: no hace falta regenerarlas al invalidar listados.
   miniatura: (nodeId: string, version: string) =>
     ["documentos-miniatura", nodeId, version] as const,
+  camposFormulario: [...DOCUMENTOS_QUERY_KEY, "campos-formulario"] as const,
+  valores: (clave: string) =>
+    [...DOCUMENTOS_QUERY_KEY, "valores", clave] as const,
   buscar: (params: BuscarDocumentosParams) =>
     [...DOCUMENTOS_QUERY_KEY, "buscar", params] as const,
 };

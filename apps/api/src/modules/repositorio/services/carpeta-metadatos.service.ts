@@ -13,6 +13,7 @@ import { CarpetaMetadatosCambios } from './carpeta-metadatos/carpeta-metadatos-c
 export class CarpetaMetadatosService {
   readonly getDetalle: CarpetaMetadatosConsultas['getDetalle'];
   readonly getEffectiveConfig: CarpetaMetadatosConsultas['getEffectiveConfig'];
+  readonly listCamposVisibles: CarpetaMetadatosConsultas['listCamposVisibles'];
   readonly updateAlfrescoMetadatos: CarpetaMetadatosCambios['updateAlfrescoMetadatos'];
   readonly upsertConfig: CarpetaMetadatosCambios['upsertConfig'];
   readonly deleteConfig: CarpetaMetadatosCambios['deleteConfig'];
@@ -44,6 +45,7 @@ export class CarpetaMetadatosService {
 
     this.getDetalle = consultas.getDetalle.bind(consultas);
     this.getEffectiveConfig = consultas.getEffectiveConfig.bind(consultas);
+    this.listCamposVisibles = consultas.listCamposVisibles.bind(consultas);
     this.updateAlfrescoMetadatos =
       cambios.updateAlfrescoMetadatos.bind(cambios);
     this.upsertConfig = cambios.upsertConfig.bind(cambios);

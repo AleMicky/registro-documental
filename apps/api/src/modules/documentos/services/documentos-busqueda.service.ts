@@ -1,10 +1,14 @@
+import { resolverAlcance } from '../utils/busqueda-alcance';
 import { buscarTextoCompleto } from '../utils/busqueda-fulltext';
 import {
   aplicarAlcance,
   aplicarFiltros,
   aplicarPalabrasClave,
+  normalizarExtension,
   tieneFiltrosDeMetadatos,
 } from '../utils/busqueda-filtros';
+import { aplicarMetadatos, limpiarMetadatos } from '../utils/busqueda-metadatos';
+import { aplicarTexto } from '../utils/busqueda-texto';
 import { combinarResultados } from '../utils/busqueda-resultados';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -12,6 +16,7 @@ import { Repository } from 'typeorm';
 import { AlfrescoService } from '../../../integrations/alfresco';
 import type { AuthenticatedUser } from '../../auth';
 import { CampoSinonimosService } from '../../catalogos/services/campo-sinonimos.service';
+import { CamposDocumentoService } from '../../catalogos/services/campos-documento.service';
 import type { BuscarDocumentosQueryDto } from '../dto/buscar-documentos.dto';
 import { EstadosDocumentalesService } from '../../catalogos/services/estados-documentales.service';
 import { Documento } from '../entities/documento.entity';
@@ -35,6 +40,7 @@ export class DocumentosBusquedaService {
     private readonly accessService: DocumentosAccessService,
     @Optional() private readonly sinonimosService?: CampoSinonimosService,
     @Optional() private readonly estadosService?: EstadosDocumentalesService,
+    @Optional() private readonly camposService?: CamposDocumentoService,
   ) {}
 
   async expandKeywordTerms(rawKeyword: string): Promise<string[]> {
@@ -68,14 +74,14 @@ export class DocumentosBusquedaService {
     user: AuthenticatedUser,
   ): Promise<SearchDocumentosResponse> {
     const cleanQuery = query.q?.trim() ?? '';
-    const isAdmin = this.alfrescoService.isAppAdmin(user);
-    const restringidos = this.accessService.canReadReservada(user)
-      ? []
-      : await this.accessService.getNivelesRestringidos();
-
-    const userSites = isAdmin
-      ? []
-      : await this.alfrescoService.listUserSites(user.username).catch(() => []);
+    const alcance = await resolverAlcance(
+      {
+        alfrescoService: this.alfrescoService,
+        accessService: this.accessService,
+      },
+      user,
+    );
+    const { isAdmin, restringidos, userSites } = alcance;
 
     const { usedFullText, fullTextTruncado, alfrescoMatches } =
       await buscarTextoCompleto(
@@ -83,6 +89,7 @@ export class DocumentosBusquedaService {
         cleanQuery,
         isAdmin,
         userSites,
+        normalizarExtension(query.extension),
       );
 
     // Misma regla de visibilidad para ambas fuentes. Sin esto, un documento
@@ -100,13 +107,24 @@ export class DocumentosBusquedaService {
     const vigentes = query.soloVigentes
       ? ((await this.estadosService?.codigosVigentes()) ?? [])
       : [];
+    const metadatos = limpiarMetadatos(query.metadatos);
+    const campos =
+      metadatos.length || cleanQuery
+      ? ((await this.camposService?.list(false, 'DOCUMENTO')) ?? [])
+      : [];
+    const columnas = campos.length
+      ? this.documentoRepo.metadata.columns.map((c) => c.propertyName)
+      : [];
     const consultaBase = () => {
       const qb = this.documentoRepo
         .createQueryBuilder('documento')
         .leftJoinAndSelect('documento.expediente', 'expediente');
-      aplicarAlcance(qb, { isAdmin, userSites, restringidos, user });
+      aplicarAlcance(qb, alcance);
       aplicarFiltros(qb, query, vigentes);
       aplicarPalabrasClave(qb, terminos);
+      if (metadatos.length) {
+        aplicarMetadatos(qb, metadatos, campos, columnas);
+      }
       if (query.expedienteId) {
         qb.andWhere('documento.expedienteId = :expedienteId', {
           expedienteId: query.expedienteId,
@@ -148,12 +166,7 @@ export class DocumentosBusquedaService {
     const resto = consultaBase()
       .orderBy('documento.updatedAt', 'DESC')
       .addOrderBy('documento.id', 'ASC');
-    if (cleanQuery) {
-      resto.andWhere(
-        '(documento.codigo ILIKE :term OR documento.titulo ILIKE :term OR documento.descripcion ILIKE :term OR documento.nombreArchivo ILIKE :term)',
-        { term: `%${cleanQuery}%` },
-      );
-    }
+    aplicarTexto(resto, cleanQuery, campos, columnas);
     if (matchedNodeIds.length > 0) {
       resto.andWhere('documento.alfrescoNodeId NOT IN (:...matchedNodeIds)', {
         matchedNodeIds,

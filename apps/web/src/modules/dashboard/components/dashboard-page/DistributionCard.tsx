@@ -41,7 +41,9 @@ export function DistributionCard({
                 to={
                   sinClasificar
                     ? undefined
-                    : busquedaHref({ confidencialidad: item.key })
+                    : busquedaHref({
+                        metadatos: { confidencialidad: item.key },
+                      })
                 }
               />
             );
@@ -62,7 +64,7 @@ export function DistributionCard({
               to={
                 item.key === "Sin tipo"
                   ? undefined
-                  : busquedaHref({ tipoDocumental: item.key })
+                  : busquedaHref({ metadatos: { tipoDocumental: item.key } })
               }
             />
           ))}

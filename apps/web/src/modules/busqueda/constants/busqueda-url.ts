@@ -1,23 +1,61 @@
 import type { BuscarDocumentosFormValues } from "@/modules/documentos";
-import {
-  buildBusquedaParams,
-  DEFAULT_BUSQUEDA_FORM_VALUES,
-} from "./busqueda.constants";
+import { CAMPO_FECHA } from "@/modules/catalogos/types/campos-base";
+import { escribirRangoFechas } from "@/modules/documentos/utils/rango-fechas";
+import { buildBusquedaParams } from "./busqueda.constants";
 
 export const PAGE_SIZE_OPTIONS = [10, 15, 25, 50];
 const DEFAULT_LIMIT = 25;
 
+/** El enlace puede llegar editado o cortado: lo que no sea válido se ignora. */
+function leerMetadatos(raw: string): Record<string, string> {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    return Object.fromEntries(
+      Object.entries(parsed).filter(([, valor]) => typeof valor === "string"),
+    );
+  } catch {
+    return {};
+  }
+}
+
+/** Enlaces guardados cuando cada filtro tenía su propio parámetro. */
+const PARAMETROS_ANTERIORES: Record<string, string> = {
+  tipoDocumental: "tipoDocumental",
+  especialidadCodigo: "especialidadCodigo",
+  etapaCodigo: "etapaCodigo",
+  confidencialidad: "confidencialidad",
+  estado: "estado",
+  palabraClave: "palabrasClave",
+};
+
+function leerParametrosAnteriores(search: URLSearchParams) {
+  const metadatos: Record<string, string> = {};
+  for (const [parametro, clave] of Object.entries(PARAMETROS_ANTERIORES)) {
+    const valor = search.get(parametro);
+    if (valor) metadatos[clave] = valor;
+  }
+  const fechas = escribirRangoFechas(
+    search.get("fechaDesde") ?? "",
+    search.get("fechaHasta") ?? "",
+  );
+  if (fechas) metadatos[CAMPO_FECHA] = fechas;
+  return metadatos;
+}
+
 export function readBusquedaValues(
   search: URLSearchParams,
 ): BuscarDocumentosFormValues {
-  const values = { ...DEFAULT_BUSQUEDA_FORM_VALUES };
-  for (const key of Object.keys(values) as (keyof typeof values)[]) {
-    const raw = search.get(key);
-    if (raw === null) continue;
-    if (key === "soloVigentes") values[key] = raw === "true";
-    else values[key] = raw;
-  }
-  return values;
+  return {
+    q: search.get("q") ?? "",
+    extension: search.get("extension") ?? "",
+    metadatos: {
+      ...leerParametrosAnteriores(search),
+      ...leerMetadatos(search.get("metadatos") ?? "{}"),
+    },
+  };
 }
 
 export function readPaginacion(search: URLSearchParams) {

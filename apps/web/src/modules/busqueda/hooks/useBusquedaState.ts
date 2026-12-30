@@ -2,11 +2,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useSearchParams } from "react-router-dom";
+import { formatDate } from "@/lib/format";
 import {
   type BuscarDocumentosFormValues,
   buscarDocumentosSchema,
   useBuscarDocumentosQuery,
 } from "@/modules/documentos";
+import { leerRangoFechas } from "@/modules/documentos/utils/rango-fechas";
 import {
   type ActiveFilterChip,
   buildActiveFilterChips,
@@ -21,6 +23,9 @@ import {
   DEFAULT_BUSQUEDA_FORM_VALUES,
 } from "../constants/busqueda.constants";
 import { useBusquedaOpciones } from "./useBusquedaOpciones";
+
+/** Con hora local: "AAAA-MM-DD" a secas es UTC y mostraría el día anterior. */
+const fechaLocal = (fecha: string) => formatDate(`${fecha}T00:00:00`);
 
 /**
  * La URL es la fuente de la búsqueda aplicada: sobrevive a recargar, al botón
@@ -44,17 +49,20 @@ export function useBusquedaState() {
     hasSearched,
   );
 
-  const etiqueta = (lista: { value: string; label: string }[]) => {
-    return (valor: string) =>
-      lista.find((o) => o.value === valor)?.label ?? valor;
-  };
-  const chips = buildActiveFilterChips(applied, DEFAULT_BUSQUEDA_FORM_VALUES, {
-    tipoDocumental: etiqueta(opciones.tipos),
-    especialidadCodigo: etiqueta(opciones.especialidades),
-    etapaCodigo: etiqueta(opciones.etapas),
-    confidencialidad: etiqueta(opciones.niveles),
-    estado: etiqueta(opciones.estados),
-    expedienteId: etiqueta(opciones.expedientes),
+  const chips = buildActiveFilterChips(applied, (clave, valor) => {
+    const filtro = opciones.metadatos.find((m) => m.clave === clave);
+    const rango = leerRangoFechas(valor);
+    return {
+      label: filtro?.label ?? clave,
+      value: rango
+        ? [
+            rango.desde && `desde ${fechaLocal(rango.desde)}`,
+            rango.hasta && `hasta ${fechaLocal(rango.hasta)}`,
+          ]
+            .filter(Boolean)
+            .join(" ")
+        : (filtro?.options?.find((o) => o.value === valor)?.label ?? valor),
+    };
   });
 
   const apply = (values: BuscarDocumentosFormValues) => {
@@ -76,8 +84,7 @@ export function useBusquedaState() {
       form.reset(DEFAULT_BUSQUEDA_FORM_VALUES);
       setSearch({});
     },
-    removeChip: ({ key }: ActiveFilterChip) =>
-      apply({ ...applied, [key]: DEFAULT_BUSQUEDA_FORM_VALUES[key] }),
+    removeChip: ({ sinFiltro }: ActiveFilterChip) => apply(sinFiltro),
     setPage: (page: number) =>
       setSearch(writeBusquedaSearch(applied, { ...paginacion, page })),
     setLimit: (limit: number) =>
