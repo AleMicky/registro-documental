@@ -12,7 +12,6 @@ import { useCarpetaMetadatosEfectivaQuery } from "@/modules/repositorio";
 import { applyFolderDefaultsToForm } from "@/modules/documentos/components/form/carpeta-defaults.util";
 import { type PreviewDocumentTarget } from "@/modules/documentos/components/DocumentoPreviewDialog";
 import {
-  type ChecklistItem,
   getFormPageMeta,
   type LinkedFileInfo,
   NONE_VALUE,
@@ -28,6 +27,7 @@ import {
 } from "@/modules/documentos/schemas";
 import type { Documento } from "@/modules/documentos/types";
 import { useAutocompletarDesdeArchivo } from "./useAutocompletarDesdeArchivo";
+import { useChecklistFicha } from "./useChecklistFicha";
 import { type DocumentoFormWorkspaceProps } from "@/modules/documentos/components/documento-form-page/DocumentoFormWorkspaceProps";
 
 export function useDocumentoFormWorkspaceState({
@@ -209,22 +209,15 @@ export function useDocumentoFormWorkspaceState({
       : (catalogItem?.alfrescoPath ?? targetFolder?.displayPath),
   };
   const pageMeta = getFormPageMeta(mode, documento);
-  const checklist = useMemo<ChecklistItem[]>(() => {
-    const items: ChecklistItem[] = [];
-    if (isCreate) {
-      items.push({
-        id: "doc-file-dropzone",
-        label: "Archivo adjunto",
-        done: Boolean(selectedFile),
-      });
-    }
-    items.push({
-      id: "doc-titulo",
-      label: "Título documental",
-      done: Boolean(watchedTitulo?.trim()),
-    });
-    return items;
-  }, [isCreate, selectedFile, watchedTitulo]);
+  const checklist = useChecklistFicha({
+    form,
+    isCreate,
+    isEdit,
+    selectedFile,
+    campos: camposDocQuery.data ?? [],
+    camposVisibles: folderMetaQuery.data?.camposVisibles,
+    camposObligatorios: folderMetaQuery.data?.camposObligatorios,
+  });
   const { motivoRechazo } = useFormatosPermitidos();
   const handleSelectFile = (file: File | null) => {
     const motivo = file && motivoRechazo(file.name);

@@ -30,6 +30,7 @@ export function useDocumentoFormWorkspaceActions(
     camposDocQuery,
     selectedExpediente,
     linkedFile,
+    checklist,
     setResultado,
     setRevision,
   } = m0;
@@ -56,6 +57,17 @@ export function useDocumentoFormWorkspaceActions(
         setSubmitError(
           `Esta carpeta exige completar los siguientes metadatos obligatorios: ${missingFields.join(", ")}.`,
         );
+        return;
+      }
+    }
+
+    if (isEdit) {
+      const pendientes = checklist.filter((item) => !item.done);
+      if (pendientes.length > 0) {
+        setSubmitError(
+          `Completa los campos obligatorios antes de guardar: ${pendientes.map((item) => item.label).join(", ")}.`,
+        );
+        window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
     }

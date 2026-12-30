@@ -5,6 +5,7 @@ import { DocumentoRevision } from "@/modules/documentos/components/form/Document
 import { datosDeRevision } from "@/modules/documentos/utils/datos-revision";
 import { ErrorAlert, PageContainer } from "@/components/common";
 import { DocumentoCodigoPreviewCard } from "@/modules/documentos/components/form/DocumentoCodigoPreviewCard";
+import { DocumentoResumenCampos } from "@/modules/documentos/components/form/DocumentoResumenCampos";
 import { DocumentoResultado } from "@/modules/documentos/components/form/DocumentoResultado";
 import { DocumentoMetadatosSection } from "@/modules/documentos/components/form/DocumentoMetadatosSection";
 import { DocumentoPreviewDialog } from "@/modules/documentos/components/DocumentoPreviewDialog";
@@ -277,7 +278,14 @@ export function DocumentoFormWorkspace({
           watchedEstado={watchedEstado as DocumentoEstado}
           checklist={checklist}
           onBack={onBack}
-        />
+        >
+          <DocumentoResumenCampos
+            form={form}
+            campos={camposDocQuery.data ?? []}
+            camposVisibles={folderMetaQuery.data?.camposVisibles}
+            siteId={resolvedSiteId}
+          />
+        </DocumentoFormSummary>
       </form>
 
       <DocumentoPreviewDialog

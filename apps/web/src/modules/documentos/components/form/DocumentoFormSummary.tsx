@@ -1,5 +1,6 @@
 import { useNivelesDocumento } from "@/modules/documentos/hooks/useNivelesDocumento";
 import { useEstadosDocumento } from "@/modules/documentos/hooks/useEstadosDocumento";
+import type { ReactNode } from "react";
 import { CheckCircle2, Circle, Layers, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,8 +12,6 @@ import {
   DISPOSICION_FINAL_LABELS,
 } from "@/modules/catalogos";
 import type { Expediente } from "@/modules/expedientes";
-import {
-} from "../../constants";
 import type {
   Documento,
   DocumentoEstado,
@@ -38,6 +37,8 @@ interface DocumentoFormSummaryProps {
   watchedConfidencialidad?: string;
   watchedEstado?: DocumentoEstado;
   checklist: ChecklistItem[];
+  /** Filas con el resto de los campos del formulario. */
+  children?: ReactNode;
   onBack: () => void;
 }
 
@@ -54,6 +55,7 @@ export function DocumentoFormSummary({
   watchedConfidencialidad,
   watchedEstado,
   checklist,
+  children,
   onBack,
 }: DocumentoFormSummaryProps) {
   const { etiqueta } = useEstadosDocumento();
@@ -67,7 +69,7 @@ export function DocumentoFormSummary({
     : watchedCodigo?.trim() || "Opcional";
 
   return (
-    <aside className="space-y-3 lg:sticky lg:top-18">
+    <aside className="space-y-3 lg:sticky lg:top-18 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto">
       <Card className="gap-0 overflow-hidden border-border/80 py-0">
         <div className="border-b border-border/70 bg-muted/25 px-3.5 py-2.5">
           <div className="flex items-center justify-between gap-2">
@@ -173,6 +175,8 @@ export function DocumentoFormSummary({
                 </dd>
               </div>
             )}
+
+            {children}
 
             {selectedCatalogTipo &&
               (selectedCatalogTipo.plazoRetencionAnios != null ||
