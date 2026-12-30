@@ -190,6 +190,7 @@ export class AlfrescoController {
   ): Promise<AlfrescoNode> {
     await this.alfrescoService.assertUserNodePermission(nodeId, user, 'edit');
     await this.nodeAccess.assert(nodeId, user, 'edit');
+    await this.assertRenombrado(nodeId, dto);
     return this.alfrescoService.updateNode(nodeId, dto);
   }
 
@@ -207,5 +208,25 @@ export class AlfrescoController {
     await this.alfrescoService.assertUserNodePermission(nodeId, user, 'delete');
     await this.nodeAccess.assert(nodeId, user, 'delete');
     return this.alfrescoService.deleteNode(nodeId, query.permanent ?? false);
+  }
+
+  /** El nombre también puede llegar como propiedad (`cm:name`). */
+  private async assertRenombrado(
+    nodeId: string,
+    dto: UpdateNodeDto,
+  ): Promise<void> {
+    const nombres = [
+      dto.name,
+      ...Object.entries(dto.properties ?? {})
+        .filter(([clave]) => /[:}]name$/i.test(clave))
+        .map(([, valor]) => valor),
+    ].filter((nombre) => nombre !== undefined && nombre !== null);
+    if (nombres.length === 0) return;
+
+    const nodo = await this.alfrescoService.getNode(nodeId);
+    if (nodo.isFolder) return;
+    for (const nombre of nombres) {
+      await this.nodeAccess.assertRenameAllowed(nodo.name, String(nombre));
+    }
   }
 }

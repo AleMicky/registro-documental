@@ -72,7 +72,6 @@ export function useDocumentosPageActions(
       fileName: item.nombreArchivo,
       title: item.documento?.titulo ?? item.nombreArchivo,
       mimeType: item.mimeType,
-      shareUrl: item.shareUrl,
       tipoDocumental: item.documento?.tipoDocumental,
     });
   }, []);

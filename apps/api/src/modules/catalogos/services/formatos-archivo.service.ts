@@ -51,6 +51,12 @@ export class FormatosArchivoService {
     }
   }
 
+  /** Al renombrar solo importa si cambia la extensión: lo antiguo sigue editable. */
+  async validarRenombrado(actual: string, nuevo: string): Promise<void> {
+    if (extensionDeArchivo(actual) === extensionDeArchivo(nuevo)) return;
+    await this.validarArchivo(nuevo);
+  }
+
   async create(
     dto: CreateFormatoArchivoDto,
     user: AuditActor,

@@ -17,7 +17,6 @@ export interface PreviewDocumentTarget {
   fileName: string;
   title?: string;
   mimeType?: string;
-  shareUrl?: string;
   tipoDocumental?: string | null;
 }
 
@@ -164,18 +163,6 @@ export function DocumentoPreviewDialog({
               </DialogDescription>
             </div>
             <div className="flex items-center gap-2">
-              {target?.shareUrl && (
-                <Button asChild size="sm" variant="outline">
-                  <a
-                    href={target.shareUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <ExternalLink className="mr-1.5 size-3.5" />
-                    Abrir en Share
-                  </a>
-                </Button>
-              )}
               {blobUrl && (
                 <Button
                   type="button"

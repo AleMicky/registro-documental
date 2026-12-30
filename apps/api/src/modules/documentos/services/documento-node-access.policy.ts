@@ -42,12 +42,11 @@ export class DocumentoNodeAccessPolicy
   }
 
   async assertFileAllowed(fileName: string): Promise<void> {
-    if (!this.formatos) {
-      throw new ServiceUnavailableException(
-        'El catálogo de formatos no está disponible.',
-      );
-    }
-    await this.formatos.validarArchivo(fileName);
+    await this.getFormatos().validarArchivo(fileName);
+  }
+
+  async assertRenameAllowed(current: string, next: string): Promise<void> {
+    await this.getFormatos().validarRenombrado(current, next);
   }
 
   /** Sin ficha, sin parámetro o con nivel restringido: miniatura pequeña. */
@@ -90,6 +89,15 @@ export class DocumentoNodeAccessPolicy
       recursoNombre: documento.titulo,
       detalle: { alfrescoNodeId: documento.alfrescoNodeId },
     });
+  }
+
+  private getFormatos(): FormatosArchivoService {
+    if (!this.formatos) {
+      throw new ServiceUnavailableException(
+        'El catálogo de formatos no está disponible.',
+      );
+    }
+    return this.formatos;
   }
 
   private findByNode(nodeId: string): Promise<Documento | null> {

@@ -19,6 +19,9 @@ export interface NodeAccessPolicy {
 
   /** Rechaza un archivo cuyo formato no está permitido. */
   assertFileAllowed(fileName: string): Promise<void>;
+
+  /** Rechaza un cambio de nombre hacia un formato no permitido. */
+  assertRenameAllowed(current: string, next: string): Promise<void>;
 }
 
 /**
@@ -49,6 +52,10 @@ export class NodeAccessPolicyRegistry {
     for (const name of fileNames) {
       if (name?.trim()) await this.getPolicy().assertFileAllowed(name);
     }
+  }
+
+  assertRenameAllowed(current: string, next: string): Promise<void> {
+    return this.getPolicy().assertRenameAllowed(current, next);
   }
 
   async filterVisible<T extends { id: string }>(

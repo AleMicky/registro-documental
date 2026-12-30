@@ -248,7 +248,6 @@ export function useDocumentoFormWorkspaceState({
       fileName: linkedFile.fileName ?? "documento",
       title: watchedTitulo?.trim() || linkedFile.fileName || "Vista previa",
       mimeType: linkedFile.mimeType ?? undefined,
-      shareUrl: catalogItem?.shareUrl,
       tipoDocumental: activeTipoCodigo,
     });
   };

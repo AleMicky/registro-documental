@@ -103,11 +103,18 @@ export class DocumentosController {
   @ApiOperation({
     summary: 'Actualizar metadatos de un documento y sincronizar con Alfresco',
   })
-  update(
+  async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateDocumentoDto,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<Documento> {
+    if (dto.nombreArchivo !== undefined) {
+      const actual = await this.documentosService.findOne(id, user);
+      await this.formatosService.validarRenombrado(
+        actual.nombreArchivo,
+        dto.nombreArchivo,
+      );
+    }
     return this.documentosService.update(id, dto, user);
   }
 

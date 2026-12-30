@@ -1,7 +1,6 @@
 import type { Documento } from "@/modules/documentos/types/documento.types";
 import {
   Download,
-  ExternalLink,
   Eye,
   FilePlus2,
   FileUp,
@@ -89,22 +88,6 @@ export function FolderItemActions({
             <FilePlus2 className="size-3" />
             Catalogar
           </Button>
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            className="size-7 text-muted-foreground hover:text-foreground"
-            title="Abrir en Share"
-          >
-            <a
-              href={item.shareUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Abrir en Share"
-            >
-              <ExternalLink className="size-3.5" />
-            </a>
-          </Button>
         </>
       ) : (
         <>
@@ -138,16 +121,6 @@ export function FolderItemActions({
               >
                 <Download className="mr-2 size-3.5" />
                 Descargar archivo
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <a
-                  href={item.shareUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <ExternalLink className="mr-2 size-3.5" />
-                  Abrir en Alfresco Share
-                </a>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
