@@ -52,10 +52,13 @@ export function aplicarAlcance(
   }
 }
 
-/** "PDF" o ".pdf" → ".pdf". */
-export function normalizarExtension(extension?: string): string {
-  const limpia = extension?.trim().replace(/^\./, '').toLowerCase();
-  return limpia ? `.${limpia}` : '';
+/** "PDF,.docx" → [".pdf", ".docx"]. */
+export function normalizarExtensiones(extension?: string): string[] {
+  return (extension ?? '')
+    .split(',')
+    .map((e) => e.trim().replace(/^\./, '').toLowerCase())
+    .filter(Boolean)
+    .map((e) => `.${e}`);
 }
 
 export function aplicarFiltros(
@@ -124,10 +127,10 @@ export function aplicarFiltros(
       rutaSitio: `%/Sites/${query.sitio.replace(/_/g, '\\_')}/%`,
     });
   }
-  const extension = normalizarExtension(query.extension);
-  if (extension) {
-    qb.andWhere('documento.formatoExtension = :extension', {
-      extension: extension.slice(1).toUpperCase(),
+  const extensiones = normalizarExtensiones(query.extension);
+  if (extensiones.length) {
+    qb.andWhere('documento.formatoExtension IN (:...extensiones)', {
+      extensiones: extensiones.map((e) => e.slice(1).toUpperCase()),
     });
   }
 }

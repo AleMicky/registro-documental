@@ -4,9 +4,9 @@ export interface BuscarDocumentosParams {
   q?: string;
   /** Identificador del sitio de Alfresco. */
   sitio?: string;
-  /** Con o sin punto: "PDF" o ".pdf". */
+  /** Una o varias separadas por comas: "PDF" o "PDF,DOCX". */
   extension?: string;
-  /** JSON con filtros por clave del catálogo de metadatos. */
+  /** JSON con un valor, o una lista de ellos, por clave del catálogo. */
   metadatos?: string;
   page?: number;
   limit?: number;

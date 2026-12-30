@@ -1,54 +1,46 @@
 import { type Control, Controller } from "react-hook-form";
 import { FormField } from "@/components/common";
 import type { BuscarDocumentosFormValues } from "@/modules/documentos";
-import {
-  AuthorityAutocomplete,
-  type AuthorityAutocompleteOption,
-} from "@/modules/repositorio/components/AuthorityAutocomplete";
+import type { AuthorityAutocompleteOption } from "@/modules/repositorio/components/AuthorityAutocomplete";
 import { opcionesConConteo } from "../utils/opciones-con-conteo";
+import { SelectorMultiple } from "./SelectorMultiple";
 
-interface FiltroListaProps {
+interface FiltroExtensionProps {
   control: Control<BuscarDocumentosFormValues>;
-  name: "sitio" | "extension";
-  label: string;
-  allLabel: string;
-  emptyMessage: string;
+  /** Formatos activos del catálogo. */
   options: AuthorityAutocompleteOption[];
   conteo?: Record<string, number>;
-  onElegir: (value: string) => void;
+  onElegir: () => void;
 }
 
-/** Filtros que no son metadatos: dónde está el archivo y su formato. */
-export function FiltroLista({
+export function FiltroExtension({
   control,
-  name,
-  label,
-  allLabel,
-  emptyMessage,
   options,
   conteo,
   onElegir,
-}: FiltroListaProps) {
+}: FiltroExtensionProps) {
   return (
     <div className="min-w-0">
-      <FormField label={label} htmlFor={`filtro-${name}`} compact>
+      <FormField
+        label="Extensión del archivo"
+        htmlFor="filtro-extension"
+        compact
+      >
         <Controller
           control={control}
-          name={name}
+          name="extension"
           render={({ field }) => (
-            <AuthorityAutocomplete
-              kind="option"
-              id={`filtro-${name}`}
-              className="h-9 text-xs"
+            <SelectorMultiple
+              id="filtro-extension"
               // Con 0 también se ofrecen: puede haber archivos sin ficha.
               options={opcionesConConteo(options, conteo, field.value, false)}
               value={field.value}
               onChange={(value) => {
                 field.onChange(value);
-                onElegir(value);
+                onElegir();
               }}
-              placeholder={allLabel}
-              emptyMessage={emptyMessage}
+              placeholder="Todas"
+              emptyMessage="No hay formatos en el catálogo."
             />
           )}
         />

@@ -30,6 +30,7 @@ export function useAuthorityAutocompleteModel({
   placeholder,
   searchPlaceholder,
   emptyMessage,
+  keepOpen = false,
 }: AuthorityAutocompleteProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -88,6 +89,7 @@ export function useAuthorityAutocompleteModel({
   };
   const handleSelect = (nextValue: string) => {
     onChange(nextValue);
+    if (keepOpen) return;
     setOpen(false);
     setQuery("");
   };

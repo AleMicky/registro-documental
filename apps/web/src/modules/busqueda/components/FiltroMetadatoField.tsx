@@ -2,10 +2,11 @@ import { type Control, Controller } from "react-hook-form";
 import { FormField } from "@/components/common";
 import { Input } from "@/components/ui/input";
 import type { BuscarDocumentosFormValues } from "@/modules/documentos";
-import { AuthorityAutocomplete } from "@/modules/repositorio/components/AuthorityAutocomplete";
 import type { FiltroMetadato } from "../hooks/useFiltrosMetadatos";
 import { opcionesConConteo } from "../utils/opciones-con-conteo";
+import { comoLista, comoTexto } from "../utils/valores-filtro";
 import { FiltroRangoFechas } from "./FiltroRangoFechas";
+import { SelectorMultiple } from "./SelectorMultiple";
 
 interface FiltroMetadatoFieldProps {
   control: Control<BuscarDocumentosFormValues>;
@@ -37,16 +38,14 @@ export function FiltroMetadatoField({
             compact
           >
             {filtro.options ? (
-              <AuthorityAutocomplete
-                kind="option"
+              <SelectorMultiple
                 id={id}
-                className="h-9 text-xs"
                 options={opcionesConConteo(
                   filtro.options,
                   conteo,
-                  field.value ?? "",
+                  comoLista(field.value),
                 )}
-                value={field.value ?? ""}
+                value={comoLista(field.value)}
                 onChange={(value) => {
                   field.onChange(value);
                   onElegir();
@@ -58,7 +57,7 @@ export function FiltroMetadatoField({
               <FiltroRangoFechas
                 id={id}
                 label={filtro.label}
-                value={field.value ?? ""}
+                value={comoTexto(field.value)}
                 onChange={field.onChange}
                 onCompletar={onElegir}
               />
@@ -71,7 +70,7 @@ export function FiltroMetadatoField({
                 name={field.name}
                 ref={field.ref}
                 onBlur={field.onBlur}
-                value={field.value ?? ""}
+                value={comoTexto(field.value)}
                 onChange={field.onChange}
               />
             )}

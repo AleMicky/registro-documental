@@ -18,7 +18,13 @@ export interface OpcionFiltro {
   label: string;
   /** Texto adicional por el que también se encuentra (p. ej. sinónimos). */
   keywords?: string;
+  /** Cómo se le llama al escribirlo en el buscador: nombre y sinónimos. */
+  nombres?: string[];
 }
+
+/** "Carta / Nota (heredado)" → "Carta", "Nota". */
+const nombresDe = (nombre: string) =>
+  nombre.replace(/\(.*?\)/g, " ").split("/");
 
 export interface FiltroMetadato {
   clave: string;
@@ -38,7 +44,8 @@ export interface FiltroMetadato {
 export function useFiltrosMetadatos(camposFormulario: string[]): FiltroMetadato[] {
   const campos = useCamposDocumentoQuery(true, true, "DOCUMENTO").data ?? [];
   const enFormulario = new Set(camposFormulario);
-  const opciones = useTodasLasOpcionesQuery().data?.opciones ?? [];
+  const { opciones = [], atributos = [] } =
+    useTodasLasOpcionesQuery().data ?? {};
   const catalogos = useCatalogOptions(true);
   const enUso = useValoresMetadatosQueries(
     campos
@@ -51,11 +58,17 @@ export function useFiltrosMetadatos(camposFormulario: string[]): FiltroMetadato[
       case "BOOLEANO":
         return OPCIONES_BOOLEANO;
       case "SELECT_CATALOGO":
-        return catalogos[campo.catalogoFuente ?? ""] ?? [];
+        return (catalogos[campo.catalogoFuente ?? ""] ?? []).map((o) => ({
+          ...o,
+          nombres: nombresDe(o.label.replace(`${o.value} — `, "")),
+        }));
       case "LISTA":
         return (enUso[campo.clave] ?? []).map((v) => ({ value: v, label: v }));
       case "SELECCION":
       case "SELECCION_MULTIPLE": {
+        const sinonimos = atributos.find(
+          (a) => a.campoId === campo.id && a.etiqueta === "Sinónimos",
+        );
         const propias = opciones.filter((o) => o.campoId === campo.id);
         // Varios sitios pueden definir el mismo código.
         const unicas = new Map(propias.map((o) => [o.codigo, o]));
@@ -63,6 +76,10 @@ export function useFiltrosMetadatos(camposFormulario: string[]): FiltroMetadato[
           value: o.codigo,
           label: o.codigo === o.valor ? o.valor : `${o.codigo} — ${o.valor}`,
           keywords: Object.values(o.atributos).join(" "),
+          nombres: [
+            ...nombresDe(o.valor),
+            ...(o.atributos[sinonimos?.id ?? ""] ?? "").split(","),
+          ],
         }));
       }
       default:

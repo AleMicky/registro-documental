@@ -32,7 +32,7 @@ export function BusquedaActiveFilters({
           <button
             type="button"
             onClick={() => onRemoveChip(chip)}
-            aria-label={`Quitar filtro ${chip.label}`}
+            aria-label={`Quitar filtro ${chip.label}: ${chip.value}`}
             className="ml-0.5 shrink-0 rounded-full p-0.5 text-muted-foreground hover:bg-background/80 hover:text-foreground"
           >
             <X className="size-2.5" />

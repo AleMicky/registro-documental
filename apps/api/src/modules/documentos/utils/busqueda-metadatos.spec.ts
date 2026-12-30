@@ -4,7 +4,7 @@ import type { Documento } from '../entities/documento.entity';
 import {
   aplicarFiltros,
   aplicarPalabrasClave,
-  normalizarExtension,
+  normalizarExtensiones,
   tieneFiltrosDeMetadatos,
 } from './busqueda-filtros';
 import { aplicarMetadatos, limpiarMetadatos } from './busqueda-metadatos';
@@ -12,9 +12,11 @@ import { aplicarTexto } from './busqueda-texto';
 
 function crearQb() {
   const andWhere = vi.fn();
+  const setParameters = vi.fn();
   return {
     andWhere,
-    qb: { andWhere } as unknown as SelectQueryBuilder<Documento>,
+    setParameters,
+    qb: { andWhere, setParameters } as unknown as SelectQueryBuilder<Documento>,
   };
 }
 
@@ -26,7 +28,7 @@ const campos = [
 
 describe('filtros por metadatos', () => {
   it('usa la columna en campos de sistema y metadatosExtra en los demás', () => {
-    const { qb, andWhere } = crearQb();
+    const { qb, andWhere, setParameters } = crearQb();
     aplicarMetadatos(
       qb,
       [
@@ -40,12 +42,25 @@ describe('filtros por metadatos', () => {
     expect(andWhere).toHaveBeenNthCalledWith(
       1,
       'CAST(documento.codigoOrigen AS text) ILIKE :metaValor0',
-      { metaValor0: '%A\\_1%' },
     );
     expect(andWhere).toHaveBeenNthCalledWith(
       2,
       'UPPER(( documento.metadatosExtra ->> :metaClave1 )) = UPPER(:metaValor1)',
-      { metaClave1: 'prioridad', metaValor1: 'ALTA' },
+    );
+    expect(setParameters).toHaveBeenCalledWith({
+      metaValor0: '%A\\_1%',
+      metaClave1: 'prioridad',
+      metaValor1: 'ALTA',
+    });
+  });
+
+  it('varios valores de un campo son alternativas', () => {
+    const { qb, andWhere } = crearQb();
+    const metadatos = limpiarMetadatos({ prioridad: ['ALTA', '', 'MEDIA'] });
+    aplicarMetadatos(qb, metadatos, campos, []);
+    expect(andWhere).toHaveBeenCalledTimes(1);
+    expect(andWhere).toHaveBeenCalledWith(
+      expect.stringMatching(/^\(.*:metaValor0\) OR .*:metaValor1\)\)$/),
     );
   });
 
@@ -67,12 +82,12 @@ describe('filtros por metadatos', () => {
   });
 
   it('filtra por el metadato de extensión, con o sin punto', () => {
-    expect(normalizarExtension('.PDF')).toBe('.pdf');
+    expect(normalizarExtensiones('.PDF,docx')).toEqual(['.pdf', '.docx']);
     const { qb, andWhere } = crearQb();
     aplicarFiltros(qb, { extension: 'PDF' });
     expect(andWhere).toHaveBeenCalledWith(
-      'documento.formatoExtension = :extension',
-      { extension: 'PDF' },
+      'documento.formatoExtension IN (:...extensiones)',
+      { extensiones: ['PDF'] },
     );
   });
 
@@ -107,9 +122,9 @@ describe('filtros por metadatos', () => {
       '2026-01-01': '2026-01-01..2026-01-01',
     };
     for (const [valor, esperado] of Object.entries(casos)) {
-      const { qb, andWhere } = crearQb();
+      const { qb, setParameters } = crearQb();
       aplicarMetadatos(qb, [['f', valor]], fecha, []);
-      expect(andWhere.mock.calls[0][1].metaValor0).toBe(esperado);
+      expect(setParameters.mock.calls[0][0].metaValor0).toBe(esperado);
     }
   });
 });

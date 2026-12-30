@@ -7,7 +7,7 @@ import type { AuthorityAutocompleteOption } from "@/modules/repositorio/componen
 export function opcionesConConteo(
   options: AuthorityAutocompleteOption[],
   conteo: Record<string, number> | undefined,
-  elegida: string,
+  elegidas: string[],
   ocultarVacias = true,
 ): AuthorityAutocompleteOption[] {
   // Mientras no hay conteos se ofrecen todas.
@@ -16,7 +16,7 @@ export function opcionesConConteo(
     conteo[o.value.toUpperCase()] ?? 0;
 
   return options
-    .filter((o) => !ocultarVacias || total(o) > 0 || o.value === elegida)
+    .filter((o) => !ocultarVacias || total(o) > 0 || elegidas.includes(o.value))
     .map((o) => ({ ...o, badge: String(total(o)) }))
     .sort((a, b) => total(b) - total(a));
 }

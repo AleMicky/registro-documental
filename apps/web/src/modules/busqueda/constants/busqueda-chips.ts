@@ -1,4 +1,5 @@
 import type { BuscarDocumentosFormValues } from "@/modules/documentos";
+import { comoLista } from "../utils/valores-filtro";
 
 export interface ActiveFilterChip {
   key: string;
@@ -36,22 +37,32 @@ export function buildActiveFilterChips(
       sinFiltro: { ...values, sitio: "" },
     });
   }
-  if (values.extension) {
+  for (const valor of values.extension) {
     chips.push({
-      key: "extension",
+      key: `extension.${valor}`,
       label: "Extensión",
-      value: values.extension,
-      sinFiltro: { ...values, extension: "" },
+      value: valor,
+      sinFiltro: {
+        ...values,
+        extension: values.extension.filter((v) => v !== valor),
+      },
     });
   }
-  for (const [clave, valor] of Object.entries(values.metadatos)) {
-    if (!valor) continue;
-    const { [clave]: _quitado, ...metadatos } = values.metadatos;
-    chips.push({
-      key: `metadatos.${clave}`,
-      ...etiquetaMetadato(clave, valor),
-      sinFiltro: { ...values, metadatos },
-    });
+  for (const [clave, elegidos] of Object.entries(values.metadatos)) {
+    const valores = comoLista(elegidos);
+    for (const valor of valores) {
+      chips.push({
+        key: `metadatos.${clave}.${valor}`,
+        ...etiquetaMetadato(clave, valor),
+        sinFiltro: {
+          ...values,
+          metadatos: {
+            ...values.metadatos,
+            [clave]: valores.filter((v) => v !== valor),
+          },
+        },
+      });
+    }
   }
   return chips;
 }

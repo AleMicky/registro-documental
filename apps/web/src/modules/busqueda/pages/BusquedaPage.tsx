@@ -7,6 +7,7 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { DocumentoPreviewDialog } from "@/modules/documentos";
 import { BusquedaActiveFilters } from "../components/BusquedaActiveFilters";
+import { BusquedaEntendida } from "../components/BusquedaEntendida";
 import { BusquedaResultsTable } from "../components/BusquedaResultsTable";
 import { BusquedaSearchBar } from "../components/BusquedaSearchBar";
 import { useBusquedaAcciones } from "../hooks/useBusquedaAcciones";
@@ -87,6 +88,12 @@ export function BusquedaPage() {
           chips={busqueda.chips}
           onRemoveChip={busqueda.removeChip}
         />
+        {busqueda.textoEntendido && (
+          <BusquedaEntendida
+            texto={busqueda.textoEntendido}
+            onBuscarTalCual={busqueda.buscarTalCual}
+          />
+        )}
 
         <CardContent className="p-3">
           {hasSearched && data?.fullTextTruncado && (
@@ -99,7 +106,7 @@ export function BusquedaPage() {
             <EmptyState
               icon={<FileSearch className="size-9" />}
               title="Inicia una búsqueda global"
-              description="Escribe una palabra (también se busca dentro de PDFs escaneados) o abre Filtros para acotar por metadatos o extensión."
+              description="Escribe lo que buscas: el tipo, el año o la extensión que menciones se convierten en filtros, y el resto se busca también dentro de los archivos (OCR)."
             />
           ) : (
             <BusquedaResultsTable

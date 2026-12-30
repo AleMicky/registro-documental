@@ -12,7 +12,7 @@ import {
   aplicarAlcance,
   aplicarFiltros,
   aplicarPalabrasClave,
-  normalizarExtension,
+  normalizarExtensiones,
 } from './busqueda-filtros';
 import { buscarTextoCompleto } from './busqueda-fulltext';
 import { aplicarMetadatos, limpiarMetadatos } from './busqueda-metadatos';
@@ -53,7 +53,7 @@ export async function prepararConsulta(
       texto,
       alcance.isAdmin && !query.sitio,
       sitios,
-      normalizarExtension(query.extension),
+      normalizarExtensiones(query.extension),
     );
 
   // Misma regla de visibilidad para ambas fuentes. Sin esto, un documento

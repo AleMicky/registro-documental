@@ -19,6 +19,8 @@ export interface AuthorityAutocompleteProps {
   /** Muestra el botón para vaciar la selección. */
   clearable?: boolean;
   className?: string;
+  /** No cierra la lista al elegir (selección múltiple). */
+  keepOpen?: boolean;
 }
 
 export function normalizeText(text: string): string {

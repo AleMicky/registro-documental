@@ -7,14 +7,18 @@ export const PAGE_SIZE_OPTIONS = [10, 15, 25, 50];
 const DEFAULT_LIMIT = 25;
 
 /** El enlace puede llegar editado o cortado: lo que no sea válido se ignora. */
-function leerMetadatos(raw: string): Record<string, string> {
+function leerMetadatos(raw: string): Record<string, string | string[]> {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return {};
     }
     return Object.fromEntries(
-      Object.entries(parsed).filter(([, valor]) => typeof valor === "string"),
+      Object.entries(parsed).filter(
+        ([, valor]) =>
+          typeof valor === "string" ||
+          (Array.isArray(valor) && valor.every((v) => typeof v === "string")),
+      ),
     );
   } catch {
     return {};
@@ -51,7 +55,7 @@ export function readBusquedaValues(
   return {
     q: search.get("q") ?? "",
     sitio: search.get("sitio") ?? "",
-    extension: search.get("extension") ?? "",
+    extension: (search.get("extension") ?? "").split(",").filter(Boolean),
     metadatos: {
       ...leerParametrosAnteriores(search),
       ...leerMetadatos(search.get("metadatos") ?? "{}"),

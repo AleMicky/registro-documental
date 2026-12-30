@@ -3,8 +3,9 @@ import type { UseFormReturn } from "react-hook-form";
 import { agruparPorSeccion } from "@/modules/catalogos";
 import type { BuscarDocumentosFormValues } from "@/modules/documentos";
 import type { BusquedaOpciones } from "../hooks/useBusquedaOpciones";
-import { FiltroLista } from "./FiltroLista";
+import { FiltroExtension } from "./FiltroExtension";
 import { FiltroMetadatoField } from "./FiltroMetadatoField";
+import { FiltroSitio } from "./FiltroSitio";
 
 interface BusquedaFiltrosProps {
   form: UseFormReturn<BuscarDocumentosFormValues>;
@@ -13,14 +14,19 @@ interface BusquedaFiltrosProps {
   onElegir: () => void;
 }
 
-/** Los mismos metadatos y secciones que pide el formulario del documento. */
+/** La caja principal ya busca en ellos: aquí serían un segundo buscador. */
+const TIPOS_DE_TEXTO = ["TEXTO", "TEXTAREA"];
+
+/** Metadatos del formulario del documento que se eligen, por secciones. */
 export function BusquedaFiltros({
   form,
   opciones,
   onElegir,
 }: BusquedaFiltrosProps) {
   const { control } = form;
-  const metadatos = opciones.metadatos.filter((m) => m.enFormulario);
+  const metadatos = opciones.metadatos.filter(
+    (m) => m.enFormulario && !TIPOS_DE_TEXTO.includes(m.tipoControl),
+  );
   const { conteos } = opciones;
 
   const cambiarSitio = (sitio: string) => {
@@ -42,23 +48,15 @@ export function BusquedaFiltros({
       className="grid items-start gap-2.5 border-t border-border/60 pt-2.5 sm:grid-cols-2 lg:grid-cols-4"
     >
       {opciones.sitios.length > 1 && (
-        <FiltroLista
+        <FiltroSitio
           control={control}
-          name="sitio"
-          label="Sitio"
-          allLabel="Todos mis sitios"
-          emptyMessage="No hay sitios disponibles."
           options={opciones.sitios}
           conteo={conteos?.sitio}
           onElegir={cambiarSitio}
         />
       )}
-      <FiltroLista
+      <FiltroExtension
         control={control}
-        name="extension"
-        label="Extensión del archivo"
-        allLabel="Todas"
-        emptyMessage="No hay formatos en el catálogo."
         options={opciones.extensiones}
         conteo={conteos?.extension}
         onElegir={onElegir}

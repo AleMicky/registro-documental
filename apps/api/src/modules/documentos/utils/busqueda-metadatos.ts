@@ -4,11 +4,17 @@ import type { CatCampoDocumento } from '../../catalogos/entities/cat-campo-docum
 import type { Documento } from '../entities/documento.entity';
 import { patronContiene } from './busqueda-texto';
 
-/** Quita los filtros vacíos y normaliza los valores a texto. */
+/**
+ * Quita los filtros vacíos y normaliza los valores a texto. Una lista de
+ * valores da una entrada por cada uno, con la misma clave.
+ */
 export function limpiarMetadatos(
   metadatos: Record<string, unknown> | undefined,
 ): [clave: string, valor: string][] {
   return Object.entries(metadatos ?? {})
+    .flatMap(([clave, valor]) =>
+      (Array.isArray(valor) ? valor : [valor]).map((v: unknown): [string, unknown] => [clave, v]),
+    )
     .filter(([, valor]) => ['string', 'number', 'boolean'].includes(typeof valor))
     .map(([clave, valor]): [string, string] => [clave, String(valor).trim()])
     .filter(([, valor]) => valor !== '');
@@ -17,6 +23,7 @@ export function limpiarMetadatos(
 /**
  * Filtra por cualquier campo del catálogo de metadatos. Los campos de sistema
  * tienen columna propia; los demás se guardan como texto en `metadatosExtra`.
+ * Varios valores de un mismo campo son alternativas.
  */
 export function aplicarMetadatos(
   qb: SelectQueryBuilder<Documento>,
@@ -24,6 +31,8 @@ export function aplicarMetadatos(
   campos: Pick<CatCampoDocumento, 'clave' | 'tipoControl' | 'esSistema'>[],
   columnas: string[],
 ): void {
+  const porCampo = new Map<string, string[]>();
+  const parametros: Record<string, string> = {};
   metadatos.forEach(([clave, valor], i) => {
     const campo = campos.find((c) => c.clave === clave);
     // La clave de sistema acaba en el SQL: solo vale si es una columna real.
@@ -42,11 +51,16 @@ export function aplicarMetadatos(
       v,
       valor,
     );
-    qb.andWhere(condicion, {
-      ...(campo.esSistema ? {} : { [`metaClave${i}`]: clave }),
-      [`metaValor${i}`]: parametro,
-    });
+    porCampo.set(clave, [...(porCampo.get(clave) ?? []), condicion]);
+    if (!campo.esSistema) parametros[`metaClave${i}`] = clave;
+    parametros[`metaValor${i}`] = parametro;
   });
+  for (const condiciones of porCampo.values()) {
+    qb.andWhere(
+      condiciones.length > 1 ? `(${condiciones.join(' OR ')})` : condiciones[0],
+    );
+  }
+  qb.setParameters(parametros);
 }
 
 function condicionPorTipo(

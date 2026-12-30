@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { formatDate } from "@/lib/format";
 import {
   type BuscarDocumentosFormValues,
@@ -23,9 +23,15 @@ import {
   DEFAULT_BUSQUEDA_FORM_VALUES,
 } from "../constants/busqueda.constants";
 import { useBusquedaOpciones } from "./useBusquedaOpciones";
+import { useInterpretarBusqueda } from "./useInterpretarBusqueda";
 
 /** Con hora local: "AAAA-MM-DD" a secas es UTC y mostraría el día anterior. */
 const fechaLocal = (fecha: string) => formatDate(`${fecha}T00:00:00`);
+
+/** Lo que se envió antes de convertirlo en filtros; va con el historial. */
+interface EstadoBusqueda {
+  escrito?: BuscarDocumentosFormValues;
+}
 
 /**
  * La URL es la fuente de la búsqueda aplicada: sobrevive a recargar, al botón
@@ -37,6 +43,9 @@ export function useBusquedaState() {
   const applied = useMemo(() => readBusquedaValues(search), [search]);
   const paginacion = readPaginacion(search);
   const opciones = useBusquedaOpciones(applied);
+  const interpretar = useInterpretarBusqueda(opciones);
+  const state = useLocation().state as EstadoBusqueda | null;
+  const escrito = state?.escrito;
 
   const form = useForm<BuscarDocumentosFormValues>({
     resolver: zodResolver(buscarDocumentosSchema),
@@ -65,11 +74,23 @@ export function useBusquedaState() {
     };
   }, (id) => opciones.sitios.find((s) => s.value === id)?.label ?? id);
 
-  const apply = (values: BuscarDocumentosFormValues) => {
+  const apply = (
+    values: BuscarDocumentosFormValues,
+    nuevoEstado: EstadoBusqueda | null = null,
+  ) => {
     const next = writeBusquedaSearch(values, { ...paginacion, page: 1 });
     // Repetir la misma búsqueda vuelve a consultar sin ensuciar el historial.
-    if (next.toString() === search.toString()) void searchQuery.refetch();
-    else setSearch(next);
+    if (next.toString() === search.toString()) {
+      form.reset(applied);
+      void searchQuery.refetch();
+    } else setSearch(next, { state: nuevoEstado });
+  };
+
+  const submit = (values: BuscarDocumentosFormValues) => {
+    // El texto ya aplicado no se relee al cambiar otro filtro.
+    const leido = values.q !== applied.q ? interpretar(values) : null;
+    if (leido) apply(leido, { escrito: values });
+    else apply(values);
   };
 
   return {
@@ -79,15 +100,17 @@ export function useBusquedaState() {
     searchQuery,
     hasSearched,
     returnTo: `/buscar?${search.toString()}`,
-    submit: apply,
+    submit,
+    textoEntendido: escrito?.q,
+    buscarTalCual: () => escrito && apply(escrito),
     reset: () => {
       form.reset(DEFAULT_BUSQUEDA_FORM_VALUES);
       setSearch({});
     },
     removeChip: ({ sinFiltro }: ActiveFilterChip) => apply(sinFiltro),
     setPage: (page: number) =>
-      setSearch(writeBusquedaSearch(applied, { ...paginacion, page })),
+      setSearch(writeBusquedaSearch(applied, { ...paginacion, page }), { state }),
     setLimit: (limit: number) =>
-      setSearch(writeBusquedaSearch(applied, { page: 1, limit })),
+      setSearch(writeBusquedaSearch(applied, { page: 1, limit }), { state }),
   };
 }

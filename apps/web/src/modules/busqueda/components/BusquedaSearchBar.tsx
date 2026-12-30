@@ -34,7 +34,7 @@ export function BusquedaSearchBar({
               autoFocus
               aria-label="Buscar texto en documentos"
               className="h-9 bg-background pr-8 pl-8 text-sm"
-              placeholder="Buscar por contenido (incluye OCR), código, título o metadatos…"
+              placeholder="Escribe tipo, año, extensión o cualquier texto del documento…"
               {...form.register("q")}
             />
             {currentQuery && (

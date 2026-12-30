@@ -108,19 +108,19 @@ export class BuscarDocumentosQueryDto {
   sitio?: string;
 
   @ApiPropertyOptional({
-    description: 'Extensión del archivo, con o sin punto',
-    example: 'PDF',
+    description: 'Una o varias extensiones separadas por comas',
+    example: 'PDF,DOCX',
   })
   @IsOptional()
-  @Matches(/^\.?[A-Za-z0-9]{1,20}$/, {
+  @Matches(/^\.?[A-Za-z0-9]{1,20}(,\.?[A-Za-z0-9]{1,20}){0,99}$/, {
     message: 'La extensión solo admite letras y números.',
   })
   extension?: string;
 
   @ApiPropertyOptional({
     description:
-      'JSON con filtros por clave del catálogo de metadatos (campos de sistema o propios de un sitio)',
-    example: '{"codigoOrigen":"INF-12"}',
+      'JSON con filtros por clave del catálogo de metadatos (campos de sistema o propios de un sitio). Una lista de valores busca cualquiera de ellos',
+    example: '{"codigoOrigen":"INF-12","tipoDocumental":["ACTA","INFORME"]}',
   })
   @IsOptional()
   // Un JSON inválido queda como texto para que la validación lo rechace.
