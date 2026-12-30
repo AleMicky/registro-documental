@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FolderInput, Loader2 } from "lucide-react";
+import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { ErrorAlert, FormField } from "@/components/common";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -20,12 +20,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { useAlfrescoFolderPermissions } from "@/modules/alfresco";
 import type { Expediente } from "@/modules/expedientes";
+import { useCarpetaDeArchivo } from "../hooks/useCarpetaDeArchivo";
 import {
   type MoveDocumentoFormValues,
   moveDocumentoSchema,
 } from "../schemas";
-import type { Documento, MoveDocumentoPayload } from "../types";
+import type {
+  Documento,
+  MoveDocumentoPayload,
+  SelectedSpaceFolder,
+} from "../types";
+import { SelectorCarpetaDestino } from "./SelectorCarpetaDestino";
 
 interface MoveDocumentoDialogProps {
   documento: Documento | null;
@@ -54,7 +61,7 @@ function MoveFormBody({
   const form = useForm<MoveDocumentoFormValues>({
     resolver: zodResolver(moveDocumentoSchema),
     defaultValues: {
-      destinationType: "expediente",
+      destinationType: "folder",
       expedienteId: "",
       targetFolderId: "",
     },
@@ -68,6 +75,17 @@ function MoveFormBody({
   const availableExpedientes = expedientes.filter(
     (exp) => exp.id !== documento.expedienteId && Boolean(exp.alfrescoFolderId),
   );
+
+  const actual = useCarpetaDeArchivo(documento.alfrescoNodeId);
+  const [destino, setDestino] = useState<SelectedSpaceFolder | null>(null);
+  const permisos = useAlfrescoFolderPermissions(
+    destino?.folderId ?? null,
+    destino?.siteId,
+  );
+  const carpetaNoValida =
+    destinationType === "folder" &&
+    destino !== null &&
+    (destino.folderId === actual?.folderId || !permisos.data?.canUpload);
 
   const handleSubmit = (values: MoveDocumentoFormValues) => {
     if (values.destinationType === "expediente") {
@@ -87,51 +105,54 @@ function MoveFormBody({
 
       <div className="rounded-md border bg-muted/30 p-3 text-xs">
         <div className="font-medium text-foreground">{documento.titulo}</div>
-        <div className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
-          Ubicación actual: {documento.alfrescoPath ?? documento.alfrescoNodeId}
+        <div className="mt-0.5 break-words text-muted-foreground">
+          Ubicación actual:{" "}
+          {actual?.displayPath ?? documento.alfrescoPath ?? "—"}
         </div>
       </div>
 
-      <FormField label="Tipo de destino">
-        <Controller
-          control={form.control}
-          name="destinationType"
-          render={({ field }) => (
-            <div className="grid grid-cols-2 rounded-md border bg-background p-0.5">
-              <button
-                type="button"
-                className={cn(
-                  "rounded px-3 py-1.5 text-xs font-medium transition-colors",
-                  field.value === "expediente"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-                onClick={() => {
-                  field.onChange("expediente");
-                  form.clearErrors();
-                }}
-              >
-                Expediente
-              </button>
-              <button
-                type="button"
-                className={cn(
-                  "rounded px-3 py-1.5 text-xs font-medium transition-colors",
-                  field.value === "folder"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-                onClick={() => {
-                  field.onChange("folder");
-                  form.clearErrors();
-                }}
-              >
-                Carpeta de Alfresco (ID)
-              </button>
-            </div>
-          )}
-        />
-      </FormField>
+      {availableExpedientes.length > 0 && (
+        <FormField label="Tipo de destino">
+          <Controller
+            control={form.control}
+            name="destinationType"
+            render={({ field }) => (
+              <div className="grid grid-cols-2 rounded-md border bg-background p-0.5">
+                <button
+                  type="button"
+                  className={cn(
+                    "rounded px-3 py-1.5 text-xs font-medium transition-colors",
+                    field.value === "folder"
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                  onClick={() => {
+                    field.onChange("folder");
+                    form.clearErrors();
+                  }}
+                >
+                  Carpeta
+                </button>
+                <button
+                  type="button"
+                  className={cn(
+                    "rounded px-3 py-1.5 text-xs font-medium transition-colors",
+                    field.value === "expediente"
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                  onClick={() => {
+                    field.onChange("expediente");
+                    form.clearErrors();
+                  }}
+                >
+                  Expediente
+                </button>
+              </div>
+            )}
+          />
+        </FormField>
+      )}
 
       {destinationType === "expediente" ? (
         <FormField
@@ -170,20 +191,19 @@ function MoveFormBody({
         </FormField>
       ) : (
         <FormField
-          label="ID de carpeta destino en Alfresco"
-          htmlFor="move-folder-id"
+          label="Carpeta destino"
           required
-          hint="UUID de la carpeta destino (puedes copiarlo desde Repositorio → Carpetas y Permisos)."
-          error={
-            form.formState.errors.targetFolderId?.message ??
-            form.formState.errors.expedienteId?.message
-          }
+          error={form.formState.errors.targetFolderId?.message}
         >
-          <Input
-            id="move-folder-id"
-            placeholder="Ej. 8f2105b4-daaf-4874-9e8a-2152569d109b"
-            disabled={isSubmitting}
-            {...form.register("targetFolderId")}
+          <SelectorCarpetaDestino
+            actual={actual}
+            destino={destino}
+            onChange={(carpeta) => {
+              setDestino(carpeta);
+              form.setValue("targetFolderId", carpeta.folderId, {
+                shouldValidate: true,
+              });
+            }}
           />
         </FormField>
       )}
@@ -197,7 +217,7 @@ function MoveFormBody({
         >
           Cancelar
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
+        <Button type="submit" disabled={isSubmitting || carpetaNoValida}>
           {isSubmitting ? (
             <Loader2 className="mr-2 size-4 animate-spin" />
           ) : (
@@ -229,8 +249,8 @@ export function MoveDocumentoDialog({
         <DialogHeader>
           <DialogTitle>Mover documento</DialogTitle>
           <DialogDescription>
-            Reubica el archivo dentro de Alfresco y actualiza su ruta y
-            expediente asociado en la base de datos.
+            Elige en qué carpeta quedará el archivo. Conserva su ficha, código
+            y versiones.
           </DialogDescription>
         </DialogHeader>
 

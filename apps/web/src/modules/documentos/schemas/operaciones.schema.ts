@@ -6,15 +6,18 @@ export const moveDocumentoSchema = z
     expedienteId: z.string().trim(),
     targetFolderId: z.string().trim(),
   })
-  .refine(
-    (data) =>
-      data.destinationType === "expediente"
-        ? data.expedienteId.length > 0
-        : data.targetFolderId.length > 0,
-    {
-      message: "Seleccione un destino válido para mover el documento.",
-      path: ["expedienteId"],
-    },
-  );
+  .superRefine((data, ctx) => {
+    const campo =
+      data.destinationType === "expediente" ? "expedienteId" : "targetFolderId";
+    if (data[campo]) return;
+    ctx.addIssue({
+      code: "custom",
+      message:
+        campo === "expedienteId"
+          ? "Seleccione el expediente destino."
+          : "Seleccione la carpeta destino.",
+      path: [campo],
+    });
+  });
 
 export type MoveDocumentoFormValues = z.infer<typeof moveDocumentoSchema>;

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { alfrescoSpaceKeys } from "@/modules/alfresco";
 import { toast } from "@/lib/toast";
 import {
   catalogarDocumento,
@@ -51,6 +52,8 @@ export function useMoveDocumentoMutation() {
     }) => moverDocumento(id, payload),
     onSuccess: async (documento) => {
       await queryClient.invalidateQueries({ queryKey: documentosKeys.all });
+      // Cambian la ubicación del archivo y la fecha de ambas carpetas.
+      void queryClient.invalidateQueries({ queryKey: alfrescoSpaceKeys.all });
       toast.success("Documento movido correctamente");
       avisarSyncPendiente(documento);
     },
