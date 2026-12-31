@@ -12,6 +12,7 @@ import { DashboardModule } from './modules/dashboard';
 import { DocumentosModule } from './modules/documentos';
 import { ExpedientesModule } from './modules/expedientes';
 import { HealthModule } from './modules/health';
+import { IaModule } from './modules/ia';
 import { RepositorioModule } from './modules/repositorio';
 import { SeguridadModule } from './modules/seguridad';
 
@@ -43,6 +44,7 @@ import { SeguridadModule } from './modules/seguridad';
     CatalogosModule,
     AuditoriaModule,
     DashboardModule,
+    IaModule,
   ],
 })
 export class AppModule {}

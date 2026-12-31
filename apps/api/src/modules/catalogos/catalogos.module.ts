@@ -95,6 +95,7 @@ import {
     CatalogosService,
   ],
   exports: [
+    CampoOpcionesService,
     CampoSinonimosService,
     CatalogosService,
     CamposDocumentoService,

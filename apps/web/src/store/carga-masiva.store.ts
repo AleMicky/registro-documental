@@ -30,6 +30,14 @@ interface CargaMasivaData {
   resultadoSinVer: boolean;
   /** Soltados en «Mis espacios», por agregar al abrir la página. */
   archivosSoltados: File[];
+  /** Tanda de la IA; con `control` mientras está leyendo. */
+  ia: {
+    control: AbortController | null;
+    hechos: number;
+    total: number;
+  } | null;
+  /** Detenida: la lectura adelantada no se reanuda sola. */
+  iaPausada: boolean;
   /** Último cambio sobre varias filas, por si hay que revertirlo. */
   ultimoCambio: CambioDeLote | null;
 }
@@ -61,6 +69,8 @@ const estadoInicial = (): CargaMasivaData => ({
   progreso: { hechos: 0, total: 0 },
   resultadoSinVer: false,
   archivosSoltados: [],
+  ia: null,
+  iaPausada: false,
   ultimoCambio: null,
 });
 
@@ -87,6 +97,8 @@ export const useCargaMasivaStore = create<CargaMasivaState>((set) => ({
       selectedIds: new Set(),
       bannerError: null,
       modo: null,
+      ia: null,
+      iaPausada: false,
       ultimoCambio: null,
     }),
   setSelectedIds: (value) =>

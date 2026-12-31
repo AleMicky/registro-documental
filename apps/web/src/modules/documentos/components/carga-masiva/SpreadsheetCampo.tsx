@@ -59,6 +59,7 @@ export function SpreadsheetCampo({
           valores={{
             ...col.relleno,
             ...row.delArchivo,
+            ...row.deIa,
             ...col.carpeta,
             ...row.deCarpeta,
             ...row.metadatos,

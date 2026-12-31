@@ -55,7 +55,11 @@ export function validateBulkRows(
       const { col } = columna;
       const valor = getCellDisplayValue(row, col).trim();
       // Los predeterminados de la carpeta los decide su configuración.
-      const revisar = col.key in row.metadatos || col.key === "confidencialidad";
+      const revisar =
+        col.key in row.metadatos ||
+        col.key === "confidencialidad" ||
+        // Pudo proponerse para otra carpeta, con otras opciones.
+        row.deIa?.[col.key] === valor;
 
       if (col.required && !valor) {
         rowErrors[col.key] = `${col.label} es obligatorio.`;

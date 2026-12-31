@@ -15,6 +15,7 @@ export const documentosKeys = {
     [...DOCUMENTOS_QUERY_KEY, documentoId, "versions"] as const,
   relaciones: (documentoId: string) =>
     [...DOCUMENTOS_QUERY_KEY, documentoId, "relaciones"] as const,
+  estadoIa: ["ia-estado"] as const,
   tiposRelacion: ["documentos-tipos-relacion"] as const,
   // Fuera de `all`: no hace falta regenerarlas al invalidar listados.
   miniatura: (nodeId: string, version: string) =>

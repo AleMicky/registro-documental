@@ -229,7 +229,7 @@ export function useDocumentoFormWorkspaceState({
       });
     }
   };
-  const camposRellenados = useAutocompletarDesdeArchivo(
+  const autocompletado = useAutocompletarDesdeArchivo(
     form,
     isCreate ? selectedFile : null,
     folderMetaQuery.data?.camposVisibles ?? [],
@@ -282,7 +282,7 @@ export function useDocumentoFormWorkspaceState({
     checklist,
     handleSelectFile,
     handleOpenPreview,
-    camposRellenados,
+    autocompletado,
     resultado,
     setResultado,
     revision,

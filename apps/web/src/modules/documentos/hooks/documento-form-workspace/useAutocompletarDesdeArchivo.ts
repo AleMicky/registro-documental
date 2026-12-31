@@ -95,5 +95,11 @@ export function useAutocompletarDesdeArchivo(
     };
   }, [file, clavesVisibles, form]);
 
-  return resultado && resultado.file === file ? resultado.campos : [];
+  return {
+    campos: resultado && resultado.file === file ? resultado.campos : [],
+    /** true si ese valor salió del archivo y nadie lo cambió. */
+    esDelArchivo: (clave: string, actual: string) =>
+      puestos.current[clave as Campo]?.split(",").join(", ") === actual ||
+      puestos.current[clave as Campo] === actual,
+  };
 }

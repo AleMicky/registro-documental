@@ -1,6 +1,7 @@
 import { Save } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CarpetaMetadatosAviso } from "@/modules/documentos/components/form/CarpetaMetadatosAviso";
+import { DocumentoAutocompletado } from "@/modules/documentos/components/form/DocumentoAutocompletado";
 import { DocumentoRevision } from "@/modules/documentos/components/form/DocumentoRevision";
 import { datosDeRevision } from "@/modules/documentos/utils/datos-revision";
 import { ErrorAlert, PageContainer } from "@/components/common";
@@ -95,7 +96,6 @@ export function DocumentoFormWorkspace({
     checklist,
     handleSelectFile,
     handleOpenPreview,
-    camposRellenados,
     resultado,
     revision,
     setRevision,
@@ -219,11 +219,11 @@ export function DocumentoFormWorkspace({
             onPreview={handleOpenPreview}
           />
 
-          {camposRellenados.length > 0 && (
-            <p role="status" className="text-xs text-muted-foreground">
-              Se completó desde el archivo: {camposRellenados.join(", ")}.
-              Revísalo antes de guardar.
-            </p>
+          {isCreate && selectedFile && (
+            <DocumentoAutocompletado
+              estado={m0}
+              folderId={targetFolder?.folderId}
+            />
           )}
 
           <DocumentoClasificacionSection

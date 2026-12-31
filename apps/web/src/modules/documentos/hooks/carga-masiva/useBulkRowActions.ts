@@ -73,13 +73,13 @@ export function useBulkRowActions({ grid, setBannerError }: Params) {
         for (const file of incomingFiles) {
           const datos = await leerDatosDeArchivo(file);
           if (!datos) continue;
-          const { titulo, ...delArchivo } = datos;
+          const { titulo } = datos;
           setRows((prev) =>
             prev.map((row) =>
               row.file === file
                 ? {
                     ...row,
-                    delArchivo,
+                    delArchivo: datos,
                     titulo:
                       titulo &&
                       row.titulo === deriveTitleFromFileName(file.name)

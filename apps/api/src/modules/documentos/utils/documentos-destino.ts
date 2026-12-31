@@ -11,7 +11,10 @@ export async function resolverDestinoCarga(
     alfrescoService: AlfrescoService;
     expedientesService: ExpedientesService;
   },
-  dto: CreateDocumentoDto,
+  dto: Pick<
+    CreateDocumentoDto,
+    'expedienteId' | 'parentFolderId' | 'proyectoCodigo'
+  >,
   user: AuthenticatedUser,
 ) {
   let targetParentId = dto.parentFolderId;

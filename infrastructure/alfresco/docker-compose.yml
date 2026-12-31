@@ -38,6 +38,9 @@ services:
     transform-core-aio:
         image: alfresco/alfresco-transform-core-aio:${TRANSFORM_ENGINE_TAG}
         restart: on-failure
+        # Sin contraseña: publicar solo en una IP interna (lo usa la API para la IA).
+        ports:
+            - ${BIND_IP_TRANSFORM:-127.0.0.1}:8090:8090
         deploy:
             resources:
                 limits:
@@ -220,6 +223,8 @@ services:
 
     transform-ocr:
         image: angelborroy/alfresco-tengine-ocr:2.0.0
+        ports:
+            - ${BIND_IP_TRANSFORM:-127.0.0.1}:8091:8090
         deploy:
             resources:
                 limits:

@@ -9,12 +9,10 @@ import { Documento } from '../entities/documento.entity';
 import { resolverAlcance } from '../utils/busqueda-alcance';
 import type { SitioBusqueda } from '../types/documentos.types';
 import { aplicarAlcance } from '../utils/busqueda-filtros';
+import { CAMPOS_SIEMPRE_PEDIDOS } from '../utils/campos-siempre-pedidos';
 import { listarSitiosVisibles } from '../utils/busqueda-sitios';
 import { parseStringArrayInput } from '../utils/metadatos-transform.util';
 import { DocumentosAccessService } from './documentos-access.service';
-
-/** La ficha los pide aunque el sitio no los configure. */
-const CAMPOS_SIEMPRE_PEDIDOS = ['titulo', 'fechaDocumento'];
 
 @Injectable()
 export class DocumentosValoresService {

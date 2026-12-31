@@ -16,6 +16,12 @@ export interface BulkRowItem {
   metadatos: Record<string, string>;
   /** Propiedades leídas del archivo; solo rellenan lo que nadie completó. */
   delArchivo: Record<string, string>;
+  /** Propuesto por la IA; ausente si aún no leyó el archivo. */
+  deIa?: Record<string, string>;
+  /** Carpeta cuyos campos pidió la IA al leerlo. */
+  iaCarpeta?: string;
+  /** La IA no pudo leer el archivo. */
+  ilegible?: boolean;
   /** Carpetas de origen, de la elegida hacia adentro. */
   carpetas?: string[];
   /** Valores deducidos del nombre de esas carpetas. */

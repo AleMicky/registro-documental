@@ -1,5 +1,8 @@
 import { ArrowRight, Loader2, Play, Square, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useCargaMasivaStore } from "@/store/carga-masiva.store";
+import { useLecturaAdelantada } from "../../hooks/carga-masiva/useLecturaAdelantada";
+import { detenerSugerencias } from "../../services/sugerencias-ia-cola";
 import { contar } from "../../utils/carga-masiva.utils/contar";
 import type { BulkStep } from "../../utils/carga-masiva.utils/pasoInicial";
 import { CargaMasivaNavegacion } from "./CargaMasivaNavegacion";
@@ -28,7 +31,7 @@ const BOTON = "h-8 gap-1.5 px-3.5 text-xs";
 /** La acción principal según el paso, siempre en la misma barra. */
 export function CargaMasivaAcciones({
   step,
-  blockedReason,
+  blockedReason: motivo,
   isUploading,
   isStopping,
   listas,
@@ -40,6 +43,18 @@ export function CargaMasivaAcciones({
   onConfirmar,
   onDetener,
 }: Props) {
+  const ia = useCargaMasivaStore((s) => s.ia);
+  const iaLeyendo = Boolean(ia?.control);
+  const avanceIa = iaLeyendo
+    ? `La IA está leyendo ${ia!.hechos + 1} de ${ia!.total}`
+    : null;
+  useLecturaAdelantada(!motivo && !isUploading && (step === 2 || step === 3));
+  // Registrar a medio leer dejaría documentos sin lo que propone la IA.
+  const blockedReason =
+    motivo ??
+    (iaLeyendo && step >= 3
+      ? `${avanceIa}: espera o detenla para registrar`
+      : null);
   if (isUploading) {
     return (
       <CargaMasivaNavegacion mensaje="Lo ya registrado se conserva aunque detengas la carga.">
@@ -96,6 +111,18 @@ export function CargaMasivaAcciones({
         onBack={() => onIr(2)}
         mensaje={blockedReason ?? situacion}
       >
+        {iaLeyendo && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className={BOTON}
+            onClick={detenerSugerencias}
+          >
+            <Square className="size-3" />
+            Detener IA
+          </Button>
+        )}
         <Button
           type="button"
           size="sm"
@@ -114,7 +141,7 @@ export function CargaMasivaAcciones({
   return (
     <CargaMasivaNavegacion
       onBack={step === 2 ? () => onIr(1) : undefined}
-      mensaje={blockedReason}
+      mensaje={blockedReason ?? avanceIa}
     >
       <Button
         type="button"

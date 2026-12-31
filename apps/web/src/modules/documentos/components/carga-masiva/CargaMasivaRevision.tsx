@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import type { CatTipoDocumental } from "@/modules/catalogos";
 import type { CargaMasivaSpreadsheetProps } from "../carga-masiva-spreadsheet/CargaMasivaSpreadsheetProps";
 import { CargaMasivaDeshacer } from "./CargaMasivaDeshacer";
+import { CargaMasivaIa } from "./CargaMasivaIa";
 import { CargaMasivaMismoValor } from "./CargaMasivaMismoValor";
 import { CargaMasivaPendientes } from "./CargaMasivaPendientes";
 import { CargaMasivaProgressBar } from "./CargaMasivaProgressBar";
@@ -35,6 +36,9 @@ export function CargaMasivaRevision({
 
   return (
     <>
+      {!isUploading && (
+        <CargaMasivaIa visibleRows={visibleRows} selectedIds={selectedIds} />
+      )}
       {isUploading ? (
         <CargaMasivaProgressBar />
       ) : (

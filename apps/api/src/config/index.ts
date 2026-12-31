@@ -4,3 +4,10 @@ export {
   buildKeycloakAdminConfig,
   type KeycloakAdminConfig,
 } from './keycloak.config';
+export {
+  buildOllamaConfig,
+  buildTextoDocumentoConfig,
+  iaHabilitada,
+  type OllamaConfig,
+  type TextoDocumentoConfig,
+} from './ia.config';
