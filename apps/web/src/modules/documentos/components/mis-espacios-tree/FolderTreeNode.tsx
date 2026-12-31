@@ -42,9 +42,9 @@ export function FolderTreeNode({
     <div>
       <div
         className={cn(
-          "group flex items-center gap-1 rounded-md py-1 pr-1.5 text-[13px] transition-colors",
+          "relative flex items-center gap-1 rounded-md py-1 pr-1.5 text-[13px] transition-colors",
           isSelected
-            ? "bg-primary/10 font-medium text-primary"
+            ? "bg-primary/10 font-medium text-primary before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
             : "text-foreground/90 hover:bg-muted/70",
         )}
         style={{ paddingLeft: `${depth * 12 + 6}px` }}
@@ -52,7 +52,8 @@ export function FolderTreeNode({
         <button
           type="button"
           className="flex size-4.5 shrink-0 items-center justify-center rounded hover:bg-muted"
-          aria-label={expanded ? "Contraer carpeta" : "Expandir carpeta"}
+          aria-expanded={expanded}
+          aria-label={`${expanded ? "Contraer" : "Expandir"} ${folderName}`}
           onClick={(e) => {
             e.stopPropagation();
             toggle();
@@ -71,6 +72,7 @@ export function FolderTreeNode({
 
         <button
           type="button"
+          aria-current={isSelected ? "location" : undefined}
           className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
           onClick={() =>
             onSelectFolder({
@@ -102,7 +104,12 @@ export function FolderTreeNode({
       </div>
 
       {expanded && (
-        <div className="space-y-0.5">
+        <div className="relative space-y-0.5">
+          <span
+            aria-hidden
+            className="absolute inset-y-0 w-px bg-border/70"
+            style={{ left: `${depth * 12 + 15}px` }}
+          />
           {subfoldersQuery.isError && (
             <p
               className="py-1 text-xs text-destructive"

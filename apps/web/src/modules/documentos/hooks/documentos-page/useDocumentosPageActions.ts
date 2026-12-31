@@ -4,6 +4,8 @@ import { downloadDocumento } from "@/modules/documentos/services";
 import type { Documento, FolderDocumentItem } from "@/modules/documentos/types";
 import { useDocumentosPageState } from "@/modules/documentos/hooks/documentos-page/useDocumentosPageState";
 
+export type DocumentosPageActions = ReturnType<typeof useDocumentosPageActions>;
+
 export function useDocumentosPageActions(
   m0: ReturnType<typeof useDocumentosPageState>,
 ) {

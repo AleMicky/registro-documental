@@ -18,9 +18,21 @@ export class DocumentosConsultas extends DocumentosBase {
     const qb = this.documentoRepo
       .createQueryBuilder('documento')
       .leftJoinAndSelect('documento.expediente', 'expediente')
-      .orderBy('documento.createdAt', 'DESC')
       .skip((page - 1) * limit)
       .take(limit);
+
+    if (query.ordenarPor) {
+      qb.orderBy(
+        `documento.${query.ordenarPor}`,
+        query.direccion === 'desc' ? 'DESC' : 'ASC',
+        'NULLS LAST',
+      );
+    }
+    if (query.ordenarPor !== 'createdAt') {
+      qb.addOrderBy('documento.createdAt', 'DESC');
+    }
+    // Desempate estable: sin él un registro podría repetirse entre páginas.
+    qb.addOrderBy('documento.id', 'ASC');
 
     if (user && !this.alfrescoService.isAppAdmin(user)) {
       const userSites = await this.alfrescoService

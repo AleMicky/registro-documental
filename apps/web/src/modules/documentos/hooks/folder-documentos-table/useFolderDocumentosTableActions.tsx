@@ -7,7 +7,7 @@ import {
   type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
-import { formatBytes } from "@/lib/format";
+import { formatBytes, formatDateTime, formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { FolderDocumentItem } from "@/modules/documentos/types";
 import { getFileTypeVisual } from "@/modules/documentos/utils/file.utils";
@@ -179,6 +179,33 @@ export function useFolderDocumentosTableActions({
             </div>
           ) : (
             <span className="text-muted-foreground/60">—</span>
+          );
+        },
+      },
+      {
+        id: "modifiedAt",
+        accessorFn: (item) => item.modifiedAt ?? "",
+        meta: {
+          label: "Modificado",
+          className: "hidden lg:table-cell",
+          cellClassName: "text-[11px] text-muted-foreground tabular-nums",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Modificado" />
+        ),
+        cell: ({ row }) => {
+          const { modifiedAt, modifiedBy } = row.original;
+          return modifiedAt ? (
+            <time
+              dateTime={modifiedAt}
+              title={[formatDateTime(modifiedAt), modifiedBy]
+                .filter(Boolean)
+                .join(" · ")}
+            >
+              {formatRelativeTime(modifiedAt)}
+            </time>
+          ) : (
+            "—"
           );
         },
       },

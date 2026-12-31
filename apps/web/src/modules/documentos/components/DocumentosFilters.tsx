@@ -1,7 +1,4 @@
-import { useEstadosDocumento } from "@/modules/documentos/hooks/useEstadosDocumento";
-import { RotateCcw } from "lucide-react";
 import { SearchInput } from "@/components/common";
-import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -9,82 +6,99 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { CatTipoDocumental } from "@/modules/catalogos";
+import { useEstadosDocumento } from "@/modules/documentos/hooks/useEstadosDocumento";
+import {
+  type DocumentosFiltros,
+  FILTRO_TODOS,
+} from "@/modules/documentos/utils/documentos-filtros.utils";
 import type { Expediente } from "@/modules/expedientes";
 
 interface DocumentosFiltersProps {
+  /** Texto en edición; `filtros.search` es el ya aplicado. */
   search: string;
-  expedienteId: string;
-  estado: string;
+  filtros: DocumentosFiltros;
   expedientes: Expediente[];
+  tipos: CatTipoDocumental[];
   onSearchChange: (value: string) => void;
-  onExpedienteChange: (value: string) => void;
-  onEstadoChange: (value: string) => void;
-  onReset?: () => void;
+  onChange: (cambios: Partial<DocumentosFiltros>) => void;
 }
 
 export function DocumentosFilters({
   search,
-  expedienteId,
-  estado,
+  filtros,
   expedientes,
+  tipos,
   onSearchChange,
-  onExpedienteChange,
-  onEstadoChange,
-  onReset,
+  onChange,
 }: DocumentosFiltersProps) {
   const { opciones } = useEstadosDocumento();
-  const hasFilters =
-    Boolean(search.trim()) || expedienteId !== "ALL" || estado !== "ALL";
+  const selects = [
+    {
+      key: "expedienteId",
+      label: "Expediente",
+      todos: "Todos los expedientes",
+      className: "sm:w-48",
+      options: expedientes.map((exp) => ({
+        value: exp.id,
+        label: `${exp.codigo} — ${exp.titulo}`,
+      })),
+    },
+    {
+      key: "tipoDocumental",
+      label: "Tipo documental",
+      todos: "Todos los tipos",
+      className: "sm:w-40",
+      options: tipos.map((tipo) => ({
+        value: tipo.codigo,
+        label: `${tipo.codigo} — ${tipo.nombre}`,
+      })),
+    },
+    {
+      key: "estado",
+      label: "Estado",
+      todos: "Todos los estados",
+      className: "sm:w-40",
+      options: opciones,
+    },
+  ] as const;
 
   return (
-    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+    <div
+      role="search"
+      className="grid min-w-0 flex-1 grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap"
+    >
       <SearchInput
         value={search}
         onChange={onSearchChange}
         placeholder="Buscar código, título o archivo..."
-        className="w-full sm:w-72 [&_input]:h-8 [&_input]:text-xs [&_svg]:top-2"
+        className="col-span-2 w-full sm:w-72 [&_input]:h-8 [&_input]:text-xs [&_svg]:top-2"
       />
 
-      <Select value={expedienteId} onValueChange={onExpedienteChange}>
-        <SelectTrigger className="h-8 w-full text-xs sm:w-52">
-          <SelectValue placeholder="Filtrar expediente" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="ALL">Todos los expedientes</SelectItem>
-          {expedientes.map((exp) => (
-            <SelectItem key={exp.id} value={exp.id}>
-              {exp.codigo} — {exp.titulo}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <Select value={estado} onValueChange={onEstadoChange}>
-        <SelectTrigger className="h-8 w-full text-xs sm:w-32">
-          <SelectValue placeholder="Estado" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="ALL">Todos</SelectItem>
-          {opciones.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
-              {item.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      {hasFilters && onReset && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-8 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
-          onClick={onReset}
-        >
-          <RotateCcw className="size-3" />
-          Limpiar
-        </Button>
-      )}
+      {selects.map(({ key, label, todos, className, options }) => (
+        <div key={key} className={`min-w-0 last:col-span-2 ${className}`}>
+          <Select
+            value={filtros[key]}
+            onValueChange={(value) => onChange({ [key]: value })}
+          >
+            <SelectTrigger
+              size="sm"
+              aria-label={`Filtrar por ${label.toLowerCase()}`}
+              className="h-8 w-full text-xs"
+            >
+              <SelectValue placeholder={label} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={FILTRO_TODOS}>{todos}</SelectItem>
+              {options.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      ))}
     </div>
   );
 }

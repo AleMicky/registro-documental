@@ -7,6 +7,9 @@ export type DocumentosLayout = "list" | "grid";
 interface DocumentosNavState {
   layout: DocumentosLayout;
   setLayout: (layout: DocumentosLayout) => void;
+  /** Filas por página en «Todos los registros». */
+  pageSize: number;
+  setPageSize: (pageSize: number) => void;
   /** Última carpeta visitada, separada por usuario. */
   lastFolderByUser: Record<string, SelectedSpaceFolder>;
   rememberFolder: (username: string, folder: SelectedSpaceFolder) => void;
@@ -21,6 +24,8 @@ export const useDocumentosNavStore = create<DocumentosNavState>()(
     (set) => ({
       layout: "list",
       setLayout: (layout) => set({ layout }),
+      pageSize: 15,
+      setPageSize: (pageSize) => set({ pageSize }),
       lastFolderByUser: {},
       rememberFolder: (username, folder) =>
         set((state) => ({
@@ -42,6 +47,7 @@ export const useDocumentosNavStore = create<DocumentosNavState>()(
       name: "registro-documental-documentos",
       partialize: (state) => ({
         layout: state.layout,
+        pageSize: state.pageSize,
         lastFolderByUser: state.lastFolderByUser,
       }),
     },

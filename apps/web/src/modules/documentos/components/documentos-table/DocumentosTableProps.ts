@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { PaginationMeta } from "@/types/pagination.types";
 import type { Documento } from "@/modules/documentos/types";
 
@@ -7,6 +8,13 @@ export interface DocumentosTableProps {
   isLoading?: boolean;
   errorMessage?: string | null;
   onPageChange?: (page: number) => void;
+  onPageSizeChange?: (pageSize: number) => void;
+  /** Orden aplicado por la API a todo el listado. */
+  orden?: string;
+  onOrdenChange?: (orden: string) => void;
+  /** Identifica página y filtros: al cambiar se descarta la selección. */
+  selectionScope?: string;
+  emptyState?: ReactNode;
   downloadingId: string | null;
   isDeleting: boolean;
   onPreview: (documento: Documento) => void;

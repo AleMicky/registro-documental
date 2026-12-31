@@ -54,6 +54,9 @@ export interface ListDocumentosParams {
   tipoDocumental?: string;
   estado?: DocumentoEstado;
   search?: string;
+  /** Columna por la que ordena la API; sin ella, los más recientes primero. */
+  ordenarPor?: string;
+  direccion?: "asc" | "desc";
 }
 
 export interface CreateDocumentoPayload {

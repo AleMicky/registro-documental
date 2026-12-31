@@ -1,7 +1,6 @@
 import { isAxiosError } from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { useDocumentosNavStore } from "@/store";
@@ -25,17 +24,27 @@ import type {
 import type { DocumentoFormLocationState } from "@/modules/documentos/pages/DocumentoFormPage";
 import { type DocumentosViewMode } from "@/modules/documentos/components/documentos-page/DocumentosPage.types";
 import { useCarpetaEnUrl } from "@/modules/documentos/hooks/documentos-page/useCarpetaEnUrl";
+import { useDocumentosFiltros } from "@/modules/documentos/hooks/documentos-page/useDocumentosFiltros";
+import {
+  FILTRO_TODOS,
+  leerOrden,
+} from "@/modules/documentos/utils/documentos-filtros.utils";
 import { FOLDER_PARAM } from "@/modules/documentos/utils/folder-navigation.utils";
+
+const valorFiltro = (valor: string) =>
+  valor === FILTRO_TODOS ? undefined : valor;
+
+export type DocumentosPageState = ReturnType<typeof useDocumentosPageState>;
 
 export function useDocumentosPageState() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const expedienteFilter = searchParams.get("expedienteId") ?? "ALL";
+  const expedienteFilter = searchParams.get("expedienteId") || FILTRO_TODOS;
   const viewParam = searchParams.get("view");
   const viewMode: DocumentosViewMode =
     viewParam === "todos" || viewParam === "espacios"
       ? viewParam
-      : expedienteFilter !== "ALL"
+      : expedienteFilter !== FILTRO_TODOS
         ? "todos"
         : "espacios";
   const isEspaciosView = viewMode === "espacios";
@@ -49,10 +58,12 @@ export function useDocumentosPageState() {
     isOpeningLink,
     linkError,
   } = useCarpetaEnUrl(isEspaciosView);
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const debouncedSearch = useDebouncedValue(search.trim(), 300);
-  const [estadoFilter, setEstadoFilter] = useState("ALL");
+  const filtrosState = useDocumentosFiltros(isTodosView);
+  const { filtros, setPage } = filtrosState;
+  const { page } = filtros;
+  const orden = leerOrden(filtros.orden);
+  const pageSize = useDocumentosNavStore((state) => state.pageSize);
+  const setPageSize = useDocumentosNavStore((state) => state.setPageSize);
   const [actionError, setActionError] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const isBatchDownloadingRef = useRef(false);
@@ -71,14 +82,25 @@ export function useDocumentosPageState() {
   const documentosQuery = useDocumentosQuery(
     {
       page,
-      limit: 15,
-      search: debouncedSearch || undefined,
-      estado:
-        estadoFilter === "ALL" ? undefined : (estadoFilter as DocumentoEstado),
-      expedienteId: expedienteFilter === "ALL" ? undefined : expedienteFilter,
+      limit: pageSize,
+      search: filtros.search || undefined,
+      estado: valorFiltro(filtros.estado) as DocumentoEstado | undefined,
+      tipoDocumental: valorFiltro(filtros.tipoDocumental),
+      expedienteId: valorFiltro(filtros.expedienteId),
+      ordenarPor: orden?.id,
+      direccion: orden ? (orden.desc ? "desc" : "asc") : undefined,
     },
     isTodosView,
   );
+  // La página puede dejar de existir (enlace viejo, último registro eliminado).
+  const lastPage = documentosQuery.isPlaceholderData
+    ? undefined
+    : documentosQuery.data?.meta.totalPages;
+  useEffect(() => {
+    if (isTodosView && lastPage !== undefined && page > Math.max(1, lastPage)) {
+      setPage(Math.max(1, lastPage));
+    }
+  }, [isTodosView, lastPage, page, setPage]);
   const folderPermissionsQuery = useAlfrescoFolderPermissions(
     selectedFolder?.folderId ?? null,
     selectedFolder?.siteId ?? null,
@@ -118,15 +140,12 @@ export function useDocumentosPageState() {
   const versionMutation = useUploadDocumentoVersionMutation();
   const deleteMutation = useDeleteDocumentoMutation();
   const buildReturnUrl = useCallback(() => {
-    const params = new URLSearchParams();
+    // Conserva filtros y página para volver al mismo listado.
+    const params = new URLSearchParams(searchParams);
     params.set("view", viewMode);
-    if (expedienteFilter !== "ALL") {
-      params.set("expedienteId", expedienteFilter);
-    }
     if (selectedFolder) params.set(FOLDER_PARAM, selectedFolder.folderId);
-    const qs = params.toString();
-    return qs ? `/documentos?${qs}` : "/documentos";
-  }, [expedienteFilter, selectedFolder, viewMode]);
+    return `/documentos?${params.toString()}`;
+  }, [searchParams, selectedFolder, viewMode]);
   const handleViewModeChange = useCallback(
     (nextMode: DocumentosViewMode) => {
       setSearchParams(
@@ -140,34 +159,18 @@ export function useDocumentosPageState() {
     },
     [setSearchParams],
   );
-  const handleExpedienteFilterChange = useCallback(
-    (value: string) => {
+  const handlePageSizeChange = useCallback(
+    (size: number) => {
+      setPageSize(size);
       setPage(1);
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          if (value === "ALL") {
-            next.delete("expedienteId");
-          } else {
-            next.set("expedienteId", value);
-          }
-          return next;
-        },
-        { replace: true },
-      );
     },
-    [setSearchParams],
+    [setPage, setPageSize],
   );
-  const handleResetFilters = useCallback(() => {
-    setSearch("");
-    setEstadoFilter("ALL");
-    handleExpedienteFilterChange("ALL");
-  }, [handleExpedienteFilterChange]);
   const handleNavigateNew = useCallback(
     (targetFolder?: SelectedSpaceFolder | null) => {
       setActionError(null);
       const query =
-        !targetFolder && expedienteFilter !== "ALL"
+        !targetFolder && expedienteFilter !== FILTRO_TODOS
           ? `?expedienteId=${encodeURIComponent(expedienteFilter)}`
           : "";
       const state: DocumentoFormLocationState = {
@@ -227,17 +230,11 @@ export function useDocumentosPageState() {
 
   return {
     navigate,
-    expedienteFilter,
+    ...filtrosState,
     selectedFolder,
     openFolder,
     isOpeningLink,
     linkError,
-    page,
-    setPage,
-    search,
-    setSearch,
-    estadoFilter,
-    setEstadoFilter,
     actionError,
     setActionError,
     downloadingId,
@@ -269,8 +266,7 @@ export function useDocumentosPageState() {
     versionMutation,
     deleteMutation,
     handleViewModeChange,
-    handleExpedienteFilterChange,
-    handleResetFilters,
+    handlePageSizeChange,
     handleNavigateNew,
     handleNavigateEdit,
     handleNavigateCatalog,

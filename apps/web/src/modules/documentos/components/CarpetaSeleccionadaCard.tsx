@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import {
+  ArrowUp,
   ChevronRight,
   FolderTree,
   List,
@@ -47,8 +48,8 @@ export function CarpetaSeleccionadaCard({
 }: CarpetaSeleccionadaCardProps) {
   if (!selectedFolder) {
     return (
-      <Card className="gap-0 border-dashed border-border/80 bg-muted/15 py-0 shadow-none">
-        <CardContent className="flex flex-col items-center justify-center gap-2.5 px-6 py-10 text-center">
+      <Card className="gap-0 rounded-none border-0 bg-transparent py-0 shadow-none">
+        <CardContent className="flex flex-col items-center justify-center gap-2.5 px-6 py-16 text-center">
           <div className="flex size-11 items-center justify-center rounded-xl border border-border/80 bg-background text-muted-foreground shadow-2xs">
             <FolderTree className="size-5" />
           </div>
@@ -57,9 +58,8 @@ export function CarpetaSeleccionadaCard({
               Selecciona un espacio o carpeta
             </p>
             <p className="max-w-md text-xs text-muted-foreground">
-              Explora «Mis espacios» a la izquierda para consultar archivos en
-              Alfresco, verificar permisos de carga y gestionar fichas
-              documentales.
+              Elige una carpeta en «Mis espacios» para ver sus archivos, subir
+              documentos y completar sus fichas.
             </p>
           </div>
           {onSwitchToAll && (
@@ -94,65 +94,91 @@ export function CarpetaSeleccionadaCard({
     })),
   ];
 
+  const parent = parents.findLast(({ target }) => target)?.target;
+  const isRoot = selectedFolder.folderId === selectedFolder.rootFolderId;
+
   return (
-    <Card className="gap-0 rounded-none border-0 border-b border-border/70 py-0 shadow-none">
-      <CardContent className="flex flex-col gap-3 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
-        <div
-          className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5"
-          title={permissions?.folderPath ?? selectedFolder.displayPath}
-        >
-          {parents.map(({ label, target }, index) => (
+    <header className="space-y-1.5 border-b border-border/70 px-3 py-3">
+      <nav
+        aria-label="Ruta de la carpeta"
+        className="flex min-w-0 flex-wrap items-center gap-0.5 text-xs text-muted-foreground"
+      >
+        {(isRoot ? parents.slice(0, 1) : parents).map(
+          ({ label, target }, index) => (
             <Fragment key={`${index}-${label}`}>
+              {index > 0 && (
+                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/60" />
+              )}
               <button
                 type="button"
-                disabled={!target}
+                disabled={!target || isRoot}
+                title={label}
                 onClick={() => target && onNavigate(target)}
-                className="max-w-40 truncate rounded px-1 text-sm text-muted-foreground transition-colors enabled:hover:bg-muted enabled:hover:text-foreground"
+                className="max-w-48 truncate rounded px-1 py-0.5 transition-colors enabled:hover:bg-muted enabled:hover:text-foreground"
               >
                 {label}
               </button>
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground/60" />
             </Fragment>
-          ))}
-          <h2 className="min-w-0 truncate text-sm font-semibold text-foreground">
-            {selectedFolder.folderName}
-          </h2>
+          ),
+        )}
+      </nav>
 
-          {/* Solo se avisa cuando algo impide cargar */}
-          {isCheckingPermissions ? (
-            <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
-          ) : permissionsError ? (
-            <Badge
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-1 items-start gap-2">
+          {!isRoot && parent && (
+            <Button
+              type="button"
               variant="outline"
-              title={permissionsError}
-              className="ml-1 gap-1 border-destructive/35 bg-destructive/10 text-destructive"
+              size="icon"
+              className="size-8 shrink-0"
+              title="Subir un nivel"
+              aria-label="Subir un nivel"
+              onClick={() => onNavigate(parent)}
             >
-              <ShieldAlert className="size-3" />
-              Error de permisos
-            </Badge>
-          ) : permissions && !permissions.canUpload ? (
-            <Badge
-              variant="outline"
-              title={permissions.reason}
-              className="ml-1 gap-1 border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300"
-            >
-              <ShieldAlert className="size-3" />
-              Solo lectura
-            </Badge>
-          ) : null}
-          {description && (
-            <p className="w-full px-1 text-xs break-words whitespace-normal text-muted-foreground">
-              {description}
-            </p>
+              <ArrowUp className="size-4" />
+            </Button>
           )}
-          {permissions?.folderModifiedAt && (
-            <div className="w-full px-1">
-              <ModificadoPor
-                fecha={permissions.folderModifiedAt}
-                usuario={permissions.folderModifiedBy}
-              />
+          <div className="min-w-0 flex-1">
+            <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-1.5">
+              <h2
+                className="min-w-0 truncate text-base font-semibold text-foreground"
+                title={permissions?.folderPath ?? selectedFolder.displayPath}
+              >
+                {selectedFolder.folderName}
+              </h2>
+              {/* Solo se avisa cuando algo impide cargar */}
+              {isCheckingPermissions ? (
+                <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
+              ) : permissionsError ? (
+                <Badge
+                  variant="outline"
+                  title={permissionsError}
+                  className="ml-1 gap-1 border-destructive/35 bg-destructive/10 text-destructive"
+                >
+                  <ShieldAlert className="size-3" />
+                  Error de permisos
+                </Badge>
+              ) : permissions && !permissions.canUpload ? (
+                <Badge
+                  variant="outline"
+                  title={permissions.reason}
+                  className="ml-1 gap-1 border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                >
+                  <ShieldAlert className="size-3" />
+                  Solo lectura
+                </Badge>
+              ) : null}
             </div>
-          )}
+            {description && (
+              <p className="text-xs break-words whitespace-normal text-muted-foreground">
+                {description}
+              </p>
+            )}
+            <ModificadoPor
+              fecha={permissions?.folderModifiedAt}
+              usuario={permissions?.folderModifiedBy}
+            />
+          </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
@@ -191,7 +217,7 @@ export function CarpetaSeleccionadaCard({
             Subir documento
           </Button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </header>
   );
 }

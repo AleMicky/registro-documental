@@ -1,6 +1,16 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, MaxLength, IsUUID } from 'class-validator';
+import { IsIn, IsOptional, IsString, MaxLength, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../../common';
+
+/** Columnas del listado por las que se puede ordenar. */
+export const DOCUMENTOS_ORDEN_CAMPOS = [
+  'titulo',
+  'tipoDocumental',
+  'estado',
+  'creadoPor',
+  'createdAt',
+] as const;
+export type DocumentosOrdenCampo = (typeof DOCUMENTOS_ORDEN_CAMPOS)[number];
 
 export class ListDocumentosQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ format: 'uuid' })
@@ -28,6 +38,19 @@ export class ListDocumentosQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsString()
   search?: string;
+
+  @ApiPropertyOptional({
+    enum: DOCUMENTOS_ORDEN_CAMPOS,
+    description: 'Sin indicarlo, los registros más recientes van primero',
+  })
+  @IsOptional()
+  @IsIn(DOCUMENTOS_ORDEN_CAMPOS)
+  ordenarPor?: DocumentosOrdenCampo;
+
+  @ApiPropertyOptional({ enum: ['asc', 'desc'], default: 'asc' })
+  @IsOptional()
+  @IsIn(['asc', 'desc'])
+  direccion?: 'asc' | 'desc';
 }
 
 export class ListFolderDocumentosQueryDto {

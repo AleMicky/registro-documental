@@ -7,7 +7,7 @@ import {
   type DataTableColumnDef,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
-import { formatBytes } from "@/lib/format";
+import { formatBytes, formatDateTime, formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Documento } from "@/modules/documentos/types";
 import { getFileTypeVisual } from "@/modules/documentos/utils/file.utils";
@@ -84,7 +84,7 @@ export function useDocumentosTableActions({
         },
       },
       {
-        id: "ficha",
+        id: "tipoDocumental",
         accessorFn: (doc) =>
           [doc.tipoDocumental, doc.confidencialidad].filter(Boolean).join(" "),
         meta: {
@@ -149,6 +149,25 @@ export function useDocumentosTableActions({
               {row.original.creadoPor}
             </span>
           </div>
+        ),
+      },
+      {
+        accessorKey: "createdAt",
+        meta: {
+          label: "Registrado",
+          className: "hidden lg:table-cell",
+          cellClassName: "text-[11px] text-muted-foreground tabular-nums",
+        },
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Registrado" />
+        ),
+        cell: ({ row }) => (
+          <time
+            dateTime={row.original.createdAt}
+            title={formatDateTime(row.original.createdAt)}
+          >
+            {formatRelativeTime(row.original.createdAt)}
+          </time>
         ),
       },
       buildDocumentosActionsColumn({

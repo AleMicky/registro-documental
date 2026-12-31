@@ -7,29 +7,14 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { useDocumentosPageState } from "@/modules/documentos/hooks/documentos-page/useDocumentosPageState";
-
-interface DocumentosCompactHeaderProps {
-  isTodosView: ReturnType<typeof useDocumentosPageState>["isTodosView"];
-  isEspaciosView: ReturnType<typeof useDocumentosPageState>["isEspaciosView"];
-  handleViewModeChange: ReturnType<
-    typeof useDocumentosPageState
-  >["handleViewModeChange"];
-  documentosQuery: ReturnType<typeof useDocumentosPageState>["documentosQuery"];
-  navigate: ReturnType<typeof useDocumentosPageState>["navigate"];
-  handleNavigateNew: ReturnType<
-    typeof useDocumentosPageState
-  >["handleNavigateNew"];
-}
+import type { DocumentosPageState } from "@/modules/documentos/hooks/documentos-page/useDocumentosPageState";
 
 export function DocumentosCompactHeader({
-  isTodosView,
-  isEspaciosView,
-  handleViewModeChange,
-  documentosQuery,
-  navigate,
-  handleNavigateNew,
-}: DocumentosCompactHeaderProps) {
+  state,
+}: {
+  state: DocumentosPageState;
+}) {
+  const { isTodosView, isEspaciosView, documentosQuery } = state;
   const views = [
     { mode: "espacios", label: "Mis espacios", icon: FolderTree },
     { mode: "todos", label: "Todos los registros", icon: List },
@@ -42,13 +27,15 @@ export function DocumentosCompactHeader({
         <h1 className="text-lg font-semibold tracking-tight text-foreground">
           Documentos
         </h1>
-        <nav className="inline-flex rounded-lg border border-border/80 bg-muted/40 p-0.5">
+        <nav
+          aria-label="Vista de documentos"
+          className="inline-flex rounded-lg border border-border/80 bg-muted/40 p-0.5">
           {views.map(({ mode, label, icon: Icon }) => (
             <button
               key={mode}
               type="button"
               aria-current={activeMode === mode ? "page" : undefined}
-              onClick={() => handleViewModeChange(mode)}
+              onClick={() => state.handleViewModeChange(mode)}
               className={cn(
                 "flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
                 activeMode === mode
@@ -63,8 +50,8 @@ export function DocumentosCompactHeader({
         </nav>
       </div>
 
-      {isTodosView && (
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {isTodosView && (
           <Button
             type="button"
             size="icon"
@@ -82,25 +69,28 @@ export function DocumentosCompactHeader({
               )}
             />
           </Button>
+        )}
+        <Button
+          type="button"
+          variant="outline"
+          className="h-8 gap-1.5 text-xs"
+          onClick={() => state.navigate("/carga-masiva")}
+        >
+          <FileSpreadsheet className="size-4" />
+          Carga masiva
+        </Button>
+        {/* En «Mis espacios» se sube desde la carpeta abierta. */}
+        {isTodosView && (
           <Button
             type="button"
-            variant="outline"
             className="h-8 gap-1.5 text-xs"
-            onClick={() => navigate("/carga-masiva")}
-          >
-            <FileSpreadsheet className="size-4" />
-            Carga masiva
-          </Button>
-          <Button
-            type="button"
-            className="h-8 gap-1.5 text-xs"
-            onClick={() => handleNavigateNew(null)}
+            onClick={() => state.handleNavigateNew(null)}
           >
             <Upload className="size-4" />
             Subir documento
           </Button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

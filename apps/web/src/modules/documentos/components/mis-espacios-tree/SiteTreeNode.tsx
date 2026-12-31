@@ -1,11 +1,9 @@
 import { Building2, ChevronDown, ChevronRight, Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useNodeExpansion } from "@/modules/documentos/components/mis-espacios-tree/useNodeExpansion";
 import { textoDeNodo, useAlfrescoSubfolders } from "@/modules/alfresco";
 import { DOCUMENT_LIBRARY_LABEL } from "@/modules/documentos/utils/folder-navigation.utils";
 import { formatAlfrescoSiteRole } from "@/modules/documentos/constants";
-import { getRoleBadgeClass } from "@/modules/documentos/components/mis-espacios-tree/MisEspaciosTree.shared";
 import {
   FolderTreeNode,
   type SiteNodeProps,
@@ -49,9 +47,9 @@ export function SiteTreeNode({
     <div className="space-y-0.5">
       <div
         className={cn(
-          "flex items-center gap-1 rounded-md px-1.5 py-1 text-[13px] transition-colors",
+          "relative flex items-center gap-1 rounded-md px-1.5 py-1.5 text-[13px] transition-colors",
           isSelected
-            ? "bg-primary/10 font-medium text-primary"
+            ? "bg-primary/10 text-primary before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
             : "text-foreground hover:bg-muted/70",
         )}
       >
@@ -59,7 +57,8 @@ export function SiteTreeNode({
           type="button"
           disabled={!site.documentLibraryId}
           className="flex size-4.5 shrink-0 items-center justify-center rounded hover:bg-muted disabled:opacity-40"
-          aria-label={expanded ? "Contraer sitio" : "Expandir sitio"}
+          aria-expanded={expanded}
+          aria-label={`${expanded ? "Contraer" : "Expandir"} ${site.title}`}
           onClick={(e) => {
             e.stopPropagation();
             if (site.documentLibraryId) {
@@ -82,28 +81,29 @@ export function SiteTreeNode({
           type="button"
           disabled={!site.documentLibraryId}
           onClick={handleSelectSiteRoot}
-          className="flex min-w-0 flex-1 items-center justify-between gap-1.5 text-left disabled:cursor-not-allowed disabled:opacity-60"
+          aria-current={isSelected ? "location" : undefined}
+          className="flex min-w-0 flex-1 items-center gap-2 text-left disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <span className="flex min-w-0 items-center gap-1.5">
-            <Building2 className="size-4 shrink-0 text-primary" />
-            <span className="truncate font-medium" title={site.title}>
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+            <Building2 className="size-3.5" />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate font-medium" title={site.title}>
               {site.title}
             </span>
+            <span className="block truncate text-[11px] text-muted-foreground">
+              {formatAlfrescoSiteRole(site.role)}
+            </span>
           </span>
-          <Badge
-            variant="outline"
-            className={cn(
-              "h-4 shrink-0 px-1.5 text-[11px] font-medium",
-              getRoleBadgeClass(site.role),
-            )}
-          >
-            {formatAlfrescoSiteRole(site.role)}
-          </Badge>
         </button>
       </div>
 
       {expanded && site.documentLibraryId && (
-        <div className="space-y-0.5">
+        <div className="relative space-y-0.5">
+          <span
+            aria-hidden
+            className="absolute inset-y-0 left-[15px] w-px bg-border/70"
+          />
           {subfoldersQuery.isError && (
             <p className="py-1 pl-7 text-xs text-destructive">
               No se pudieron cargar las carpetas del sitio.
