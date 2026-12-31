@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createFormato,
   deleteFormato,
+  getLimiteSubida,
   listFormatos,
   toggleFormatoActivo,
 } from "../services/formatos-archivo.service";
@@ -11,7 +12,17 @@ export const formatosKeys = {
   all: ["catalogos", "formatos"] as const,
   list: (soloActivos = false) =>
     ["catalogos", "formatos", soloActivos] as const,
+  limite: ["catalogos", "formatos", "limite"] as const,
 };
+
+/** Tamaño máximo por archivo que acepta la API. */
+export function useLimiteSubidaQuery() {
+  return useQuery({
+    queryKey: formatosKeys.limite,
+    queryFn: getLimiteSubida,
+    staleTime: Infinity,
+  });
+}
 
 export function useFormatosQuery(soloActivos = false, enabled = true) {
   return useQuery({

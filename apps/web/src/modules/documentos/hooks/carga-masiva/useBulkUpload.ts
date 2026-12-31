@@ -2,16 +2,17 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/lib/toast";
 import { useCargaMasivaStore } from "@/store/carga-masiva.store";
 import { ejecutarColaDeCarga } from "../../services/carga-masiva-cola";
-import type { BulkColumnDef, BulkRowItem } from "../../types";
+import type {
+  BulkColumnDef,
+  BulkRowErrorsMap,
+  BulkRowItem,
+} from "../../types";
 import { pedirPermisoDeAvisos } from "../../utils/aviso-escritorio";
-import {
-  filasARegistrar,
-  type validateBulkRows,
-} from "../../utils/carga-masiva.utils";
+import { filasARegistrar } from "../../utils/carga-masiva.utils";
 
 interface Params {
   rows: BulkRowItem[];
-  errorsMap: ReturnType<typeof validateBulkRows>;
+  errorsMap: BulkRowErrorsMap;
   columns: BulkColumnDef[];
   uploadDisabledReason: string | null;
 }

@@ -132,6 +132,11 @@ export function getCellDisplayValue(
   );
 }
 
+/** Sin valor propio: la fecha de relleno no cuenta como completada. */
+export function celdaVacia(row: BulkRowItem, col: BulkColumnDef): boolean {
+  return !getCellDisplayValue(row, { ...col, relleno: undefined }).trim();
+}
+
 export function applyCellValueToRow(
   row: BulkRowItem,
   col: BulkColumnDef,

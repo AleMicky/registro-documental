@@ -7,6 +7,7 @@ export function useBulkGrid() {
     useShallow((s) => ({
       rows: s.rows,
       setRows: s.setRows,
+      cambiarRows: s.cambiarRows,
       selectedIds: s.selectedIds,
       setSelectedIds: s.setSelectedIds,
     })),

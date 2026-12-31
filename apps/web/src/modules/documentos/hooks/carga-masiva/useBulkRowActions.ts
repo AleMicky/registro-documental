@@ -3,6 +3,7 @@ import { toast } from "@/lib/toast";
 import type { BulkColumnDef, BulkRowItem } from "../../types";
 import {
   applyCellValueToRow,
+  celdaVacia,
   deriveTitleFromFileName,
   nextBulkRowId,
 } from "../../utils/carga-masiva.utils";
@@ -16,7 +17,7 @@ interface Params {
 }
 
 export function useBulkRowActions({ grid, setBannerError }: Params) {
-  const { setRows, selectedIds, setSelectedIds } = grid;
+  const { rows, setRows, cambiarRows, selectedIds, setSelectedIds } = grid;
 
   const handleFilesAdded = useCallback(
     (incomingFiles: File[]) => {
@@ -57,7 +58,7 @@ export function useBulkRowActions({ grid, setBannerError }: Params) {
 
         if (skipped > 0) {
           toast.info(
-            `Se omitieron ${skipped} archivo(s) duplicado(s) que ya estaban en la grilla.`,
+            `Se omitieron ${skipped} archivo(s) duplicado(s) que ya estaban en el lote.`,
           );
         }
         if (added.length > 0) {
@@ -106,61 +107,77 @@ export function useBulkRowActions({ grid, setBannerError }: Params) {
     [setRows],
   );
 
-  /** A las filas marcadas o, si no hay ninguna, a todas las editables. */
+  /** A las filas marcadas; con soloVacias no reemplaza lo ya completado. */
   const handleApplyValue = useCallback(
-    (col: BulkColumnDef, value: string) => {
-      setRows((prev) =>
-        prev.map((row) => {
-          const fuera = selectedIds.size > 0 && !selectedIds.has(row.id);
-          if (fuera || row.status === "success") return row;
-          return applyCellValueToRow(row, col, value);
-        }),
+    (col: BulkColumnDef, value: string, soloVacias: boolean) => {
+      const destino = new Set(
+        rows
+          .filter(
+            (row) =>
+              selectedIds.has(row.id) &&
+              row.status !== "success" &&
+              (!soloVacias || celdaVacia(row, col)),
+          )
+          .map((row) => row.id),
       );
-      toast.success(`"${col.label}" aplicado.`);
+      if (destino.size === 0) {
+        toast.info(
+          `Las filas marcadas ya tienen "${col.label}"`,
+          "Desmarca «Solo vacías» si quieres reemplazarlo.",
+        );
+        return;
+      }
+      cambiarRows(`«${col.label}» en ${destino.size} fila(s)`, (prev) =>
+        prev.map((row) =>
+          destino.has(row.id) ? applyCellValueToRow(row, col, value) : row,
+        ),
+      );
+      toast.success(`"${col.label}" aplicado a ${destino.size} fila(s).`);
     },
-    [selectedIds, setRows],
+    [cambiarRows, rows, selectedIds],
+  );
+
+  const quitar = useCallback(
+    (ids: Set<string>, texto: string) => {
+      cambiarRows(texto, (prev) => prev.filter((r) => !ids.has(r.id)));
+      setSelectedIds((prev) => new Set([...prev].filter((id) => !ids.has(id))));
+    },
+    [cambiarRows, setSelectedIds],
   );
 
   const handleRemoveRow = useCallback(
-    (rowId: string) => {
-      setRows((prev) => {
-        return prev.filter((r) => r.id !== rowId);
-      });
-      setSelectedIds((prev) => {
-        if (!prev.has(rowId)) return prev;
-        const next = new Set(prev);
-        next.delete(rowId);
-        return next;
-      });
-    },
-    [setRows, setSelectedIds],
+    (rowId: string) => quitar(new Set([rowId]), "1 archivo quitado"),
+    [quitar],
   );
 
   const handleRemoveSelected = useCallback(() => {
-    if (selectedIds.size === 0) return;
-    setRows((prev) => {
-      return prev.filter(
-        (r) =>
-          !selectedIds.has(r.id) ||
-          r.status === "success" ||
-          r.status === "uploading",
-      );
-    });
-    setSelectedIds(new Set());
-  }, [selectedIds, setRows, setSelectedIds]);
+    const ids = new Set(
+      rows
+        .filter(
+          (r) =>
+            selectedIds.has(r.id) &&
+            r.status !== "success" &&
+            r.status !== "uploading",
+        )
+        .map((r) => r.id),
+    );
+    if (ids.size > 0) quitar(ids, `${ids.size} archivo(s) quitados`);
+  }, [quitar, rows, selectedIds]);
 
-  const handleClearCompleted = useCallback(() => {
-    setRows((prev) => {
-      return prev.filter((r) => r.status !== "success");
-    });
-  }, [setRows]);
+  const handleClearCompleted = useCallback(
+    () =>
+      cambiarRows("Registradas quitadas de la lista", (prev) =>
+        prev.filter((r) => r.status !== "success"),
+      ),
+    [cambiarRows],
+  );
 
   return {
+    handleClearCompleted,
     handleFilesAdded,
     handleCellChange,
     handleApplyValue,
     handleRemoveRow,
     handleRemoveSelected,
-    handleClearCompleted,
   };
 }

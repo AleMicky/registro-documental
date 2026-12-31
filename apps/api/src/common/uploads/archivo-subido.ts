@@ -14,17 +14,18 @@ import { finalize, type Observable } from 'rxjs';
 
 const MAXIMO_MB_POR_DEFECTO = 250;
 
+/** Tamaño máximo por archivo, en MB. */
+export function maximoSubidaMb(config: ConfigService): number {
+  return Number(config.get<string>('UPLOAD_MAX_MB')) || MAXIMO_MB_POR_DEFECTO;
+}
+
 /** Multer en disco y con tamaño máximo (`UPLOAD_MAX_MB`). */
 export const SubidasModule = MulterModule.registerAsync({
   inject: [ConfigService],
-  useFactory: (config: ConfigService) => {
-    const maximoMb =
-      Number(config.get<string>('UPLOAD_MAX_MB')) || MAXIMO_MB_POR_DEFECTO;
-    return {
-      dest: tmpdir(),
-      limits: { fileSize: maximoMb * 1024 * 1024, files: 1 },
-    };
-  },
+  useFactory: (config: ConfigService) => ({
+    dest: tmpdir(),
+    limits: { fileSize: maximoSubidaMb(config) * 1024 * 1024, files: 1 },
+  }),
 });
 
 @Injectable()

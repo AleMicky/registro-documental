@@ -1,6 +1,4 @@
-import { ArrowLeft, Upload } from "lucide-react";
 import { useEffect } from "react";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { CatTipoDocumental } from "@/modules/catalogos";
@@ -13,10 +11,8 @@ interface Props {
   rows: BulkRowItem[];
   columns: BulkColumnDef[];
   tipos: CatTipoDocumental[];
-  destino?: string;
-  blockedReason: string | null;
-  onConfirm: () => void;
-  onCorrect: () => void;
+  /** Filas con datos por corregir, que no entran en esta tanda. */
+  incompletas: number;
 }
 
 /** Resumen previo: hasta confirmar aquí no se sube ni se registra nada. */
@@ -24,10 +20,7 @@ export function CargaMasivaResumen({
   rows,
   columns,
   tipos,
-  destino,
-  blockedReason,
-  onConfirm,
-  onCorrect,
+  incompletas,
 }: Props) {
   const { opciones: niveles } = useNivelesDocumento();
   useEffect(() => {
@@ -54,12 +47,14 @@ export function CargaMasivaResumen({
         <h2 className="text-sm font-semibold tracking-tight">
           Revisa antes de registrar {rows.length} documento(s)
         </h2>
-        <p className="text-xs break-words text-muted-foreground">
-          Todavía no se guardó nada. Destino: {destino}
+        <p className="text-xs text-muted-foreground">
+          Estos documentos todavía no se guardaron.
+          {incompletas > 0 &&
+            ` Otros ${incompletas} por corregir quedarán en el lote para después.`}
         </p>
         <p className="text-[11px] text-muted-foreground">
           En <span className="font-semibold text-primary">azul</span>, lo que
-          modificaste en la grilla.
+          modificaste en la revisión.
         </p>
       </div>
 
@@ -115,34 +110,6 @@ export function CargaMasivaResumen({
           </li>
         ))}
       </ol>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-4 py-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-8"
-          onClick={onCorrect}
-        >
-          <ArrowLeft className="size-3.5" />
-          Volver a corregir
-        </Button>
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {blockedReason && (
-            <span className="text-xs text-destructive">{blockedReason}</span>
-          )}
-          <Button
-            type="button"
-            size="sm"
-            className="h-8"
-            disabled={Boolean(blockedReason) || rows.length === 0}
-            onClick={onConfirm}
-          >
-            <Upload className="size-3.5" />
-            Confirmar y registrar
-          </Button>
-        </div>
-      </div>
     </Card>
   );
 }

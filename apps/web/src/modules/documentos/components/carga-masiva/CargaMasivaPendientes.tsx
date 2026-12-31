@@ -38,7 +38,7 @@ export function CargaMasivaPendientes({
     return (
       <p
         role="status"
-        className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/8 px-3.5 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-400"
+        className="flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-400"
       >
         <CheckCircle2 className="size-4 shrink-0" />
         Todo completo: ya puedes registrar los documentos.
@@ -49,7 +49,7 @@ export function CargaMasivaPendientes({
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/8 px-3.5 py-2 text-xs"
+      className="flex flex-wrap items-center gap-2 text-xs"
     >
       <span className="flex items-center gap-2 font-medium text-amber-800 dark:text-amber-300">
         <AlertCircle className="size-4 shrink-0" />

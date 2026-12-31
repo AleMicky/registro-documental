@@ -1,26 +1,49 @@
 import { useState } from "react";
 import type { StepperStep } from "@/components/common";
-
-/** 1 Destino · 2 Archivos · 3 Revisión · 4 Registro */
-export type BulkStep = 1 | 2 | 3 | 4;
+import type { BulkStep } from "../../utils/carga-masiva.utils/pasoInicial";
 
 const LABELS = ["Destino", "Archivos", "Revisión", "Registro"];
 
 interface Params {
   initialStep: BulkStep;
   hasRows: boolean;
+  /** Dato breve de cada paso: carpeta, cantidad de archivos… */
+  detalles: (string | undefined)[];
+  /** Con la carga en curso no se cambia de paso. */
+  bloqueado: boolean;
+  onIr: () => void;
 }
 
-export function useBulkSteps({ initialStep, hasRows }: Params) {
-  const [selected, setStep] = useState<BulkStep>(initialStep);
-  // Sin archivos (grilla vaciada o deshecha) no hay nada que revisar.
-  const step: BulkStep = !hasRows && selected > 2 ? 2 : selected;
+export function useBulkSteps({
+  initialStep,
+  hasRows,
+  detalles,
+  bloqueado,
+  onIr,
+}: Params) {
+  const [selected, setSelected] = useState<BulkStep>(initialStep);
+  // Sin archivos (lote vaciado) no hay nada que revisar.
+  const sinLote = !hasRows && selected > 2;
+  const step: BulkStep = sinLote ? 2 : selected;
+  // Que al agregar otros archivos no salte de nuevo al paso anterior.
+  if (sinLote) setSelected(2);
 
-  const steps: StepperStep[] = LABELS.map((label, index) => ({
-    label,
-    status:
-      index + 1 < step ? "done" : index + 1 === step ? "current" : "pending",
-  }));
+  const irA = (destino: BulkStep) => {
+    onIr();
+    setSelected(destino);
+  };
 
-  return { step, steps, setStep };
+  const steps: StepperStep[] = LABELS.map((label, index) => {
+    const numero = (index + 1) as BulkStep;
+    return {
+      label,
+      detail: detalles[index],
+      status:
+        numero < step ? "done" : numero === step ? "current" : "pending",
+      onSelect:
+        numero < step && !bloqueado ? () => irA(numero) : undefined,
+    };
+  });
+
+  return { step, steps, irA };
 }

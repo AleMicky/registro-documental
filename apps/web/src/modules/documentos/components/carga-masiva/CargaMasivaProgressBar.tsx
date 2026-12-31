@@ -1,222 +1,110 @@
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Loader2,
-  Play,
-  RotateCcw,
-  Square,
-  Trash2,
-} from "lucide-react";
+import { AlertTriangle, Loader2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useCargaMasivaStore } from "@/store/carga-masiva.store";
 import type { BulkFilterMode } from "../../types";
 import { BULK_SOFT_WARNING_THRESHOLD } from "../../utils/carga-masiva.utils";
 
-interface CargaMasivaProgressBarProps {
-  totalCount: number;
-  pendingCount: number;
-  validationErrorRowsCount: number;
-  successCount: number;
-  failedCount: number;
-  isUploading: boolean;
-  isStopping: boolean;
-  uploadDisabledReason?: string | null;
-  filterMode: BulkFilterMode;
-  onFilterModeChange: (mode: BulkFilterMode) => void;
-  onStartUpload: () => void;
-  onStopUpload: () => void;
-  onRetryFailed: () => void;
-  onClearCompleted: () => void;
+export interface BulkCounts {
+  pending: number;
+  validationErrorRows: number;
+  success: number;
+  failed: number;
 }
 
+interface CargaMasivaProgressBarProps {
+  totalCount: number;
+  counts: BulkCounts;
+  filterMode: BulkFilterMode;
+  onFilterModeChange: (mode: BulkFilterMode) => void;
+  /** Lo que falta y las acciones sobre las filas. */
+  children?: ReactNode;
+}
+
+/** Barra única sobre la grilla: filtros, avance, pendientes y acciones. */
 export function CargaMasivaProgressBar({
   totalCount,
-  pendingCount,
-  validationErrorRowsCount,
-  successCount,
-  failedCount,
-  isUploading,
-  isStopping,
-  uploadDisabledReason,
+  counts,
   filterMode,
   onFilterModeChange,
-  onStartUpload,
-  onStopUpload,
-  onRetryFailed,
-  onClearCompleted,
+  children,
 }: CargaMasivaProgressBarProps) {
-  const completedCount = successCount + failedCount;
-  const percent =
-    totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
-  const readyToUploadCount = Math.max(
-    0,
-    pendingCount - validationErrorRowsCount,
-  );
-  const canStart =
-    !isUploading &&
-    !uploadDisabledReason &&
-    pendingCount > 0 &&
-    validationErrorRowsCount === 0;
+  const isUploading = useCargaMasivaStore((s) => s.isUploading);
+  const { hechos, total } = useCargaMasivaStore((s) => s.progreso);
+  const percent = total > 0 ? Math.round((hechos / total) * 100) : 0;
+  const filtros: { key: BulkFilterMode; label: string }[] = [
+    { key: "all", label: `Todas (${totalCount})` },
+    { key: "pending", label: `Pendientes (${counts.pending})` },
+    {
+      key: "errors",
+      label: `Por corregir (${counts.validationErrorRows + counts.failed})`,
+    },
+    { key: "success", label: `Registradas (${counts.success})` },
+  ];
 
   return (
-    <div className="space-y-2 rounded-lg border border-border/80 bg-card px-3.5 py-2.5">
-      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-        {/* Filtros / contadores de estado */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex rounded-md border border-border/80 bg-muted/40 p-0.5 text-[11px]">
-            {(
-              [
-                { key: "all", label: `Todas (${totalCount})` },
-                { key: "pending", label: `Pendientes (${pendingCount})` },
-                {
-                  key: "errors",
-                  label: `Errores (${validationErrorRowsCount + failedCount})`,
-                },
-                { key: "success", label: `Registradas (${successCount})` },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.key}
-                type="button"
-                onClick={() => onFilterModeChange(opt.key)}
-                className={cn(
-                  "rounded px-2 py-0.5 font-medium transition-colors tabular-nums",
-                  filterMode === opt.key
-                    ? "bg-background text-foreground shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          {totalCount > BULK_SOFT_WARNING_THRESHOLD && (
-            <Badge
-              variant="outline"
-              className="h-5 gap-1 border-amber-500/40 bg-amber-500/10 px-1.5 text-[11px] font-medium text-amber-800 dark:text-amber-300"
-              title="Los lotes muy grandes se cargan secuencialmente."
-            >
-              <AlertTriangle className="size-2.5" />
-              Lote grande ({totalCount} archivos)
-            </Badge>
-          )}
-
-          {uploadDisabledReason && (
-            <Badge
-              variant="outline"
-              className="h-5 gap-1 border-destructive/35 bg-destructive/10 px-1.5 text-[11px] font-medium text-destructive"
-            >
-              <AlertTriangle className="size-2.5" />
-              {uploadDisabledReason}
-            </Badge>
-          )}
-        </div>
-
-        {/* Acciones de ejecución */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {successCount > 0 && !isUploading && (
-            <Button
+    <div className="space-y-2.5 rounded-lg border border-border/80 bg-card px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex max-w-full flex-wrap rounded-md border border-border/80 bg-muted/40 p-0.5 text-[11px]">
+          {filtros.map((opt) => (
+            <button
+              key={opt.key}
               type="button"
-              size="sm"
-              variant="ghost"
-              className="h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:text-foreground"
-              onClick={onClearCompleted}
-            >
-              <Trash2 className="size-3.5" />
-              Limpiar registradas ({successCount})
-            </Button>
-          )}
-
-          {failedCount > 0 && !isUploading && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={Boolean(uploadDisabledReason)}
-              className="h-8 gap-1.5 px-2.5 text-xs"
-              onClick={onRetryFailed}
-            >
-              <RotateCcw className="size-3.5" />
-              Reintentar fallidas ({failedCount})
-            </Button>
-          )}
-
-          {isUploading ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="destructive"
-              disabled={isStopping}
-              className="h-8 gap-1.5 px-3 text-xs"
-              onClick={onStopUpload}
-            >
-              {isStopping ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Square className="size-3" />
+              aria-pressed={filterMode === opt.key}
+              onClick={() => onFilterModeChange(opt.key)}
+              className={cn(
+                "rounded px-2 py-0.5 font-medium transition-colors tabular-nums",
+                filterMode === opt.key
+                  ? "bg-background text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground",
               )}
-              {isStopping ? "Deteniendo..." : "Detener carga"}
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              size="sm"
-              disabled={!canStart}
-              className="h-8 gap-1.5 px-3.5 text-xs"
-              title={
-                uploadDisabledReason
-                  ? uploadDisabledReason
-                  : validationErrorRowsCount > 0
-                    ? `Corrige ${validationErrorRowsCount} fila(s) con errores antes de iniciar la carga.`
-                    : "Iniciar carga secuencial del lote"
-              }
-              onClick={onStartUpload}
             >
-              <Play className="size-3.5" />
-              Registrar {readyToUploadCount} documento(s)
-            </Button>
-          )}
+              {opt.label}
+            </button>
+          ))}
         </div>
+
+        {totalCount > BULK_SOFT_WARNING_THRESHOLD && (
+          <Badge
+            variant="outline"
+            className="h-5 gap-1 border-amber-500/40 bg-amber-500/10 px-1.5 text-[11px] font-medium text-amber-800 dark:text-amber-300"
+            title="Los archivos se registran de a uno: un lote grande puede tardar."
+          >
+            <AlertTriangle className="size-2.5" />
+            Lote grande ({totalCount} archivos)
+          </Badge>
+        )}
       </div>
 
-      {/* Barra de progreso */}
-      {(isUploading || completedCount > 0) && (
+      {isUploading && (
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
             <span className="inline-flex items-center gap-1.5">
-              {isUploading ? (
-                <>
-                  <Loader2 className="size-3 animate-spin text-primary" />
-                  Cargando archivos secuencialmente...
-                </>
-              ) : failedCount === 0 && successCount === totalCount ? (
-                <>
-                  <CheckCircle2 className="size-3 text-emerald-600" />
-                  Lote completado sin errores
-                </>
-              ) : (
-                <span>Progreso del lote</span>
-              )}
+              <Loader2 className="size-3 animate-spin text-primary" />
+              Registrando documentos. Puedes seguir en otra pantalla.
             </span>
             <span>
-              {completedCount} / {totalCount} ({percent}%)
+              {hechos} / {total} ({percent}%)
             </span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+          <div
+            role="progressbar"
+            aria-label="Avance del registro"
+            aria-valuenow={percent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+          >
             <div
-              className={cn(
-                "h-full transition-all duration-300",
-                failedCount > 0 && !isUploading
-                  ? "bg-amber-500"
-                  : "bg-emerald-500",
-              )}
+              className="h-full bg-emerald-500 transition-all duration-300"
               style={{ width: `${percent}%` }}
             />
           </div>
         </div>
       )}
+
+      {children}
     </div>
   );
 }

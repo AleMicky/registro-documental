@@ -6,6 +6,7 @@ export {
   isColumnApplicableToRow,
   getCellDisplayValue,
   applyCellValueToRow,
+  celdaVacia,
 } from "@/modules/documentos/utils/carga-masiva.utils/buildBulkColumns";
 export {
   validateBulkRows,

@@ -1,53 +1,50 @@
+import { FileSpreadsheet, TableProperties } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import type { CatTipoDocumental } from "@/modules/catalogos";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   type ModoRevision,
   useCargaMasivaStore,
 } from "@/store/carga-masiva.store";
-import type { BulkColumnDef } from "../../types";
+import type { ColumnaPlantilla } from "../../utils/plantilla-excel/columnas-plantilla";
 import { CargaMasivaExcel } from "./CargaMasivaExcel";
-import { CargaMasivaModoRevision } from "./CargaMasivaModoRevision";
 
 interface Props {
-  modo: ModoRevision;
-  puedeCambiar: boolean;
-  columns: BulkColumnDef[];
-  tipos: CatTipoDocumental[];
+  columnas: ColumnaPlantilla[];
+  /** Durante el registro solo se muestra la grilla. */
+  soloLectura: boolean;
   /** La revisión en pantalla. */
   children: ReactNode;
 }
 
-const elegir = (modo: ModoRevision) => useCargaMasivaStore.setState({ modo });
-
-/** Elección entre completar en Excel o en la grilla. */
-export function CargaMasivaModo({
-  modo,
-  puedeCambiar,
-  columns,
-  tipos,
-  children,
-}: Props) {
-  if (!modo) return <CargaMasivaModoRevision onElegir={elegir} />;
+/** Los datos se completan en la grilla o en Excel, sobre el mismo lote. */
+export function CargaMasivaModo({ columnas, soloLectura, children }: Props) {
+  const modo = useCargaMasivaStore((s) => s.modo) ?? "pantalla";
+  if (soloLectura) return children;
 
   return (
-    <>
-      {puedeCambiar && (
-        <Button
-          type="button"
-          size="sm"
-          variant="link"
-          className="h-auto p-0 text-xs"
-          onClick={() => elegir(null)}
-        >
-          Cambiar forma de completar
-        </Button>
-      )}
-      {modo === "excel" ? (
-        <CargaMasivaExcel columns={columns} tipos={tipos} />
-      ) : (
-        children
-      )}
-    </>
+    <Tabs
+      value={modo}
+      onValueChange={(v) =>
+        useCargaMasivaStore.setState({ modo: v as ModoRevision })
+      }
+      className="min-w-0 gap-3"
+    >
+      <TabsList className="h-8">
+        <TabsTrigger value="pantalla" className="text-xs">
+          <TableProperties className="size-3.5" />
+          Completar en pantalla
+        </TabsTrigger>
+        <TabsTrigger value="excel" className="text-xs">
+          <FileSpreadsheet className="size-3.5" />
+          Completar en Excel
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent value="pantalla" className="min-w-0 space-y-3">
+        {children}
+      </TabsContent>
+      <TabsContent value="excel" className="min-w-0">
+        <CargaMasivaExcel columnas={columnas} />
+      </TabsContent>
+    </Tabs>
   );
 }

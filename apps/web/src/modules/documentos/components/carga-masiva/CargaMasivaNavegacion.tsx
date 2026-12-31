@@ -1,22 +1,25 @@
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
 interface Props {
   onBack?: () => void;
-  onNext?: () => void;
-  /** Motivo por el que aún no se puede continuar. */
-  blockedReason?: string | null;
-  disabled?: boolean;
+  backLabel?: string;
+  /** Situación del lote o motivo por el que aún no se puede seguir. */
+  mensaje?: string | null;
+  /** Acción principal del paso. */
+  children?: ReactNode;
 }
 
+/** Barra fija al pie: volver, situación y la acción principal del paso. */
 export function CargaMasivaNavegacion({
   onBack,
-  onNext,
-  blockedReason,
-  disabled = false,
+  backLabel = "Anterior",
+  mensaje,
+  children,
 }: Props) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-card/95 px-4 py-2.5 shadow-md backdrop-blur-sm">
       <div>
         {onBack && (
           <Button
@@ -24,34 +27,25 @@ export function CargaMasivaNavegacion({
             size="sm"
             variant="outline"
             className="h-8 gap-1.5 px-3 text-xs"
-            disabled={disabled}
             onClick={onBack}
           >
             <ArrowLeft className="size-3.5" />
-            Anterior
+            {backLabel}
           </Button>
         )}
       </div>
 
-      {onNext && (
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-          {blockedReason && (
-            <span className="min-w-0 text-xs text-muted-foreground">
-              {blockedReason}
-            </span>
-          )}
-          <Button
-            type="button"
-            size="sm"
-            className="h-8 gap-1.5 px-3.5 text-xs"
-            disabled={disabled || Boolean(blockedReason)}
-            onClick={onNext}
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2.5">
+        {mensaje && (
+          <span
+            role="status"
+            className="min-w-0 text-xs break-words text-muted-foreground tabular-nums"
           >
-            Continuar
-            <ArrowRight className="size-3.5" />
-          </Button>
-        </div>
-      )}
+            {mensaje}
+          </span>
+        )}
+        {children}
+      </div>
     </div>
   );
 }

@@ -1,4 +1,3 @@
-import type { CatTipoDocumental } from "@/modules/catalogos";
 import type {
   BulkColumnDef,
   BulkRowErrorsMap,
@@ -9,6 +8,8 @@ import type {
 } from "@/modules/documentos/types";
 import { payloadDeCampos } from "@/modules/documentos/utils/campos-motor";
 import { getCellDisplayValue } from "@/modules/documentos/utils/carga-masiva.utils/buildBulkColumns";
+import type { ColumnaPlantilla } from "@/modules/documentos/utils/plantilla-excel/columnas-plantilla";
+import { convertirValor } from "@/modules/documentos/utils/plantilla-excel/convertir-valor";
 
 /** Filas que se suben al iniciar la carga o al reintentar las fallidas. */
 export function filasARegistrar(
@@ -20,25 +21,41 @@ export function filasARegistrar(
   return rows.filter((row) => row.status === estado && !errorsMap[row.id]);
 }
 
-export function validateBulkRows({
-  rows,
-  niveles,
-  columns,
-}: {
-  rows: BulkRowItem[];
-  niveles: { value: string }[];
-  columns: BulkColumnDef[];
-}): BulkRowErrorsMap {
+/** Valor que no está en la lista del campo o no es una fecha. */
+function valorInvalido(valor: string, columna: ColumnaPlantilla): boolean {
+  const { col, opciones, multiple } = columna;
+  if (opciones) {
+    // Sin lista (catálogo vacío) no hay contra qué comparar.
+    if (opciones.length === 0) return false;
+    const codigos = multiple ? valor.split(",") : [valor];
+    return codigos.some(
+      (c) => c.trim() && !opciones.some((o) => o.value === c.trim()),
+    );
+  }
+  if (col.campo?.tipoControl !== "FECHA") return false;
+  const fecha = new Date(`${valor}T00:00:00Z`);
+  return (
+    Number.isNaN(fecha.getTime()) ||
+    fecha.toISOString().slice(0, 10) !== valor
+  );
+}
+
+export function validateBulkRows(
+  rows: BulkRowItem[],
+  columnas: ColumnaPlantilla[],
+): BulkRowErrorsMap {
   const errorsMap: BulkRowErrorsMap = {};
-  const validConfids = new Set(niveles.map((n) => n.value));
 
   for (const row of rows) {
     if (row.status === "success") continue;
 
     const rowErrors: Record<string, string> = {};
 
-    for (const col of columns) {
+    for (const columna of columnas) {
+      const { col } = columna;
       const valor = getCellDisplayValue(row, col).trim();
+      // Los predeterminados de la carpeta los decide su configuración.
+      const revisar = col.key in row.metadatos || col.key === "confidencialidad";
 
       if (col.required && !valor) {
         rowErrors[col.key] = `${col.label} es obligatorio.`;
@@ -46,13 +63,8 @@ export function validateBulkRows({
         rowErrors[col.key] = "Máximo 255 caracteres.";
       } else if (col.key === "descripcion" && valor.length > 2000) {
         rowErrors[col.key] = "Máximo 2000 caracteres.";
-      } else if (
-        col.key === "confidencialidad" &&
-        valor &&
-        validConfids.size > 0 &&
-        !validConfids.has(valor)
-      ) {
-        rowErrors[col.key] = "Confidencialidad inválida.";
+      } else if (valor && revisar && valorInvalido(valor, columna)) {
+        rowErrors[col.key] = `«${valor}» no es un valor válido.`;
       }
     }
 
@@ -94,54 +106,11 @@ export function buildCreatePayloadFromRow({
   };
 }
 
-export function normalizeLookup(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim()
-    .toLowerCase();
-}
-
-export function coercePastedCellValue({
-  raw,
-  col,
-  tipos,
-  niveles,
-}: {
-  raw: string;
-  col: BulkColumnDef;
-  tipos: CatTipoDocumental[];
-  niveles: { value: string; label: string }[];
-}): unknown {
-  const trimmed = raw.trim();
-
-  if (col.key === "tipoDocumental") {
-    if (!trimmed) return "";
-    const norm = normalizeLookup(trimmed);
-    const match = tipos.find(
-      (t) =>
-        normalizeLookup(t.codigo) === norm ||
-        normalizeLookup(t.nombre) === norm,
-    );
-    return match ? match.codigo : trimmed.toUpperCase();
-  }
-
-  // Excel en español copia las fechas como dd/mm/aaaa.
-  const fecha = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (col.campo?.tipoControl === "FECHA" && fecha) {
-    const [, dia, mes, anio] = fecha;
-    return `${anio}-${mes.padStart(2, "0")}-${dia.padStart(2, "0")}`;
-  }
-
-  if (col.key === "confidencialidad") {
-    if (!trimmed) return "";
-    const norm = normalizeLookup(trimmed);
-    const match = niveles.find(
-      (n) =>
-        normalizeLookup(n.value) === norm || normalizeLookup(n.label) === norm,
-    );
-    return match?.value ?? "";
-  }
-
-  return trimmed;
+/** Lo que no se reconoce se conserva, para que la celda lo marque. */
+export function coercePastedCellValue(
+  raw: string,
+  columna: ColumnaPlantilla,
+): string {
+  const texto = raw.trim();
+  return texto ? (convertirValor(texto, columna) ?? texto) : "";
 }

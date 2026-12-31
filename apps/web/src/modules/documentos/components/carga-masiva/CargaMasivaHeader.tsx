@@ -33,9 +33,8 @@ export function CargaMasivaHeader({
           )}
         </div>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Edita fichas documentales en formato hoja de cálculo, pega bloques
-          desde Excel y registra el lote secuencialmente en Alfresco y
-          PostgreSQL.
+          Sube varios archivos a una misma carpeta, completa sus datos en
+          pantalla o en Excel y regístralos juntos.
         </p>
       </div>
 
@@ -49,7 +48,7 @@ export function CargaMasivaHeader({
             onClick={onClearAll}
           >
             <Trash2 className="size-3.5" />
-            Vaciar grilla
+            Vaciar lote
           </Button>
         )}
         <Button

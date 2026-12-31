@@ -12,7 +12,9 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { maximoSubidaMb } from '../../../common/uploads/archivo-subido';
 import {
   CurrentUser,
   KeycloakJwtGuard,
@@ -32,7 +34,16 @@ import { FormatosArchivoService } from '../services/formatos-archivo.service';
 @UseGuards(KeycloakJwtGuard)
 @Controller('catalogos/formatos')
 export class FormatosArchivoController {
-  constructor(private readonly service: FormatosArchivoService) {}
+  constructor(
+    private readonly service: FormatosArchivoService,
+    private readonly config: ConfigService,
+  ) {}
+
+  @Get('limite')
+  @ApiOperation({ summary: 'Tamaño máximo por archivo subido, en MB' })
+  limite(): { maximoMb: number } {
+    return { maximoMb: maximoSubidaMb(this.config) };
+  }
 
   @Get()
   @ApiOperation({ summary: 'Listar catálogo de formatos de archivo autorizados' })

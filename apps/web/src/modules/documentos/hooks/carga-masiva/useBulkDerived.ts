@@ -1,19 +1,18 @@
-import { useNivelesDocumento } from "@/modules/documentos/hooks/useNivelesDocumento";
 import { useMemo } from "react";
-import type { BulkColumnDef, BulkFilterMode, BulkRowItem } from "../../types";
+import type { BulkFilterMode, BulkRowItem } from "../../types";
 import { validateBulkRows } from "../../utils/carga-masiva.utils";
+import type { ColumnaPlantilla } from "../../utils/plantilla-excel/columnas-plantilla";
 
 interface Params {
   rows: BulkRowItem[];
-  columns: BulkColumnDef[];
+  columnas: ColumnaPlantilla[];
   filterMode: BulkFilterMode;
 }
 
-export function useBulkDerived({ rows, columns, filterMode }: Params) {
-  const { opciones: niveles } = useNivelesDocumento();
+export function useBulkDerived({ rows, columnas, filterMode }: Params) {
   const errorsMap = useMemo(
-    () => validateBulkRows({ rows, niveles, columns }),
-    [rows, niveles, columns],
+    () => validateBulkRows(rows, columnas),
+    [rows, columnas],
   );
 
   const counts = useMemo(() => {

@@ -1,22 +1,16 @@
 import { Download, Upload } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
-import type { CatTipoDocumental } from "@/modules/catalogos";
 import { usePlantillaExcel } from "../../hooks/carga-masiva/usePlantillaExcel";
-import type { BulkColumnDef } from "../../types";
+import type { ColumnaPlantilla } from "../../utils/plantilla-excel/columnas-plantilla";
 
 export function CargaMasivaExcel({
-  columns,
-  tipos,
+  columnas,
 }: {
-  columns: BulkColumnDef[];
-  tipos: CatTipoDocumental[];
+  columnas: ColumnaPlantilla[];
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const { descargar, importar, avisos, ocupado } = usePlantillaExcel(
-    columns,
-    tipos,
-  );
+  const { descargar, importar, avisos, ocupado } = usePlantillaExcel(columnas);
 
   return (
     <div className="space-y-3 rounded-lg border border-border/80 bg-card p-4">

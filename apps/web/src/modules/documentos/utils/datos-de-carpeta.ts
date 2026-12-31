@@ -1,7 +1,7 @@
 import { cumpleCondiciones } from "@/modules/catalogos/components/campo-opciones/filtrar-opciones";
 import type { BulkRowItem } from "../types";
 import { getCellDisplayValue } from "./carga-masiva.utils/buildBulkColumns";
-import { normalizeLookup } from "./carga-masiva.utils/validateBulkRows";
+import { normalizeLookup } from "./carga-masiva.utils/normalizeLookup";
 import type { ColumnaPlantilla } from "./plantilla-excel/columnas-plantilla";
 
 const normalizar = (texto: string) =>

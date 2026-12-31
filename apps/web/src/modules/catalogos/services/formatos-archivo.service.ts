@@ -11,6 +11,13 @@ export async function listFormatos(soloActivos = false) {
   return data;
 }
 
+export async function getLimiteSubida() {
+  const { data } = await api.get<{ maximoMb: number }>(
+    "/catalogos/formatos/limite",
+  );
+  return data;
+}
+
 export async function createFormato(payload: CreateFormatoArchivoPayload) {
   const { data } = await api.post<CatFormatoArchivo>(
     "/catalogos/formatos",

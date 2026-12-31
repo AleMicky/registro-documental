@@ -8,7 +8,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { useFormatosPermitidos } from "@/modules/catalogos/hooks/useFormatosPermitidos";
+import { useArchivosAdmitidos } from "../../hooks/useArchivosAdmitidos";
 import {
   archivosArrastrados,
   sinArchivosDeSistema,
@@ -28,19 +28,16 @@ export function CargaMasivaDropzone({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const folderRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const { accept, motivoRechazo } = useFormatosPermitidos();
+  const { accept, maximoMb, filtrar } = useArchivosAdmitidos();
 
   const addFiles = (files: File[]) => {
     if (disabled) return;
-    const admitidos = files.filter((f) => !motivoRechazo(f.name));
-    const omitidos = files.length - admitidos.length;
-    if (omitidos > 0) {
-      toast.error(
-        `Se omitieron ${omitidos} archivo(s) con un formato no habilitado en el catálogo.`,
-      );
+    if (files.length === 0) {
+      toast.info("No se encontraron archivos para agregar.");
+      return;
     }
+    const admitidos = filtrar(files);
     if (admitidos.length > 0) onFilesAdded(admitidos);
-    else if (omitidos === 0) toast.info("No se encontraron archivos para agregar.");
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
@@ -170,9 +167,10 @@ export function CargaMasivaDropzone({
           Arrastra archivos o una carpeta aquí, o haz clic para elegir archivos
         </p>
         <p className="max-w-lg text-xs text-muted-foreground">
-          Cada archivo será una fila de la grilla, incluidos los de las
+          Cada archivo será un documento del lote, incluidos los de las
           subcarpetas. El título y los datos que traiga el archivo se completan
           solos; el resto lo llenas en la revisión.
+          {maximoMb && ` Máximo ${maximoMb} MB por archivo.`}
         </p>
       </div>
 

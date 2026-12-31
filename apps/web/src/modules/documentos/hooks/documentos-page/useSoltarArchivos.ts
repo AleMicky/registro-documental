@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/lib/toast";
-import { useFormatosPermitidos } from "@/modules/catalogos/hooks/useFormatosPermitidos";
+import { useArchivosAdmitidos } from "@/modules/documentos/hooks/useArchivosAdmitidos";
 import type {
   CargaMasivaLocationState,
   SelectedSpaceFolder,
@@ -18,7 +18,7 @@ export function useSoltarArchivos(
   onUno: (folder: SelectedSpaceFolder) => void,
 ) {
   const navigate = useNavigate();
-  const { motivoRechazo } = useFormatosPermitidos();
+  const { filtrar } = useArchivosAdmitidos();
 
   return (files: File[]) => {
     if (!folder) return;
@@ -32,13 +32,7 @@ export function useSoltarArchivos(
       return;
     }
 
-    const admitidos = files.filter((file) => !motivoRechazo(file.name));
-    const omitidos = files.length - admitidos.length;
-    if (omitidos > 0) {
-      toast.error(
-        `Se omitieron ${omitidos} archivo(s) con un formato no habilitado en el catálogo.`,
-      );
-    }
+    const admitidos = filtrar(files);
     if (admitidos.length === 0) return;
 
     // Un lote sin terminar no debe cambiar de destino ni mezclarse con otro.

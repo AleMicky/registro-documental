@@ -1,7 +1,5 @@
-import { useNivelesDocumento } from "@/modules/documentos/hooks/useNivelesDocumento";
 import { useCallback } from "react";
 import { toast } from "@/lib/toast";
-import type { CatTipoDocumental } from "@/modules/catalogos";
 import type { BulkColumnDef, BulkRowItem } from "../../types";
 import {
   applyCellValueToRow,
@@ -10,13 +8,15 @@ import {
   isColumnApplicableToRow,
   parseClipboardGrid,
 } from "../../utils/carga-masiva.utils";
+import type { ColumnaPlantilla } from "../../utils/plantilla-excel/columnas-plantilla";
 import type { BulkGrid } from "./useBulkGrid";
 
 interface Params {
   grid: BulkGrid;
   visibleRows: BulkRowItem[];
   columns: BulkColumnDef[];
-  tipos: CatTipoDocumental[];
+  /** Las mismas columnas, con sus valores admitidos. */
+  columnas: ColumnaPlantilla[];
 }
 
 /** Rellenar hacia abajo y pegar bloques desde una hoja de cálculo. */
@@ -24,11 +24,10 @@ export function useBulkGridInput({
   grid,
   visibleRows,
   columns,
-  tipos,
+  columnas,
 }: Params) {
-  const { setRows, selectedIds } = grid;
+  const { cambiarRows, selectedIds } = grid;
 
-  const { opciones: niveles } = useNivelesDocumento();
   const handleFillDown = useCallback(
     (
       visibleRowIndex: number,
@@ -57,10 +56,9 @@ export function useBulkGridInput({
         return;
       }
 
-      setRows((prev) => {
-        let filled = 0;
-
-        const next = prev.map((row) => {
+      let filled = 0;
+      cambiarRows(`«${col.label}» replicado`, (prev) =>
+        prev.map((row) => {
           if (!targetRowIds.has(row.id)) return row;
           if (row.status === "success" || row.status === "uploading") {
             return row;
@@ -68,17 +66,13 @@ export function useBulkGridInput({
           if (!isColumnApplicableToRow(col, row)) return row;
           filled += 1;
           return applyCellValueToRow(row, col, sourceValue);
-        });
-
-        if (filled > 0) {
-          toast.success(
-            `Columna "${col.label}" replicada en ${filled} fila(s).`,
-          );
-        }
-        return next;
-      });
+        }),
+      );
+      if (filled > 0) {
+        toast.success(`Columna "${col.label}" replicada en ${filled} fila(s).`);
+      }
     },
-    [columns, selectedIds, setRows, visibleRows],
+    [cambiarRows, columns, selectedIds, visibleRows],
   );
 
   const handlePasteGrid = useCallback(
@@ -111,12 +105,10 @@ export function useBulkGridInput({
           const targetCol = columns[colIndex + cOffset];
           if (!targetCol) break;
 
-          const coerced = coercePastedCellValue({
-            raw: line[cOffset],
-            col: targetCol,
-            tipos,
-            niveles,
-          });
+          const coerced = coercePastedCellValue(
+            line[cOffset],
+            columnas[colIndex + cOffset],
+          );
 
           const list = updatesByRowId.get(targetVisibleRow.id) ?? [];
           list.push({ col: targetCol, value: coerced });
@@ -127,8 +119,8 @@ export function useBulkGridInput({
 
       if (updatesByRowId.size === 0) return false;
 
-      setRows((prev) => {
-        return prev.map((row) => {
+      cambiarRows(`${cellsCount} celda(s) pegadas`, (prev) =>
+        prev.map((row) => {
           const rowUpdates = updatesByRowId.get(row.id);
           if (!rowUpdates) return row;
 
@@ -138,13 +130,13 @@ export function useBulkGridInput({
             nextRow = applyCellValueToRow(nextRow, col, value);
           }
           return nextRow;
-        });
-      });
+        }),
+      );
 
       toast.success(`Se pegaron ${cellsCount} celda(s) desde el portapapeles.`);
       return true;
     },
-    [columns, setRows, tipos, niveles, visibleRows],
+    [cambiarRows, columnas, columns, visibleRows],
   );
 
   return { handleFillDown, handlePasteGrid };

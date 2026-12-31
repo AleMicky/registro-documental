@@ -4,13 +4,13 @@ import {
   applyCellValueToRow,
   getCellDisplayValue,
 } from "../carga-masiva.utils/buildBulkColumns";
-import { normalizeLookup } from "../carga-masiva.utils/validateBulkRows";
 import {
   COLUMNA_ARCHIVO,
   COLUMNA_ID,
   type ColumnaPlantilla,
   HOJA_DATOS,
 } from "./columnas-plantilla";
+import { convertirValor } from "./convertir-valor";
 
 export interface ResultadoImportacion {
   rows: BulkRowItem[];
@@ -31,30 +31,6 @@ function textoDeCelda(
       .slice(0, 10);
   }
   return texto.trim();
-}
-
-/** Código de la lista, fecha ISO o texto; null si no se reconoce. */
-function convertir(texto: string, columna: ColumnaPlantilla): string | null {
-  const { col, opciones, multiple } = columna;
-  if (opciones) {
-    const buscar = (parte: string) => {
-      const norm = normalizeLookup(parte);
-      return opciones.find((o) =>
-        [o.value, o.label, o.label.split(" — ")[1] ?? ""].some(
-          (t) => normalizeLookup(t) === norm,
-        ),
-      )?.value;
-    };
-    if (!multiple) return buscar(texto) ?? null;
-    const codigos = texto.split(",").filter((p) => p.trim()).map(buscar);
-    return codigos.every(Boolean) ? codigos.join(", ") : null;
-  }
-  if (col.campo?.tipoControl === "FECHA") {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) return texto;
-    const [, d, m, a] = texto.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/) ?? [];
-    return a ? `${a}-${m.padStart(2, "0")}-${d.padStart(2, "0")}` : null;
-  }
-  return texto;
 }
 
 /** Como el formulario: no admite opciones que dependen de otro valor. */
@@ -127,7 +103,7 @@ export async function leerPlantilla(
       const celda = fila.getCell(indice);
       const texto = textoDeCelda(celda.value, celda.text, columna);
       if (!texto) continue;
-      const valor = convertir(texto, columna);
+      const valor = convertirValor(texto, columna);
       if (valor === null) {
         avisos.push(
           `Fila ${n}, ${columna.col.label}: "${texto}" no es un valor válido.`,

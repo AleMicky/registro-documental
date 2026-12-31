@@ -1,21 +1,65 @@
-import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useCargaMasivaStore } from "@/store/carga-masiva.store";
-import type { CargaMasivaLocationState } from "../../types";
+import type {
+  CargaMasivaLocationState,
+  SelectedSpaceFolder,
+} from "../../types";
 
-/** Carpeta desde la que se abrió la carga masiva, preseleccionada. */
+/** La carpeta de origen, si el lote en curso va hacia otra. */
+function conflicto(
+  origen: SelectedSpaceFolder | null | undefined,
+): SelectedSpaceFolder | null {
+  const { rows, selectedFolder, isUploading } = useCargaMasivaStore.getState();
+  const enCurso = rows.some((r) => r.status !== "success");
+  return origen &&
+    enCurso &&
+    !isUploading &&
+    selectedFolder &&
+    selectedFolder.folderId !== origen.folderId
+    ? origen
+    : null;
+}
+
+/**
+ * Carpeta desde la que se abrió la carga masiva, preseleccionada. Si ya hay un
+ * lote hacia otra carpeta, queda en `porDecidir` hasta que la persona elija.
+ */
 export function useCarpetaDeOrigen() {
   const location = useLocation();
-  const setSelectedFolder = useCargaMasivaStore((s) => s.setSelectedFolder);
+  const navigate = useNavigate();
   const targetFolder = (location.state as CargaMasivaLocationState | null)
     ?.targetFolder;
+  const [porDecidir, setPorDecidir] = useState(() => conflicto(targetFolder));
 
-  // La carpeta de origen no reemplaza la de una carga en curso.
   useEffect(() => {
-    if (targetFolder && !useCargaMasivaStore.getState().isUploading) {
-      setSelectedFolder(targetFolder);
-    }
-  }, [targetFolder, setSelectedFolder]);
+    if (!targetFolder) return;
+    const { rows, selectedFolder, isUploading, archivosSoltados } =
+      useCargaMasivaStore.getState();
+    const enCurso = rows.some((r) => r.status !== "success");
 
-  return targetFolder;
+    if (!isUploading) {
+      if (!enCurso) {
+        useCargaMasivaStore.setState({
+          selectedFolder: targetFolder,
+          // Los archivos nuevos no se mezclan con un lote ya terminado.
+          ...(archivosSoltados.length > 0 && { rows: [], ultimoCambio: null }),
+        });
+      } else if (!selectedFolder) {
+        useCargaMasivaStore.setState({ selectedFolder: targetFolder });
+      }
+    }
+    // El historial la conserva: al recargar volvería a imponerse.
+    navigate(".", { replace: true, state: null });
+  }, [targetFolder, navigate]);
+
+  return {
+    vieneDeCarpeta: Boolean(targetFolder),
+    porDecidir,
+    mantener: () => setPorDecidir(null),
+    cambiar: () => {
+      useCargaMasivaStore.setState({ selectedFolder: porDecidir });
+      setPorDecidir(null);
+    },
+  };
 }

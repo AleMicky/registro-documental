@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -20,23 +21,20 @@ interface Props {
   columns: BulkColumnDef[];
   tipos: CatTipoDocumental[];
   selectedCount: number;
-  totalCount: number;
-  disabled: boolean;
-  onApply: (col: BulkColumnDef, value: string) => void;
+  onApply: (col: BulkColumnDef, value: string, soloVacias: boolean) => void;
 }
 
-/** Llena un campo en varias filas de una vez, sin atajos de teclado. */
+/** Llena un campo en las filas marcadas, sin atajos de teclado. */
 export function CargaMasivaMismoValor({
   columns,
   tipos,
   selectedCount,
-  totalCount,
-  disabled,
   onApply,
 }: Props) {
   const { opciones: niveles } = useNivelesDocumento();
   const [clave, setClave] = useState("");
   const [valor, setValor] = useState("");
+  const [soloVacias, setSoloVacias] = useState(true);
 
   // El título es propio de cada documento.
   const campos = columns.filter((col) => col.key !== "titulo");
@@ -54,14 +52,13 @@ export function CargaMasivaMismoValor({
         : null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3.5 py-2.5">
+    <div className="flex flex-wrap items-center gap-2">
       <span className="text-xs font-semibold">
-        Poner el mismo valor en varios documentos:
+        Mismo valor en {selectedCount} marcada(s):
       </span>
 
       <Select
         value={col.key}
-        disabled={disabled}
         onValueChange={(v) => {
           setClave(v);
           setValor("");
@@ -90,7 +87,6 @@ export function CargaMasivaMismoValor({
             campo={col.campo}
             value={valor}
             onChange={setValor}
-            disabled={disabled}
             siteId={col.siteId}
             catalogOptionsBySource={col.opciones}
           />
@@ -105,13 +101,11 @@ export function CargaMasivaMismoValor({
             options={opciones}
             value={valor}
             onChange={setValor}
-            disabled={disabled}
           />
         ) : (
           <Input
             aria-label={col.label}
             value={valor}
-            disabled={disabled}
             placeholder="Escribe el valor..."
             onChange={(e) => setValor(e.target.value)}
             className="h-8 bg-background text-xs"
@@ -119,16 +113,22 @@ export function CargaMasivaMismoValor({
         )}
       </div>
 
+      <label className="flex h-8 cursor-pointer items-center gap-1.5 text-xs">
+        <Checkbox
+          checked={soloVacias}
+          onCheckedChange={(v) => setSoloVacias(v === true)}
+        />
+        Solo vacías
+      </label>
+
       <Button
         type="button"
         size="sm"
         className="h-8 px-3 text-xs"
-        disabled={disabled || !valor}
-        onClick={() => onApply(col, valor)}
+        disabled={!valor}
+        onClick={() => onApply(col, valor, soloVacias)}
       >
-        {selectedCount > 0
-          ? `Aplicar a las ${selectedCount} marcadas`
-          : `Aplicar a todas (${totalCount})`}
+        Aplicar
       </Button>
     </div>
   );

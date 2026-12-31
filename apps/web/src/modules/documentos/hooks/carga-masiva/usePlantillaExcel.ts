@@ -1,34 +1,17 @@
 import { useIsFetching } from "@tanstack/react-query";
 import { useState } from "react";
-import type { CatTipoDocumental } from "@/modules/catalogos";
-import { useCampoOpcionesQuery } from "@/modules/catalogos/hooks/useCampoOpciones";
 import { toast } from "@/lib/toast";
 import { useCargaMasivaStore } from "@/store/carga-masiva.store";
-import type { BulkColumnDef } from "../../types";
-import { columnasPlantilla } from "../../utils/plantilla-excel/columnas-plantilla";
+import type { ColumnaPlantilla } from "../../utils/plantilla-excel/columnas-plantilla";
 import { generarPlantilla } from "../../utils/plantilla-excel/generar-plantilla";
 import { leerPlantilla } from "../../utils/plantilla-excel/leer-plantilla";
-import { useNivelesDocumento } from "../useNivelesDocumento";
 
 /** Descarga de la plantilla e importación del Excel llenado. */
-export function usePlantillaExcel(
-  columns: BulkColumnDef[],
-  tipos: CatTipoDocumental[],
-) {
-  const siteId = useCargaMasivaStore((s) => s.selectedFolder?.siteId);
-  const { opciones: niveles } = useNivelesDocumento();
-  const opcionesQuery = useCampoOpcionesQuery(siteId ?? undefined);
+export function usePlantillaExcel(columnas: ColumnaPlantilla[]) {
   // Con catálogos a medio cargar la plantilla saldría incompleta.
   const cargando = useIsFetching() > 0;
   const [ocupado, setOcupado] = useState(false);
   const [avisos, setAvisos] = useState<string[]>([]);
-
-  const columnas = () =>
-    columnasPlantilla(columns, {
-      tipos,
-      niveles,
-      opcionesCampo: opcionesQuery.data?.opciones ?? [],
-    });
 
   const ejecutar = async (tarea: () => Promise<void>, titulo: string) => {
     setOcupado(true);
@@ -45,7 +28,7 @@ export function usePlantillaExcel(
     ejecutar(async () => {
       const blob = await generarPlantilla(
         useCargaMasivaStore.getState().rows,
-        columnas(),
+        columnas,
       );
       const url = URL.createObjectURL(blob);
       const enlace = document.createElement("a");
@@ -61,14 +44,16 @@ export function usePlantillaExcel(
       const resultado = await leerPlantilla(
         archivo,
         useCargaMasivaStore.getState().rows,
-        columnas(),
+        columnas,
       );
       setAvisos(resultado.avisos);
       if (resultado.filas === 0) {
         toast.warning("El Excel no tiene filas de esta carga");
         return;
       }
-      useCargaMasivaStore.setState({ rows: resultado.rows });
+      useCargaMasivaStore
+        .getState()
+        .cambiarRows("Datos importados del Excel", () => resultado.rows);
       toast.success(`Se importaron ${resultado.filas} fila(s) del Excel.`);
       // Con avisos se queda aquí para que se lean antes de revisar.
       if (resultado.avisos.length === 0) {
@@ -80,6 +65,6 @@ export function usePlantillaExcel(
     descargar,
     importar,
     avisos,
-    ocupado: ocupado || cargando || opcionesQuery.isLoading,
+    ocupado: ocupado || cargando,
   };
 }

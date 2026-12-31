@@ -11,17 +11,12 @@ export function CargaMasivaVaciar({
   return (
     <ConfirmDialog
       open={open}
-      title="Vaciar toda la grilla"
-      description="Se quitarán todas las filas de la hoja de carga masiva. Los documentos ya registrados permanecerán guardados en el sistema."
+      title="Vaciar el lote"
+      description="Se quitarán todos los archivos del lote y los datos que completaste. Los documentos ya registrados se conservan."
       confirmLabel="Vaciar"
       onCancel={onClose}
       onConfirm={() => {
-        useCargaMasivaStore.setState({
-          rows: [],
-          selectedIds: new Set(),
-          bannerError: null,
-          modo: null,
-        });
+        useCargaMasivaStore.getState().vaciar();
         onClose();
       }}
     />

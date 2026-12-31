@@ -1,40 +1,40 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  ConfirmDialog,
   ErrorAlert,
   PageContainer,
   Stepper,
 } from "@/components/common";
 import { getApiErrorMessage } from "@/lib/api";
-import { useTiposDocumentalesQuery } from "@/modules/catalogos";
 import { useCargaMasivaStore } from "@/store/carga-masiva.store";
-import {
-  CargaMasivaDropzone,
-  CargaMasivaProgressBar,
-  CargaMasivaSpreadsheet,
-} from "../components/carga-masiva";
-import { CargaMasivaHeader } from "../components/carga-masiva/CargaMasivaHeader";
-import { CargaMasivaNavegacion } from "../components/carga-masiva/CargaMasivaNavegacion";
-import { CargaMasivaDestino } from "../components/carga-masiva/CargaMasivaDestino";
+import { CargaMasivaDropzone } from "../components/carga-masiva";
+import { CargaMasivaAcciones } from "../components/carga-masiva/CargaMasivaAcciones";
 import { CargaMasivaArchivos } from "../components/carga-masiva/CargaMasivaArchivos";
-import { CargaMasivaPendientes } from "../components/carga-masiva/CargaMasivaPendientes";
-import { CargaMasivaMismoValor } from "../components/carga-masiva/CargaMasivaMismoValor";
-import { CargaMasivaResumen } from "../components/carga-masiva/CargaMasivaResumen";
+import { CargaMasivaCampos } from "../components/carga-masiva/CargaMasivaCampos";
+import { CargaMasivaDeshacer } from "../components/carga-masiva/CargaMasivaDeshacer";
+import { CargaMasivaDestino } from "../components/carga-masiva/CargaMasivaDestino";
+import { CargaMasivaDestinoActual } from "../components/carga-masiva/CargaMasivaDestinoActual";
+import { CargaMasivaHeader } from "../components/carga-masiva/CargaMasivaHeader";
 import { CargaMasivaModo } from "../components/carga-masiva/CargaMasivaModo";
+import { CargaMasivaResultado } from "../components/carga-masiva/CargaMasivaResultado";
+import { CargaMasivaResumen } from "../components/carga-masiva/CargaMasivaResumen";
+import { CargaMasivaRevision } from "../components/carga-masiva/CargaMasivaRevision";
 import { CargaMasivaVaciar } from "../components/carga-masiva/CargaMasivaVaciar";
-import { filasARegistrar } from "../utils/carga-masiva.utils";
-import { useBulkCarpetas } from "../hooks/carga-masiva/useBulkCarpetas";
-import { useBulkDestino } from "../hooks/carga-masiva/useBulkDestino";
-import { useBulkSteps } from "../hooks/carga-masiva/useBulkSteps";
-import { useBulkMetadatos } from "../hooks/carga-masiva/useBulkMetadatos";
-import { useBulkDerived } from "../hooks/carga-masiva/useBulkDerived";
-import { useBulkGridInput } from "../hooks/carga-masiva/useBulkGridInput";
-import { useBulkGrid } from "../hooks/carga-masiva/useBulkGrid";
-import { useBulkRowActions } from "../hooks/carga-masiva/useBulkRowActions";
-import { useBulkUpload } from "../hooks/carga-masiva/useBulkUpload";
 import { useArchivosSoltados } from "../hooks/carga-masiva/useArchivosSoltados";
+import { useBulkCarpetas } from "../hooks/carga-masiva/useBulkCarpetas";
+import { useBulkDerived } from "../hooks/carga-masiva/useBulkDerived";
+import { useBulkDestino } from "../hooks/carga-masiva/useBulkDestino";
+import { useBulkGrid } from "../hooks/carga-masiva/useBulkGrid";
+import { useBulkGridInput } from "../hooks/carga-masiva/useBulkGridInput";
+import { useBulkMetadatos } from "../hooks/carga-masiva/useBulkMetadatos";
+import { useBulkRegistro } from "../hooks/carga-masiva/useBulkRegistro";
+import { useBulkRowActions } from "../hooks/carga-masiva/useBulkRowActions";
+import { useBulkSteps } from "../hooks/carga-masiva/useBulkSteps";
+import { useBulkUpload } from "../hooks/carga-masiva/useBulkUpload";
 import { useCarpetaDeOrigen } from "../hooks/carga-masiva/useCarpetaDeOrigen";
 import type { BulkFilterMode } from "../types";
+import { pasoInicial } from "../utils/carga-masiva.utils/pasoInicial";
 
 export function CargaMasivaPage() {
   // Espera el preguardado para abrir en el paso que corresponde.
@@ -56,73 +56,83 @@ function CargaMasivaContenido() {
     bannerError,
     setBannerError,
     isUploading,
-    modo,
   } = useCargaMasivaStore();
-  const targetFolder = useCarpetaDeOrigen();
+  const origen = useCarpetaDeOrigen();
 
   const [filterMode, setFilterMode] = useState<BulkFilterMode>("all");
   const [confirmClearAll, setConfirmClearAll] = useState(false);
 
-  // Carga pedida que espera la confirmación del resumen.
-  const [porConfirmar, setPorConfirmar] = useState<
-    "pending" | "retry_failed" | null
-  >(null);
-
-  const grid = useBulkGrid();
-  const { rows, selectedIds, setSelectedIds } = grid;
-
-  const tiposQuery = useTiposDocumentalesQuery(
-    true,
-    true,
-    selectedFolder?.siteId,
-  );
-
-  const tipos = useMemo(() => tiposQuery.data ?? [], [tiposQuery.data]);
-
-  const columns = useBulkMetadatos(selectedFolder);
-  useBulkCarpetas({
-    grid,
+  const todas = useBulkGrid();
+  const { rows, setSelectedIds } = todas;
+  const {
     columns,
+    columnas,
     tipos,
-    siteId: selectedFolder?.siteId ?? undefined,
-  });
+    metadatosReason,
+    metadatosError,
+    reintentarMetadatos,
+  } = useBulkMetadatos(selectedFolder);
+  useBulkCarpetas(todas, columnas);
   const { errorsMap, counts, visibleRows } = useBulkDerived({
     rows,
-    columns,
+    columnas,
     filterMode,
   });
 
-  const { step, steps, setStep } = useBulkSteps({
-    // Con un lote ya armado se vuelve a la revisión y su avance.
-    initialStep: rows.length > 0 ? 3 : targetFolder ? 2 : 1,
+  const { porConfirmar, setPorConfirmar, tanda, listas } = useBulkRegistro(
+    rows,
+    errorsMap,
+  );
+
+  // Lo marcado que el filtro oculta no recibe cambios a ciegas.
+  const selectedIds = useMemo(
+    () =>
+      new Set(
+        visibleRows
+          .filter((r) => todas.selectedIds.has(r.id))
+          .map((r) => r.id),
+      ),
+    [visibleRows, todas.selectedIds],
+  );
+  const grid = { ...todas, selectedIds };
+
+  const porCorregir = counts.validationErrorRows;
+  const { step, steps, irA } = useBulkSteps({
+    initialStep: pasoInicial({
+      rows,
+      isUploading,
+      hayDestino: origen.vieneDeCarpeta,
+      haySoltados: useCargaMasivaStore.getState().archivosSoltados.length > 0,
+    }),
     hasRows: rows.length > 0,
+    detalles: [
+      selectedFolder?.folderName,
+      rows.length > 0 ? String(rows.length) : undefined,
+      porCorregir > 0 && !metadatosReason
+        ? `${porCorregir} por corregir`
+        : undefined,
+    ],
+    bloqueado: isUploading,
+    onIr: () => setPorConfirmar(null),
   });
 
   const { folderPermissionsQuery, destinoReason } =
     useBulkDestino(selectedFolder);
-  const {
-    handleFilesAdded,
-    handleCellChange,
-    handleApplyValue,
-    handleRemoveRow,
-    handleRemoveSelected,
-    handleClearCompleted,
-  } = useBulkRowActions({
-    grid,
-    setBannerError,
-  });
-  useArchivosSoltados(handleFilesAdded);
+  // Sin los campos de la carpeta no se sabe si las filas están completas.
+  const registroReason = destinoReason ?? metadatosReason;
+  const acciones = useBulkRowActions({ grid, setBannerError });
+  useArchivosSoltados(acciones.handleFilesAdded);
   const { handleFillDown, handlePasteGrid } = useBulkGridInput({
     grid,
     visibleRows,
     columns,
-    tipos,
+    columnas,
   });
   const { isStopping, runUploadQueue, stopUpload } = useBulkUpload({
     rows,
     errorsMap,
     columns,
-    uploadDisabledReason: destinoReason,
+    uploadDisabledReason: registroReason,
   });
 
   const blockedReason =
@@ -131,24 +141,22 @@ function CargaMasivaContenido() {
       : step === 2
         ? (destinoReason ??
           (rows.length === 0 ? "Agrega al menos un archivo" : null))
-        : null;
+        : registroReason;
 
-  const startUpload = (mode: "pending" | "retry_failed") => {
-    setPorConfirmar(mode);
-    setStep(4);
+  const pedirConfirmacion = (pedida: typeof tanda) => {
+    irA(4);
+    setPorConfirmar(pedida);
   };
-  const resumen = step === 4 ? porConfirmar : null;
-  const volverARevision = () => {
-    setPorConfirmar(null);
-    setStep(3);
-  };
+  const vaciar = () => setConfirmClearAll(true);
+  const confirmando = step === 4 && porConfirmar !== null && !isUploading;
+  const enRevision = step === 3 || (step === 4 && isUploading);
 
   return (
     <PageContainer className="space-y-3 sm:space-y-3.5">
       <CargaMasivaHeader
         rowCount={rows.length}
         isUploading={isUploading}
-        onClearAll={() => setConfirmClearAll(true)}
+        onClearAll={vaciar}
         onGoToDocuments={() => navigate("/documentos")}
       />
 
@@ -175,13 +183,11 @@ function CargaMasivaContenido() {
         />
       )}
 
-      {(step === 2 || step === 3) && (
-        <p className="text-xs break-words text-muted-foreground">
-          Destino:{" "}
-          <span className="font-medium text-foreground">
-            {selectedFolder?.displayPath}
-          </span>
-        </p>
+      {step > 1 && selectedFolder && (
+        <CargaMasivaDestinoActual
+          folder={selectedFolder}
+          onChange={step < 4 ? () => irA(1) : undefined}
+        />
       )}
 
       {step === 2 && (
@@ -189,108 +195,105 @@ function CargaMasivaContenido() {
           <CargaMasivaDropzone
             compact={rows.length > 0}
             disabled={isUploading}
-            onFilesAdded={handleFilesAdded}
+            onFilesAdded={acciones.handleFilesAdded}
           />
+          <CargaMasivaDeshacer />
           <CargaMasivaArchivos
             rows={rows}
             columns={columns}
             tipos={tipos}
             disabled={isUploading}
-            onRemove={handleRemoveRow}
+            onRemove={acciones.handleRemoveRow}
           />
         </>
       )}
 
-      {resumen && (
-        <CargaMasivaResumen
-          rows={filasARegistrar(rows, errorsMap, resumen)}
-          columns={columns}
-          tipos={tipos}
-          destino={selectedFolder?.displayPath}
-          blockedReason={destinoReason}
-          onCorrect={volverARevision}
-          onConfirm={() => {
-            setPorConfirmar(null);
-            void runUploadQueue(resumen);
-          }}
-        />
-      )}
-
-      {step >= 3 && !resumen && (
-        <CargaMasivaModo
-          modo={step === 4 ? "pantalla" : modo}
-          puedeCambiar={step === 3 && !isUploading}
-          columns={columns}
-          tipos={tipos}
+      {enRevision && (
+        <CargaMasivaCampos
+          motivo={isUploading ? null : metadatosReason}
+          error={metadatosError}
+          onReintentar={reintentarMetadatos}
         >
-          <CargaMasivaProgressBar
-            totalCount={rows.length}
-            pendingCount={counts.pending}
-            validationErrorRowsCount={counts.validationErrorRows}
-            successCount={counts.success}
-            failedCount={counts.failed}
-            isUploading={isUploading}
-            isStopping={isStopping}
-            uploadDisabledReason={destinoReason}
-            filterMode={filterMode}
-            onFilterModeChange={setFilterMode}
-            onStartUpload={() => startUpload("pending")}
-            onStopUpload={stopUpload}
-            onRetryFailed={() => startUpload("retry_failed")}
-            onClearCompleted={handleClearCompleted}
-          />
-
-          <CargaMasivaPendientes
-            rows={rows}
-            columns={columns}
-            errorsMap={errorsMap}
-            onShowAll={() => setFilterMode("all")}
-          />
-
-          <CargaMasivaMismoValor
-            columns={columns}
-            tipos={tipos}
-            selectedCount={selectedIds.size}
-            totalCount={rows.length - counts.success}
-            disabled={isUploading}
-            onApply={handleApplyValue}
-          />
-
-          <CargaMasivaSpreadsheet
-            rows={visibleRows}
-            columns={columns}
-            errorsMap={errorsMap}
-            selectedIds={selectedIds}
-            tipos={tipos}
-            isUploading={isUploading}
-            onSelectionChange={setSelectedIds}
-            onCellChange={handleCellChange}
-            onRemoveRow={handleRemoveRow}
-            onRemoveSelected={handleRemoveSelected}
-            onFillDown={handleFillDown}
-            onPasteGrid={handlePasteGrid}
-          />
-        </CargaMasivaModo>
+          <CargaMasivaModo soloLectura={isUploading} columnas={columnas}>
+            <CargaMasivaRevision
+              rows={rows}
+              visibleRows={visibleRows}
+              columns={columns}
+              errorsMap={errorsMap}
+              selectedIds={selectedIds}
+              tipos={tipos}
+              isUploading={isUploading}
+              counts={counts}
+              filterMode={filterMode}
+              onFilterModeChange={setFilterMode}
+              onClearCompleted={acciones.handleClearCompleted}
+              onApplyValue={acciones.handleApplyValue}
+              onSelectionChange={setSelectedIds}
+              onCellChange={acciones.handleCellChange}
+              onRemoveRow={acciones.handleRemoveRow}
+              onRemoveSelected={acciones.handleRemoveSelected}
+              onFillDown={handleFillDown}
+              onPasteGrid={handlePasteGrid}
+            />
+          </CargaMasivaModo>
+        </CargaMasivaCampos>
       )}
 
-      {!resumen && (
-        <CargaMasivaNavegacion
-          disabled={isUploading}
-          blockedReason={blockedReason}
-          onBack={
-            step === 1
-              ? undefined
-              : step === 4
-                ? volverARevision
-                : () => setStep(step === 3 ? 2 : 1)
-          }
-          onNext={step < 3 ? () => setStep(step === 1 ? 2 : 3) : undefined}
+      {confirmando && (
+        <CargaMasivaResumen
+          rows={listas}
+          columns={columns}
+          tipos={tipos}
+          incompletas={porCorregir}
         />
       )}
+
+      {step === 4 && !confirmando && !isUploading && (
+        <CargaMasivaResultado
+          rows={rows}
+          folder={selectedFolder}
+          onCorregir={() => irA(3)}
+          onReintentar={() => pedirConfirmacion("retry_failed")}
+          onOtroLote={
+            rows.every((r) => r.status === "success")
+              ? () => useCargaMasivaStore.getState().vaciar()
+              : vaciar
+          }
+        />
+      )}
+
+      <CargaMasivaAcciones
+        step={step}
+        blockedReason={blockedReason}
+        isUploading={isUploading}
+        isStopping={isStopping}
+        listas={listas.length}
+        incompletas={porCorregir}
+        esReintento={tanda === "retry_failed"}
+        confirmando={confirmando}
+        onIr={irA}
+        onRegistrar={() => pedirConfirmacion(tanda)}
+        onConfirmar={() => {
+          setPorConfirmar(null);
+          setFilterMode("all");
+          void runUploadQueue(tanda);
+        }}
+        onDetener={stopUpload}
+      />
 
       <CargaMasivaVaciar
         open={confirmClearAll}
         onClose={() => setConfirmClearAll(false)}
+      />
+      <ConfirmDialog
+        open={origen.porDecidir !== null}
+        title="¿A qué carpeta va este lote?"
+        description={`Tienes un lote sin terminar hacia «${selectedFolder?.displayPath}» y llegaste desde «${origen.porDecidir?.displayPath}».`}
+        confirmLabel="Cambiar a la nueva"
+        cancelLabel="Mantener la actual"
+        variant="default"
+        onConfirm={origen.cambiar}
+        onCancel={origen.mantener}
       />
     </PageContainer>
   );
