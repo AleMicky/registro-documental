@@ -8,7 +8,6 @@ import {
 import type { CarpetaMetadatosConfigItem } from "@/modules/repositorio";
 import type { BulkColumnDef, BulkRowItem } from "@/modules/documentos/types";
 
-export const BULK_SOFT_WARNING_THRESHOLD = 50;
 
 export let rowCounter = 0;
 

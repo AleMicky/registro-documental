@@ -1,4 +1,5 @@
 import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { contar } from "../../utils/carga-masiva.utils/contar";
 import type { BulkColumnDef, BulkRowErrorsMap, BulkRowItem } from "../../types";
 
 interface Props {
@@ -68,7 +69,7 @@ export function CargaMasivaPendientes({
         >
           {col.label}
           <span className="ml-1 text-muted-foreground tabular-nums">
-            {total} fila(s)
+            {contar(total, "fila")}
           </span>
         </button>
       ))}

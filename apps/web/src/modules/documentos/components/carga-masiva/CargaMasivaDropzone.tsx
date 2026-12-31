@@ -4,7 +4,7 @@ import {
   FolderUp,
   Upload,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -15,13 +15,17 @@ import {
 } from "../../utils/archivos-carpeta";
 
 interface CargaMasivaDropzoneProps {
-  compact?: boolean;
+  /** Archivos ya agregados: la lista entera recibe lo que se suelte. */
+  children?: ReactNode;
+  /** Resumen del lote sobre la lista. */
+  titulo?: string;
   disabled?: boolean;
   onFilesAdded: (files: File[]) => void;
 }
 
 export function CargaMasivaDropzone({
-  compact = false,
+  children,
+  titulo,
   disabled = false,
   onFilesAdded,
 }: CargaMasivaDropzoneProps) {
@@ -77,29 +81,34 @@ export function CargaMasivaDropzone({
     </div>
   );
 
-  if (compact) {
+  const alSalir = (e: React.DragEvent<HTMLDivElement>) => {
+    // Pasar sobre un hijo no es salir de la zona.
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+    setIsDragging(false);
+  };
+
+  if (children) {
     return (
       <div
         onDragOver={(e) => {
           e.preventDefault();
           if (!disabled) setIsDragging(true);
         }}
-        onDragLeave={() => setIsDragging(false)}
+        onDragLeave={alSalir}
         onDrop={handleDrop}
         className={cn(
-          "flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-2 text-xs transition-colors",
-          isDragging
-            ? "border-primary bg-primary/5 text-primary"
-            : "border-border/80 bg-muted/20 text-muted-foreground",
+          "flex min-w-0 flex-1 flex-col transition-colors",
+          isDragging && "bg-primary/5 ring-2 ring-primary ring-inset",
           disabled && "pointer-events-none opacity-60",
         )}
       >
-        <div className="flex items-center gap-2">
-          <Upload className="size-3.5 shrink-0 text-primary" />
-          <span>
-            Arrastra más archivos o carpetas aquí, o usa los botones.
-          </span>
-        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-2.5">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold tabular-nums">{titulo}</h2>
+            <p className="text-[11px] text-muted-foreground">
+              Arrastra más archivos o carpetas a esta lista.
+            </p>
+          </div>
 
         <div className="flex flex-wrap gap-2">
           <Button
@@ -107,7 +116,7 @@ export function CargaMasivaDropzone({
             size="sm"
             variant="outline"
             disabled={disabled}
-            className="h-7 gap-1.5 px-2.5 text-xs"
+            className="h-8 gap-1.5 px-3 text-xs"
             onClick={() => inputRef.current?.click()}
           >
             <FilePlus className="size-3.5" />
@@ -118,14 +127,16 @@ export function CargaMasivaDropzone({
             size="sm"
             variant="outline"
             disabled={disabled}
-            className="h-7 gap-1.5 px-2.5 text-xs"
+            className="h-8 gap-1.5 px-3 text-xs"
             onClick={() => folderRef.current?.click()}
           >
             <FolderUp className="size-3.5" />
             Agregar carpeta
           </Button>
         </div>
+        </div>
 
+        {children}
         {inputs}
       </div>
     );
@@ -137,7 +148,7 @@ export function CargaMasivaDropzone({
         e.preventDefault();
         if (!disabled) setIsDragging(true);
       }}
-      onDragLeave={() => setIsDragging(false)}
+      onDragLeave={alSalir}
       onDrop={handleDrop}
       onClick={() => {
         if (!disabled) inputRef.current?.click();
@@ -151,7 +162,7 @@ export function CargaMasivaDropzone({
         }
       }}
       className={cn(
-        "flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors",
+        "m-4 flex flex-1 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors",
         isDragging
           ? "border-primary bg-primary/5"
           : "border-border/80 bg-muted/15 hover:border-primary/50 hover:bg-muted/30",

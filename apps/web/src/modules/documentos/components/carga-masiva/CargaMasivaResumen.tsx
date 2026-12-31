@@ -1,10 +1,15 @@
 import { useEffect } from "react";
-import { Card } from "@/components/ui/card";
+import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { CatTipoDocumental } from "@/modules/catalogos";
 import { useNivelesDocumento } from "../../hooks/useNivelesDocumento";
+import { contar } from "../../utils/carga-masiva.utils/contar";
+import { getFileTypeVisual } from "../../utils/file.utils";
 import type { BulkColumnDef, BulkRowItem } from "../../types";
 import { textoCelda } from "../../utils/carga-masiva.utils/textoCelda";
+import { DatoResumen } from "./DatoResumen";
+
+const DATOS = "grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4";
 
 interface Props {
   /** Solo las filas que se van a registrar. */
@@ -41,75 +46,88 @@ export function CargaMasivaResumen({
   const propios = datos.filter((dato) => !comunes.includes(dato));
   const editado = (row: BulkRowItem, key: string) => key in row.metadatos;
 
+  const hayEditados = rows.some((row) =>
+    datos.some(({ col }) => editado(row, col.key)),
+  );
+
   return (
-    <Card className="gap-0 overflow-hidden border-border/80 py-0">
-      <div className="border-b border-border/70 bg-muted/25 px-4 py-3">
-        <h2 className="text-sm font-semibold tracking-tight">
-          Revisa antes de registrar {rows.length} documento(s)
-        </h2>
-        <p className="text-xs text-muted-foreground">
-          Estos documentos todavía no se guardaron.
-          {incompletas > 0 &&
-            ` Otros ${incompletas} por corregir quedarán en el lote para después.`}
-        </p>
-        <p className="text-[11px] text-muted-foreground">
-          En <span className="font-semibold text-primary">azul</span>, lo que
-          modificaste en la revisión.
-        </p>
+    <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1 border-b border-border/70 px-4 py-3">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold tracking-tight">
+            Revisa antes de registrar {contar(rows.length, "documento")}
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Todavía no se guardó nada: se registrará al confirmar.
+            {incompletas > 0 &&
+              ` Quedan ${incompletas} por corregir, que seguirán en el lote.`}
+          </p>
+        </div>
+        {hayEditados && (
+          <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span aria-hidden className="size-1.5 rounded-full bg-primary" />
+            Completado por ti
+          </p>
+        )}
       </div>
 
       {comunes.length > 0 && (
-        <div className="space-y-2 border-b border-border/70 bg-primary/5 px-4 py-3">
+        <section className="space-y-3 border-b border-border/70 bg-muted/30 px-4 py-3.5">
           <h3 className="text-xs font-semibold">Igual en todos</h3>
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <dl className={DATOS}>
             {comunes.map(({ col, textos }) => (
-              <div key={col.key} className="min-w-0">
-                <dt className="text-[11px] text-muted-foreground">
-                  {col.label}
-                </dt>
-                <dd
-                  className={cn(
-                    "text-xs font-medium break-words",
-                    rows.some((row) => editado(row, col.key)) && "text-primary",
-                  )}
-                >
-                  {textos[0]}
-                </dd>
-              </div>
+              <DatoResumen
+                key={col.key}
+                label={col.label}
+                valor={textos[0]}
+                editado={rows.some((row) => editado(row, col.key))}
+              />
             ))}
           </dl>
-        </div>
+        </section>
       )}
 
-      <ol className="max-h-[50vh] divide-y divide-border/60 overflow-y-auto">
-        {rows.map((row, index) => (
-          <li key={row.id} className="space-y-1.5 px-4 py-2.5">
-            <p className="text-xs font-semibold break-words">
-              {index + 1}. {row.titulo}
-              <span className="ml-2 font-normal text-muted-foreground">
-                {row.file.name}
+      <ol className="divide-y divide-border/60">
+        {rows.map((row, index) => {
+          const visual = getFileTypeVisual(row.file.name, row.file.type);
+          const FileIcon = visual.icon;
+          const suyos = propios.filter(({ textos }) => textos[index]);
+          return (
+            <li key={row.id} className="flex items-start gap-3 px-4 py-4">
+              <span
+                className={cn(
+                  "flex size-9 shrink-0 items-center justify-center rounded-lg border",
+                  visual.containerClass,
+                )}
+              >
+                <FileIcon className="size-4.5" />
               </span>
-            </p>
-            <dl className="flex flex-wrap gap-x-5 gap-y-1">
-              {propios.map(({ col, textos }) =>
-                textos[index] ? (
-                  <div key={col.key} className="flex min-w-0 gap-1 text-xs">
-                    <dt className="text-muted-foreground">{col.label}:</dt>
-                    <dd
-                      className={cn(
-                        "min-w-0 font-medium break-words",
-                        editado(row, col.key) && "text-primary",
-                      )}
-                    >
-                      {textos[index]}
-                    </dd>
-                  </div>
-                ) : null,
-              )}
-            </dl>
-          </li>
-        ))}
+              <div className="min-w-0 flex-1 space-y-3">
+                <div>
+                  <p className="text-sm font-semibold break-words">
+                    {row.titulo}
+                  </p>
+                  <p className="text-xs break-all text-muted-foreground">
+                    {row.file.name} · {formatBytes(row.file.size)}
+                  </p>
+                </div>
+                {suyos.length > 0 && (
+                  <dl className={DATOS}>
+                    {suyos.map(({ col, textos }) => (
+                      <DatoResumen
+                        key={col.key}
+                        label={col.label}
+                        valor={textos[index]}
+                        editado={editado(row, col.key)}
+                      />
+                    ))}
+                  </dl>
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ol>
-    </Card>
+    </div>
   );
 }

@@ -21,13 +21,13 @@ export function CargaMasivaCampos({
   if (!motivo) return children;
   if (!error) {
     return (
-      <p role="status" className="text-xs text-muted-foreground">
+      <p role="status" className="p-4 text-xs text-muted-foreground">
         {motivo}
       </p>
     );
   }
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 p-4">
       <ErrorAlert message={`${motivo}: ${getApiErrorMessage(error)}`} />
       <Button
         type="button"

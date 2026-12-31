@@ -1,5 +1,4 @@
 import { ArrowLeft, FileSpreadsheet, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 interface Props {
@@ -18,20 +17,10 @@ export function CargaMasivaHeader({
   return (
     <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
           <h1 className="inline-flex items-center gap-2 text-xl font-semibold tracking-tight text-foreground">
             <FileSpreadsheet className="size-5 text-primary" />
             Carga masiva de documentos
           </h1>
-          {rowCount > 0 && (
-            <Badge
-              variant="secondary"
-              className="h-5 px-2 font-mono text-[11px] font-medium tabular-nums"
-            >
-              {rowCount} archivo(s)
-            </Badge>
-          )}
-        </div>
         <p className="mt-0.5 text-xs text-muted-foreground">
           Sube varios archivos a una misma carpeta, completa sus datos en
           pantalla o en Excel y regístralos juntos.

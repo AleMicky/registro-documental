@@ -1,5 +1,4 @@
 export {
-  BULK_SOFT_WARNING_THRESHOLD,
   nextBulkRowId,
   deriveTitleFromFileName,
   buildBulkColumns,

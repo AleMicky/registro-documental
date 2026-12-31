@@ -7,7 +7,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import {
   type AlfrescoFolderPermissions,
@@ -43,7 +42,7 @@ export function CargaMasivaDestino({
   const segments = selectedFolder?.displayPath.split(" / ") ?? [];
 
   return (
-    <Card className="grid min-w-0 gap-0 overflow-hidden border-border/80 py-0 lg:grid-cols-[320px_minmax(0,1fr)]">
+    <div className="grid min-w-0 flex-1 lg:grid-cols-[320px_minmax(0,1fr)]">
       <MisEspaciosTree
         selectedFolderId={selectedFolder?.folderId ?? null}
         pathIds={
@@ -60,7 +59,10 @@ export function CargaMasivaDestino({
 
       <div
         aria-live="polite"
-        className="flex min-h-72 min-w-0 flex-col items-center justify-center gap-3 p-6 text-center"
+        className={cn(
+          "flex min-h-72 min-w-0 flex-col gap-3 p-6 lg:p-8",
+          !selectedFolder && "items-center justify-center text-center",
+        )}
       >
         {!selectedFolder ? (
           <>
@@ -76,53 +78,79 @@ export function CargaMasivaDestino({
             </div>
           </>
         ) : (
-          <>
-            <div className="flex size-14 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500">
-              <FolderOpen className="size-7" />
+          <div className="w-full max-w-2xl space-y-5">
+            <div className="flex items-center gap-3.5">
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500">
+                <FolderOpen className="size-6" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] text-muted-foreground">
+                  Los archivos se guardarán en
+                </p>
+                <h2 className="text-lg font-semibold tracking-tight break-words">
+                  {selectedFolder.folderName}
+                </h2>
+              </div>
             </div>
 
-            <div className="max-w-full space-y-1.5">
-              <h2 className="text-base font-semibold break-words">
-                {selectedFolder.folderName}
-              </h2>
-              {description && (
-                <p className="mx-auto max-w-md text-sm break-words text-foreground/80">
-                  {description}
-                </p>
-              )}
-              <ModificadoPor
-                fecha={folderPermissions?.folderModifiedAt}
-                usuario={folderPermissions?.folderModifiedBy}
-              />
-              <ol className="flex flex-wrap items-center justify-center gap-1 text-xs text-muted-foreground">
-                {segments.map((segment, index) => (
-                  <li
-                    key={`${index}-${segment}`}
-                    className="flex min-w-0 items-center gap-1"
-                  >
-                    {index > 0 && (
-                      <ChevronRight className="size-3 shrink-0" aria-hidden />
-                    )}
-                    <span className="break-all">{segment}</span>
-                  </li>
-                ))}
-              </ol>
+            {description && (
+              <p className="text-sm break-words text-foreground/80">
+                {description}
+              </p>
+            )}
+
+            <dl className="grid gap-x-4 gap-y-2.5 text-xs sm:grid-cols-[7rem_minmax(0,1fr)]">
+              <dt className="text-muted-foreground">Ubicación</dt>
+              <dd>
+                <ol className="flex flex-wrap items-center gap-1">
+                  {segments.map((segment, index) => (
+                    <li
+                      key={`${index}-${segment}`}
+                      className="flex min-w-0 items-center gap-1"
+                    >
+                      {index > 0 && (
+                        <ChevronRight
+                          className="size-3 shrink-0 text-muted-foreground"
+                          aria-hidden
+                        />
+                      )}
+                      <span className="break-words">{segment}</span>
+                    </li>
+                  ))}
+                </ol>
+              </dd>
               {selectedFolder.siteRole && (
-                <Badge
-                  variant="outline"
-                  className={cn(
-                    "h-5 px-2 text-[11px] font-medium",
-                    getRoleBadgeClass(selectedFolder.siteRole),
-                  )}
-                >
-                  Tu rol: {formatAlfrescoSiteRole(selectedFolder.siteRole)}
-                </Badge>
+                <>
+                  <dt className="text-muted-foreground">Tu rol</dt>
+                  <dd>
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        "h-5 px-2 text-[11px] font-medium",
+                        getRoleBadgeClass(selectedFolder.siteRole),
+                      )}
+                    >
+                      {formatAlfrescoSiteRole(selectedFolder.siteRole)}
+                    </Badge>
+                  </dd>
+                </>
               )}
-            </div>
+              {folderPermissions?.folderModifiedAt && (
+                <>
+                  <dt className="text-muted-foreground">Último cambio</dt>
+                  <dd>
+                    <ModificadoPor
+                      fecha={folderPermissions.folderModifiedAt}
+                      usuario={folderPermissions.folderModifiedBy}
+                    />
+                  </dd>
+                </>
+              )}
+            </dl>
 
             <div
               className={cn(
-                "flex w-full max-w-sm items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-left text-xs",
+                "flex w-fit max-w-full items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs",
                 isCheckingPermissions
                   ? "border-border bg-muted/30 text-muted-foreground"
                   : canUpload
@@ -154,9 +182,9 @@ export function CargaMasivaDestino({
                 )}
               </div>
             </div>
-          </>
+          </div>
         )}
       </div>
-    </Card>
+    </div>
   );
 }

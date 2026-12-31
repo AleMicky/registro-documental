@@ -153,7 +153,8 @@ export function SpreadsheetCell({
             kind="option"
             className="h-7 rounded-none border-0 bg-transparent px-2 text-xs shadow-none"
             placeholder={
-              col.key === "tipoDocumental" ? "Sin tipo" : "Sin definir"
+              // Un valor pegado que no existe se ve, para poder corregirlo.
+              displayValue || (col.key === "tipoDocumental" ? "Sin tipo" : "Sin definir")
             }
             searchPlaceholder="Escribe para buscar..."
             emptyMessage="No hay opciones."

@@ -1,5 +1,6 @@
 import { ArrowRight, Loader2, Play, Square, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { contar } from "../../utils/carga-masiva.utils/contar";
 import type { BulkStep } from "../../utils/carga-masiva.utils/pasoInicial";
 import { CargaMasivaNavegacion } from "./CargaMasivaNavegacion";
 
@@ -88,7 +89,7 @@ export function CargaMasivaAcciones({
   if (step === 3) {
     const situacion =
       incompletas > 0
-        ? `${listas} lista(s) · ${incompletas} por corregir`
+        ? `${contar(listas, "lista")} · ${incompletas} por corregir`
         : null;
     return (
       <CargaMasivaNavegacion
@@ -103,7 +104,8 @@ export function CargaMasivaAcciones({
           onClick={onRegistrar}
         >
           <Play className="size-3.5" />
-          {esReintento ? "Reintentar" : "Registrar"} {listas} documento(s)
+          {esReintento ? "Reintentar" : "Registrar"}{" "}
+          {contar(listas, "documento")}
         </Button>
       </CargaMasivaNavegacion>
     );

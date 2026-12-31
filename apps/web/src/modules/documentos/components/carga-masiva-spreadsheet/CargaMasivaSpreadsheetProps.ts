@@ -15,7 +15,6 @@ export interface CargaMasivaSpreadsheetProps {
   onSelectionChange: (ids: Set<string>) => void;
   onCellChange: (rowId: string, col: BulkColumnDef, value: unknown) => void;
   onRemoveRow: (rowId: string) => void;
-  onRemoveSelected: () => void;
   onFillDown: (
     visibleRowIndex: number,
     colIndex: number,

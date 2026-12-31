@@ -15,6 +15,7 @@ import {
 } from "@/modules/catalogos";
 import { AuthorityAutocomplete } from "@/modules/repositorio/components/AuthorityAutocomplete";
 import { useNivelesDocumento } from "../../hooks/useNivelesDocumento";
+import { contar } from "../../utils/carga-masiva.utils/contar";
 import type { BulkColumnDef } from "../../types";
 
 interface Props {
@@ -54,7 +55,7 @@ export function CargaMasivaMismoValor({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-xs font-semibold">
-        Mismo valor en {selectedCount} marcada(s):
+        Mismo valor en {contar(selectedCount, "fila")}:
       </span>
 
       <Select
@@ -67,7 +68,7 @@ export function CargaMasivaMismoValor({
         <SelectTrigger
           size="sm"
           aria-label="Campo a llenar"
-          className="w-full bg-background text-xs sm:w-56"
+          className="w-full bg-background text-xs! sm:w-56"
         >
           <SelectValue />
         </SelectTrigger>

@@ -9,9 +9,9 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { BulkRowItem, SelectedSpaceFolder } from "../../types";
+import { contar } from "../../utils/carga-masiva.utils/contar";
 import { toFolderUrl } from "../../utils/folder-navigation.utils";
 
 interface Props {
@@ -32,11 +32,11 @@ export function CargaMasivaResultado({
   onReintentar,
   onOtroLote,
 }: Props) {
-  const contar = (status: BulkRowItem["status"]) =>
+  const cuantos = (status: BulkRowItem["status"]) =>
     rows.filter((r) => r.status === status).length;
-  const registrados = contar("success");
-  const fallidos = contar("error");
-  const pendientes = contar("pending");
+  const registrados = cuantos("success");
+  const fallidos = cuantos("error");
+  const pendientes = cuantos("pending");
   const completo = fallidos === 0 && pendientes === 0;
   const sinSincronizar = rows.filter(
     (r) => r.createdDocumento?.alfrescoSyncPendiente,
@@ -46,7 +46,7 @@ export function CargaMasivaResultado({
   const Icono = completo ? CheckCircle2 : AlertCircle;
 
   return (
-    <Card className="min-w-0 gap-0 overflow-hidden border-border/80 py-0">
+    <div className="flex min-w-0 flex-1 flex-col">
       <div
         role="status"
         className={cn(
@@ -68,7 +68,7 @@ export function CargaMasivaResultado({
           </h2>
           <p className="text-xs text-muted-foreground tabular-nums">
             {[
-              `${registrados} registrado(s)`,
+              contar(registrados, "registrado"),
               fallidos > 0 && `${fallidos} con error`,
               pendientes > 0 && `${pendientes} sin registrar`,
             ]
@@ -77,14 +77,15 @@ export function CargaMasivaResultado({
           </p>
           {sinSincronizar > 0 && (
             <p className="text-xs text-amber-800 dark:text-amber-300">
-              Alfresco no recibió los metadatos de {sinSincronizar} documento(s).
+              Alfresco no recibió los metadatos de {" "}
+              {contar(sinSincronizar, "documento")}.
               Reintenta desde la lista de documentos.
             </p>
           )}
         </div>
       </div>
 
-      <ul className="max-h-[50vh] divide-y divide-border/60 overflow-y-auto">
+      <ul className="divide-y divide-border/60">
         {ordenadas.map((row) => (
           <li key={row.id} className="flex items-start gap-2.5 px-4 py-2">
             {row.status === "success" ? (
@@ -120,7 +121,7 @@ export function CargaMasivaResultado({
         ))}
       </ul>
 
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border/70 px-4 py-3">
+      <div className="sticky bottom-0 z-30 mt-auto flex flex-wrap justify-end gap-2 rounded-b-xl border-t bg-card border-border/70 px-4 py-3">
         <Button
           type="button"
           variant="outline"
@@ -168,6 +169,6 @@ export function CargaMasivaResultado({
           </Button>
         )}
       </div>
-    </Card>
+    </div>
   );
 }

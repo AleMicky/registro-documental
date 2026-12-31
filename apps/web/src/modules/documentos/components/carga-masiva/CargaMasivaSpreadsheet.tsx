@@ -1,7 +1,5 @@
 import { useTable } from "@tanstack/react-table";
-import { Trash2 } from "lucide-react";
 import { useMemo } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -31,7 +29,6 @@ export function CargaMasivaSpreadsheet(props: CargaMasivaSpreadsheetProps) {
     isUploading,
     onCellChange,
     onRemoveRow,
-    onRemoveSelected,
     onPasteGrid,
   } = props;
   const model = useCargaMasivaSpreadsheetModel(props);
@@ -40,6 +37,13 @@ export function CargaMasivaSpreadsheet(props: CargaMasivaSpreadsheetProps) {
     () => Object.fromEntries([...selectedIds].map((id) => [id, true as const])),
     [selectedIds],
   );
+
+  // Va al final y solo si hay algo que decir: no quita ancho a los datos.
+  const conObservacion = rows.some(
+    (row) => errorsMap[row.id] || row.errorMessage,
+  );
+  const visible = ({ column }: { column: { id: string } }) =>
+    conObservacion || column.id !== "_observacion";
 
   const table = useTable({
     features: gridFeatures,
@@ -70,28 +74,13 @@ export function CargaMasivaSpreadsheet(props: CargaMasivaSpreadsheetProps) {
         onRemoveRow,
       }}
     >
-      <div className="overflow-hidden rounded-lg border border-border/80 bg-card shadow-2xs">
-        {selectedIds.size > 0 && !isUploading && (
-          <div className="flex justify-end border-b border-border/80 bg-muted/30 px-3 py-1.5">
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="h-6 gap-1 px-2 text-[11px] text-destructive hover:bg-destructive/10 hover:text-destructive"
-              onClick={onRemoveSelected}
-            >
-              <Trash2 className="size-3" />
-              Quitar marcadas ({selectedIds.size})
-            </Button>
-          </div>
-        )}
-
-        <div className="*:data-[slot=table-container]:max-h-[max(320px,calc(100vh-420px))] *:data-[slot=table-container]:overflow-auto *:data-[slot=table-container]:rounded-none *:data-[slot=table-container]:border-0">
+      <div className="min-w-0 border-t border-border/80">
+        <div className="*:data-[slot=table-container]:max-h-[max(320px,calc(100vh-440px))] *:data-[slot=table-container]:overflow-auto *:data-[slot=table-container]:rounded-none *:data-[slot=table-container]:border-0">
           <Table className="w-max min-w-full border-separate border-spacing-0 text-xs">
             <TableHeader className="sticky top-0 z-20 bg-muted">
               {table.getHeaderGroups().map((group) => (
                 <TableRow key={group.id}>
-                  {group.headers.map((header) => {
+                  {group.headers.filter(visible).map((header) => {
                     const meta = header.column.columnDef.meta;
                     return (
                       <TableHead
@@ -131,7 +120,7 @@ export function CargaMasivaSpreadsheet(props: CargaMasivaSpreadsheetProps) {
                     data-state={row.getIsSelected() ? "selected" : undefined}
                     className="group"
                   >
-                    {row.getAllCells().map((cell) => {
+                    {row.getAllCells().filter(visible).map((cell) => {
                       const meta = cell.column.columnDef.meta;
                       return (
                         <TableCell

@@ -1,7 +1,5 @@
 import { Folder, X } from "lucide-react";
 import { Fragment } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { CatTipoDocumental } from "@/modules/catalogos";
@@ -28,7 +26,6 @@ export function CargaMasivaArchivos({
 }: Props) {
   const { opciones: niveles } = useNivelesDocumento();
   if (rows.length === 0) return null;
-  const total = rows.reduce((suma, row) => suma + row.file.size, 0);
 
   const grupos = new Map<string, BulkRowItem[]>();
   for (const row of rows) {
@@ -37,33 +34,12 @@ export function CargaMasivaArchivos({
   }
 
   return (
-    <Card className="min-w-0 gap-0 overflow-hidden border-border/80 py-0">
-      <div className="space-y-1.5 border-b border-border/70 bg-muted/30 px-3.5 py-2.5">
-        <h2 className="text-xs font-semibold">
-          {rows.length} archivo(s) · {formatBytes(total)}
-        </h2>
-        <div className="flex flex-wrap items-center gap-1">
-          <span className="text-[11px] text-muted-foreground">
-            Datos a completar en la revisión:
-          </span>
-          {columns.map((col) => (
-            <Badge
-              key={col.key}
-              variant="outline"
-              className="h-5 px-1.5 text-[11px] font-normal"
-            >
-              {col.label}
-              {col.required && <span className="text-destructive">*</span>}
-            </Badge>
-          ))}
-        </div>
-      </div>
-
-      <ul className="max-h-[45vh] divide-y divide-border/60 overflow-y-auto">
+    <>
+      <ul className="divide-y divide-border/60">
         {[...grupos].map(([ruta, filas]) => (
           <Fragment key={ruta}>
             {ruta && (
-              <li className="flex items-center gap-1.5 bg-muted/30 px-3.5 py-1.5 text-[11px] font-medium">
+              <li className="flex items-center gap-1.5 bg-muted/30 px-4 py-1.5 text-[11px] font-medium">
                 <Folder className="size-3.5 shrink-0 text-amber-500" />
                 <span className="min-w-0 break-all">{ruta}</span>
                 <span className="shrink-0 text-muted-foreground">
@@ -77,7 +53,7 @@ export function CargaMasivaArchivos({
               return (
                 <li
                   key={row.id}
-                  className="flex items-center gap-2.5 px-3.5 py-2"
+                  className="flex items-center gap-2.5 px-4 py-2"
                 >
                   <span
                     className={cn(
@@ -125,6 +101,16 @@ export function CargaMasivaArchivos({
           </Fragment>
         ))}
       </ul>
-    </Card>
+      <p className="mt-auto border-t border-border/60 px-4 py-2.5 text-[11px] break-words text-muted-foreground">
+        En la revisión completarás:{" "}
+        {columns.map((col, i) => (
+          <span key={col.key}>
+            {i > 0 && ", "}
+            <span className="text-foreground/80">{col.label}</span>
+            {col.required && <span className="text-destructive">*</span>}
+          </span>
+        ))}
+      </p>
+    </>
   );
 }

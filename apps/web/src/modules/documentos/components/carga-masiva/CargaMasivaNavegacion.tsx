@@ -19,7 +19,7 @@ export function CargaMasivaNavegacion({
   children,
 }: Props) {
   return (
-    <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-card/95 px-4 py-2.5 shadow-md backdrop-blur-sm">
+    <div className="sticky bottom-0 z-30 flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-border/80 bg-card px-4 py-2.5">
       <div>
         {onBack && (
           <Button

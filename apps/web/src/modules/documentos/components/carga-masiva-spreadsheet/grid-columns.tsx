@@ -72,14 +72,6 @@ export function createGridColumns(bulkColumns: BulkColumnDef[]) {
       header: () => <span className="px-2">Archivo</span>,
       cell: ({ row }) => <ArchivoCelda row={row.original} />,
     }),
-    helper.display({
-      id: "_observacion",
-      meta: { className: "w-[220px] min-w-[220px]" },
-      header: () => <span className="px-2">Observación</span>,
-      cell: ({ row }) => (
-        <ObservacionCelda row={row.original} columns={bulkColumns} />
-      ),
-    }),
     ...bulkColumns.map((col, colIndex) =>
       helper.display({
         id: col.key,
@@ -100,5 +92,13 @@ export function createGridColumns(bulkColumns: BulkColumnDef[]) {
         ),
       }),
     ),
+    helper.display({
+      id: "_observacion",
+      meta: { className: "min-w-[420px]" },
+      header: () => <span className="px-2">Observación</span>,
+      cell: ({ row }) => (
+        <ObservacionCelda row={row.original} columns={bulkColumns} />
+      ),
+    }),
   ]);
 }
