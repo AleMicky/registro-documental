@@ -63,7 +63,7 @@ export function BusquedaResultsTable(props: BusquedaResultsTableProps) {
               )}
               {truncado && (
                 <span className="ml-1.5">
-                  · Hay más: acota con más palabras o elige un sitio
+                  · Hay más archivos: acota con palabras, un sitio u otro filtro
                 </span>
               )}
             </span>

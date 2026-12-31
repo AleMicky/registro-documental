@@ -18,7 +18,7 @@ export function BusquedaAvisos({
     >
       <TriangleAlert className="size-3.5 shrink-0" />
       <span className="min-w-0 flex-1 break-words">
-        No se pudo buscar por completo dentro de los archivos: pueden faltar
+        No se pudo consultar Alfresco por completo: pueden faltar
         resultados.
       </span>
       <Button

@@ -2,13 +2,13 @@ import type { AuthorityAutocompleteOption } from "@/modules/repositorio/componen
 
 /**
  * Añade a cada opción cuántos documentos tiene, de más a menos. Las que no
- * tienen ninguno se quitan (`ocultarVacias`) o quedan al final.
+ * tienen ninguno quedan al final o se quitan (`ocultarVacias`).
  */
 export function opcionesConConteo(
   options: AuthorityAutocompleteOption[],
   conteo: Record<string, number> | undefined,
   elegidas: string[],
-  ocultarVacias = true,
+  ocultarVacias = false,
 ): AuthorityAutocompleteOption[] {
   // Mientras no hay conteos se ofrecen todas.
   if (!conteo) return options;

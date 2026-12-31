@@ -55,14 +55,12 @@ export function BusquedaFiltros({
         <FiltroSitio
           control={control}
           options={opciones.sitios}
-          conteo={conteos?.sitio}
           onElegir={cambiarSitio}
         />
       )}
       <FiltroExtension
         control={control}
         options={opciones.extensiones}
-        conteo={conteos?.extension}
         onElegir={onElegir}
       />
       {agruparPorSeccion(metadatos).map((grupo) => (

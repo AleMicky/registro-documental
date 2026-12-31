@@ -63,10 +63,21 @@ export class DocumentosBusquedaService {
     return Array.from(terms);
   }
 
+  /**
+   * Alfresco ya limitó sitio, extensión y permisos: con la ruta guardada, un
+   * archivo que se movió saldría como si no tuviera ficha.
+   */
+  private consultaSinFiltros() {
+    return this.documentoRepo
+      .createQueryBuilder('documento')
+      .leftJoinAndSelect('documento.expediente', 'expediente');
+  }
+
   async buscar(
     query: BuscarDocumentosQueryDto,
     user: AuthenticatedUser,
   ): Promise<SearchDocumentosResponse> {
+    const conFiltrosDeFicha = tieneFiltrosDeMetadatos(query);
     const {
       texto: cleanQuery,
       restringidos,
@@ -89,13 +100,15 @@ export class DocumentosBusquedaService {
       },
       query,
       user,
+      // Un archivo sin ficha no puede cumplir un filtro de la ficha.
+      !conFiltrosDeFicha,
     );
     const matchedNodeIds = visibles.map((m) => m.id);
 
     // Primero las coincidencias de texto completo (por relevancia) y después
     // el resto de fichas; la paginación recorre ambas como una sola lista.
     const fichas = matchedNodeIds.length
-      ? await consultaBase()
+      ? await (conFiltrosDeFicha ? consultaBase() : this.consultaSinFiltros())
           .andWhere('documento.alfrescoNodeId IN (:...matchedNodeIds)', {
             matchedNodeIds,
           })
@@ -106,7 +119,7 @@ export class DocumentosBusquedaService {
       accessService: this.accessService,
     };
     const contexto = {
-      hasMetadataFilters: tieneFiltrosDeMetadatos(query),
+      hasMetadataFilters: conFiltrosDeFicha,
       restringidos,
       user,
     };
@@ -119,7 +132,9 @@ export class DocumentosBusquedaService {
     const page = query.page ?? 1;
     const limit = query.limit ?? LIMITE_POR_DEFECTO;
     const inicio = (page - 1) * limit;
-    const orden = query.orden ?? 'relevancia';
+    // Sin texto no hay relevancia: lo último modificado va primero.
+    const pedido = query.orden ?? 'relevancia';
+    const orden = !cleanQuery && pedido === 'relevancia' ? 'recientes' : pedido;
     const comparar = compararResultados(orden);
     porTexto.sort(comparar);
     // Con otro orden las dos listas se mezclan: hace falta el principio de ambas.

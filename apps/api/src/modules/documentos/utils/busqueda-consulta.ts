@@ -14,7 +14,7 @@ import {
   aplicarPalabrasClave,
   normalizarExtensiones,
 } from './busqueda-filtros';
-import { buscarTextoCompleto } from './busqueda-fulltext';
+import { buscarTextoCompleto, type ResultadoTextoCompleto } from './busqueda-fulltext';
 import { aplicarMetadatos, limpiarMetadatos } from './busqueda-metadatos';
 import { listarSitiosVisibles } from './busqueda-sitios';
 
@@ -28,6 +28,13 @@ export interface DependenciasConsulta {
   expandirPalabraClave?: (termino: string) => Promise<string[]>;
 }
 
+const SIN_ALFRESCO: ResultadoTextoCompleto = {
+  usedFullText: false,
+  fullTextFallo: false,
+  fullTextTruncado: false,
+  alfrescoMatches: [],
+};
+
 /**
  * Resuelve una vez alcance, texto completo y catálogo. La búsqueda y los
  * conteos parten de aquí para que sus cifras coincidan.
@@ -36,31 +43,36 @@ export async function prepararConsulta(
   deps: DependenciasConsulta,
   query: BuscarDocumentosQueryDto,
   user: AuthenticatedUser,
+  /** Sin texto, incluir también los archivos que aún no tienen ficha. */
+  listarArchivos = false,
 ) {
   const texto = query.q?.trim() ?? '';
+  const enAlfresco = Boolean(texto) || listarArchivos;
   const alcance = await resolverAlcance(deps, user);
 
   // Con un sitio elegido, Alfresco busca solo dentro de su biblioteca.
   const sitios =
-    query.sitio && texto
+    query.sitio && enAlfresco
       ? (await listarSitiosVisibles(deps.alfrescoService, alcance)).filter(
           (s) => s.id === query.sitio,
         )
       : alcance.userSites;
   const { usedFullText, fullTextTruncado, alfrescoMatches, ...textoCompleto } =
-    await buscarTextoCompleto(
-      deps,
-      texto,
-      alcance.isAdmin && !query.sitio,
-      sitios,
-      normalizarExtensiones(query.extension),
-    );
+    enAlfresco
+      ? await buscarTextoCompleto(
+          deps,
+          texto,
+          alcance.isAdmin && !query.sitio,
+          sitios,
+          normalizarExtensiones(query.extension),
+        )
+      : SIN_ALFRESCO;
   // Sin la lista de sitios no hay dónde buscar: tampoco se miró el contenido.
   const sinSitios =
     alcance.sitiosFallo ||
     (alcance.isAdmin && Boolean(query.sitio) && sitios.length === 0);
   const fullTextFallo =
-    textoCompleto.fullTextFallo || (Boolean(texto) && sinSitios);
+    textoCompleto.fullTextFallo || (enAlfresco && sinSitios);
 
   // Misma regla de visibilidad para ambas fuentes. Sin esto, un documento
   // reservado se listaría como "archivo sin ficha" al no salir en el SQL.
@@ -107,7 +119,7 @@ export async function prepararConsulta(
   return {
     texto,
     restringidos: alcance.restringidos,
-    usedFullText,
+    usedFullText: Boolean(texto) && usedFullText,
     fullTextFallo,
     fullTextTruncado,
     coincidencias,

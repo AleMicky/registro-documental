@@ -44,6 +44,8 @@ export function FiltroMetadatoField({
                   filtro.options,
                   conteo,
                   comoLista(field.value),
+                  // Sus valores salen del uso: con 0 son de otra búsqueda.
+                  filtro.tipoControl === "LISTA",
                 )}
                 value={comoLista(field.value)}
                 onChange={(value) => {
@@ -51,7 +53,7 @@ export function FiltroMetadatoField({
                   onElegir();
                 }}
                 placeholder="Todos"
-                emptyMessage="Ningún documento de esta búsqueda tiene este dato."
+                emptyMessage="No hay valores para este dato."
               />
             ) : filtro.tipoControl === "FECHA" ? (
               <FiltroRangoFechas

@@ -117,6 +117,37 @@ describe('DocumentosBusquedaService', () => {
     expect(takes).toEqual([2, 4]);
   });
 
+  it('sin texto lista también los archivos del sitio sin ficha', async () => {
+    const { service, alfrescoService } = crearServicio({ totalResto: 0 });
+    alfrescoService.listSites = vi.fn().mockResolvedValue({
+      items: [
+        { id: 'obras', documentLibraryId: 'lib-obras' },
+        { id: 'otro', documentLibraryId: 'lib-otro' },
+      ],
+    });
+
+    const res = await service.buscar({ sitio: 'obras' }, usuario);
+
+    const { query } = (alfrescoService.searchNodes as ReturnType<typeof vi.fn>)
+      .mock.calls[0][0] as { query: string };
+    expect(query).toContain('lib-obras');
+    expect(query).not.toContain('lib-otro');
+    expect(query).not.toContain('TEXT:');
+    expect(res.items.map((i) => i.alfrescoNodeId)).toEqual([
+      'a',
+      'b',
+      'secreto',
+    ]);
+    expect(res.items.every((i) => !i.hasFicha)).toBe(true);
+    expect(res).toMatchObject({ total: 3, usedFullText: false });
+  });
+
+  it('con un filtro de la ficha y sin texto no consulta a Alfresco', async () => {
+    const { service, alfrescoService } = crearServicio();
+    await service.buscar({ tipoDocumental: 'INF' }, usuario);
+    expect(alfrescoService.searchNodes).not.toHaveBeenCalled();
+  });
+
   it('avisa si no se pudieron leer los sitios del usuario', async () => {
     const { service, alfrescoService } = crearServicio();
     alfrescoService.isAppAdmin = () => false;

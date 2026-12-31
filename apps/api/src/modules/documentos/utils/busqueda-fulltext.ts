@@ -33,6 +33,10 @@ export interface ResultadoTextoCompleto {
   alfrescoMatches: CoincidenciaAlfresco[];
 }
 
+/** Alfresco los guarda como contenido, pero no son documentos. */
+const TIPOS_INTERNOS = new Set(['fm:post', 'cm:thumbnail']);
+
+/** Sin texto, lista todos los archivos del alcance. */
 export async function buscarTextoCompleto(
   deps: { alfrescoService: AlfrescoService; logger: Logger },
   cleanQuery: string,
@@ -57,6 +61,10 @@ export async function buscarTextoCompleto(
         query,
         skipCount: skip,
         maxItems: POR_PAGINA,
+        // Sin texto no hay relevancia: si no entran todos, los más recientes.
+        orden: cleanQuery
+          ? undefined
+          : { campo: 'cm:modified', ascendente: false },
       });
       resultado.usedFullText = true;
       for (const nodo of items) nodos.set(nodo.id, nodo);
@@ -77,6 +85,7 @@ export async function buscarTextoCompleto(
     .filter(
       (node) =>
         node.isFile &&
+        !TIPOS_INTERNOS.has(node.nodeType) &&
         (!extensiones.length ||
           extensiones.some((e) => node.name.toLowerCase().endsWith(e))),
     )
@@ -92,7 +101,7 @@ export function clausulasDeTexto(texto: string): string[] {
     .map((t) => `(TEXT:'${t}' OR @cm\\:name:'*${t}*' OR @cm\\:title:'*${t}*')`);
 }
 
-/** Consulta AFTS, o null si no hay texto o dónde buscar. */
+/** Consulta AFTS, o null si no hay dónde buscar. */
 function construirAfts(
   texto: string,
   isAdmin: boolean,
@@ -103,7 +112,7 @@ function construirAfts(
   const bibliotecas = sitios
     .map((s) => s.documentLibraryId)
     .filter((id): id is string => Boolean(id));
-  if (!terminos.length || (!isAdmin && !bibliotecas.length)) return null;
+  if (!isAdmin && !bibliotecas.length) return null;
 
   const clausulas = [
     "TYPE:'cm:content'",

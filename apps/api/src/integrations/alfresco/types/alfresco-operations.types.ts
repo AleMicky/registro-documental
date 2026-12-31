@@ -78,6 +78,7 @@ export interface SearchNodesOptions {
   filterQueries?: string[];
   skipCount?: number;
   maxItems?: number;
+  orden?: { campo: string; ascendente: boolean };
   /** Fragmentos donde aparece lo buscado. */
   highlight?: {
     prefix: string;

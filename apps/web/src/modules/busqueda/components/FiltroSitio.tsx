@@ -5,12 +5,10 @@ import {
   AuthorityAutocomplete,
   type AuthorityAutocompleteOption,
 } from "@/modules/repositorio/components/AuthorityAutocomplete";
-import { opcionesConConteo } from "../utils/opciones-con-conteo";
 
 interface FiltroSitioProps {
   control: Control<BuscarDocumentosFormValues>;
   options: AuthorityAutocompleteOption[];
-  conteo?: Record<string, number>;
   onElegir: (value: string) => void;
 }
 
@@ -18,7 +16,6 @@ interface FiltroSitioProps {
 export function FiltroSitio({
   control,
   options,
-  conteo,
   onElegir,
 }: FiltroSitioProps) {
   return (
@@ -32,8 +29,8 @@ export function FiltroSitio({
               kind="option"
               id="filtro-sitio"
               className="h-9 text-xs"
-              // Con 0 también se ofrecen: puede haber archivos sin ficha.
-              options={opcionesConConteo(options, conteo, [field.value], false)}
+              // Sin cifra: solo se cuentan las fichas y aquí hay más archivos.
+              options={options}
               value={field.value}
               onChange={(value) => {
                 field.onChange(value);

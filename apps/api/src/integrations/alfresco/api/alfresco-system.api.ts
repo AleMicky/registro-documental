@@ -72,6 +72,13 @@ export class AlfrescoSystemApi extends AlfrescoApiBase {
       filterQueries: options.filterQueries?.map((query) => ({ query })),
       include: ['path', 'properties'],
       highlight: options.highlight,
+      sort: options.orden && [
+        {
+          type: 'FIELD',
+          field: options.orden.campo,
+          ascending: options.orden.ascendente,
+        },
+      ],
       paging: {
         skipCount: options.skipCount ?? 0,
         maxItems: options.maxItems ?? 25,

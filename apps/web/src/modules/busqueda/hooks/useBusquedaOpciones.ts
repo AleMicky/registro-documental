@@ -19,6 +19,7 @@ export function useBusquedaOpciones(aplicada: BuscarDocumentosFormValues) {
     sitios
       .filter((s) => !aplicada.sitio || s.id === aplicada.sitio)
       .flatMap((s) => s.campos),
+    aplicada.sitio || undefined,
   );
 
   return {

@@ -26,6 +26,11 @@ export interface OpcionFiltro {
 const nombresDe = (nombre: string) =>
   nombre.replace(/\(.*?\)/g, " ").split("/");
 
+/** Un sitio puede definir el mismo código que el catálogo común. */
+const sinRepetir = <T extends { value: string }>(opciones: T[]): T[] => [
+  ...new Map(opciones.map((o) => [o.value, o])).values(),
+];
+
 export interface FiltroMetadato {
   clave: string;
   label: string;
@@ -41,12 +46,16 @@ export interface FiltroMetadato {
  * Metadatos del catálogo, marcando los que usa el formulario del documento. El
  * resto solo sirve para nombrar filtros que llegan en un enlace.
  */
-export function useFiltrosMetadatos(camposFormulario: string[]): FiltroMetadato[] {
+export function useFiltrosMetadatos(
+  camposFormulario: string[],
+  /** Con un sitio, solo sus valores y los comunes a todos. */
+  sitio?: string,
+): FiltroMetadato[] {
   const campos = useCamposDocumentoQuery(true, true, "DOCUMENTO").data ?? [];
   const enFormulario = new Set(camposFormulario);
   const { opciones = [], atributos = [] } =
     useTodasLasOpcionesQuery().data ?? {};
-  const catalogos = useCatalogOptions(true);
+  const catalogos = useCatalogOptions(true, sitio);
   const enUso = useValoresMetadatosQueries(
     campos
       .filter((c) => c.tipoControl === "LISTA" && enFormulario.has(c.clave))
@@ -58,7 +67,7 @@ export function useFiltrosMetadatos(camposFormulario: string[]): FiltroMetadato[
       case "BOOLEANO":
         return OPCIONES_BOOLEANO;
       case "SELECT_CATALOGO":
-        return (catalogos[campo.catalogoFuente ?? ""] ?? []).map((o) => ({
+        return sinRepetir(catalogos[campo.catalogoFuente ?? ""] ?? []).map((o) => ({
           ...o,
           nombres: [
             ...nombresDe(o.label.replace(`${o.value} — `, "")),
@@ -72,7 +81,11 @@ export function useFiltrosMetadatos(camposFormulario: string[]): FiltroMetadato[
         const sinonimos = atributos.find(
           (a) => a.campoId === campo.id && a.etiqueta === "Sinónimos",
         );
-        const propias = opciones.filter((o) => o.campoId === campo.id);
+        const propias = opciones.filter(
+          (o) =>
+            o.campoId === campo.id &&
+            (!sitio || !o.siteId || o.siteId === sitio),
+        );
         // Varios sitios pueden definir el mismo código.
         const unicas = new Map(propias.map((o) => [o.codigo, o]));
         return [...unicas.values()].map((o) => ({

@@ -64,6 +64,25 @@ describe('buscarTextoCompleto', () => {
     expect(res).toMatchObject({ fullTextFallo: false, fullTextTruncado: false });
   });
 
+  it('no cuenta como documentos los comentarios ni las miniaturas', async () => {
+    const nodo = (id: string, nodeType: string) => ({
+      id,
+      name: id,
+      nodeType,
+      isFile: true,
+    });
+    const res = await conRespuestas(
+      vi.fn().mockResolvedValue({
+        items: [
+          nodo('doc', 'cm:content'),
+          nodo('comentario', 'fm:post'),
+          nodo('miniatura', 'cm:thumbnail'),
+        ],
+      }),
+    );
+    expect(res.alfrescoMatches.map((m) => m.id)).toEqual(['doc']);
+  });
+
   it('si Alfresco falla a medias conserva lo hallado y lo avisa', async () => {
     const searchNodes = vi
       .fn()
