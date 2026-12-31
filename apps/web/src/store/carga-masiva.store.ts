@@ -24,6 +24,8 @@ interface CargaMasivaData {
   progreso: { hechos: number; total: number };
   /** La tanda terminó y nadie volvió a mirar el resultado. */
   resultadoSinVer: boolean;
+  /** Soltados en «Mis espacios», por agregar al abrir la página. */
+  archivosSoltados: File[];
 }
 
 interface CargaMasivaState extends CargaMasivaData {
@@ -44,6 +46,7 @@ const estadoInicial = (): CargaMasivaData => ({
   isStopping: false,
   progreso: { hechos: 0, total: 0 },
   resultadoSinVer: false,
+  archivosSoltados: [],
 });
 
 const resolver = <T>(value: SetStateAction<T>, prev: T): T =>

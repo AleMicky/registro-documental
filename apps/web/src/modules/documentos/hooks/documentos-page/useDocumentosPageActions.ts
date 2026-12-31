@@ -1,7 +1,11 @@
 import { useCallback } from "react";
 import { toast } from "@/lib/toast";
 import { downloadDocumento } from "@/modules/documentos/services";
-import type { Documento, FolderDocumentItem } from "@/modules/documentos/types";
+import type {
+  Documento,
+  FolderDocumentItem,
+  SelectedSpaceFolder,
+} from "@/modules/documentos/types";
 import { useDocumentosPageState } from "@/modules/documentos/hooks/documentos-page/useDocumentosPageState";
 
 export type DocumentosPageActions = ReturnType<typeof useDocumentosPageActions>;
@@ -14,6 +18,7 @@ export function useDocumentosPageActions(
     setDownloadingId,
     isBatchDownloadingRef,
     setMoveTarget,
+    setMoveDestino,
     setMoveError,
     setPreviewTarget,
     setVersionTarget,
@@ -90,8 +95,18 @@ export function useDocumentosPageActions(
   const handleOpenMove = useCallback((doc: Documento) => {
     setActionError(null);
     setMoveError(null);
+    setMoveDestino(null);
     setMoveTarget(doc);
   }, []);
+  /** Documento soltado en una carpeta: se confirma en el mismo diálogo. */
+  const handleDropDocumento = (folder: SelectedSpaceFolder, doc: Documento) => {
+    if (folder.folderId === m0.selectedFolder?.folderId) {
+      toast.info("El documento ya está en esta carpeta.");
+      return;
+    }
+    handleOpenMove(doc);
+    setMoveDestino(folder);
+  };
   const handleOpenVersion = useCallback((doc: Documento) => {
     setActionError(null);
     setVersionError(null);
@@ -117,6 +132,7 @@ export function useDocumentosPageActions(
     handleViewNode,
     handlePreviewDocumento,
     handleOpenMove,
+    handleDropDocumento,
     handleOpenVersion,
     handleOpenDelete,
     items,

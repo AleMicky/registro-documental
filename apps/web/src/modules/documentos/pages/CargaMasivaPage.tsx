@@ -32,6 +32,7 @@ import { useBulkGridInput } from "../hooks/carga-masiva/useBulkGridInput";
 import { useBulkGrid } from "../hooks/carga-masiva/useBulkGrid";
 import { useBulkRowActions } from "../hooks/carga-masiva/useBulkRowActions";
 import { useBulkUpload } from "../hooks/carga-masiva/useBulkUpload";
+import { useArchivosSoltados } from "../hooks/carga-masiva/useArchivosSoltados";
 import { useCarpetaDeOrigen } from "../hooks/carga-masiva/useCarpetaDeOrigen";
 import type { BulkFilterMode } from "../types";
 
@@ -110,6 +111,7 @@ function CargaMasivaContenido() {
     grid,
     setBannerError,
   });
+  useArchivosSoltados(handleFilesAdded);
   const { handleFillDown, handlePasteGrid } = useBulkGridInput({
     grid,
     visibleRows,

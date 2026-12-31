@@ -1,5 +1,6 @@
 import { type AlfrescoUserSite } from "@/modules/alfresco";
 import type {
+  Documento,
   SelectedSpaceFolder,
   SpaceFolderCrumb,
 } from "@/modules/documentos/types";
@@ -9,6 +10,11 @@ export interface MisEspaciosTreeProps {
   /** Carpetas que deben mostrarse abiertas para ver la seleccionada. */
   pathIds?: string[];
   onSelectFolder: (folder: SelectedSpaceFolder) => void;
+  /** Mover un documento arrastrado hasta la carpeta. */
+  onDropDocumento?: (
+    folder: SelectedSpaceFolder,
+    documento: Documento,
+  ) => void;
 }
 
 export function getRoleBadgeClass(role: string): string {
@@ -33,4 +39,9 @@ export interface FolderNodeProps {
   selectedFolderId: string | null;
   pathIds: string[];
   onSelectFolder: (folder: SelectedSpaceFolder) => void;
+  /** Mover un documento arrastrado hasta la carpeta. */
+  onDropDocumento?: (
+    folder: SelectedSpaceFolder,
+    documento: Documento,
+  ) => void;
 }

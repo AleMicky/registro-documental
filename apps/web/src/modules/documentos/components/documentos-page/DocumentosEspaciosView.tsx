@@ -9,9 +9,9 @@ import { ContenidoCarpeta } from "@/modules/documentos/components/ContenidoCarpe
 import { FolderDropZone } from "@/modules/documentos/components/FolderDropZone";
 import { MisEspaciosTree } from "@/modules/documentos/components/MisEspaciosTree";
 import type { DocumentosViewProps } from "@/modules/documentos/components/documentos-page/DocumentosPage.types";
+import { useSoltarArchivos } from "@/modules/documentos/hooks/documentos-page/useSoltarArchivos";
 import type { SelectedSpaceFolder } from "@/modules/documentos/types";
 import { toChildFolder } from "@/modules/documentos/utils/folder-navigation.utils";
-import { useDocumentosNavStore } from "@/store";
 
 /** Árbol de sitios y contenido de la carpeta abierta. */
 export function DocumentosEspaciosView({
@@ -23,7 +23,10 @@ export function DocumentosEspaciosView({
   // En pantallas pequeñas el árbol se pliega para dejar a la vista la carpeta.
   const [treeOpen, setTreeOpen] = useState(false);
   const showTree = treeOpen || (!selectedFolder && !state.isOpeningLink);
-  const setPendingFile = useDocumentosNavStore((store) => store.setPendingFile);
+  const soltarArchivos = useSoltarArchivos(
+    selectedFolder,
+    state.handleNavigateNew,
+  );
   const subfoldersQuery = useAlfrescoSubfolders(
     selectedFolder?.folderId ?? null,
     true,
@@ -82,6 +85,7 @@ export function DocumentosEspaciosView({
                 : []
             }
             onSelectFolder={openFolder}
+            onDropDocumento={actions.handleDropDocumento}
           />
         </div>
       </aside>
@@ -99,10 +103,7 @@ export function DocumentosEspaciosView({
           <FolderDropZone
             enabled={Boolean(selectedFolder) && canModifyFolder}
             folderName={selectedFolder?.folderName ?? ""}
-            onDropFile={(file) => {
-              setPendingFile(file);
-              state.handleNavigateNew(selectedFolder);
-            }}
+            onDropFiles={soltarArchivos}
           >
             <CarpetaSeleccionadaCard
               selectedFolder={selectedFolder}
@@ -135,6 +136,12 @@ export function DocumentosEspaciosView({
                 key={selectedFolder.folderId}
                 subfolders={subfolders}
                 isLoadingSubfolders={subfoldersQuery.isLoading}
+                onDropDocumento={({ folderId, folderName }, documento) =>
+                  actions.handleDropDocumento(
+                    toChildFolder(selectedFolder, { folderId, folderName }),
+                    documento,
+                  )
+                }
                 onUpload={() => state.handleNavigateNew(selectedFolder)}
                 subfoldersError={
                   subfoldersQuery.isError

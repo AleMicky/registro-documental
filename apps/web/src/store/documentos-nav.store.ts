@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { SelectedSpaceFolder } from "@/modules/documentos/types";
+import type { OrdenArchivos } from "@/modules/documentos/utils/contenido-carpeta.utils";
 
 export type DocumentosLayout = "list" | "grid";
 
@@ -10,6 +11,9 @@ interface DocumentosNavState {
   /** Filas por página en «Todos los registros». */
   pageSize: number;
   setPageSize: (pageSize: number) => void;
+  /** Orden de los archivos en la cuadrícula. */
+  ordenArchivos: OrdenArchivos;
+  setOrdenArchivos: (orden: OrdenArchivos) => void;
   /** Última carpeta visitada, separada por usuario. */
   lastFolderByUser: Record<string, SelectedSpaceFolder>;
   rememberFolder: (username: string, folder: SelectedSpaceFolder) => void;
@@ -26,6 +30,8 @@ export const useDocumentosNavStore = create<DocumentosNavState>()(
       setLayout: (layout) => set({ layout }),
       pageSize: 15,
       setPageSize: (pageSize) => set({ pageSize }),
+      ordenArchivos: { campo: "nombre", desc: false },
+      setOrdenArchivos: (ordenArchivos) => set({ ordenArchivos }),
       lastFolderByUser: {},
       rememberFolder: (username, folder) =>
         set((state) => ({
@@ -48,6 +54,7 @@ export const useDocumentosNavStore = create<DocumentosNavState>()(
       partialize: (state) => ({
         layout: state.layout,
         pageSize: state.pageSize,
+        ordenArchivos: state.ordenArchivos,
         lastFolderByUser: state.lastFolderByUser,
       }),
     },

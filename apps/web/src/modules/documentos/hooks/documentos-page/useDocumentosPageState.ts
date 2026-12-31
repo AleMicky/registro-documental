@@ -68,6 +68,9 @@ export function useDocumentosPageState() {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const isBatchDownloadingRef = useRef(false);
   const [moveTarget, setMoveTarget] = useState<Documento | null>(null);
+  const [moveDestino, setMoveDestino] = useState<SelectedSpaceFolder | null>(
+    null,
+  );
   const [moveError, setMoveError] = useState<string | null>(null);
   const [previewTarget, setPreviewTarget] =
     useState<PreviewDocumentTarget | null>(null);
@@ -242,6 +245,8 @@ export function useDocumentosPageState() {
     isBatchDownloadingRef,
     moveTarget,
     setMoveTarget,
+    moveDestino,
+    setMoveDestino,
     moveError,
     setMoveError,
     previewTarget,

@@ -1,17 +1,17 @@
-import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
-import { FileText, FolderOpen, SearchX, Upload } from "lucide-react";
-import { EmptyState, ErrorAlert, SearchInput } from "@/components/common";
+import type { ComponentProps, ReactNode } from "react";
+import { FolderOpen, SearchX, Upload } from "lucide-react";
+import { EmptyState, ErrorAlert } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { ArchivosGrid } from "@/modules/documentos/components/ArchivosGrid";
 import { FolderDocumentosTable } from "@/modules/documentos/components/FolderDocumentosTable";
 import { SubcarpetasList } from "@/modules/documentos/components/SubcarpetasList";
-import { VistaToggle } from "@/modules/documentos/components/VistaToggle";
+import { ContenidoCarpetaToolbar } from "@/modules/documentos/components/contenido-carpeta/ContenidoCarpetaToolbar";
+import { SinArchivosAviso } from "@/modules/documentos/components/contenido-carpeta/SinArchivosAviso";
 import { FichaFilterToggle } from "@/modules/documentos/components/folder-documentos-table/FichaFilterToggle";
-import { useFichaFilter } from "@/modules/documentos/hooks/folder-documentos-table/useFichaFilter";
-import type { SubcarpetaItem } from "@/modules/documentos/types";
-import { useDocumentosNavStore } from "@/store";
+import { useContenidoCarpeta } from "@/modules/documentos/hooks/folder-documentos-table/useContenidoCarpeta";
+import type { Documento, SubcarpetaItem } from "@/modules/documentos/types";
 
 interface ContenidoCarpetaProps extends ComponentProps<
   typeof FolderDocumentosTable
@@ -21,6 +21,7 @@ interface ContenidoCarpetaProps extends ComponentProps<
   subfoldersError: string | null;
   onOpenFolder: (folder: SubcarpetaItem) => void;
   onUpload: () => void;
+  onDropDocumento: (folder: SubcarpetaItem, documento: Documento) => void;
 }
 
 export function ContenidoCarpeta({
@@ -29,36 +30,13 @@ export function ContenidoCarpeta({
   subfoldersError,
   onOpenFolder,
   onUpload,
+  onDropDocumento,
   items,
   ...tableProps
 }: ContenidoCarpetaProps) {
   const { canModify = true, isLoading, errorMessage } = tableProps;
-  const [query, setQuery] = useState("");
-  const q = query.trim().toLowerCase();
-  const layout = useDocumentosNavStore((state) => state.layout);
-
-  const folders = useMemo(
-    () =>
-      subfolders.filter((f) =>
-        [f.folderName, f.description].some((v) => v?.toLowerCase().includes(q)),
-      ),
-    [subfolders, q],
-  );
-  const matches = useMemo(
-    () =>
-      q
-        ? items.filter((item) =>
-            [
-              item.nombreArchivo,
-              item.documento?.titulo,
-              item.documento?.codigo,
-            ].some((value) => value?.toLowerCase().includes(q)),
-          )
-        : items,
-    [items, q],
-  );
-  const ficha = useFichaFilter(matches);
-  const files = ficha.filteredItems;
+  const contenido = useContenidoCarpeta(subfolders, items);
+  const { query, layout, folders, files, ficha, filtrando } = contenido;
 
   if (isLoading || isLoadingSubfolders) {
     return (
@@ -83,7 +61,7 @@ export function ContenidoCarpeta({
           title="Esta carpeta está vacía"
           description={
             canModify
-              ? "Arrastra un archivo hasta aquí o súbelo desde tu equipo."
+              ? "Arrastra archivos hasta aquí o sube uno desde tu equipo."
               : "Aún no contiene archivos ni subcarpetas."
           }
           action={
@@ -107,17 +85,7 @@ export function ContenidoCarpeta({
 
   return (
     <>
-      {hasContent && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 pb-1">
-          <SearchInput
-            value={query}
-            onChange={setQuery}
-            placeholder="Buscar en esta carpeta..."
-            className="sm:w-72"
-          />
-          <VistaToggle />
-        </div>
-      )}
+      {hasContent && <ContenidoCarpetaToolbar contenido={contenido} />}
 
       {(subfoldersError || errorMessage) && (
         <div className="space-y-2 p-3">
@@ -133,6 +101,7 @@ export function ContenidoCarpeta({
             folders={folders}
             onOpen={onOpenFolder}
             layout={layout}
+            onDropDocumento={canModify ? onDropDocumento : undefined}
           />
         </section>
       )}
@@ -170,40 +139,22 @@ export function ContenidoCarpeta({
         </section>
       )}
 
-      {!q && items.length === 0 && !hasError && (
+      {!filtrando && items.length === 0 && !hasError && (
         <section className="border-t border-border/70">
           <SectionTitle title="Archivos" count={0} />
-          <div className="px-3 pb-3">
-            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border/80 bg-muted/15 px-4 py-8 text-center">
-              {canModify ? (
-                <Upload className="size-5 text-muted-foreground/75" />
-              ) : (
-                <FileText className="size-5 text-muted-foreground/75" />
-              )}
-              <p className="text-xs text-muted-foreground">
-                {canModify
-                  ? "No hay archivos en esta carpeta. Arrastra uno hasta aquí o"
-                  : "No hay archivos en esta carpeta."}
-                {canModify && (
-                  <button
-                    type="button"
-                    onClick={onUpload}
-                    className="ml-1 font-medium text-primary underline-offset-4 hover:underline"
-                  >
-                    súbelo desde tu equipo
-                  </button>
-                )}
-              </p>
-            </div>
-          </div>
+          <SinArchivosAviso canModify={canModify} onUpload={onUpload} />
         </section>
       )}
 
-      {q && folders.length === 0 && files.length === 0 && (
+      {filtrando && folders.length === 0 && files.length === 0 && (
         <div className="p-3 sm:p-4">
           <EmptyState
             icon={<SearchX />}
-            title={`Sin coincidencias para «${query.trim()}»`}
+            title={
+              query.trim()
+                ? `Sin coincidencias para «${query.trim()}»`
+                : "Ningún archivo coincide con los filtros"
+            }
             description="La búsqueda solo revisa esta carpeta, no sus subcarpetas."
             action={
               <Button
@@ -211,9 +162,9 @@ export function ContenidoCarpeta({
                 size="sm"
                 variant="outline"
                 className="h-8 text-xs"
-                onClick={() => setQuery("")}
+                onClick={contenido.limpiar}
               >
-                Limpiar búsqueda
+                Limpiar filtros
               </Button>
             }
           />

@@ -1,11 +1,12 @@
 import { Upload } from "lucide-react";
 import { type DragEvent, type ReactNode, useState } from "react";
 import { toast } from "@/lib/toast";
+import { archivosArrastrados } from "@/modules/documentos/utils/archivos-carpeta";
 
 interface FolderDropZoneProps {
   enabled: boolean;
   folderName: string;
-  onDropFile: (file: File) => void;
+  onDropFiles: (files: File[]) => void;
   children: ReactNode;
 }
 
@@ -15,7 +16,7 @@ const hasFiles = (event: DragEvent) =>
 export function FolderDropZone({
   enabled,
   folderName,
-  onDropFile,
+  onDropFiles,
   children,
 }: FolderDropZoneProps) {
   const [isOver, setIsOver] = useState(false);
@@ -39,15 +40,9 @@ export function FolderDropZone({
         event.preventDefault();
         setIsOver(false);
         if (!enabled) return;
-        const { files } = event.dataTransfer;
-        if (files.length > 1) {
-          toast.error(
-            "Suelta un solo archivo",
-            "Para varios archivos usa «Carga masiva».",
-          );
-          return;
-        }
-        if (files[0]) onDropFile(files[0]);
+        archivosArrastrados(event.dataTransfer).then(onDropFiles, () =>
+          toast.error("No se pudo leer la carpeta"),
+        );
       }}
     >
       {children}
@@ -56,6 +51,9 @@ export function FolderDropZone({
           <Upload className="size-6 text-primary" />
           <p className="text-sm font-medium text-foreground">
             Suelta para subir a «{folderName}»
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Con varios archivos o una carpeta se abre la carga masiva.
           </p>
         </div>
       )}

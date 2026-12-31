@@ -17,6 +17,7 @@ export function MisEspaciosTree({
   selectedFolderId,
   pathIds = [],
   onSelectFolder,
+  onDropDocumento,
 }: MisEspaciosTreeProps) {
   const username = useAuthStore((state) => state.user?.username);
   const spacesQuery = useMyAlfrescoSpaces();
@@ -129,6 +130,7 @@ export function MisEspaciosTree({
               selectedFolderId={selectedFolderId}
               pathIds={pathIds}
               onSelectFolder={onSelectFolder}
+              onDropDocumento={onDropDocumento}
             />
           ))}
       </CardContent>

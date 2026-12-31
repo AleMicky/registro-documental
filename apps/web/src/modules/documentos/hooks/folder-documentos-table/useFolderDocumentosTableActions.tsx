@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatBytes, formatDateTime, formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { FolderDocumentItem } from "@/modules/documentos/types";
+import { arrastrarDocumento } from "@/modules/documentos/utils/arrastre-documento";
 import { getFileTypeVisual } from "@/modules/documentos/utils/file.utils";
 import { type FolderDocumentosTableProps } from "@/modules/documentos/components/folder-documentos-table/FolderDocumentosTable.types";
 import { buildFolderDocumentosActionsColumn } from "@/modules/documentos/hooks/folder-documentos-table/buildFolderDocumentosActionsColumn";
@@ -53,7 +54,10 @@ export function useFolderDocumentosTableActions({
           const Icon = visual.icon;
 
           return (
-            <div className="flex min-w-0 items-center gap-3">
+            <div
+              {...arrastrarDocumento(doc, canModify)}
+              className="flex min-w-0 items-center gap-3"
+            >
               <span
                 className={cn(
                   "flex size-8 shrink-0 items-center justify-center rounded-md border",

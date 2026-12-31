@@ -73,6 +73,7 @@ export function DocumentosDialogs({ state, actions }: DocumentosViewProps) {
 
       <MoveDocumentoDialog
         documento={state.moveTarget}
+        destinoInicial={state.moveDestino}
         expedientes={actions.expedientes}
         isSubmitting={moveMutation.isPending}
         errorMessage={state.moveError}

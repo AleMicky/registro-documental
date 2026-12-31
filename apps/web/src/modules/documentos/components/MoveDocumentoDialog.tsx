@@ -36,6 +36,8 @@ import { SelectorCarpetaDestino } from "./SelectorCarpetaDestino";
 
 interface MoveDocumentoDialogProps {
   documento: Documento | null;
+  /** Carpeta ya elegida, p. ej. al soltar el documento sobre ella. */
+  destinoInicial?: SelectedSpaceFolder | null;
   expedientes: Expediente[];
   isSubmitting: boolean;
   errorMessage: string | null;
@@ -45,6 +47,7 @@ interface MoveDocumentoDialogProps {
 
 function MoveFormBody({
   documento,
+  destinoInicial,
   expedientes,
   isSubmitting,
   errorMessage,
@@ -52,6 +55,7 @@ function MoveFormBody({
   onSubmit,
 }: {
   documento: Documento;
+  destinoInicial: SelectedSpaceFolder | null;
   expedientes: Expediente[];
   isSubmitting: boolean;
   errorMessage: string | null;
@@ -63,7 +67,7 @@ function MoveFormBody({
     defaultValues: {
       destinationType: "folder",
       expedienteId: "",
-      targetFolderId: "",
+      targetFolderId: destinoInicial?.folderId ?? "",
     },
   });
 
@@ -77,7 +81,7 @@ function MoveFormBody({
   );
 
   const actual = useCarpetaDeArchivo(documento.alfrescoNodeId);
-  const [destino, setDestino] = useState<SelectedSpaceFolder | null>(null);
+  const [destino, setDestino] = useState(destinoInicial);
   const permisos = useAlfrescoFolderPermissions(
     destino?.folderId ?? null,
     destino?.siteId,
@@ -232,6 +236,7 @@ function MoveFormBody({
 
 export function MoveDocumentoDialog({
   documento,
+  destinoInicial = null,
   expedientes,
   isSubmitting,
   errorMessage,
@@ -258,6 +263,7 @@ export function MoveDocumentoDialog({
           <MoveFormBody
             key={documento.id}
             documento={documento}
+            destinoInicial={destinoInicial}
             expedientes={expedientes}
             isSubmitting={isSubmitting}
             errorMessage={errorMessage}

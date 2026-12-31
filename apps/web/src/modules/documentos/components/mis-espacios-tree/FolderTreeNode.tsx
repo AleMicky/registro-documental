@@ -6,6 +6,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ZonaSoltarDocumento } from "@/modules/documentos/components/ZonaSoltarDocumento";
 import { useNodeExpansion } from "@/modules/documentos/components/mis-espacios-tree/useNodeExpansion";
 import {
   type AlfrescoUserSite,
@@ -27,6 +28,7 @@ export function FolderTreeNode({
   selectedFolderId,
   pathIds,
   onSelectFolder,
+  onDropDocumento,
 }: FolderNodeProps) {
   const { expanded, toggle } = useNodeExpansion(
     pathIds.includes(folderId),
@@ -36,56 +38,72 @@ export function FolderTreeNode({
   const isSelected = selectedFolderId === folderId;
   const displayPath = `${parentPath} / ${folderName}`;
 
+  const folder: SelectedSpaceFolder = {
+    folderId,
+    folderName,
+    siteId: site.id,
+    siteTitle: site.title,
+    siteRole: site.role,
+    displayPath,
+    rootFolderId,
+    ancestors,
+  };
+
   const subfolders = subfoldersQuery.data?.items ?? [];
+  // Solo se sabe tras consultarla; hasta entonces conserva la flecha.
+  const isEmpty = subfoldersQuery.isSuccess && subfolders.length === 0;
 
   return (
     <div>
-      <div
+      <ZonaSoltarDocumento
+        onDropDocumento={
+          onDropDocumento
+            ? (documento) => onDropDocumento(folder, documento)
+            : undefined
+        }
+        onHover={expanded || isEmpty ? undefined : toggle}
         className={cn(
           "relative flex items-center gap-1 rounded-md py-1 pr-1.5 text-[13px] transition-colors",
           isSelected
             ? "z-1 bg-[color-mix(in_oklab,var(--primary)_10%,var(--card))] font-medium text-primary before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
             : "text-foreground/90 hover:bg-muted/70",
         )}
-        style={{ paddingLeft: `${depth * 12 + 6}px` }}
       >
-        <button
-          type="button"
-          className="flex size-4.5 shrink-0 items-center justify-center rounded hover:bg-muted"
-          aria-expanded={expanded}
-          aria-label={`${expanded ? "Contraer" : "Expandir"} ${folderName}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            toggle();
-          }}
-        >
-          {expanded ? (
-            subfoldersQuery.isLoading ? (
-              <Loader2 className="size-3 animate-spin text-muted-foreground" />
+        <span
+          aria-hidden
+          className="shrink-0"
+          style={{ width: `${depth * 12 + 2}px` }}
+        />
+        {isEmpty ? (
+          <span aria-hidden className="size-4.5 shrink-0" />
+        ) : (
+          <button
+            type="button"
+            className="flex size-4.5 shrink-0 items-center justify-center rounded hover:bg-muted"
+            aria-expanded={expanded}
+            aria-label={`${expanded ? "Contraer" : "Expandir"} ${folderName}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggle();
+            }}
+          >
+            {expanded ? (
+              subfoldersQuery.isLoading ? (
+                <Loader2 className="size-3 animate-spin text-muted-foreground" />
+              ) : (
+                <ChevronDown className="size-3 text-muted-foreground" />
+              )
             ) : (
-              <ChevronDown className="size-3 text-muted-foreground" />
-            )
-          ) : (
-            <ChevronRight className="size-3 text-muted-foreground" />
-          )}
-        </button>
+              <ChevronRight className="size-3 text-muted-foreground" />
+            )}
+          </button>
+        )}
 
         <button
           type="button"
           aria-current={isSelected ? "location" : undefined}
           className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-          onClick={() =>
-            onSelectFolder({
-              folderId,
-              folderName,
-              siteId: site.id,
-              siteTitle: site.title,
-              siteRole: site.role,
-              displayPath,
-              rootFolderId,
-              ancestors,
-            })
-          }
+          onClick={() => onSelectFolder(folder)}
         >
           {isSelected || expanded ? (
             <FolderOpen className="size-4 shrink-0 text-amber-500" />
@@ -101,9 +119,9 @@ export function FolderTreeNode({
             )}
           </span>
         </button>
-      </div>
+      </ZonaSoltarDocumento>
 
-      {expanded && (
+      {expanded && !isEmpty && (
         <div className="relative space-y-0.5">
           <span
             aria-hidden
@@ -118,16 +136,6 @@ export function FolderTreeNode({
               Error al cargar subcarpetas.
             </p>
           )}
-          {!subfoldersQuery.isLoading &&
-            !subfoldersQuery.isError &&
-            subfolders.length === 0 && (
-              <p
-                className="py-0.5 text-xs text-muted-foreground/80"
-                style={{ paddingLeft: `${(depth + 1) * 12 + 24}px` }}
-              >
-                Sin subcarpetas
-              </p>
-            )}
           {subfolders.map((child) => (
             <FolderTreeNode
               key={child.id}
@@ -142,6 +150,7 @@ export function FolderTreeNode({
               selectedFolderId={selectedFolderId}
               pathIds={pathIds}
               onSelectFolder={onSelectFolder}
+              onDropDocumento={onDropDocumento}
             />
           ))}
         </div>
@@ -155,4 +164,5 @@ export interface SiteNodeProps {
   selectedFolderId: string | null;
   pathIds: string[];
   onSelectFolder: (folder: SelectedSpaceFolder) => void;
+  onDropDocumento?: FolderNodeProps["onDropDocumento"];
 }

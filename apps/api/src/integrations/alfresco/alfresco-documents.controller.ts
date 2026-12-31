@@ -125,7 +125,7 @@ export class AlfrescoDocumentsController {
 
   @Get('documents/:nodeId/thumbnail')
   @ApiParam({ name: 'nodeId', description: 'ID del documento en Alfresco' })
-  @ApiOperation({ summary: 'Miniatura de un documento (PDF o imagen)' })
+  @ApiOperation({ summary: 'Miniatura de un documento (PDF, imagen u Office)' })
   async thumbnail(
     @Param('nodeId') nodeId: string,
     @CurrentUser() user: AuthenticatedUser,
