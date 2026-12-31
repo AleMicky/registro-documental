@@ -10,6 +10,7 @@ import {
   ordenarArchivos,
   valoresPresentes,
 } from "@/modules/documentos/utils/contenido-carpeta.utils";
+import { normalizeLookup } from "@/modules/documentos/utils/carga-masiva.utils/normalizeLookup";
 import { FILTRO_TODOS } from "@/modules/documentos/utils/documentos-filtros.utils";
 import { useDocumentosNavStore } from "@/store";
 
@@ -25,7 +26,7 @@ export function useContenidoCarpeta(
   const orden = useDocumentosNavStore((state) => state.ordenArchivos);
   const { etiqueta } = useEstadosDocumento();
   const tipos = useTiposDocumentalesQuery(true).data;
-  const q = query.trim().toLowerCase();
+  const q = normalizeLookup(query);
 
   const estados = useMemo(
     () =>
@@ -54,7 +55,9 @@ export function useContenidoCarpeta(
   const folders = useMemo(
     () =>
       subfolders.filter((f) =>
-        [f.folderName, f.description].some((v) => v?.toLowerCase().includes(q)),
+        [f.folderName, f.description].some(
+          (v) => v && normalizeLookup(v).includes(q),
+        ),
       ),
     [subfolders, q],
   );
@@ -64,8 +67,8 @@ export function useContenidoCarpeta(
         ({ documento, nombreArchivo }) =>
           (estado === FILTRO_TODOS || documento?.estado === estado) &&
           (tipo === FILTRO_TODOS || documento?.tipoDocumental === tipo) &&
-          [nombreArchivo, documento?.titulo, documento?.codigo].some((value) =>
-            value?.toLowerCase().includes(q),
+          [nombreArchivo, documento?.titulo, documento?.codigo].some(
+            (value) => value && normalizeLookup(value).includes(q),
           ),
       ),
     [estado, items, q, tipo],

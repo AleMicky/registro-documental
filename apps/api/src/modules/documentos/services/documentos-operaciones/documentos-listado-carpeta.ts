@@ -88,6 +88,7 @@ export class DocumentosListadoCarpeta extends DocumentosOperacionesBase {
       siteId: resolvedSiteId,
       items,
       total: items.length,
+      truncado: Boolean(children.pagination?.hasMoreItems),
     };
   }
 }

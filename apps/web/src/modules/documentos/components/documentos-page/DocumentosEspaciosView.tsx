@@ -3,13 +3,13 @@ import { ChevronDown, FolderTree } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { textoDeNodo, useAlfrescoSubfolders } from "@/modules/alfresco";
 import { CarpetaSeleccionadaCard } from "@/modules/documentos/components/CarpetaSeleccionadaCard";
 import { ContenidoCarpeta } from "@/modules/documentos/components/ContenidoCarpeta";
 import { FolderDropZone } from "@/modules/documentos/components/FolderDropZone";
 import { MisEspaciosTree } from "@/modules/documentos/components/MisEspaciosTree";
 import type { DocumentosViewProps } from "@/modules/documentos/components/documentos-page/DocumentosPage.types";
 import { useSoltarArchivos } from "@/modules/documentos/hooks/documentos-page/useSoltarArchivos";
+import { useSubcarpetas } from "@/modules/documentos/hooks/useSubcarpetas";
 import type { SelectedSpaceFolder } from "@/modules/documentos/types";
 import { toChildFolder } from "@/modules/documentos/utils/folder-navigation.utils";
 
@@ -27,17 +27,9 @@ export function DocumentosEspaciosView({
     selectedFolder,
     state.handleNavigateNew,
   );
-  const subfoldersQuery = useAlfrescoSubfolders(
+  const { subfolders, subfoldersQuery } = useSubcarpetas(
     selectedFolder?.folderId ?? null,
-    true,
   );
-  const subfolders = (subfoldersQuery.data?.items ?? []).map((folder) => ({
-    folderId: folder.id,
-    folderName: folder.name,
-    description: textoDeNodo(folder, "cm:description"),
-    modifiedAt: folder.modifiedAt,
-    modifiedBy: folder.modifiedByUser?.displayName,
-  }));
   const openFolder = (folder: SelectedSpaceFolder) => {
     state.setActionError(null);
     state.openFolder(folder);

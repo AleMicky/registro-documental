@@ -13,7 +13,8 @@ type ArchivosGridProps = FolderItemActionHandlers & {
 export function ArchivosGrid({
   items,
   onBatchDownload,
-  ...handlers
+  onView,
+  ...acciones
 }: ArchivosGridProps) {
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(
     new Set(),
@@ -88,7 +89,8 @@ export function ArchivosGrid({
           <li key={item.alfrescoNodeId} className="min-w-0">
             <ArchivoCard
               item={item}
-              {...handlers}
+              onView={onView}
+              acciones={acciones}
               selected={
                 item.documento ? selectedIds.has(item.documento.id) : false
               }

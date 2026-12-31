@@ -73,4 +73,6 @@ export interface FolderDocumentsResponse {
   siteId: string | null;
   items: FolderDocumentItem[];
   total: number;
+  /** La carpeta tiene más archivos que los devueltos. */
+  truncado: boolean;
 }

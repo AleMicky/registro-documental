@@ -14,18 +14,22 @@ import type { FolderDocumentItem } from "@/modules/documentos/types";
 import { arrastrarDocumento } from "@/modules/documentos/utils/arrastre-documento";
 import { getFileTypeVisual } from "@/modules/documentos/utils/file.utils";
 
-type ArchivoCardProps = FolderItemActionHandlers & {
+interface ArchivoCardProps {
   item: FolderDocumentItem;
-  selected: boolean;
-  onToggleSelected: (documentoId: string) => void;
-};
+  onView: (item: FolderDocumentItem) => void;
+  /** Sin acciones la tarjeta es de solo consulta. */
+  acciones?: Omit<FolderItemActionHandlers, "onView">;
+  selected?: boolean;
+  onToggleSelected?: (documentoId: string) => void;
+}
 
 /** Tarjeta de un archivo: miniatura, datos esenciales y acciones. */
 export function ArchivoCard({
   item,
-  selected,
+  onView,
+  acciones,
+  selected = false,
   onToggleSelected,
-  ...handlers
 }: ArchivoCardProps) {
   const doc = item.documento;
   const title = doc?.titulo ?? item.nombreArchivo;
@@ -34,7 +38,7 @@ export function ArchivoCard({
 
   return (
     <article
-      {...arrastrarDocumento(doc, handlers.canModify)}
+      {...arrastrarDocumento(doc, acciones?.canModify ?? false)}
       className={cn(
         "group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-card transition-[border-color,box-shadow] hover:shadow-md",
         selected
@@ -42,7 +46,7 @@ export function ArchivoCard({
           : "border-border/80 hover:border-primary/30",
       )}
     >
-      {doc && (
+      {doc && onToggleSelected && (
         <label className="absolute top-1 right-1 z-1 flex size-8 cursor-pointer items-center justify-center">
           <Checkbox
             checked={selected}
@@ -54,7 +58,7 @@ export function ArchivoCard({
       )}
       <button
         type="button"
-        onClick={() => handlers.onView(item)}
+        onClick={() => onView(item)}
         aria-label={`Vista previa de ${title}`}
         className="relative flex h-36 w-full shrink-0 items-center justify-center overflow-hidden border-b border-border/70 bg-muted/40"
       >
@@ -143,7 +147,14 @@ export function ArchivoCard({
       <div className="flex min-h-11 items-center justify-between gap-2 border-t border-border/60 py-1.5 pr-1.5 pl-3">
         {doc ? <EstadoDocumentoBadge estado={doc.estado} /> : <SinFichaBadge />}
         {/* La miniatura ya abre la vista previa. */}
-        <FolderItemActions item={item} {...handlers} hidePreview />
+        {acciones && (
+          <FolderItemActions
+            item={item}
+            {...acciones}
+            onView={onView}
+            hidePreview
+          />
+        )}
       </div>
     </article>
   );
