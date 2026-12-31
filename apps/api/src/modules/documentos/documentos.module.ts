@@ -35,6 +35,7 @@ import {
   DocumentosOperacionesService,
   DocumentosValoresService,
   DocumentosRelacionesService,
+  DocumentosRestauracionService,
   DocumentosService,
   DocumentosVersionesService,
 } from './services';
@@ -80,6 +81,7 @@ import { DocumentoNodeAccessPolicy } from './services/documento-node-access.poli
     DocumentosFlujoService,
     DocumentosOperacionesService,
     DocumentosRelacionesService,
+    DocumentosRestauracionService,
     DocumentosVersionesService,
     DocumentosBusquedaService,
     DocumentosValoresService,

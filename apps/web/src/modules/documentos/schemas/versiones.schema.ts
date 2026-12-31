@@ -6,3 +6,13 @@ export const uploadVersionSchema = z.object({
 });
 
 export type UploadVersionFormValues = z.infer<typeof uploadVersionSchema>;
+
+export const restaurarVersionSchema = z.object({
+  motivo: z
+    .string()
+    .trim()
+    .min(1, "Indique el motivo de la restauración.")
+    .max(500, "Máximo 500 caracteres."),
+});
+
+export type RestaurarVersionFormValues = z.infer<typeof restaurarVersionSchema>;

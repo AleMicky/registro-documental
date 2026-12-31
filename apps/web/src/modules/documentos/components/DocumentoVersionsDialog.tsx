@@ -1,4 +1,5 @@
-import { History } from "lucide-react";
+import { Download, FileUp, History, RotateCcw } from "lucide-react";
+import { useState } from "react";
 import { EmptyState, ErrorAlert, TableSkeleton } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,19 +13,44 @@ import {
 } from "@/components/ui/dialog";
 import { getApiErrorMessage } from "@/lib/api";
 import { formatBytes, formatDateTime } from "@/lib/format";
+import { toast } from "@/lib/toast";
 import { useDocumentoVersionsQuery } from "../hooks";
+import { downloadVersionHistorica } from "../services/flujo.service";
 import type { Documento } from "../types";
+import { RestaurarVersionDialog } from "./RestaurarVersionDialog";
 
 interface DocumentoVersionsDialogProps {
   documento: Documento | null;
+  canModify: boolean;
   onClose: () => void;
+  onUploadVersion: (documento: Documento) => void;
 }
 
 export function DocumentoVersionsDialog({
   documento,
+  canModify,
   onClose,
+  onUploadVersion,
 }: DocumentoVersionsDialogProps) {
   const versionsQuery = useDocumentoVersionsQuery(documento?.id ?? null);
+  const [restaurarId, setRestaurarId] = useState<string | null>(null);
+  const [descargandoId, setDescargandoId] = useState<string | null>(null);
+
+  const handleDownload = async (versionId: string, name: string) => {
+    if (!documento) return;
+    setDescargandoId(versionId);
+    try {
+      await downloadVersionHistorica(
+        documento.id,
+        versionId,
+        `v${versionId}-${name}`,
+      );
+    } catch (error) {
+      toast.error("No se pudo descargar la versión", getApiErrorMessage(error));
+    } finally {
+      setDescargandoId(null);
+    }
+  };
 
   return (
     <Dialog
@@ -51,20 +77,23 @@ export function DocumentoVersionsDialog({
           />
         ) : (
           <div className="max-h-72 space-y-2 overflow-y-auto py-2">
-            {versionsQuery.data?.items.map((ver) => (
+            {versionsQuery.data?.items.map((ver, index) => (
               <div
                 key={ver.id}
-                className="flex items-start justify-between rounded-lg border p-3 text-sm"
+                className="flex items-start justify-between gap-3 rounded-lg border p-3 text-sm"
               >
-                <div className="space-y-1">
+                <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2">
                     <Badge variant="outline" className="font-mono text-xs">
                       v{ver.id}
                     </Badge>
-                    <span className="font-medium">{ver.name}</span>
+                    <span className="truncate font-medium" title={ver.name}>
+                      {ver.name}
+                    </span>
+                    {index === 0 && <Badge variant="secondary">Actual</Badge>}
                   </div>
                   {ver.versionComment && (
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs break-words text-muted-foreground">
                       {ver.versionComment}
                     </p>
                   )}
@@ -73,13 +102,32 @@ export function DocumentoVersionsDialog({
                     {ver.modifiedAt
                       ? ` · ${formatDateTime(ver.modifiedAt)}`
                       : ""}
+                    {ver.content?.sizeInBytes !== undefined
+                      ? ` · ${formatBytes(ver.content.sizeInBytes)}`
+                      : ""}
                   </p>
                 </div>
-                {ver.content?.sizeInBytes !== undefined && (
-                  <span className="text-xs text-muted-foreground">
-                    {formatBytes(ver.content.sizeInBytes)}
-                  </span>
-                )}
+                <div className="flex shrink-0 flex-col items-stretch gap-1">
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={descargandoId !== null}
+                    onClick={() => void handleDownload(ver.id, ver.name)}
+                  >
+                    <Download />
+                    Descargar
+                  </Button>
+                  {canModify && index > 0 && (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      onClick={() => setRestaurarId(ver.id)}
+                    >
+                      <RotateCcw />
+                      Restaurar
+                    </Button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -89,8 +137,21 @@ export function DocumentoVersionsDialog({
           <Button variant="outline" onClick={onClose}>
             Cerrar
           </Button>
+          {canModify && documento && (
+            <Button onClick={() => onUploadVersion(documento)}>
+              <FileUp className="size-4" />
+              Subir nueva versión
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
+      {documento && restaurarId && (
+        <RestaurarVersionDialog
+          documento={documento}
+          versionId={restaurarId}
+          onClose={() => setRestaurarId(null)}
+        />
+      )}
     </Dialog>
   );
 }

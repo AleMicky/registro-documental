@@ -8,5 +8,6 @@ export { DocumentosFlujoService } from './documentos-flujo.service';
 export { DocumentosOperacionesService } from './documentos-operaciones.service';
 export { DocumentosValoresService } from './documentos-valores.service';
 export { DocumentosRelacionesService } from './documentos-relaciones.service';
+export { DocumentosRestauracionService } from './documentos-restauracion.service';
 export { DocumentosVersionesService } from './documentos-versiones.service';
 export { DocumentosService } from './documentos.service';

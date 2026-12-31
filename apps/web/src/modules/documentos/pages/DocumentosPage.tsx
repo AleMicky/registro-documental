@@ -158,7 +158,12 @@ export function DocumentosPage() {
 
       <DocumentoVersionsDialog
         documento={historyTarget}
+        canModify={!isEspaciosView || canModifyFolder}
         onClose={() => setHistoryTarget(null)}
+        onUploadVersion={(documento) => {
+          setHistoryTarget(null);
+          handleOpenVersion(documento);
+        }}
       />
 
       <DocumentoRelacionesDialog />

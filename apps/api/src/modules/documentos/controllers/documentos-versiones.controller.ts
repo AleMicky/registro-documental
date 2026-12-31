@@ -5,6 +5,7 @@ import {
   Get,
   Param,
   ParseUUIDPipe,
+  Post,
   Put,
   Query,
   StreamableFile,
@@ -22,8 +23,12 @@ import type {
 } from '../../../integrations/alfresco';
 import { CurrentUser, type AuthenticatedUser } from '../../auth';
 import { FormatosArchivoService } from '../../catalogos/services/formatos-archivo.service';
-import { UploadNewVersionDto } from '../dto/version-documento.dto';
+import {
+  RestaurarVersionDto,
+  UploadNewVersionDto,
+} from '../dto/version-documento.dto';
 import type { Documento } from '../entities/documento.entity';
+import { DocumentosRestauracionService } from '../services/documentos-restauracion.service';
 import { DocumentosVersionesService } from '../services/documentos-versiones.service';
 import { ArchivoSubido } from '../../../common/uploads/archivo-subido';
 
@@ -34,6 +39,7 @@ export class DocumentosVersionesController {
   constructor(
     private readonly versionesService: DocumentosVersionesService,
     private readonly formatosService: FormatosArchivoService,
+    private readonly restauracionService: DocumentosRestauracionService,
   ) {}
 
   @Get(':id/download')
@@ -99,6 +105,19 @@ export class DocumentosVersionesController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<AlfrescoVersionList> {
     return this.versionesService.listVersions(id, user);
+  }
+
+  @Post(':id/versions/:versionId/restaurar')
+  @ApiOperation({
+    summary: 'Restaurar una versión anterior como nueva versión del documento',
+  })
+  restaurarVersion(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('versionId') versionId: string,
+    @Body() dto: RestaurarVersionDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<Documento> {
+    return this.restauracionService.restaurar(id, versionId, dto, user);
   }
 
   @Get(':id/versions/:versionId/download')

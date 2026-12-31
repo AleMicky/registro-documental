@@ -26,6 +26,18 @@ export async function uploadDocumentoVersion(
   return data;
 }
 
+export async function restaurarDocumentoVersion(
+  id: string,
+  versionId: string,
+  motivo: string,
+): Promise<Documento> {
+  const { data } = await api.post<Documento>(
+    `/documentos/${id}/versions/${encodeURIComponent(versionId)}/restaurar`,
+    { motivo },
+  );
+  return data;
+}
+
 export async function listDocumentoVersions(
   id: string,
 ): Promise<AlfrescoVersionList> {
