@@ -18,7 +18,7 @@ export function DocumentosTodosView({ state, actions }: DocumentosViewProps) {
   const { documentosQuery, filtros, cambiarFiltros, limpiarFiltros } = state;
   const { items, meta, expedientes } = actions;
   const tipos = useTiposDocumentalesQuery(true).data ?? [];
-  const { abrirCarpeta } = useAbrirCarpeta();
+  const { abrirCarpeta, abriendoId } = useAbrirCarpeta();
   const handleGoToFolder = useCallback(
     (doc: Documento) => abrirCarpeta(doc.alfrescoNodeId),
     [abrirCarpeta],
@@ -64,48 +64,50 @@ export function DocumentosTodosView({ state, actions }: DocumentosViewProps) {
   );
 
   return (
-    <div className="min-w-0 border-t border-border/70">
-      <div className="space-y-2 border-b border-border/70 py-2">
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          <DocumentosFilters
-            search={state.searchText}
-            filtros={filtros}
-            expedientes={expedientes}
-            tipos={tipos}
-            onSearchChange={state.setSearch}
-            onChange={cambiarFiltros}
-          />
+    <div className="min-w-0 overflow-clip rounded-xl border border-border/80 bg-card">
+      <div className="space-y-2.5 border-b border-border/70 p-3">
+        <DocumentosFilters
+          search={state.searchText}
+          filtros={filtros}
+          expedientes={expedientes}
+          tipos={tipos}
+          onSearchChange={state.setSearch}
+          onChange={cambiarFiltros}
+        />
+        <div className="flex min-h-6 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
           <p
             aria-live="polite"
-            className="shrink-0 text-xs text-muted-foreground tabular-nums"
+            className="text-xs font-semibold text-foreground tabular-nums"
           >
-            {actualizando
-              ? "Actualizando..."
-              : meta &&
-                `${meta.total} ${meta.total === 1 ? "documento" : "documentos"}`}
+            {actualizando || !meta
+              ? documentosQuery.isError
+                ? null
+                : "Cargando..."
+              : `${meta.total} ${meta.total === 1 ? "documento" : "documentos"}`}
           </p>
+          {filtrado && (
+            <DocumentosFiltrosActivos
+              filtros={filtros}
+              expedientes={expedientes}
+              tipos={tipos}
+              onChange={cambiarFiltros}
+              onClearSearch={state.limpiarBusqueda}
+              onReset={limpiarFiltros}
+            />
+          )}
         </div>
-        {filtrado && (
-          <DocumentosFiltrosActivos
-            filtros={filtros}
-            expedientes={expedientes}
-            tipos={tipos}
-            onChange={cambiarFiltros}
-            onClearSearch={state.limpiarBusqueda}
-            onReset={limpiarFiltros}
-          />
-        )}
       </div>
 
       <div
         aria-busy={actualizando}
         className={cn(
-          "py-1 transition-opacity",
+          "transition-opacity",
+          documentosQuery.isLoading && "p-3",
           actualizando && "pointer-events-none opacity-60",
         )}
       >
         {documentosQuery.isError ? (
-          <div role="alert" className="py-3">
+          <div role="alert" className="p-3 sm:p-4">
             <EmptyState
               icon={<AlertCircle />}
               title="No se pudieron cargar los documentos"
@@ -135,7 +137,7 @@ export function DocumentosTodosView({ state, actions }: DocumentosViewProps) {
             items={items}
             meta={meta}
             isLoading={documentosQuery.isLoading}
-            emptyState={<div className="py-3">{emptyState}</div>}
+            emptyState={<div className="p-3 sm:p-4">{emptyState}</div>}
             selectionScope={JSON.stringify([filtros, meta?.limit])}
             orden={filtros.orden}
             onOrdenChange={(orden) => cambiarFiltros({ orden })}
@@ -146,6 +148,7 @@ export function DocumentosTodosView({ state, actions }: DocumentosViewProps) {
             onPreview={actions.handlePreviewDocumento}
             onEditFicha={state.handleNavigateEdit}
             onMove={actions.handleOpenMove}
+            abriendoId={abriendoId}
             onGoToFolder={handleGoToFolder}
             onDownload={state.handleDownload}
             onBatchDownload={actions.handleBatchDownload}

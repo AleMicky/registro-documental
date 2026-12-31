@@ -7,6 +7,7 @@ import {
   GitBranch,
   History,
   Link2,
+  Loader2,
   MoreHorizontal,
   Pencil,
   Trash2,
@@ -65,6 +66,22 @@ export function buildDocumentosActionsColumn({
           className="inline-flex items-center justify-end gap-0.5"
           onClick={(e) => e.stopPropagation()}
         >
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-7 text-muted-foreground hover:text-foreground"
+            title="Descargar archivo"
+            aria-label="Descargar archivo"
+            disabled={downloadingId === doc.id}
+            onClick={() => onDownload(doc)}
+          >
+            {downloadingId === doc.id ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Download className="size-3.5" />
+            )}
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button

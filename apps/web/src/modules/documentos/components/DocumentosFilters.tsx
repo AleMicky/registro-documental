@@ -82,9 +82,8 @@ export function DocumentosFilters({
             onValueChange={(value) => onChange({ [key]: value })}
           >
             <SelectTrigger
-              size="sm"
               aria-label={`Filtrar por ${label.toLowerCase()}`}
-              className="h-8 w-full text-xs"
+              className="w-full"
             >
               <SelectValue placeholder={label} />
             </SelectTrigger>

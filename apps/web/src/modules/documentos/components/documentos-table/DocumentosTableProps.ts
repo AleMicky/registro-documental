@@ -20,6 +20,8 @@ export interface DocumentosTableProps {
   onPreview: (documento: Documento) => void;
   onEditFicha: (documento: Documento) => void;
   onMove: (documento: Documento) => void;
+  /** Archivo cuya carpeta se está abriendo. */
+  abriendoId?: string | null;
   onGoToFolder: (documento: Documento) => void;
   onDownload: (documento: Documento) => void;
   onBatchDownload: (documentos: Documento[]) => void;

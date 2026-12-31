@@ -1,7 +1,6 @@
 import { Download } from "lucide-react";
 import { DataTable } from "@/components/common";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import {
   EXPLORER_TABLE_CLASS,
   EXPLORER_TABLE_CONTAINER_CLASS,
@@ -27,11 +26,7 @@ export function FolderDocumentosTable(props: FolderDocumentosTableProps) {
       initialPageSize={15}
       pageSizeOptions={[10, 15, 25, 50]}
       showColumnToggle={false}
-      containerClassName={cn(
-        EXPLORER_TABLE_CONTAINER_CLASS,
-        // La tabla llega al borde del panel; selección y paginación, no.
-        "[&_.mb-3]:mx-3 [&_.mt-4]:mt-0 [&_.mt-4]:px-3 [&_.mt-4]:py-3",
-      )}
+      containerClassName={EXPLORER_TABLE_CONTAINER_CLASS}
       tableClassName={EXPLORER_TABLE_CLASS}
       onRowClick={onView}
       selectionActions={(selectedRows, clearSelection) => {
