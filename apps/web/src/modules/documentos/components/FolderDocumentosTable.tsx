@@ -23,6 +23,7 @@ export function FolderDocumentosTable(props: FolderDocumentosTableProps) {
       skeletonRows={5}
       errorMessage={errorMessage}
       enableRowSelection
+      getRowClassName={(item) => (item.hasFicha ? "" : "bg-amber-500/4")}
       initialPageSize={15}
       pageSizeOptions={[10, 15, 25, 50]}
       showColumnToggle={false}

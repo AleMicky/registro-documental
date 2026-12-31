@@ -13,6 +13,7 @@ import type { FolderDocumentItem } from "@/modules/documentos/types";
 import { getFileTypeVisual } from "@/modules/documentos/utils/file.utils";
 import { type FolderDocumentosTableProps } from "@/modules/documentos/components/folder-documentos-table/FolderDocumentosTable.types";
 import { buildFolderDocumentosActionsColumn } from "@/modules/documentos/hooks/folder-documentos-table/buildFolderDocumentosActionsColumn";
+import { SinFichaBadge } from "@/modules/documentos/components/SinFichaBadge";
 import { SyncPendienteAviso } from "@/modules/documentos/components/SyncPendienteAviso";
 
 export function useFolderDocumentosTableActions({
@@ -55,12 +56,12 @@ export function useFolderDocumentosTableActions({
             <div className="flex min-w-0 items-center gap-3">
               <span
                 className={cn(
-                  "flex size-7 shrink-0 items-center justify-center rounded-md border",
+                  "flex size-8 shrink-0 items-center justify-center rounded-md border",
                   visual.containerClass,
                 )}
                 title={visual.extLabel}
               >
-                <Icon className="size-3.5" />
+                <Icon className="size-4" />
               </span>
               <div className="min-w-0 flex-1">
                 <p
@@ -96,7 +97,7 @@ export function useFolderDocumentosTableActions({
             ? [item.documento.tipoDocumental, item.documento.confidencialidad]
                 .filter(Boolean)
                 .join(" ")
-            : "Sin ficha",
+            : "",
         meta: {
           label: "Clasificación",
           className: "hidden xl:table-cell",
@@ -129,18 +130,13 @@ export function useFolderDocumentosTableActions({
           }
 
           return (
-            <Badge
-              variant="outline"
-              className="h-5 border-amber-500/40 bg-amber-500/10 px-1.5 text-[11px] font-medium text-amber-800 dark:text-amber-300"
-            >
-              Sin ficha
-            </Badge>
+            <span className="text-[11px] text-muted-foreground">—</span>
           );
         },
       },
       {
         id: "estado",
-        accessorFn: (item) => item.documento?.estado ?? "",
+        accessorFn: (item) => item.documento?.estado ?? "Sin ficha",
         meta: {
           label: "Estado",
           className: "w-[96px]",
@@ -155,7 +151,7 @@ export function useFolderDocumentosTableActions({
               <EstadoDocumentoBadge estado={doc.estado} />
             </div>
           ) : (
-            <span className="text-xs text-muted-foreground/60">—</span>
+            <SinFichaBadge />
           );
         },
       },

@@ -72,7 +72,7 @@ export function DocumentosFilters({
         value={search}
         onChange={onSearchChange}
         placeholder="Buscar código, título o archivo..."
-        className="col-span-2 w-full sm:w-72 [&_input]:h-8 [&_input]:text-xs [&_svg]:top-2"
+        className="col-span-2 w-full sm:w-72"
       />
 
       {selects.map(({ key, label, todos, className, options }) => (

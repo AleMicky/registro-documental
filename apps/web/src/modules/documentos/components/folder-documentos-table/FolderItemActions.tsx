@@ -7,6 +7,7 @@ import {
   FolderInput,
   History,
   Link2,
+  Loader2,
   MoreHorizontal,
   Pencil,
   Trash2,
@@ -51,7 +52,11 @@ export function FolderItemActions({
   onViewVersions,
   isDeleting,
   onDelete,
-}: FolderItemActionHandlers & { item: FolderDocumentItem }) {
+  hidePreview = false,
+}: FolderItemActionHandlers & {
+  item: FolderDocumentItem;
+  hidePreview?: boolean;
+}) {
   const doc = item.documento;
 
   return (
@@ -61,17 +66,19 @@ export function FolderItemActions({
     >
       {!doc ? (
         <>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-7 text-muted-foreground hover:text-foreground"
-            title="Vista previa"
-            aria-label="Vista previa"
-            onClick={() => onView(item)}
-          >
-            <Eye className="size-3.5" />
-          </Button>
+          {!hidePreview && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-7 text-muted-foreground hover:text-foreground"
+              title="Vista previa"
+              aria-label="Vista previa"
+              onClick={() => onView(item)}
+            >
+              <Eye className="size-3.5" />
+            </Button>
+          )}
           <Button
             type="button"
             variant="secondary"
@@ -91,6 +98,22 @@ export function FolderItemActions({
         </>
       ) : (
         <>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-7 text-muted-foreground hover:text-foreground"
+            title="Descargar archivo"
+            aria-label="Descargar archivo"
+            disabled={downloadingId === doc.id}
+            onClick={() => onDownload(doc)}
+          >
+            {downloadingId === doc.id ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Download className="size-3.5" />
+            )}
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button

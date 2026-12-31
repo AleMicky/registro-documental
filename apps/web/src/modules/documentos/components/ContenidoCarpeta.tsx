@@ -1,5 +1,5 @@
 import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
-import { FolderOpen, SearchX, Upload } from "lucide-react";
+import { FileText, FolderOpen, SearchX, Upload } from "lucide-react";
 import { EmptyState, ErrorAlert, SearchInput } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -108,12 +108,12 @@ export function ContenidoCarpeta({
   return (
     <>
       {hasContent && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 pb-1">
           <SearchInput
             value={query}
             onChange={setQuery}
             placeholder="Buscar en esta carpeta..."
-            className="sm:w-72 [&_input]:h-8 [&_input]:text-xs [&_svg]:top-2"
+            className="sm:w-72"
           />
           <VistaToggle />
         </div>
@@ -167,6 +167,35 @@ export function ContenidoCarpeta({
           ) : (
             <FolderDocumentosTable {...tableProps} items={files} />
           )}
+        </section>
+      )}
+
+      {!q && items.length === 0 && !hasError && (
+        <section className="border-t border-border/70">
+          <SectionTitle title="Archivos" count={0} />
+          <div className="px-3 pb-3">
+            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border/80 bg-muted/15 px-4 py-8 text-center">
+              {canModify ? (
+                <Upload className="size-5 text-muted-foreground/75" />
+              ) : (
+                <FileText className="size-5 text-muted-foreground/75" />
+              )}
+              <p className="text-xs text-muted-foreground">
+                {canModify
+                  ? "No hay archivos en esta carpeta. Arrastra uno hasta aquí o"
+                  : "No hay archivos en esta carpeta."}
+                {canModify && (
+                  <button
+                    type="button"
+                    onClick={onUpload}
+                    className="ml-1 font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    súbelo desde tu equipo
+                  </button>
+                )}
+              </p>
+            </div>
+          </div>
         </section>
       )}
 

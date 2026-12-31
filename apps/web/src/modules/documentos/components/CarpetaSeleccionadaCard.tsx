@@ -101,7 +101,7 @@ export function CarpetaSeleccionadaCard({
     <header className="space-y-1.5 border-b border-border/70 px-3 py-3">
       <nav
         aria-label="Ruta de la carpeta"
-        className="flex min-w-0 flex-wrap items-center gap-0.5 text-xs text-muted-foreground"
+        className="-ml-1 flex min-w-0 flex-wrap items-center gap-0.5 text-xs text-muted-foreground"
       >
         {(isRoot ? parents.slice(0, 1) : parents).map(
           ({ label, target }, index) => (
@@ -169,15 +169,17 @@ export function CarpetaSeleccionadaCard({
                 </Badge>
               ) : null}
             </div>
-            {description && (
-              <p className="text-xs break-words whitespace-normal text-muted-foreground">
-                {description}
-              </p>
-            )}
-            <ModificadoPor
-              fecha={permissions?.folderModifiedAt}
-              usuario={permissions?.folderModifiedBy}
-            />
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
+              {description && (
+                <p className="min-w-0 text-xs break-words whitespace-normal text-foreground/80">
+                  {description}
+                </p>
+              )}
+              <ModificadoPor
+                fecha={permissions?.folderModifiedAt}
+                usuario={permissions?.folderModifiedBy}
+              />
+            </div>
           </div>
         </div>
 

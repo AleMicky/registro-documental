@@ -44,7 +44,7 @@ export function FolderTreeNode({
         className={cn(
           "relative flex items-center gap-1 rounded-md py-1 pr-1.5 text-[13px] transition-colors",
           isSelected
-            ? "bg-primary/10 font-medium text-primary before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
+            ? "z-1 bg-[color-mix(in_oklab,var(--primary)_10%,var(--card))] font-medium text-primary before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
             : "text-foreground/90 hover:bg-muted/70",
         )}
         style={{ paddingLeft: `${depth * 12 + 6}px` }}
@@ -107,7 +107,7 @@ export function FolderTreeNode({
         <div className="relative space-y-0.5">
           <span
             aria-hidden
-            className="absolute inset-y-0 w-px bg-border/70"
+            className="pointer-events-none absolute inset-y-0 w-px bg-border/70"
             style={{ left: `${depth * 12 + 15}px` }}
           />
           {subfoldersQuery.isError && (
