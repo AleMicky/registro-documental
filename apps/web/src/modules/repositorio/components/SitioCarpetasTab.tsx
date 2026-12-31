@@ -86,11 +86,12 @@ export function SitioCarpetasTab({
   }
 
   return (
-    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[270px_minmax(0,1fr)]">
+    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
       <SitioFolderTree
         documentLibraryId={docLibId}
         siteTitle={sitio.title}
         selectedNodeId={selectedFolder.nodeId}
+        mostrarDescripcion
         onSelect={setSelectedFolder}
         onAction={handleAction}
       />

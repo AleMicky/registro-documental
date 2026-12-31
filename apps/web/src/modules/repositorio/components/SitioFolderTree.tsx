@@ -47,6 +47,8 @@ interface FolderNodeRowProps {
   selectedNodeId: string;
   /** Carpeta que no se muestra, ni lo que contiene. */
   ocultarId?: string;
+  /** Muestra la descripción debajo del nombre de cada carpeta. */
+  mostrarDescripcion?: boolean;
   onSelect: (folder: SelectedSiteFolder) => void;
   onAction?: (folder: SelectedSiteFolder, accion: CarpetaAccion) => void;
 }
@@ -65,6 +67,7 @@ function FolderNodeRow({
   ancestors,
   selectedNodeId,
   ocultarId,
+  mostrarDescripcion = false,
   onSelect,
   onAction,
 }: FolderNodeRowProps) {
@@ -78,7 +81,7 @@ function FolderNodeRow({
     nodeId,
     name,
     label,
-      description,
+    description,
     modifiedAt,
     modifiedBy,
     canRenameOrDelete,
@@ -125,7 +128,14 @@ function FolderNodeRow({
         ) : (
           <Folder className="size-3.5 shrink-0 text-amber-500/85" />
         )}
-        <span className="truncate">{label}</span>
+        <span className="min-w-0">
+          <span className="block truncate">{label}</span>
+          {mostrarDescripcion && description && (
+            <span className="line-clamp-2 whitespace-normal break-words text-[11px] font-normal leading-snug text-muted-foreground">
+              {description}
+            </span>
+          )}
+        </span>
         {isCustomAccess && (
           <span
             className="shrink-0"
@@ -194,6 +204,7 @@ function FolderNodeRow({
               ancestors={[...ancestors, label]}
               selectedNodeId={selectedNodeId}
               ocultarId={ocultarId}
+              mostrarDescripcion={mostrarDescripcion}
               onSelect={onSelect}
               onAction={onAction}
             />
@@ -210,6 +221,8 @@ interface SitioFolderTreeProps {
   selectedNodeId: string;
   /** Carpeta que no se muestra, ni lo que contiene. */
   ocultarId?: string;
+  /** Muestra la descripción debajo del nombre de cada carpeta. */
+  mostrarDescripcion?: boolean;
   onSelect: (folder: SelectedSiteFolder) => void;
   onAction?: (folder: SelectedSiteFolder, accion: CarpetaAccion) => void;
 }
@@ -219,6 +232,7 @@ export function SitioFolderTree({
   siteTitle,
   selectedNodeId,
   ocultarId,
+  mostrarDescripcion = false,
   onSelect,
   onAction,
 }: SitioFolderTreeProps) {
@@ -247,6 +261,7 @@ export function SitioFolderTree({
           isCustomAccess={isRootCustom}
           selectedNodeId={selectedNodeId}
           ocultarId={ocultarId}
+          mostrarDescripcion={mostrarDescripcion}
           onSelect={onSelect}
           onAction={onAction}
         />
