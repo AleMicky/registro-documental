@@ -17,6 +17,9 @@ interface BusquedaFiltrosProps {
 /** La caja principal ya busca en ellos: aquí serían un segundo buscador. */
 const TIPOS_DE_TEXTO = ["TEXTO", "TEXTAREA"];
 
+/** Con pocos filtros los encabezados ocupan más que los propios campos. */
+const MINIMO_CON_SECCIONES = 9;
+
 /** Metadatos del formulario del documento que se eligen, por secciones. */
 export function BusquedaFiltros({
   form,
@@ -28,6 +31,7 @@ export function BusquedaFiltros({
     (m) => m.enFormulario && !TIPOS_DE_TEXTO.includes(m.tipoControl),
   );
   const { conteos } = opciones;
+  const conSecciones = metadatos.length >= MINIMO_CON_SECCIONES;
 
   const cambiarSitio = (sitio: string) => {
     // Un metadato que el nuevo sitio no usa dejaría la búsqueda en 0.
@@ -63,7 +67,7 @@ export function BusquedaFiltros({
       />
       {agruparPorSeccion(metadatos).map((grupo) => (
         <Fragment key={grupo.value}>
-          {grupo.titulo && (
+          {conSecciones && grupo.titulo && (
             <h3 className="col-span-full min-w-0 border-b border-border/70 pb-1 text-xs font-semibold break-words text-muted-foreground">
               {grupo.titulo}
             </h3>

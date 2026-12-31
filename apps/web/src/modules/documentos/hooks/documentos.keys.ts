@@ -26,4 +26,6 @@ export const documentosKeys = {
     [...DOCUMENTOS_QUERY_KEY, "valores", clave] as const,
   buscar: (params: BuscarDocumentosParams) =>
     [...DOCUMENTOS_QUERY_KEY, "buscar", params] as const,
+  fragmentos: (q: string, nodos: string[]) =>
+    [...DOCUMENTOS_QUERY_KEY, "fragmentos", q, nodos] as const,
 };

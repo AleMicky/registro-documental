@@ -1,5 +1,6 @@
 import type { Logger } from '@nestjs/common';
-import type { AlfrescoService } from '../../../integrations/alfresco';
+import type { AlfrescoNode, AlfrescoService } from '../../../integrations/alfresco';
+import { separarTerminos } from './busqueda-terminos';
 import { extractVersionLabel } from './documentos.helpers';
 
 /**
@@ -8,6 +9,9 @@ import { extractVersionLabel } from './documentos.helpers';
  */
 const BIBLIOTECAS_DE_SITIOS =
   "PATH:'/app:company_home/st:sites/*/cm:documentLibrary//*'";
+const POR_PAGINA = 250;
+/** Los filtros de la ficha se aplican sobre estas coincidencias. */
+const MAXIMO_COINCIDENCIAS = 1000;
 
 export interface CoincidenciaAlfresco {
   id: string;
@@ -20,6 +24,15 @@ export interface CoincidenciaAlfresco {
   shareUrl: string;
 }
 
+export interface ResultadoTextoCompleto {
+  usedFullText: boolean;
+  /** Alfresco no respondió, o no del todo: faltan coincidencias. */
+  fullTextFallo: boolean;
+  /** Hay más coincidencias que las que se piden a Alfresco. */
+  fullTextTruncado: boolean;
+  alfrescoMatches: CoincidenciaAlfresco[];
+}
+
 export async function buscarTextoCompleto(
   deps: { alfrescoService: AlfrescoService; logger: Logger },
   cleanQuery: string,
@@ -27,76 +40,103 @@ export async function buscarTextoCompleto(
   sitios: { documentLibraryId?: string | null }[],
   /** Con punto y en minúsculas; ninguna = cualquiera. */
   extensiones: string[] = [],
-) {
-  let usedFullText = false;
-  // Alfresco solo aporta las primeras coincidencias; se avisa si hay más.
-  let fullTextTruncado = false;
-  let alfrescoMatches: CoincidenciaAlfresco[] = [];
+): Promise<ResultadoTextoCompleto> {
+  const resultado: ResultadoTextoCompleto = {
+    usedFullText: false,
+    fullTextFallo: false,
+    fullTextTruncado: false,
+    alfrescoMatches: [],
+  };
+  const query = construirAfts(cleanQuery, isAdmin, sitios, extensiones);
+  if (!query) return resultado;
 
-  if (cleanQuery) {
-    const escaped = cleanQuery.replace(/['\\]/g, ' ').trim();
-    if (escaped) {
-      const docLibIds = sitios
-        .map((s) => s.documentLibraryId)
-        .filter((id): id is string => Boolean(id));
-
-      if (isAdmin || docLibIds.length > 0) {
-        let afts = `TYPE:'cm:content' AND (TEXT:'${escaped}' OR @cm\\:name:'*${escaped}*' OR @cm\\:title:'*${escaped}*')`;
-        if (extensiones.length) {
-          const formatos = extensiones.map((e) => `@cm\\:name:'*${e}'`);
-          afts = `(${afts}) AND (${formatos.join(' OR ')})`;
-        }
-        const scopeClause = isAdmin
-          ? BIBLIOTECAS_DE_SITIOS
-          : docLibIds
-              .map((id) => `ANCESTOR:'workspace://SpacesStore/${id}'`)
-              .join(' OR ');
-        afts = `(${afts}) AND (${scopeClause})`;
-
-        try {
-          const searchRes = await deps.alfrescoService.searchNodes({
-            query: afts,
-            maxItems: 50,
-          });
-          usedFullText = true;
-          fullTextTruncado = Boolean(searchRes.pagination?.hasMoreItems);
-          alfrescoMatches = searchRes.items
-            .filter(
-              (node) =>
-                node.isFile &&
-                (!extensiones.length ||
-                  extensiones.some((e) => node.name.toLowerCase().endsWith(e))),
-            )
-            .map((node) => {
-              const fullPath = node.path?.name
-                ? `${node.path.name}/${node.name}`
-                : node.name;
-              const siteId =
-                deps.alfrescoService.extractSiteIdFromPath(fullPath);
-              return {
-                id: node.id,
-                name: node.name,
-                mimeType: node.content?.mimeType || 'application/octet-stream',
-                tamanoBytes: node.content?.sizeInBytes ?? 0,
-                path: fullPath,
-                modifiedAt: node.modifiedAt ?? null,
-                versionLabel: extractVersionLabel(node.properties),
-                shareUrl: deps.alfrescoService.buildShareDocumentUrl(
-                  node.id,
-                  siteId,
-                ),
-              };
-            });
-        } catch (error) {
-          deps.logger.warn(
-            `Búsqueda AFTS en Alfresco falló, usando solo PostgreSQL: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
-          );
-        }
-      }
+  const nodos = new Map<string, AlfrescoNode>();
+  try {
+    for (let skip = 0; skip < MAXIMO_COINCIDENCIAS; skip += POR_PAGINA) {
+      const { items, pagination } = await deps.alfrescoService.searchNodes({
+        query,
+        skipCount: skip,
+        maxItems: POR_PAGINA,
+      });
+      resultado.usedFullText = true;
+      for (const nodo of items) nodos.set(nodo.id, nodo);
+      resultado.fullTextTruncado = Boolean(pagination?.hasMoreItems);
+      if (!resultado.fullTextTruncado || items.length === 0) break;
     }
+  } catch (error) {
+    // Lo que ya llegó se conserva.
+    resultado.fullTextFallo = true;
+    deps.logger.warn(
+      `Búsqueda AFTS en Alfresco falló, resultados parciales: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
   }
 
-  return { usedFullText, fullTextTruncado, alfrescoMatches };
+  resultado.alfrescoMatches = [...nodos.values()]
+    .filter(
+      (node) =>
+        node.isFile &&
+        (!extensiones.length ||
+          extensiones.some((e) => node.name.toLowerCase().endsWith(e))),
+    )
+    .map((node) => aCoincidencia(deps.alfrescoService, node));
+  return resultado;
+}
+
+/** Una cláusula AFTS por término; deben cumplirse todas. */
+export function clausulasDeTexto(texto: string): string[] {
+  return separarTerminos(texto)
+    .map((t) => t.replace(/['\\]/g, ' ').trim())
+    .filter(Boolean)
+    .map((t) => `(TEXT:'${t}' OR @cm\\:name:'*${t}*' OR @cm\\:title:'*${t}*')`);
+}
+
+/** Consulta AFTS, o null si no hay texto o dónde buscar. */
+function construirAfts(
+  texto: string,
+  isAdmin: boolean,
+  sitios: { documentLibraryId?: string | null }[],
+  extensiones: string[],
+): string | null {
+  const terminos = clausulasDeTexto(texto);
+  const bibliotecas = sitios
+    .map((s) => s.documentLibraryId)
+    .filter((id): id is string => Boolean(id));
+  if (!terminos.length || (!isAdmin && !bibliotecas.length)) return null;
+
+  const clausulas = [
+    "TYPE:'cm:content'",
+    ...terminos,
+  ];
+  if (extensiones.length) {
+    const formatos = extensiones.map((e) => `@cm\\:name:'*${e}'`);
+    clausulas.push(`(${formatos.join(' OR ')})`);
+  }
+  const alcance = isAdmin
+    ? BIBLIOTECAS_DE_SITIOS
+    : bibliotecas
+        .map((id) => `ANCESTOR:'workspace://SpacesStore/${id}'`)
+        .join(' OR ');
+  return [...clausulas, `(${alcance})`].join(' AND ');
+}
+
+function aCoincidencia(
+  alfrescoService: AlfrescoService,
+  node: AlfrescoNode,
+): CoincidenciaAlfresco {
+  const path = node.path?.name ? `${node.path.name}/${node.name}` : node.name;
+  return {
+    id: node.id,
+    name: node.name,
+    mimeType: node.content?.mimeType || 'application/octet-stream',
+    tamanoBytes: node.content?.sizeInBytes ?? 0,
+    path,
+    modifiedAt: node.modifiedAt ?? null,
+    versionLabel: extractVersionLabel(node.properties),
+    shareUrl: alfrescoService.buildShareDocumentUrl(
+      node.id,
+      alfrescoService.extractSiteIdFromPath(path),
+    ),
+  };
 }

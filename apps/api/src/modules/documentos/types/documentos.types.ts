@@ -14,14 +14,27 @@ export interface SearchDocumentItem {
   source: 'fulltext' | 'metadata';
 }
 
+/** Tramo de texto plano; `resaltado` marca lo que coincide. */
+export interface SegmentoTexto {
+  texto: string;
+  resaltado: boolean;
+}
+
+/** Por nodo de Alfresco; solo los que coinciden en su contenido. */
+export type FragmentosBusqueda = Record<string, SegmentoTexto[]>;
+
 export interface SearchDocumentosResponse {
   query: string;
+  /** Palabras y frases que se exigieron. */
+  terminos: string[];
   usedFullText: boolean;
   items: SearchDocumentItem[];
   total: number;
   page: number;
   limit: number;
   totalPages: number;
+  /** No se pudo buscar (o no del todo) dentro de los archivos. */
+  fullTextFallo: boolean;
   /** Alfresco tiene más coincidencias de texto completo que las devueltas. */
   fullTextTruncado: boolean;
 }

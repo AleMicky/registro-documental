@@ -114,6 +114,19 @@ describe('filtros por metadatos', () => {
     expect(sql).not.toContain('fantasma');
   });
 
+  it('exige todas las palabras, en cualquier campo y orden', () => {
+    const { qb, andWhere } = crearQb();
+    aplicarTexto(qb, 'informe de turbina', [], [], ['nodo']);
+    const [sql, parametros] = andWhere.mock.calls[0];
+    expect(sql).toMatch(/ILIKE :term0\).* AND \(.*ILIKE :term1/);
+    expect(sql).toContain('OR documento.alfrescoNodeId IN');
+    expect(parametros).toEqual({
+      term0: '%informe%',
+      term1: '%turbina%',
+      nodosCoincidentes: ['nodo'],
+    });
+  });
+
   it('acepta rangos de fecha abiertos y fechas exactas', () => {
     const fecha = [{ clave: 'f', tipoControl: 'FECHA', esSistema: false }];
     const casos = {

@@ -78,6 +78,14 @@ export interface SearchNodesOptions {
   filterQueries?: string[];
   skipCount?: number;
   maxItems?: number;
+  /** Fragmentos donde aparece lo buscado. */
+  highlight?: {
+    prefix: string;
+    postfix: string;
+    snippetCount: number;
+    fragmentSize: number;
+    fields: { field: string }[];
+  };
 }
 
 export interface DownloadedContent {

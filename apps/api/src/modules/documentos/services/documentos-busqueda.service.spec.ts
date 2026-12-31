@@ -49,7 +49,7 @@ describe('DocumentosBusquedaService', () => {
     qb.getManyAndCount = vi.fn().mockResolvedValue([[], totalResto]);
 
     const nodo = (id: string) => ({ id, name: `${id}.pdf`, isFile: true });
-    const alfrescoService = {
+    const alfrescoService: Record<string, unknown> = {
       isAppAdmin: () => true,
       searchNodes: vi.fn().mockResolvedValue({
         items: [nodo('a'), nodo('b'), nodo('secreto')],
@@ -67,7 +67,7 @@ describe('DocumentosBusquedaService', () => {
       alfrescoService as unknown as AlfrescoService,
       accessService as unknown as DocumentosAccessService,
     );
-    return { service, skips, takes };
+    return { service, skips, takes, qb, alfrescoService };
   }
   const usuario = { username: 'u', roles: [] } as never;
 
@@ -96,5 +96,35 @@ describe('DocumentosBusquedaService', () => {
     expect(skips).toEqual([0]);
     expect(takes).toEqual([1]);
     expect(segunda.totalPages).toBe(24);
+  });
+
+  it('al ordenar por título mezcla contenido y fichas antes de paginar', async () => {
+    const { service, takes, qb } = crearServicio({ totalResto: 1 });
+    qb.getManyAndCount = vi
+      .fn()
+      .mockResolvedValue([
+        [{ alfrescoNodeId: 'ficha', titulo: 'Avance', nombreArchivo: 'z.pdf' }],
+        1,
+      ]);
+    const pagina = (page: number) =>
+      service.buscar({ q: 'acta', orden: 'titulo', limit: 2, page }, usuario);
+
+    const ids = [...(await pagina(1)).items, ...(await pagina(2)).items].map(
+      (i) => i.alfrescoNodeId,
+    );
+
+    expect(ids).toEqual(['a', 'ficha', 'b', 'secreto']);
+    expect(takes).toEqual([2, 4]);
+  });
+
+  it('avisa si no se pudieron leer los sitios del usuario', async () => {
+    const { service, alfrescoService } = crearServicio();
+    alfrescoService.isAppAdmin = () => false;
+    alfrescoService.listUserSites = vi.fn().mockRejectedValue(new Error('x'));
+
+    const res = await service.buscar({ q: 'acta' }, usuario);
+
+    expect(res.usedFullText).toBe(false);
+    expect(res.fullTextFallo).toBe(true);
   });
 });

@@ -2,16 +2,31 @@ import { api } from "@/lib/api";
 import type {
   BuscarDocumentosParams,
   ConteosBusqueda,
+  FragmentosBusqueda,
   SearchDocumentosResponse,
   SitioBusqueda,
 } from "../types/busqueda.types";
 
 export async function buscarDocumentos(
   params: BuscarDocumentosParams,
+  signal?: AbortSignal,
 ): Promise<SearchDocumentosResponse> {
   const { data } = await api.get<SearchDocumentosResponse>(
     "/documentos/buscar",
-    { params },
+    { params, signal },
+  );
+  return data;
+}
+
+/** Partes del contenido donde aparece el texto buscado. */
+export async function listFragmentosBusqueda(
+  q: string,
+  nodos: string[],
+  signal?: AbortSignal,
+): Promise<FragmentosBusqueda> {
+  const { data } = await api.get<FragmentosBusqueda>(
+    "/documentos/buscar/fragmentos",
+    { params: { q, nodos: nodos.join(",") }, signal },
   );
   return data;
 }

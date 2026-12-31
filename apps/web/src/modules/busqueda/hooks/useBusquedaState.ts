@@ -3,10 +3,13 @@ import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { formatDate } from "@/lib/format";
+import { useAuthStore, useBusquedasRecientesStore } from "@/store";
 import {
   type BuscarDocumentosFormValues,
   buscarDocumentosSchema,
+  type OrdenBusqueda,
   useBuscarDocumentosQuery,
+  useFragmentosBusquedaQuery,
 } from "@/modules/documentos";
 import { leerRangoFechas } from "@/modules/documentos/utils/rango-fechas";
 import {
@@ -15,7 +18,8 @@ import {
 } from "../constants/busqueda-chips";
 import {
   readBusquedaValues,
-  readPaginacion,
+  readVista,
+  type VistaBusqueda,
   writeBusquedaSearch,
 } from "../constants/busqueda-url";
 import {
@@ -41,7 +45,7 @@ export function useBusquedaState() {
   const [search, setSearch] = useSearchParams();
   const hasSearched = search.has("page");
   const applied = useMemo(() => readBusquedaValues(search), [search]);
-  const paginacion = readPaginacion(search);
+  const vista = readVista(search);
   const opciones = useBusquedaOpciones(applied);
   const interpretar = useInterpretarBusqueda(opciones);
   const state = useLocation().state as EstadoBusqueda | null;
@@ -54,9 +58,24 @@ export function useBusquedaState() {
   });
 
   const searchQuery = useBuscarDocumentosQuery(
-    { ...buildBusquedaParams(applied), ...paginacion },
+    { ...buildBusquedaParams(applied), ...vista },
     hasSearched,
   );
+
+  const data = searchQuery.data;
+  const nodos = useMemo(
+    () =>
+      (data?.items ?? [])
+        .filter((i) => i.source === "fulltext")
+        .map((i) => i.alfrescoNodeId),
+    [data],
+  );
+  const fragmentos = useFragmentosBusquedaQuery(data?.query ?? "", nodos).data;
+
+  const username = useAuthStore((s) => s.user?.username) ?? "";
+  const recientes = useBusquedasRecientesStore((s) => s.porUsuario[username]);
+  const recordar = useBusquedasRecientesStore((s) => s.recordar);
+  const olvidar = useBusquedasRecientesStore((s) => s.olvidar);
 
   const chips = buildActiveFilterChips(applied, (clave, valor) => {
     const filtro = opciones.metadatos.find((m) => m.clave === clave);
@@ -78,7 +97,7 @@ export function useBusquedaState() {
     values: BuscarDocumentosFormValues,
     nuevoEstado: EstadoBusqueda | null = null,
   ) => {
-    const next = writeBusquedaSearch(values, { ...paginacion, page: 1 });
+    const next = writeBusquedaSearch(values, { ...vista, page: 1 });
     // Repetir la misma búsqueda vuelve a consultar sin ensuciar el historial.
     if (next.toString() === search.toString()) {
       form.reset(applied);
@@ -87,11 +106,16 @@ export function useBusquedaState() {
   };
 
   const submit = (values: BuscarDocumentosFormValues) => {
+    const texto = values.q.trim();
+    if (username && texto && texto !== applied.q) recordar(username, texto);
     // El texto ya aplicado no se relee al cambiar otro filtro.
     const leido = values.q !== applied.q ? interpretar(values) : null;
     if (leido) apply(leido, { escrito: values });
     else apply(values);
   };
+
+  const cambiarVista = (cambio: Partial<VistaBusqueda>) =>
+    setSearch(writeBusquedaSearch(applied, { ...vista, ...cambio }), { state });
 
   return {
     form,
@@ -99,8 +123,19 @@ export function useBusquedaState() {
     chips,
     searchQuery,
     hasSearched,
+    conTexto: Boolean(applied.q.trim()),
     returnTo: `/buscar?${search.toString()}`,
     submit,
+    fragmentos,
+    recientes: recientes ?? [],
+    olvidarRecientes: () => olvidar(username),
+    buscarTexto: (q: string) =>
+      submit({ ...DEFAULT_BUSQUEDA_FORM_VALUES, q }),
+    elegirTipo: (codigo: string) =>
+      submit({
+        ...DEFAULT_BUSQUEDA_FORM_VALUES,
+        metadatos: { tipoDocumental: [codigo] },
+      }),
     textoEntendido: escrito?.q,
     buscarTalCual: () => escrito && apply(escrito),
     reset: () => {
@@ -108,9 +143,9 @@ export function useBusquedaState() {
       setSearch({});
     },
     removeChip: ({ sinFiltro }: ActiveFilterChip) => apply(sinFiltro),
-    setPage: (page: number) =>
-      setSearch(writeBusquedaSearch(applied, { ...paginacion, page }), { state }),
-    setLimit: (limit: number) =>
-      setSearch(writeBusquedaSearch(applied, { page: 1, limit }), { state }),
+    orden: vista.orden,
+    setPage: (page: number) => cambiarVista({ page }),
+    setLimit: (limit: number) => cambiarVista({ page: 1, limit }),
+    setOrden: (orden: OrdenBusqueda) => cambiarVista({ page: 1, orden }),
   };
 }

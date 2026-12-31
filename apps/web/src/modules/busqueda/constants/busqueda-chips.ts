@@ -15,20 +15,13 @@ export type EtiquetaMetadato = (
   valor: string,
 ) => { label: string; value: string };
 
+/** El texto no se incluye: ya se ve en la caja de búsqueda. */
 export function buildActiveFilterChips(
   values: BuscarDocumentosFormValues,
   etiquetaMetadato: EtiquetaMetadato,
   nombreSitio: (id: string) => string,
 ): ActiveFilterChip[] {
   const chips: ActiveFilterChip[] = [];
-  if (values.q) {
-    chips.push({
-      key: "q",
-      label: "Texto",
-      value: values.q,
-      sinFiltro: { ...values, q: "" },
-    });
-  }
   if (values.sitio) {
     chips.push({
       key: "sitio",

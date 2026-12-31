@@ -14,9 +14,13 @@ export async function resolverAlcance(
   const restringidos = deps.accessService.canReadReservada(user)
     ? []
     : await deps.accessService.getNivelesRestringidos();
+  let sitiosFallo = false;
   const userSites = isAdmin
     ? []
-    : await deps.alfrescoService.listUserSites(user.username).catch(() => []);
+    : await deps.alfrescoService.listUserSites(user.username).catch(() => {
+        sitiosFallo = true;
+        return [];
+      });
 
-  return { isAdmin, restringidos, userSites, user };
+  return { isAdmin, restringidos, userSites, sitiosFallo, user };
 }

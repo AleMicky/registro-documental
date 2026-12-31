@@ -19,6 +19,13 @@ export function BusquedaSearchBar({
   const [abierto, setAbierto] = useState(false);
   const currentQuery = useWatch({ control: form.control, name: "q" }) ?? "";
 
+  const limpiarTexto = () => {
+    form.setValue("q", "");
+    form.setFocus("q");
+    // Los resultados deben corresponder a lo que muestra la caja.
+    if (hasSearched) void form.handleSubmit(onSubmit)();
+  };
+
   return (
     <div className="border-b border-border/70 bg-muted/20 px-3 py-2.5">
       <form
@@ -35,12 +42,13 @@ export function BusquedaSearchBar({
               aria-label="Buscar texto en documentos"
               className="h-9 bg-background pr-8 pl-8 text-sm"
               placeholder="Escribe tipo, año, extensión o cualquier texto del documento…"
+              title='Encuentra todas las palabras en cualquier orden. Usa "comillas" para una frase exacta.'
               {...form.register("q")}
             />
             {currentQuery && (
               <button
                 type="button"
-                onClick={() => form.setValue("q", "")}
+                onClick={limpiarTexto}
                 aria-label="Limpiar texto de búsqueda"
                 className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
               >
@@ -71,7 +79,6 @@ export function BusquedaSearchBar({
             type="submit"
             size="sm"
             className="h-9 gap-1.5 px-4 text-xs"
-            disabled={isFetching}
           >
             {isFetching ? (
               <Loader2 className="size-3.5 animate-spin" />

@@ -55,10 +55,26 @@ export async function downloadDocumento(
     responseType: "blob",
   });
 
-  const blobUrl = URL.createObjectURL(response.data);
+  guardarArchivo(response.data, doc.nombreArchivo);
+}
+
+/** Descarga un archivo de Alfresco aunque no tenga ficha. */
+export async function downloadNodo(
+  nodeId: string,
+  nombreArchivo: string,
+): Promise<void> {
+  const response = await api.get<Blob>(
+    `/alfresco/documents/${encodeURIComponent(nodeId)}/content`,
+    { params: { attachment: true }, responseType: "blob" },
+  );
+  guardarArchivo(response.data, nombreArchivo);
+}
+
+function guardarArchivo(blob: Blob, nombreArchivo: string) {
+  const blobUrl = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = blobUrl;
-  link.download = doc.nombreArchivo;
+  link.download = nombreArchivo;
   document.body.appendChild(link);
   link.click();
   link.remove();

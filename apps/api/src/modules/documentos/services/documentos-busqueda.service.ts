@@ -1,6 +1,12 @@
 import { prepararConsulta } from '../utils/busqueda-consulta';
 import { tieneFiltrosDeMetadatos } from '../utils/busqueda-filtros';
+import { separarTerminos } from '../utils/busqueda-terminos';
 import { aplicarTexto } from '../utils/busqueda-texto';
+import {
+  aplicarOrden,
+  compararResultados,
+  intercalar,
+} from '../utils/busqueda-orden';
 import { combinarResultados } from '../utils/busqueda-resultados';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -12,11 +18,7 @@ import { CamposDocumentoService } from '../../catalogos/services/campos-document
 import type { BuscarDocumentosQueryDto } from '../dto/buscar-documentos.dto';
 import { EstadosDocumentalesService } from '../../catalogos/services/estados-documentales.service';
 import { Documento } from '../entities/documento.entity';
-import type {
-  SearchDocumentItem,
-  SearchDocumentosResponse,
-} from '../types/documentos.types';
-import { extractVersionLabel } from '../utils/documentos.helpers';
+import type { SearchDocumentosResponse } from '../types/documentos.types';
 import { DocumentosAccessService } from './documentos-access.service';
 
 const LIMITE_POR_DEFECTO = 20;
@@ -69,6 +71,7 @@ export class DocumentosBusquedaService {
       texto: cleanQuery,
       restringidos,
       usedFullText,
+      fullTextFallo,
       fullTextTruncado,
       coincidencias: visibles,
       campos,
@@ -116,12 +119,17 @@ export class DocumentosBusquedaService {
     const page = query.page ?? 1;
     const limit = query.limit ?? LIMITE_POR_DEFECTO;
     const inicio = (page - 1) * limit;
+    const orden = query.orden ?? 'relevancia';
+    const comparar = compararResultados(orden);
+    porTexto.sort(comparar);
+    // Con otro orden las dos listas se mezclan: hace falta el principio de ambas.
+    const mezclar = orden !== 'relevancia' && porTexto.length > 0;
     const paginaTexto = porTexto.slice(inicio, inicio + limit);
-    const faltan = limit - paginaTexto.length;
+    const faltan = mezclar ? inicio + limit : limit - paginaTexto.length;
+    const saltar = mezclar ? 0 : Math.max(0, inicio - porTexto.length);
 
-    const resto = consultaBase()
-      .orderBy('documento.updatedAt', 'DESC')
-      .addOrderBy('documento.id', 'ASC');
+    const resto = consultaBase();
+    aplicarOrden(resto, orden);
     aplicarTexto(resto, cleanQuery, campos, columnas);
     if (matchedNodeIds.length > 0) {
       resto.andWhere('documento.alfrescoNodeId NOT IN (:...matchedNodeIds)', {
@@ -134,7 +142,7 @@ export class DocumentosBusquedaService {
     let totalResto: number;
     if (faltan > 0) {
       [docs, totalResto] = await resto
-        .skip(Math.max(0, inicio - porTexto.length))
+        .skip(saltar)
         .take(faltan)
         .getManyAndCount();
     } else {
@@ -142,19 +150,21 @@ export class DocumentosBusquedaService {
     }
 
     const total = porTexto.length + totalResto;
+    const porFicha = combinarResultados(deps, {
+      ...contexto,
+      alfrescoMatches: [],
+      dbDocs: docs,
+    });
 
     return {
       query: cleanQuery,
+      terminos: separarTerminos(cleanQuery),
       usedFullText,
+      fullTextFallo,
       fullTextTruncado,
-      items: [
-        ...paginaTexto,
-        ...combinarResultados(deps, {
-          ...contexto,
-          alfrescoMatches: [],
-          dbDocs: docs,
-        }),
-      ],
+      items: mezclar
+        ? intercalar(porTexto, porFicha, comparar).slice(inicio, inicio + limit)
+        : [...paginaTexto, ...porFicha],
       total,
       page,
       limit,

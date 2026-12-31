@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsDateString,
+  IsIn,
   IsInt,
   IsObject,
   IsOptional,
@@ -13,6 +14,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { ORDENES_BUSQUEDA, type OrdenBusqueda } from '../utils/busqueda-orden';
 import {
   parseBooleanInput,
   parseJsonObjectInput,
@@ -132,6 +134,11 @@ export class BuscarDocumentosQueryDto {
   @IsOptional()
   @IsUUID('4')
   expedienteId?: string;
+
+  @ApiPropertyOptional({ enum: ORDENES_BUSQUEDA, default: 'relevancia' })
+  @IsOptional()
+  @IsIn(ORDENES_BUSQUEDA, { message: 'El orden no es válido.' })
+  orden?: OrdenBusqueda;
 
   @ApiPropertyOptional({ default: 1, minimum: 1 })
   @IsOptional()

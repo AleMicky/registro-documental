@@ -1,5 +1,7 @@
 import type { Documento } from "./documento.types";
 
+export type OrdenBusqueda = "relevancia" | "recientes" | "antiguos" | "titulo";
+
 export interface BuscarDocumentosParams {
   q?: string;
   /** Identificador del sitio de Alfresco. */
@@ -8,6 +10,7 @@ export interface BuscarDocumentosParams {
   extension?: string;
   /** JSON con un valor, o una lista de ellos, por clave del catálogo. */
   metadatos?: string;
+  orden?: OrdenBusqueda;
   page?: number;
   limit?: number;
 }
@@ -40,14 +43,27 @@ export interface SearchDocumentItem {
   source: "fulltext" | "metadata";
 }
 
+/** Tramo de texto; `resaltado` marca lo que coincide. */
+export interface SegmentoTexto {
+  texto: string;
+  resaltado: boolean;
+}
+
+/** Por nodo de Alfresco; solo los que coinciden en su contenido. */
+export type FragmentosBusqueda = Record<string, SegmentoTexto[]>;
+
 export interface SearchDocumentosResponse {
   query: string;
+  /** Palabras y frases que se exigieron. */
+  terminos: string[];
   usedFullText: boolean;
   items: SearchDocumentItem[];
   total: number;
   page: number;
   limit: number;
   totalPages: number;
+  /** No se pudo buscar (o no del todo) dentro de los archivos. */
+  fullTextFallo: boolean;
   /** Hay más coincidencias de texto completo que las que trae Alfresco. */
   fullTextTruncado: boolean;
 }

@@ -1,10 +1,26 @@
-import type { BuscarDocumentosFormValues } from "@/modules/documentos";
+import type {
+  BuscarDocumentosFormValues,
+  OrdenBusqueda,
+} from "@/modules/documentos";
 import { CAMPO_FECHA } from "@/modules/catalogos/types/campos-base";
 import { escribirRangoFechas } from "@/modules/documentos/utils/rango-fechas";
 import { buildBusquedaParams } from "./busqueda.constants";
 
 export const PAGE_SIZE_OPTIONS = [10, 15, 25, 50];
 const DEFAULT_LIMIT = 25;
+const DEFAULT_ORDEN: OrdenBusqueda = "relevancia";
+const ORDENES: OrdenBusqueda[] = [
+  DEFAULT_ORDEN,
+  "recientes",
+  "antiguos",
+  "titulo",
+];
+
+export interface VistaBusqueda {
+  page: number;
+  limit: number;
+  orden: OrdenBusqueda;
+}
 
 /** El enlace puede llegar editado o cortado: lo que no sea válido se ignora. */
 function leerMetadatos(raw: string): Record<string, string | string[]> {
@@ -63,19 +79,25 @@ export function readBusquedaValues(
   };
 }
 
-export function readPaginacion(search: URLSearchParams) {
+export function readVista(search: URLSearchParams): VistaBusqueda {
   const page = Number(search.get("page"));
   const limit = Number(search.get("limit"));
   return {
     page: Number.isInteger(page) && page > 0 ? page : 1,
     limit: PAGE_SIZE_OPTIONS.includes(limit) ? limit : DEFAULT_LIMIT,
+    orden:
+      ORDENES.find((o) => o === search.get("orden")) ?? DEFAULT_ORDEN,
   };
 }
 
 /** `page` va siempre: distingue "buscar sin filtros" de la pantalla inicial. */
 export function writeBusquedaSearch(
   values: BuscarDocumentosFormValues,
-  { page, limit }: { page: number; limit: number },
+  {
+    page,
+    limit,
+    orden = DEFAULT_ORDEN,
+  }: Omit<VistaBusqueda, "orden"> & Partial<VistaBusqueda>,
 ): URLSearchParams {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(buildBusquedaParams(values))) {
@@ -83,5 +105,6 @@ export function writeBusquedaSearch(
   }
   search.set("page", String(page));
   if (limit !== DEFAULT_LIMIT) search.set("limit", String(limit));
+  if (orden !== DEFAULT_ORDEN) search.set("orden", orden);
   return search;
 }

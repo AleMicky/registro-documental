@@ -47,7 +47,7 @@ export async function prepararConsulta(
           (s) => s.id === query.sitio,
         )
       : alcance.userSites;
-  const { usedFullText, fullTextTruncado, alfrescoMatches } =
+  const { usedFullText, fullTextTruncado, alfrescoMatches, ...textoCompleto } =
     await buscarTextoCompleto(
       deps,
       texto,
@@ -55,6 +55,12 @@ export async function prepararConsulta(
       sitios,
       normalizarExtensiones(query.extension),
     );
+  // Sin la lista de sitios no hay dónde buscar: tampoco se miró el contenido.
+  const sinSitios =
+    alcance.sitiosFallo ||
+    (alcance.isAdmin && Boolean(query.sitio) && sitios.length === 0);
+  const fullTextFallo =
+    textoCompleto.fullTextFallo || (Boolean(texto) && sinSitios);
 
   // Misma regla de visibilidad para ambas fuentes. Sin esto, un documento
   // reservado se listaría como "archivo sin ficha" al no salir en el SQL.
@@ -102,6 +108,7 @@ export async function prepararConsulta(
     texto,
     restringidos: alcance.restringidos,
     usedFullText,
+    fullTextFallo,
     fullTextTruncado,
     coincidencias,
     campos,

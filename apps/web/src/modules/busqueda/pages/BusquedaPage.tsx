@@ -1,18 +1,27 @@
-import { FileSearch, Link2, RefreshCw } from "lucide-react";
-import { EmptyState, ErrorAlert, PageContainer } from "@/components/common";
+import { Link2, RefreshCw } from "lucide-react";
+import { ErrorAlert, PageContainer } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { DocumentoPreviewDialog } from "@/modules/documentos";
+import {
+  DocumentoPreviewDialog,
+  type SearchDocumentItem,
+} from "@/modules/documentos";
 import { BusquedaActiveFilters } from "../components/BusquedaActiveFilters";
-import { BusquedaEntendida } from "../components/BusquedaEntendida";
+import { BusquedaAvisos } from "../components/BusquedaAvisos";
+import { BusquedaInicio } from "../components/BusquedaInicio";
+import { BusquedaOrden } from "../components/BusquedaOrden";
 import { BusquedaResultsTable } from "../components/BusquedaResultsTable";
+import { BusquedaSinResultados } from "../components/BusquedaSinResultados";
 import { BusquedaSearchBar } from "../components/BusquedaSearchBar";
 import { useAbrirCarpeta } from "@/modules/documentos/hooks/useAbrirCarpeta";
 import { useBusquedaAcciones } from "../hooks/useBusquedaAcciones";
 import { useBusquedaState } from "../hooks/useBusquedaState";
+
+const SIN_RESULTADOS: SearchDocumentItem[] = [];
+const SIN_TERMINOS: string[] = [];
 
 function copiarEnlace() {
   navigator.clipboard
@@ -73,13 +82,18 @@ export function BusquedaPage() {
         )}
       </div>
 
-      {acciones.actionError && <ErrorAlert message={acciones.actionError} />}
+      {acciones.actionError && (
+        <ErrorAlert
+          message={acciones.actionError}
+          onDismiss={acciones.clearActionError}
+        />
+      )}
 
       <Card className="gap-0 overflow-hidden border-border/80 py-0">
         <BusquedaSearchBar
           form={busqueda.form}
           opciones={busqueda.opciones}
-          filtrosActivos={busqueda.chips.filter((c) => c.key !== "q").length}
+          filtrosActivos={busqueda.chips.length}
           isFetching={searchQuery.isFetching}
           hasSearched={hasSearched}
           onSubmit={busqueda.submit}
@@ -89,30 +103,29 @@ export function BusquedaPage() {
         <BusquedaActiveFilters
           chips={busqueda.chips}
           onRemoveChip={busqueda.removeChip}
+          textoEntendido={busqueda.textoEntendido}
+          onBuscarTalCual={busqueda.buscarTalCual}
         />
-        {busqueda.textoEntendido && (
-          <BusquedaEntendida
-            texto={busqueda.textoEntendido}
-            onBuscarTalCual={busqueda.buscarTalCual}
-          />
-        )}
-
         <CardContent className="p-3">
-          {hasSearched && data?.fullTextTruncado && (
-            <p className="mb-2 text-xs text-muted-foreground">
-              Hay más coincidencias dentro del contenido de los archivos que las
-              mostradas. Acote la búsqueda con más palabras o filtros.
-            </p>
+          {hasSearched && data?.fullTextFallo && (
+            <BusquedaAvisos
+              isFetching={searchQuery.isFetching}
+              onReintentar={() => void searchQuery.refetch()}
+            />
           )}
           {!hasSearched ? (
-            <EmptyState
-              icon={<FileSearch className="size-9" />}
-              title="Inicia una búsqueda global"
-              description="Escribe lo que buscas: el tipo, el año o la extensión que menciones se convierten en filtros, y el resto se busca también dentro de los archivos (OCR)."
+            <BusquedaInicio
+              opciones={busqueda.opciones}
+              recientes={busqueda.recientes}
+              onBuscarTexto={busqueda.buscarTexto}
+              onElegirTipo={busqueda.elegirTipo}
+              onOlvidarRecientes={busqueda.olvidarRecientes}
             />
           ) : (
             <BusquedaResultsTable
-              items={data?.items ?? []}
+              items={data?.items ?? SIN_RESULTADOS}
+              terminos={data?.terminos ?? SIN_TERMINOS}
+              fragmentos={busqueda.fragmentos}
               tipos={busqueda.opciones.tipos}
               sitios={busqueda.opciones.sitios}
               returnTo={busqueda.returnTo}
@@ -135,14 +148,29 @@ export function BusquedaPage() {
                   ? getApiErrorMessage(searchQuery.error)
                   : null
               }
+              orden={
+                <BusquedaOrden
+                  orden={busqueda.orden}
+                  conTexto={busqueda.conTexto}
+                  onChange={busqueda.setOrden}
+                />
+              }
               usedFullText={Boolean(data?.usedFullText)}
+              truncado={Boolean(data?.fullTextTruncado)}
+              sinResultados={
+                <BusquedaSinResultados
+                  chips={busqueda.chips}
+                  variasPalabras={(data?.terminos.length ?? 0) > 1}
+                  onRemoveChip={busqueda.removeChip}
+                  onReset={busqueda.reset}
+                />
+              }
               downloadingId={acciones.downloadingId}
               abriendoId={abriendoId}
               onAbrirCarpeta={abrirCarpeta}
               onPreview={acciones.preview}
-              onDownload={acciones.download}
-              onBatchDownload={acciones.batchDownload}
-              onResetFilters={busqueda.reset}
+              onDownload={(item) => void acciones.download(item)}
+              onBatchDownload={(items) => void acciones.batchDownload(items)}
             />
           )}
         </CardContent>

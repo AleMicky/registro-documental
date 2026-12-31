@@ -25,6 +25,8 @@ export interface AlfrescoPathInfo {
 }
 
 export interface AlfrescoNode {
+  /** Solo en los resultados de una búsqueda. */
+  search?: { highlight?: { field: string; snippets: string[] }[] };
   id: string;
   name: string;
   nodeType: string;

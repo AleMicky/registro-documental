@@ -29,4 +29,49 @@ describe('buscarTextoCompleto', () => {
     expect(query).toContain("ANCESTOR:'workspace://SpacesStore/biblioteca-1'");
     expect(query).not.toContain('PATH:');
   });
+
+  const conRespuestas = async (searchNodes: ReturnType<typeof vi.fn>) =>
+    buscarTextoCompleto(
+      {
+        alfrescoService: {
+          searchNodes,
+          extractSiteIdFromPath: () => null,
+          buildShareDocumentUrl: () => 'url',
+        } as unknown as AlfrescoService,
+        logger: { warn: vi.fn() } as unknown as Logger,
+      },
+      'informe "golpe de ariete"',
+      true,
+      [],
+    );
+  const pagina = (id: string, hasMoreItems: boolean) => ({
+    items: [{ id, name: `${id}.pdf`, isFile: true }],
+    pagination: { hasMoreItems },
+  });
+
+  it('exige cada palabra y recorre todas las páginas', async () => {
+    const searchNodes = vi
+      .fn()
+      .mockResolvedValueOnce(pagina('a', true))
+      .mockResolvedValueOnce(pagina('b', false));
+    const res = await conRespuestas(searchNodes);
+
+    expect(searchNodes.mock.calls[0][0].query).toMatch(
+      /TEXT:'informe'.* AND \(TEXT:'golpe de ariete'/,
+    );
+    expect(searchNodes.mock.calls[1][0].skipCount).toBe(250);
+    expect(res.alfrescoMatches.map((m) => m.id)).toEqual(['a', 'b']);
+    expect(res).toMatchObject({ fullTextFallo: false, fullTextTruncado: false });
+  });
+
+  it('si Alfresco falla a medias conserva lo hallado y lo avisa', async () => {
+    const searchNodes = vi
+      .fn()
+      .mockResolvedValueOnce(pagina('a', true))
+      .mockRejectedValueOnce(new Error('caído'));
+    const res = await conRespuestas(searchNodes);
+
+    expect(res.alfrescoMatches.map((m) => m.id)).toEqual(['a']);
+    expect(res.fullTextFallo).toBe(true);
+  });
 });

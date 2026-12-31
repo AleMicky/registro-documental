@@ -27,7 +27,7 @@ export function FiltroRangoFechas({
     const completas = [nuevoDesde, nuevoHasta].every((f) => !f || f >= "1000");
     if (completas) onCompletar();
   };
-  const clase = "h-9 min-w-0 bg-background px-2 text-xs md:text-xs";
+  const clase = "h-9 min-w-0 bg-background px-2 text-xs!";
 
   return (
     <div className="grid grid-cols-2 gap-1.5">

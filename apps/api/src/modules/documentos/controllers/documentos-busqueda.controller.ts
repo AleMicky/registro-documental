@@ -3,11 +3,14 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Protected } from '../../../common';
 import { CurrentUser, type AuthenticatedUser } from '../../auth';
 import { BuscarDocumentosQueryDto } from '../dto/buscar-documentos.dto';
+import { FragmentosBusquedaQueryDto } from '../dto/fragmentos-busqueda.dto';
 import { DocumentosBusquedaService } from '../services/documentos-busqueda.service';
 import { DocumentosConteosService } from '../services/documentos-conteos.service';
+import { DocumentosFragmentosService } from '../services/documentos-fragmentos.service';
 import { DocumentosValoresService } from '../services/documentos-valores.service';
 import type {
   ConteosBusqueda,
+  FragmentosBusqueda,
   SearchDocumentosResponse,
   SitioBusqueda,
 } from '../types/documentos.types';
@@ -20,6 +23,7 @@ export class DocumentosBusquedaController {
     private readonly busquedaService: DocumentosBusquedaService,
     private readonly conteosService: DocumentosConteosService,
     private readonly valoresService: DocumentosValoresService,
+    private readonly fragmentosService: DocumentosFragmentosService,
   ) {}
 
   @Get('buscar/sitios')
@@ -51,6 +55,17 @@ export class DocumentosBusquedaController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<string[]> {
     return this.valoresService.listar(clave, user);
+  }
+
+  @Get('buscar/fragmentos')
+  @ApiOperation({
+    summary: 'Fragmentos del contenido donde aparece el texto buscado',
+  })
+  listarFragmentos(
+    @Query() { q, nodos }: FragmentosBusquedaQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<FragmentosBusqueda> {
+    return this.fragmentosService.listar(q, nodos.split(','), user);
   }
 
   @Get('buscar')

@@ -43,6 +43,9 @@ interface Coincidencia {
   cercania: Cercania;
 }
 
+/** Lo escrito entre comillas se busca tal cual. */
+const FRASES = /"[^"]+"|“[^”]+”|«[^»]+»/gu;
+
 /** Los códigos cortos ("CON", "PRE") se confunden con palabras corrientes. */
 const esCodigo = ({ original, normal }: Palabra, valor: string) =>
   normal === normalizar(valor) &&
@@ -98,7 +101,8 @@ export function interpretarBusqueda(
   { terminos, etiquetas, filtroFecha, unicos = [] }: Vocabulario,
   hoy = new Date(),
 ): Interpretacion | null {
-  const palabras = separar(texto);
+  const frases = texto.match(FRASES) ?? [];
+  const palabras = separar(texto.replace(FRASES, " "));
   const halladas: { filtro: string; valor: string; de: number; a: number }[] =
     [];
   const anotar = (filtro: string, valor: string, i: number, a: number) =>
@@ -169,6 +173,6 @@ export function interpretarBusqueda(
   }
   return {
     filtros,
-    resto: sobrante(palabras, usadas),
+    resto: [sobrante(palabras, usadas), ...frases].filter(Boolean).join(" "),
   };
 }

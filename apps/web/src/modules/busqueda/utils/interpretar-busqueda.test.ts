@@ -54,6 +54,7 @@ describe("interpretarBusqueda", () => {
     ["planos .pdf del sitio obra norte", { [TIPO]: "PLN", extension: "PDF", sitio: "obra", resto: "" }],
     ["ingenieria basica", { [ETAPA]: "ET04", resto: "" }],
     ["actas e informes pdf o docx de presa", { [TIPO]: "ACTA|INFORME", extension: "PDF|DOCX", resto: "presa" }],
+    ['actas "informe final" presa', { [TIPO]: "ACTA", resto: 'presa "informe final"' }],
     ["et04", { [ETAPA]: "ET04", resto: "" }],
   ])("%s", (texto, esperado) => {
     expect(leer(texto)).toEqual(esperado);
@@ -76,6 +77,7 @@ describe("interpretarBusqueda", () => {
 
   it.each([
     "golpe de ariete",
+    '"acta 2025"',
     "EC-INFORME-009-RV00",
     "plan de presa con túnel",
     "marzo",

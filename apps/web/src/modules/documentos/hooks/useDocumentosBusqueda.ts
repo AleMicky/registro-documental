@@ -1,6 +1,7 @@
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import {
   buscarDocumentos,
+  listFragmentosBusqueda,
   contarBusqueda,
   listSitiosBusqueda,
   listValoresMetadato,
@@ -14,9 +15,18 @@ export function useBuscarDocumentosQuery(
 ) {
   return useQuery({
     queryKey: documentosKeys.buscar(params),
-    queryFn: () => buscarDocumentos(params),
+    queryFn: ({ signal }) => buscarDocumentos(params, signal),
     enabled,
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Llegan después de los resultados, para no retrasarlos. */
+export function useFragmentosBusquedaQuery(q: string, nodos: string[]) {
+  return useQuery({
+    queryKey: documentosKeys.fragmentos(q, nodos),
+    queryFn: ({ signal }) => listFragmentosBusqueda(q, nodos, signal),
+    enabled: Boolean(q) && nodos.length > 0,
   });
 }
 
