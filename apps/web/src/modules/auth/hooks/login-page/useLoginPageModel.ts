@@ -28,7 +28,10 @@ export function useLoginPageModel() {
   const navigate = useNavigate();
   const location = useLocation();
   const state = location.state as LocationState | null;
-  const redirectTo = state?.from?.pathname || "/";
+  // Con la query: un enlace compartido debe abrir lo mismo tras iniciar sesión.
+  const redirectTo = state?.from?.pathname
+    ? `${state.from.pathname}${state.from.search ?? ""}`
+    : "/";
   const logoSrc = theme === "dark" ? logoEndeCoraniDark : logoEndeCorani;
   const {
     control,

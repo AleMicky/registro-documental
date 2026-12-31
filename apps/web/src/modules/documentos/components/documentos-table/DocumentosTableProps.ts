@@ -12,6 +12,7 @@ export interface DocumentosTableProps {
   onPreview: (documento: Documento) => void;
   onEditFicha: (documento: Documento) => void;
   onMove: (documento: Documento) => void;
+  onGoToFolder: (documento: Documento) => void;
   onDownload: (documento: Documento) => void;
   onBatchDownload: (documentos: Documento[]) => void;
   onUploadVersion: (documento: Documento) => void;

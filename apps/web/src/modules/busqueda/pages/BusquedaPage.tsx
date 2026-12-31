@@ -10,7 +10,7 @@ import { BusquedaActiveFilters } from "../components/BusquedaActiveFilters";
 import { BusquedaEntendida } from "../components/BusquedaEntendida";
 import { BusquedaResultsTable } from "../components/BusquedaResultsTable";
 import { BusquedaSearchBar } from "../components/BusquedaSearchBar";
-import { useAbrirCarpeta } from "../hooks/useAbrirCarpeta";
+import { useAbrirCarpeta } from "@/modules/documentos/hooks/useAbrirCarpeta";
 import { useBusquedaAcciones } from "../hooks/useBusquedaAcciones";
 import { useBusquedaState } from "../hooks/useBusquedaState";
 

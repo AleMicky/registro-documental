@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { ConfirmDialog, ErrorAlert, PageContainer } from "@/components/common";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
@@ -7,8 +8,10 @@ import { DocumentoVersionsDialog } from "@/modules/documentos/components/Documen
 import { DocumentoRelacionesDialog } from "@/modules/documentos/components/relaciones/DocumentoRelacionesDialog";
 import { MoveDocumentoDialog } from "@/modules/documentos/components/MoveDocumentoDialog";
 import { UploadVersionDialog } from "@/modules/documentos/components/UploadVersionDialog";
+import type { Documento } from "@/modules/documentos/types";
 import { useDocumentosPageState } from "@/modules/documentos/hooks/documentos-page/useDocumentosPageState";
 import { useDocumentosPageActions } from "@/modules/documentos/hooks/documentos-page/useDocumentosPageActions";
+import { useAbrirCarpeta } from "@/modules/documentos/hooks/useAbrirCarpeta";
 import { DocumentosCompactHeader } from "@/modules/documentos/components/documentos-page/DocumentosCompactHeader";
 import { DocumentosSection } from "@/modules/documentos/components/documentos-page/DocumentosSection";
 
@@ -19,7 +22,9 @@ export function DocumentosPage() {
     navigate,
     expedienteFilter,
     selectedFolder,
-    setSelectedFolder,
+    openFolder,
+    isOpeningLink,
+    linkError,
     page,
     setPage,
     search,
@@ -74,6 +79,11 @@ export function DocumentosPage() {
     canModifyFolder,
     folderReadOnlyReason,
   } = m1;
+  const { abrirCarpeta } = useAbrirCarpeta();
+  const handleGoToFolder = useCallback(
+    (doc: Documento) => abrirCarpeta(doc.alfrescoNodeId),
+    [abrirCarpeta],
+  );
 
   return (
     <PageContainer className="space-y-3 sm:space-y-3.5">
@@ -94,11 +104,18 @@ export function DocumentosPage() {
         />
       )}
 
+      {linkError && <ErrorAlert message={linkError} />}
+      {isOpeningLink && (
+        <p role="status" className="text-xs text-muted-foreground">
+          Abriendo la carpeta del enlace...
+        </p>
+      )}
+
       <DocumentosSection
         isEspaciosView={isEspaciosView}
         selectedFolder={selectedFolder}
         setActionError={setActionError}
-        setSelectedFolder={setSelectedFolder}
+        onOpenFolder={openFolder}
         folderPermissionsQuery={folderPermissionsQuery}
         folderDocsQuery={folderDocsQuery}
         handleNavigateNew={handleNavigateNew}
@@ -129,6 +146,7 @@ export function DocumentosPage() {
         meta={meta}
         items={items}
         handlePreviewDocumento={handlePreviewDocumento}
+        handleGoToFolder={handleGoToFolder}
         setFlujoTarget={setFlujoTarget}
       />
 

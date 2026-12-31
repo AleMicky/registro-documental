@@ -1,10 +1,10 @@
 import { isAxiosError } from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "@/lib/toast";
-import { useAuthStore, useDocumentosNavStore } from "@/store";
+import { useDocumentosNavStore } from "@/store";
 import { useAlfrescoFolderPermissions } from "@/modules/alfresco";
 import { useExpedientesSelectorQuery } from "@/modules/expedientes";
 import { type PreviewDocumentTarget } from "@/modules/documentos/components/DocumentoPreviewDialog";
@@ -23,14 +23,12 @@ import type {
   SelectedSpaceFolder,
 } from "@/modules/documentos/types";
 import type { DocumentoFormLocationState } from "@/modules/documentos/pages/DocumentoFormPage";
-import {
-  type DocumentosViewMode,
-  type DocumentosLocationState,
-} from "@/modules/documentos/components/documentos-page/DocumentosPage.types";
+import { type DocumentosViewMode } from "@/modules/documentos/components/documentos-page/DocumentosPage.types";
+import { useCarpetaEnUrl } from "@/modules/documentos/hooks/documentos-page/useCarpetaEnUrl";
+import { FOLDER_PARAM } from "@/modules/documentos/utils/folder-navigation.utils";
 
 export function useDocumentosPageState() {
   const navigate = useNavigate();
-  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const expedienteFilter = searchParams.get("expedienteId") ?? "ALL";
   const viewParam = searchParams.get("view");
@@ -40,21 +38,17 @@ export function useDocumentosPageState() {
       : expedienteFilter !== "ALL"
         ? "todos"
         : "espacios";
-  const restoredFolder =
-    ((location.state ?? null) as DocumentosLocationState | null)
-      ?.restoreFolder ?? null;
-  const username = useAuthStore((state) => state.user?.username ?? "");
-  const rememberFolder = useDocumentosNavStore((state) => state.rememberFolder);
-  const [selectedFolder, setSelectedFolder] =
-    useState<SelectedSpaceFolder | null>(
-      () =>
-        restoredFolder ??
-        useDocumentosNavStore.getState().lastFolderByUser[username] ??
-        null,
-    );
-  useEffect(() => {
-    if (username && selectedFolder) rememberFolder(username, selectedFolder);
-  }, [rememberFolder, selectedFolder, username]);
+  const isEspaciosView = viewMode === "espacios";
+  const isTodosView = viewMode === "todos";
+  const {
+    folderId,
+    selectedFolder,
+    openFolder,
+    setFolderId,
+    username,
+    isOpeningLink,
+    linkError,
+  } = useCarpetaEnUrl(isEspaciosView);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
@@ -71,8 +65,6 @@ export function useDocumentosPageState() {
   const [historyTarget, setHistoryTarget] = useState<Documento | null>(null);
   const [flujoTarget, setFlujoTarget] = useState<Documento | null>(null);
   const [deleting, setDeleting] = useState<Documento | null>(null);
-  const isEspaciosView = viewMode === "espacios";
-  const isTodosView = viewMode === "todos";
   const expedientesQuery = useExpedientesSelectorQuery(
     isTodosView || Boolean(moveTarget),
   );
@@ -103,10 +95,25 @@ export function useDocumentosPageState() {
     folderDocsQuery.error,
   ].some((error) => isAxiosError(error) && error.response?.status === 404);
   useEffect(() => {
-    if (!folderMissing) return;
-    useDocumentosNavStore.getState().forgetFolder(username);
-    setSelectedFolder(null);
-  }, [folderMissing, username]);
+    if (folderMissing) {
+      // Primero sale de la URL; así no vuelve a recordarse desde ella.
+      if (folderId) setFolderId(null, { replace: true });
+      else useDocumentosNavStore.getState().forgetFolder(username);
+    } else if (isEspaciosView && !folderId && selectedFolder) {
+      // Carpeta recordada: se refleja en la URL para poder compartirla.
+      setFolderId(selectedFolder.folderId, {
+        replace: true,
+        state: { restoreFolder: selectedFolder },
+      });
+    }
+  }, [
+    folderId,
+    folderMissing,
+    isEspaciosView,
+    selectedFolder,
+    setFolderId,
+    username,
+  ]);
   const moveMutation = useMoveDocumentoMutation();
   const versionMutation = useUploadDocumentoVersionMutation();
   const deleteMutation = useDeleteDocumentoMutation();
@@ -116,9 +123,10 @@ export function useDocumentosPageState() {
     if (expedienteFilter !== "ALL") {
       params.set("expedienteId", expedienteFilter);
     }
+    if (selectedFolder) params.set(FOLDER_PARAM, selectedFolder.folderId);
     const qs = params.toString();
     return qs ? `/documentos?${qs}` : "/documentos";
-  }, [expedienteFilter, viewMode]);
+  }, [expedienteFilter, selectedFolder, viewMode]);
   const handleViewModeChange = useCallback(
     (nextMode: DocumentosViewMode) => {
       setSearchParams(
@@ -221,7 +229,9 @@ export function useDocumentosPageState() {
     navigate,
     expedienteFilter,
     selectedFolder,
-    setSelectedFolder,
+    openFolder,
+    isOpeningLink,
+    linkError,
     page,
     setPage,
     search,

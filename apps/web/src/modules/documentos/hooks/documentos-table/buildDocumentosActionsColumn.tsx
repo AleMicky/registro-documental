@@ -3,6 +3,7 @@ import {
   Eye,
   FileUp,
   FolderInput,
+  FolderOpen,
   GitBranch,
   History,
   Link2,
@@ -28,6 +29,7 @@ export function buildDocumentosActionsColumn({
   onEditFicha,
   onDownload,
   onMove,
+  onGoToFolder,
   onUploadVersion,
   onViewVersions,
   onOpenFlujo,
@@ -39,6 +41,7 @@ export function buildDocumentosActionsColumn({
   onEditFicha: (documento: Documento) => void;
   onDownload: (documento: Documento) => void;
   onMove: (documento: Documento) => void;
+  onGoToFolder: (documento: Documento) => void;
   onUploadVersion: (documento: Documento) => void;
   onViewVersions: (documento: Documento) => void;
   onOpenFlujo: ((documento: Documento) => void) | undefined;
@@ -78,6 +81,10 @@ export function buildDocumentosActionsColumn({
               <DropdownMenuItem onClick={() => onPreview(doc)}>
                 <Eye className="mr-2 size-3.5" />
                 Vista previa
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onGoToFolder(doc)}>
+                <FolderOpen className="mr-2 size-3.5" />
+                Ir a la carpeta
               </DropdownMenuItem>
               <DropdownMenuItem
                 disabled={downloadingId === doc.id}

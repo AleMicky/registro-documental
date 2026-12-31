@@ -3,6 +3,7 @@ import { FileSearch, FolderOpen, History, ShieldCheck } from "lucide-react";
 export interface LocationState {
   from?: {
     pathname?: string;
+    search?: string;
   };
 }
 

@@ -4,7 +4,7 @@ import { useAlfrescoSubfolders, textoDeNodo } from "@/modules/alfresco";
 import { ContenidoCarpeta } from "@/modules/documentos/components/ContenidoCarpeta";
 import { FolderDropZone } from "@/modules/documentos/components/FolderDropZone";
 import { useDocumentosNavStore } from "@/store";
-import type { SelectedSpaceFolder } from "@/modules/documentos/types";
+import type { Documento, SelectedSpaceFolder } from "@/modules/documentos/types";
 import { toChildFolder } from "@/modules/documentos/utils/folder-navigation.utils";
 import { CarpetaSeleccionadaCard } from "@/modules/documentos/components/CarpetaSeleccionadaCard";
 import { DocumentosFilters } from "@/modules/documentos/components/DocumentosFilters";
@@ -17,9 +17,7 @@ interface DocumentosSectionProps {
   isEspaciosView: ReturnType<typeof useDocumentosPageState>["isEspaciosView"];
   selectedFolder: ReturnType<typeof useDocumentosPageState>["selectedFolder"];
   setActionError: ReturnType<typeof useDocumentosPageState>["setActionError"];
-  setSelectedFolder: ReturnType<
-    typeof useDocumentosPageState
-  >["setSelectedFolder"];
+  onOpenFolder: ReturnType<typeof useDocumentosPageState>["openFolder"];
   folderPermissionsQuery: ReturnType<
     typeof useDocumentosPageState
   >["folderPermissionsQuery"];
@@ -80,6 +78,7 @@ interface DocumentosSectionProps {
   handlePreviewDocumento: ReturnType<
     typeof useDocumentosPageActions
   >["handlePreviewDocumento"];
+  handleGoToFolder: (documento: Documento) => void;
   setFlujoTarget: ReturnType<typeof useDocumentosPageState>["setFlujoTarget"];
 }
 
@@ -87,7 +86,7 @@ export function DocumentosSection({
   isEspaciosView,
   selectedFolder,
   setActionError,
-  setSelectedFolder,
+  onOpenFolder,
   folderPermissionsQuery,
   folderDocsQuery,
   handleNavigateNew,
@@ -118,6 +117,7 @@ export function DocumentosSection({
   meta,
   items,
   handlePreviewDocumento,
+  handleGoToFolder,
   setFlujoTarget,
 }: DocumentosSectionProps) {
   const subfoldersQuery = useAlfrescoSubfolders(
@@ -133,7 +133,7 @@ export function DocumentosSection({
   }));
   const openFolder = (folder: SelectedSpaceFolder) => {
     setActionError(null);
-    setSelectedFolder(folder);
+    onOpenFolder(folder);
   };
   const setPendingFile = useDocumentosNavStore((state) => state.setPendingFile);
 
@@ -277,6 +277,7 @@ export function DocumentosSection({
               onPreview={handlePreviewDocumento}
               onEditFicha={handleNavigateEdit}
               onMove={handleOpenMove}
+              onGoToFolder={handleGoToFolder}
               onDownload={handleDownload}
               onBatchDownload={handleBatchDownload}
               onUploadVersion={handleOpenVersion}
