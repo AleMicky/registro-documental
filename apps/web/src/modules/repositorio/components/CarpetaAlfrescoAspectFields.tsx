@@ -1,4 +1,4 @@
-import { List, Trash2 } from "lucide-react";
+import { List, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import {
@@ -22,12 +22,14 @@ interface CarpetaAlfrescoAspectFieldsProps {
   form: UseFormReturn<CarpetaAlfrescoMetadatosFormValues>;
   camposCarpeta: CatCampoDocumentoItem[];
   disabled: boolean;
+  onEditCampo: (campo: CatCampoDocumentoItem) => void;
 }
 
 export function CarpetaAlfrescoAspectFields({
   form,
   camposCarpeta,
   disabled,
+  onEditCampo,
 }: CarpetaAlfrescoAspectFieldsProps) {
   const [deleteTarget, setDeleteTarget] =
     useState<CatCampoDocumentoItem | null>(null);
@@ -111,6 +113,12 @@ export function CarpetaAlfrescoAspectFields({
                         onClick={() => setValoresCampo(campo)}
                       />
                     )}
+                    <ActionIconButton
+                      label={`Editar campo ${campo.etiqueta}`}
+                      icon={<Pencil className="size-3.5" />}
+                      disabled={disabled}
+                      onClick={() => onEditCampo(campo)}
+                    />
                     {!campo.esSistema && (
                       <ActionIconButton
                         label={`Quitar campo ${campo.etiqueta}`}

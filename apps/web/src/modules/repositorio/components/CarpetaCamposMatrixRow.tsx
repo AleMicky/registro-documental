@@ -63,7 +63,10 @@ export function CarpetaCamposMatrixRow({
             {campo.etiqueta}
           </div>
           <div className="text-[11px] text-muted-foreground">
-            {esBase ? `${tipo} · Campo base` : tipo}
+            {tipo}
+            {esBase
+              ? " · Campo base"
+              : !campo.siteId && " · General (todos los sitios)"}
           </div>
         </div>
       </TableCell>
@@ -118,7 +121,7 @@ export function CarpetaCamposMatrixRow({
       </TableCell>
       <TableCell className="py-2.5 text-right">
         <div className="flex justify-end gap-1">
-          {!esBase && campo.siteId && (
+          {!esBase && (
             <Button
               type="button"
               variant="ghost"

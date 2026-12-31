@@ -63,11 +63,13 @@ function extractExtraProps(
 interface CarpetaAlfrescoMetadatosFormProps {
   alfresco: CarpetaAlfrescoMetadatos;
   camposCarpeta: CatCampoDocumentoItem[];
+  onEditCampo: (campo: CatCampoDocumentoItem) => void;
 }
 
 function CarpetaAlfrescoMetadatosForm({
   alfresco,
   camposCarpeta,
+  onEditCampo,
 }: CarpetaAlfrescoMetadatosFormProps) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const updateMutation = useUpdateCarpetaAlfrescoMetadatosMutation();
@@ -183,6 +185,7 @@ function CarpetaAlfrescoMetadatosForm({
         form={form}
         camposCarpeta={camposCarpeta}
         disabled={updateMutation.isPending}
+        onEditCampo={onEditCampo}
       />
 
       <div className="flex justify-end pt-1">
@@ -214,6 +217,9 @@ export function CarpetaAlfrescoMetadatosCard({
   alfresco,
 }: CarpetaAlfrescoMetadatosCardProps) {
   const [newFieldOpen, setNewFieldOpen] = useState(false);
+  const [editCampo, setEditCampo] = useState<CatCampoDocumentoItem | null>(
+    null,
+  );
   const camposCarpetaQuery = useCamposDocumentoQuery(
     true,
     true,
@@ -259,6 +265,7 @@ export function CarpetaAlfrescoMetadatosCard({
             key={`alf-form-${alfresco.nodeId}-${alfresco.modifiedAt ?? ""}-${camposCarpetaQuery.data?.length ?? 0}`}
             alfresco={alfresco}
             camposCarpeta={camposCarpetaQuery.data ?? []}
+            onEditCampo={setEditCampo}
           />
         )}
       </CardContent>
@@ -270,6 +277,15 @@ export function CarpetaAlfrescoMetadatosCard({
         siteId={siteId}
         onClose={() => setNewFieldOpen(false)}
       />
+
+      {editCampo && (
+        <CampoMetadatoFormDialog
+          key={editCampo.id}
+          open
+          campo={editCampo}
+          onClose={() => setEditCampo(null)}
+        />
+      )}
     </Card>
   );
 }

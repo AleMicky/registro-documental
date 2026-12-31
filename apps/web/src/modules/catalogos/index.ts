@@ -2,6 +2,7 @@ export { CampoMetadatoFormDialog } from "./components/CampoMetadatoFormDialog";
 export { CamposLoteDialog } from "./components/campos-lote/CamposLoteDialog";
 export { CampoOpcionesPanel } from "./components/campo-opciones/CampoOpcionesPanel";
 export { useCampoOpcionesQuery } from "./hooks/useCampoOpciones";
+export { NivelesConfidencialidadTab } from "./components/NivelesConfidencialidadTab";
 export { TiposDocumentalesTab } from "./components/TiposDocumentalesTab";
 export {
   DynamicCampoControl,

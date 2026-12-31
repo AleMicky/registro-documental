@@ -9,7 +9,10 @@ import {
   CampoOpcionesPanel,
   type CatCampoDocumentoItem,
 } from "@/modules/catalogos";
-import { CATALOGOS_DE_SITIO } from "@/modules/repositorio/components/campo-valores.shared";
+import {
+  CATALOGOS_ADMINISTRABLES,
+  CATALOGOS_GENERALES,
+} from "@/modules/repositorio/components/campo-valores.shared";
 
 interface CampoValoresDrawerProps {
   campo: CatCampoDocumentoItem;
@@ -23,8 +26,8 @@ export function CampoValoresDrawer({
   onClose,
 }: CampoValoresDrawerProps) {
   const esSeleccion = campo.tipoControl.startsWith("SELECCION");
-  const Catalogo =
-    CATALOGOS_DE_SITIO[campo.catalogoFuente as keyof typeof CATALOGOS_DE_SITIO];
+  const fuente = campo.catalogoFuente ?? "";
+  const Catalogo = CATALOGOS_ADMINISTRABLES[fuente];
 
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
@@ -41,7 +44,9 @@ export function CampoValoresDrawer({
           <SheetDescription className="text-xs">
             {esSeleccion
               ? "Los valores que se pueden elegir en este sitio."
-              : "Administra los valores que se pueden elegir en este sitio."}
+              : CATALOGOS_GENERALES.has(fuente)
+                ? "Catálogo general: los cambios se aplican en todos los sitios."
+                : "Administra los valores que se pueden elegir en este sitio."}
           </SheetDescription>
         </SheetHeader>
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-5">
